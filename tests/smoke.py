@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""End-to-end PoSQL test. Only a disposable, loopback-only PG container is used."""
+
+from contextlib import contextmanager
+from pathlib import Path
+import os
+import secrets
+import subprocess as sp
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+CLIENT = ROOT / "tests/clients/dotnet"
+IMAGE = "postgres:17-bookworm"
+
+
+DOCKER = ["docker", "--host=unix:///var/run/docker.sock"]
+
+
+def docker_env():
+    settings = os.environ.copy()
+    for key in ("HOST", "CONTEXT", "TLS", "TLS_VERIFY", "CERT_PATH"):
+        settings.pop("DOCKER_" + key, None)
+    return settings
+
+
+def docker(*args, sql=None, **env):
+    return sp.check_output(
+        [*DOCKER, *args], input=sql, text=True, env=docker_env() | env,
+    ).strip()
+
+
+def admin(cid, sql):
+    return docker("exec", "-i", cid, "psql", "-XAtq", "-U", "postgres",
+                  "-v", "ON_ERROR_STOP=1", sql=sql)
+
+
+@contextmanager
+def postgres():
+    cid = docker("run", "-d", "--pull=never", "-p", "127.0.0.1::5432",
+                 "-e", "POSTGRES_PASSWORD", IMAGE, POSTGRES_PASSWORD=secrets.token_hex(24))
+    try:
+        port = docker("port", cid, "5432/tcp").rsplit(":", 1)[1]
+        for _ in range(60):
+            if "accepting connections" in docker(
+                "exec", cid, "sh", "-c", "pg_isready -h 127.0.0.1 -U postgres || true"
+            ):
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError("PostgreSQL failed to start")
+        password = secrets.token_hex(24)
+        admin(cid, f"""
+            CREATE ROLE posql_reader LOGIN PASSWORD '{password}';
+            CREATE TABLE public.customers (
+                customer_id integer PRIMARY KEY,
+                customer_name varchar(50),
+                sort_key integer
+            );
+            INSERT INTO public.customers VALUES
+              (1, NULL, NULL), (2, 'Huế', 2), (3, 'Đà Nẵng', 1);
+            GRANT USAGE ON SCHEMA public TO posql_reader;
+            GRANT SELECT ON public.customers TO posql_reader;
+        """)
+        access = admin(cid, """
+            SELECT has_table_privilege('posql_reader', 'public.customers', 'SELECT')
+               AND NOT has_table_privilege('posql_reader','public.customers','INSERT,UPDATE,DELETE')
+        """)
+        if access != "t":
+            raise RuntimeError("Expected SELECT without write grants")
+        print("PG", admin(cid, "SHOW server_version"))
+        yield cid, dict(PGPORT=port, PGDATABASE="postgres", PGUSER="posql_reader", PGPASSWORD=password)
+    finally:
+        docker("rm", "-fv", cid)
+
+
+def certs(folder):
+    def openssl(*args, password=None):
+        sp.run(["openssl", *args], cwd=folder, input=password, text=True,
+               check=True, stderr=sp.PIPE)
+
+    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+            "-keyout", "ca.key", "-out", "ca.pem", "-subj", "/CN=PoSQL Test CA",
+            "-addext", "basicConstraints=critical,CA:TRUE")
+    openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "server.key",
+            "-out", "server.csr", "-subj", "/CN=localhost")
+    (folder / "extensions").write_text(
+        "subjectAltName=DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n")
+    openssl("x509", "-req", "-days", "1", "-in", "server.csr", "-CA", "ca.pem",
+            "-CAkey", "ca.key", "-CAcreateserial", "-out", "server.pem",
+            "-extfile", "extensions")
+    password = secrets.token_hex(24)
+    openssl("pkcs12", "-export", "-out", "server.pfx", "-inkey", "server.key",
+            "-in", "server.pem", "-passout", "stdin", password=password + "\n")
+    return dict(POSQL_PFX=str(folder / "server.pfx"), POSQL_PFX_PASSWORD=password)
+
+
+@contextmanager
+def running(cmd, env):
+    process = sp.Popen(cmd, text=True, stdin=sp.PIPE, stdout=sp.PIPE,
+                       env=os.environ | env)
+    try:
+        yield process
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+
+
+@contextmanager
+def monitor(cid):
+    # Reuse one observer. Repeated docker exec can distort timing measurements.
+    cmd = [*DOCKER, "exec", "-i", cid, "psql", "-XAtq", "-U", "postgres", "-v", "ON_ERROR_STOP=1"]
+    with sp.Popen(cmd, text=True, stdin=sp.PIPE, stdout=sp.PIPE, env=docker_env()) as owner:
+        def query(sql):
+            owner.stdin.write(sql + "\n")
+            owner.stdin.flush()
+            line = owner.stdout.readline()
+            if not line:
+                raise RuntimeError("Lock monitor exited unexpectedly")
+            return line.strip()
+
+        try:
+            yield query
+        finally:
+            owner.stdin.close()
+            owner.wait(timeout=5)
+
+
+@contextmanager
+def lock_probe(cid):
+    with monitor(cid) as query:
+        def synchronize(step):
+            if step == "LOCK":
+                if query("BEGIN; LOCK public.customers IN ACCESS EXCLUSIVE MODE; SELECT 1;") != "1":
+                    raise RuntimeError("Cannot acquire customers lock")
+                return
+            expected = "2|1" if step == "BLOCKED" else "1|0"
+            until = time.monotonic() + 2
+            while time.monotonic() < until:
+                # PostgreSQL caches pg_stat_activity within a transaction.
+                result = query("""
+                    DO $$ BEGIN PERFORM pg_stat_clear_snapshot(); END $$;
+                    SELECT count(*), count(*) FILTER
+                      (WHERE wait_event_type='Lock' AND pg_backend_pid()=ANY(pg_blocking_pids(pid)))
+                    FROM pg_stat_activity
+                    WHERE usename='posql_reader' AND application_name='posql-poc';
+                """)
+                if result == expected:
+                    break
+                time.sleep(0.02)
+            else:
+                raise RuntimeError(f"{step}: expected sessions|blocked {expected}, got {result}")
+            if step in ("CANCELLED", "TIMED_OUT") and query("ROLLBACK; SELECT 1;") != "1":
+                raise RuntimeError("Cannot release customers lock")
+
+        yield synchronize
+
+
+def rollback(cid, binary, gateway_env, client_env, cmd):
+    """Exercise a client configuration rollback using two isolated endpoints."""
+    def probe(settings, expected):
+        sp.run([*cmd, "probe", expected], env=os.environ | settings,
+               check=True, timeout=20)
+
+    password = secrets.token_hex(24)
+    admin(cid, f"""
+        CREATE ROLE posql_candidate LOGIN PASSWORD '{password}';
+        GRANT USAGE ON SCHEMA public TO posql_candidate;
+        GRANT SELECT ON public.customers TO posql_candidate;
+    """)
+    probe(client_env, "read")
+    candidate = gateway_env | dict(PGUSER="posql_candidate", PGPASSWORD=password)
+    with running([binary], candidate) as server:
+        ready = server.stdout.readline().strip()
+        if not ready.startswith("PoSQL listening on 127.0.0.1:"):
+            raise RuntimeError("Candidate gateway failed to start")
+        switched = client_env | {"POSQL_PORT": ready.rsplit(":", 1)[1]}
+        probe(switched, "read")
+        # Simulate a failed rollout, affecting only the candidate's DB role.
+        admin(cid, "REVOKE SELECT ON public.customers FROM posql_candidate")
+        probe(switched, "denied")
+    probe(client_env, "read")
+    if admin(cid, "SELECT count(*) FROM pg_stat_activity WHERE usename='posql_candidate'") != "0":
+        raise RuntimeError("Candidate connection left behind")
+    print("PASS rollback: original -> candidate -> permission failure -> original")
+
+
+def smoke():
+    sp.run(["cargo", "build", "--workspace", "--locked"], cwd=ROOT, check=True)
+    sp.run(["dotnet", "restore", "--locked-mode", CLIENT], check=True)
+    sp.run(["dotnet", "build", "--no-restore", CLIENT], check=True)
+    binary = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "debug/posql-server"
+    with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
+        folder = Path(tmp)
+        login = dict(POSQL_USER="lab", POSQL_PASSWORD=secrets.token_hex(24))
+        gateway_env = pg | login | certs(folder) | {"POSQL_PORT": "0"}
+        with running([binary], gateway_env) as server:
+            ready = server.stdout.readline().strip()
+            if not ready.startswith("PoSQL listening on 127.0.0.1:"):
+                raise RuntimeError("Gateway failed to start")
+            client_env = login | dict(POSQL_PORT=ready.rsplit(":", 1)[1],
+                                      SSL_CERT_FILE=str(folder / "ca.pem"))
+            cmd = ["dotnet", CLIENT / "bin/Debug/net10.0/PoSQL.Smoke.dll"]
+            rollback(cid, binary, gateway_env, client_env, cmd)
+            with lock_probe(cid) as probe, running(cmd, client_env) as client:
+                steps = [
+                    ("UPDATE", "UPDATE public.customers SET customer_name='Hà Nội' WHERE customer_id=2"),
+                    ("CHANGE_SCHEMA", "ALTER TABLE public.customers ALTER sort_key TYPE varchar(8)"),
+                    ("RESTORE_SCHEMA", "ALTER TABLE public.customers ALTER sort_key TYPE int USING sort_key::int"),
+                    ("LOCK", None),
+                    ("BLOCKED", None),
+                    ("CANCELLED", None),
+                    ("LOCK", None),
+                    ("BLOCKED", None),
+                    ("TIMED_OUT", None),
+                    ("LARGE", """
+                        INSERT INTO public.customers (customer_id, customer_name)
+                        SELECT n, repeat('x', 44) || lpad(n::text, 4, '0')
+                        FROM generate_series(4, 1004) AS n
+                    """),
+                    ("CLEAN", "DELETE FROM public.customers WHERE customer_id > 3"),
+                    ("STOP", None),
+                ]
+                for line in client.stdout:
+                    print(line.strip(), flush=True)
+                    if not line.startswith("READY_FOR_"):
+                        continue
+                    step, command = steps.pop(0)
+                    if line.strip() != "READY_FOR_" + step:
+                        raise RuntimeError("unexpected fixture step")
+                    if step == "UPDATE":
+                        sessions = admin(cid, """
+                            SELECT count(*) FROM pg_stat_activity
+                            WHERE usename='posql_reader' AND application_name='posql-poc'
+                        """)
+                        if sessions != "1":
+                            raise RuntimeError("Expected one live connection after rejected logins")
+                    if step == "CLEAN":
+                        probe(step)
+                    if step == "STOP":
+                        docker("stop", "--time", "5", cid)
+                    elif command:
+                        admin(cid, command)
+                    else:
+                        probe(step)
+                    client.stdin.write("CONTINUE\n")
+                    client.stdin.flush()
+                if client.wait(timeout=10) or steps:
+                    raise RuntimeError("SqlClient failed")
+    print("PASS PoSQL end-to-end")
+
+
+if __name__ == "__main__":
+    smoke()

@@ -1,0 +1,15 @@
+[package]
+name = "posql-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+posql-core.workspace = true
+posql-tds.workspace = true
+posql-postgres.workspace = true
+posql-compiler.workspace = true
+tokio.workspace = true
+tokio-postgres.workspace = true
+tokio-native-tls.workspace = true

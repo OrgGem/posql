@@ -1,0 +1,237 @@
+Rust checks
+rustc 1.95.0 (59807616e 2026-04-14)
+10.0.405
+    Checking posql-postgres v0.1.0 (/workspace/posql/crates/posql-postgres)
+    Checking posql-server v0.1.0 (/workspace/posql/crates/posql-server)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.98s
+   Compiling posql-postgres v0.1.0 (/workspace/posql/crates/posql-postgres)
+   Compiling posql-server v0.1.0 (/workspace/posql/crates/posql-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.04s
+     Running unittests src/lib.rs (target/debug/deps/posql_compiler-019b67e4e86dd763)
+
+running 10 tests
+test tests::literal_and_label ... ok
+test tests::empty_result_predicate ... ok
+test tests::mapping_applies_even_to_nonprojected_fields ... ok
+test tests::explicit_null_precedence_and_top_tie_breaker ... ok
+test tests::only_quoted_aliases_cross_the_boundary ... ok
+test tests::reuse_bind_positions_by_name_and_preserve_input_order ... ok
+test tests::rpc_filters_null_and_returns_logical_schema ... ok
+test tests::reject_unsupported_before_execution ... ok
+test tests::workload_read_preserves_explicit_and_unbounded_shapes ... ok
+test tests::wide_request_limits_are_checked_before_execution ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/posql_core-3da7b540223b2676)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/posql_postgres-16faf8cebd4fc42e)
+
+running 6 tests
+test tests::preserves_unicode_null_and_empty_string ... ok
+test tests::late_error_after_first_row_is_not_success ... ok
+test tests::full_channel_pauses_source_until_the_consumer_reads ... ok
+test tests::disconnected_consumer_stops_pending_reader ... ok
+test tests::supplementary_characters_use_two_utf16_units_each ... ok
+test tests::row_limit_rejects_excess_instead_of_truncating ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests examples/pg_load.rs (target/debug/examples/pg_load-aa522f300e1bc80a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/posql_server-ddfc98d10fa0500f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/posql_tds-2deea6295a0e1794)
+
+running 15 tests
+test response::tests::attention_always_ends_in_a_single_done_attn ... ok
+test response::tests::empty_result_includes_metadata_and_correct_completion ... ok
+test response::tests::error_instead_of_success_before_and_after_first_row ... ok
+test response::tests::write_failure_surfaces_before_requesting_more_rows ... ok
+test response::tests::rejects_excess_columns_before_any_output ... ok
+test rpc::tests::malformed_plp_and_surrogates_are_rejected ... ok
+test response::tests::first_row_flushed_then_later_rows_coalesce_and_span_packets ... ok
+test rpc::tests::sqlclient_rpc_options ... ok
+test tests::reject_unsupported_headers_and_truncated_login ... ok
+test transport::tests::require_encryption ... ok
+test rpc::tests::unsupported_requests_are_rejected_as_a_whole ... ok
+test rpc::tests::sqlclient_int_and_null_binds_are_matched_by_name ... ok
+test rpc::tests::named_procedure_and_plp_chunks ... ok
+test transport::tests::split_response ... ok
+test transport::tests::truncated_packet_is_rejected ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+   Doc-tests posql_compiler
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests posql_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests posql_postgres
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests posql_tds
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PostgreSQL baseline
+                                                           version
+------------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+(1 row)
+
+CREATE TABLE
+BEGIN
+INSERT 0 2
+UPDATE 1
+DO
+DELETE 1
+DO
+ROLLBACK
+DO
+PASS pg
+17.12 (Debian 17.12-1.pgdg12+1)
+1
+1|<NULL>
+2|Huế
+2|Huế
+3|Đà Nẵng
+14
+1
+3|bigint
+abcdef|abc
+f
+1|<NULL>
+2|Hà Nội
+
+PASS PostgreSQL reference
+   Compiling posql-server v0.1.0 (/workspace/posql/crates/posql-server)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.69s
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> /workspace/posql/tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.90
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS NET-01
+session=1 request=1 pg=ok rpc=false rows=3
+PASS rollback read
+PASS NET-01
+session=1 request=1 pg=ok rpc=false rows=3
+PASS rollback read
+PASS NET-01
+session=2 request=1 pg=error reason=PostgreSQL table access denied
+PASS rollback denied
+PASS NET-01
+session=2 request=1 pg=ok rpc=false rows=3
+PASS rollback read
+PASS rollback: original -> candidate -> permission failure -> original
+PASS NET-01
+PASS NET-02 certificate
+session=5 ended: login denied
+PASS NET-02 login
+session=6 ended: login denied
+PASS NET-02 database
+session=3 request=1 pg=ok rpc=false rows=1
+PASS SEL-01
+session=3 request=2 pg=ok rpc=false rows=3
+PASS SEL-02
+session=3 request=3 pg=ok rpc=false rows=0
+PASS SEL-02 empty
+session=3 request=4 pg=ok rpc=false rows=1
+PASS fragmented SQLBatch
+session=3 request=5 pg=ok rpc=true rows=2
+PASS RPC-01 zero
+session=3 request=6 pg=ok rpc=true rows=2
+PASS RPC-01 one
+session=3 request=7 pg=ok rpc=true rows=0
+PASS RPC-01 null
+session=3 request=8 rejected=Invalid integer parameter
+PASS RPC-01 missing parameter
+session=3 request=9 pg=ok rpc=true rows=1
+PASS RPC-02
+session=3 request=10 pg=ok rpc=false rows=1
+PASS ORD-01
+session=3 request=11 rejected=Unsupported SELECT feature
+PASS REJ-01 hint
+session=3 request=12 rejected=Unsupported SELECT feature
+PASS REJ-01 SELECT INTO
+session=3 request=13 rejected=Unsupported SELECT feature
+PASS REJ-01 function
+session=3 request=14 rejected=Unsupported SELECT feature
+PASS REJ-02
+session=3 request=15 rejected=Unsupported SELECT feature
+PASS TYPE-01
+session=3 request=16 rejected=Unsupported SELECT feature
+PASS TYPE-02
+READY_FOR_UPDATE
+session=3 request=17 pg=ok rpc=false rows=3
+PASS SEL-03
+session=3 request=18 pg=ok rpc=false rows=1
+session=7 request=1 pg=ok rpc=false rows=1
+PASS multiple sessions
+PASS multiple sessions
+session=8 request=1 pg=ok rpc=false rows=1
+PASS SES-02 before change
+READY_FOR_CHANGE_SCHEMA
+session=8 request=2 pg=error reason=Unexpected PostgreSQL result type
+PASS SES-02 schema changed
+READY_FOR_RESTORE_SCHEMA
+session=9 request=1 pg=ok rpc=false rows=3
+PASS SES-02 restored
+READY_FOR_LOCK
+READY_FOR_BLOCKED
+session=3 request=19 pg=ok rpc=false rows=1
+PASS SES-01 independent session
+session=10 request=1 pg_cancel_sent=true
+READY_FOR_CANCELLED
+PASS SES-01 attention and PG cleanup in 27 ms
+session=3 request=20 pg=ok rpc=false rows=3
+PASS SES-01 surviving reader
+READY_FOR_LOCK
+READY_FOR_BLOCKED
+session=11 request=1 pg=error reason=PostgreSQL lock wait cancelled or timed out
+PASS SES-01 statement timeout
+READY_FOR_TIMED_OUT
+PASS SES-01 timeout and cleanup in 5022 ms
+READY_FOR_LARGE
+session=3 request=21 pg=ok rpc=false rows=1000
+PASS ERR-02 slow reader, 1000 ordered rows
+session=12 request=1 pg=error reason=Result exceeds the PoC limit
+PASS ERR-02 late error after 1000 ordered rows
+READY_FOR_CLEAN
+session=3 request=22 pg=ok rpc=false rows=3
+PASS ERR-02 cleanup
+READY_FOR_STOP
+session=3 request=23 pg=error reason=PostgreSQL prepare failed
+PASS ERR-01
+PASS PoSQL end-to-end

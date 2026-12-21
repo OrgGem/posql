@@ -1,0 +1,22 @@
+[workspace]
+members = ["crates/posql-*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+posql-core = { path = "crates/posql-core" }
+posql-tds = { path = "crates/posql-tds" }
+posql-compiler = { path = "crates/posql-compiler" }
+posql-postgres = { path = "crates/posql-postgres" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "time", "sync", "signal"] }
+tokio-postgres = "0.7"
+tokio-native-tls = "0.3"
+futures-util = "0.3"
+sqlparser = "0.64"
+bytes = "1"
+subtle = "2.6"

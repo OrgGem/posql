@@ -1,0 +1,42 @@
+# Luồng B · Biên dịch T-SQL
+
+**Phụ trách** `crates/posql-compiler` và các ca kiểm thử của crate. Người nhận việc ghi tên và mã việc ở mục bàn giao.
+
+**Đầu vào** Dùng ánh xạ cố định `customers-v1` trong hợp đồng, request mẫu RPC-01 và cây cú pháp của `sqlparser` 0.64 với `MsSqlDialect`.
+
+**Đầu ra** Giao QueryPlan và thứ tự bind cho C, schema logic và mã lỗi cho A, fixture mong đợi cho D.
+
+## Hàng đợi
+
+| Việc | Trạng thái | Đầu vào cần có | Đầu ra nghiệm thu | Ca liên quan |
+|---|---|---|---|---|
+| B0 | Đạt trong lab | Mẫu hợp đồng | P2 · Chốt AST cho phép, mapping và quy tắc lỗi. Viết mẫu plan và ca cần từ chối trước thực thi | RPC-01, REJ-02 |
+| B1 | Đạt trong lab | B0, D0 | P2/P4/P5 · Biên dịch một SELECT, literal int, đọc Id/Name, alias và ORDER BY. Phân giải tên chưa ánh xạ thành lỗi | SEL-01–03 |
+| B2 | Đạt trong lab | B1, snapshot của C0 | Bind theo tên, TOP, NULLS FIRST, tham số lặp. Từ chối hint, hàm và kiểu chưa chứng minh | RPC-01, RPC-02, ORD-01, REJ-01, REJ-02, TYPE-01, TYPE-02 |
+| B3 | Đạt trong lab | B2, bộ Customers từ D | Gắn phiên bản ánh xạ cho từng plan, kiểm tra tác vụ đọc dài và ca bị từ chối. Chờ mẫu thực tế để đánh giá ứng dụng | SES-02, ERR-02, LOAD-01 |
+
+Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca](../acceptance.md).
+
+## Phân loại tác vụ Customers
+
+- **Đọc giá trị và danh sách** (SEL-01–03). Truy vấn hằng `SELECT 1 AS [Value]` bỏ qua kiểm tra bảng. Với `FROM dbo.Customers`, chỉ ánh xạ Id, Name, SortKey lần lượt sang customer_id, customer_name, sort_key. Kết quả rỗng vẫn có tên và kiểu cột.
+- **Lọc và sắp xếp** (RPC-01, RPC-02, ORD-01). Cho phép so sánh đơn trên số nguyên, tham số int có thể NULL, cộng hai tham số, sắp xếp theo Id hoặc SortKey. TOP cần hằng số và ORDER BY có Id để phân định. Cùng tên tham số dùng cùng vị trí bind.
+- **Đọc dài** (ERR-02, LOAD-01). `SELECT Id, Name FROM dbo.Customers ORDER BY Id` giữ nguyên số hàng yêu cầu. Chỉ thêm `LIMIT 1000` khi có `TOP (1000)`. Unit test B kiểm tra SQL và metadata. Việc đo tải, xử lý ngắt và giới hạn truyền hàng do A/C/D kiểm chứng riêng.
+- **Tính đúng của ánh xạ** (SES-02). Mỗi plan mang `mapping_version` từ `posql_core::MAPPING_VERSION`. Cờ `reads_customers` dựa trên FROM, kể cả khi cột nguồn chỉ xuất hiện trong WHERE hoặc ORDER BY. C kiểm tra phiên bản và schema vật lý trước khi thực thi.
+- **Từ chối** (REJ-01, REJ-02, TYPE-01, TYPE-02). Không hỗ trợ bảng khác, tên vật lý thay tên logic, cột lạ, `SELECT *`, JOIN, GROUP BY, COUNT, ISNULL, hàm tùy ý, so sánh hay sắp xếp text, hint, batch nhiều câu hoặc ghi dữ liệu. Từ chối đúng không có nghĩa là hỗ trợ tính năng.
+
+**Giới hạn compiler** gồm 8.192 byte SQL UTF-8, 256 token không tính khoảng trắng và chú thích, 32 cột, 32 tham số và 63 byte cho tên cột do client đặt. Giới hạn của giao thức và backend có thể chặt hơn.
+
+## Bàn giao mới nhất
+
+**21-12-2026 · B3 · Đã nghiệm thu trong lab · v0.3.** Đã chạy `cargo test --locked -p posql-compiler` tại thư mục gốc. Cả 10 unit test đạt, gồm một test duyệt 35 câu lệnh phải từ chối. Kiểm tra định dạng và Clippy với `-D warnings` đều đạt. Các kết quả này áp dụng cho ánh xạ tĩnh customers-v1 và dữ liệu lab.
+
+**Kết quả ghép với C/D.** SES-02 phát hiện SortKey đổi kiểu ngay cả khi chỉ chiếu Id. ERR-02 phân biệt đúng `TOP (1000)` với câu lệnh không giới hạn. LOAD-01 dùng cả plan hằng và plan bảng. Mỗi plan mang phiên bản `customers-v1`. B và A dùng chung `posql_core::MAX_COLUMNS`. Tái hiện bằng `python3 tests/smoke.py` và hồ sơ đo trong [ma trận](../acceptance.md).
+
+**Bàn giao Q-01 và Q-03.** Khi có tác vụ thực tế, D chuyển danh sách câu SQL đã ẩn dữ liệu, loại batch hoặc RPC, tên và kiểu tham số, tùy chọn phiên, tên và kiểu cột trả về, thứ tự mong đợi và mức bắt buộc. B gắn mã từng mẫu ở `crates/posql-compiler/src/tests.rs`, phân loại hỗ trợ, từ chối hoặc chờ làm rõ ngữ nghĩa. Thống nhất thay đổi ánh xạ với C trước khi mở rộng. D chạy lại qua driver và ghi bằng chứng từng tác vụ. Chưa có dữ liệu để kết luận phạm vi ứng dụng thật.
+
+## Lịch sử
+
+**21-12-2026 · PoC Rust · hợp đồng v0.2.** Đã kiểm tra SELECT đơn, TOP có Id làm khóa phân định, thứ tự NULL và bind theo tên. Các ca COUNT, ISNULL, hint và nhiều statement trả 50001.
+
+Bằng chứng từ `cargo test --workspace --locked` và `python3 tests/smoke.py`. Xem [ma trận](../acceptance.md) và [bảng điều phối](../status.md). Ghi lần cập nhật mới ở trên theo [mẫu bàn giao](../coordination.md).

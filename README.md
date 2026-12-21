@@ -1,0 +1,71 @@
+# PoSQL · Cổng TDS cho PostgreSQL
+
+**PoC Rust với Microsoft.Data.SqlClient.** Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.
+
+**G3 kỹ thuật đã đạt trên dữ liệu Customers.** 17/17 ca qua kiểm thử, bao gồm hủy lệnh, thay đổi schema, lỗi giữa luồng và đo tải. Chỉ chạy trong lab. Xem [quyết định về thí điểm và bàn giao](docs/status.md).
+
+**Phạm vi đầu tiên** là một ứng dụng chỉ đọc, một phiên bản driver và một danh sách truy vấn có thể kiểm chứng. Chỉ tuyên bố hỗ trợ ứng dụng khi driver đọc đúng tên cột, kiểu, giá trị, lỗi và trạng thái phiên cho các ca đã chốt.
+
+## Bắt đầu từ đâu?
+
+| Nhu cầu | Tài liệu |
+|---|---|
+| Nắm tiến độ, việc đang chặn, người cần phối hợp | [Bảng điều phối](docs/status.md) |
+| Quyết định có đầu tư hay không | [Tính khả thi và các phương án](docs/decisions/0001-gateway.md) |
+| Đọc luồng xử lý, giới hạn và cây thư mục | [Kiến trúc hệ thống](docs/architecture.md) |
+| Lập lịch, giao việc và nghiệm thu | [Kế hoạch 8 tuần](docs/plan.md) |
+| Thay đổi dữ liệu đi qua các module | [Hợp đồng tích hợp](docs/contracts.md) |
+| Xác định thế nào là đúng | [Bộ ca và bằng chứng](docs/acceptance.md) |
+| Tiếp nhận công việc từ người hoặc phiên khác | [Quy ước phối hợp](docs/coordination.md) |
+
+## Chạy lại PoC
+
+Gateway là binary Rust cho Linux. Chỉ bộ thử dùng .NET. Đã kiểm tra với Rust 1.95.0, .NET SDK 10.0.405, Microsoft.Data.SqlClient 6.1.8 và PostgreSQL 17.12. Cần Python 3.10+, OpenSSL, pkg-config, header OpenSSL, trình biên dịch C và Docker cục bộ qua socket `/var/run/docker.sock`.
+
+Trong máy cloud đã chuẩn bị, mở Bash ở thư mục gốc repo và nạp hai bộ công cụ cài theo người dùng. Trên máy đã có Rust và .NET trong PATH, bỏ qua hai lệnh này.
+
+```bash
+source /workspace/rust-env.sh
+source /workspace/dotnet-env.sh
+```
+
+Cần image `postgres:17-bookworm` có sẵn. Nếu thiếu, chạy `docker --host=unix:///var/run/docker.sock pull postgres:17-bookworm`. Sau đó kiểm tra từ thư mục gốc repo.
+
+```bash
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --workspace --all-targets --locked
+cargo test --workspace --doc --locked
+bash .agents/skills/posql-db/scripts/check.sh pg
+python3 tests/smoke.py
+python3 tests/load.py > /tmp/posql-load.json
+```
+
+Bộ thử build gateway và client theo lockfile, tạo PostgreSQL dùng một lần, tài khoản chỉ đọc, chứng chỉ thử và mật khẩu ngẫu nhiên. Các cổng thử đều do hệ điều hành chọn trên loopback. `smoke.py` chạy 16 ca qua SqlClient, diễn tập quay lui giữa hai cấu hình, kiểm tra hủy lệnh và timeout khi chờ khóa, đổi dữ liệu và kiểu cột qua kết nối quản trị riêng rồi dừng PostgreSQL có chủ đích. Chờ `PASS PoSQL end-to-end` và mã thoát 0.
+
+`load.py` chạy LOAD-01 trên Linux bằng bản Release, xen kẽ truy vấn 1 và 256 hàng ở 1, 5 và 10 phiên. Kết quả JSON ghi ra stdout, tiến độ và `PASS LOAD-01` ghi ra stderr. Chạy riêng khi máy ít tải. Xem [hồ sơ đo và SQL tham chiếu](docs/acceptance.md) để lặp lại đúng lần bàn giao. Không cần SQL Server. Không lưu chứng chỉ hay mật khẩu trong repo.
+
+## Khởi chạy thủ công trong lab
+
+Để giữ gateway chạy cho client riêng, chuẩn bị PostgreSQL cục bộ với bảng `public.customers(customer_id integer PRIMARY KEY, customer_name varchar(50) NULL, sort_key integer NULL)`. Cấp SELECT cho role riêng. Thiết lập các biến bên dưới bằng cấu hình cục bộ an toàn rồi chạy `cargo run --locked -p posql-server`. Không dùng thông tin đăng nhập production.
+
+| Biến | Mục đích |
+|---|---|
+| `POSQL_USER`, `POSQL_PASSWORD` | Tài khoản SQL thử nghiệm tại gateway, độc lập với PG |
+| `POSQL_PFX`, `POSQL_PFX_PASSWORD` | Tệp PKCS#12 và mật khẩu. Chứng chỉ phải khớp tên/IP máy chủ và được client tin cậy |
+| `POSQL_PORT` | Mặc định 1433. Chỉ bind 127.0.0.1 |
+| `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGPORT` | PG cục bộ 127.0.0.1. Cổng mặc định 5432. Chặng PG trong lab chưa bật TLS |
+
+Client dùng database logic `Sales`, TLS 1.2, `Encrypt=True`, `TrustServerCertificate=False`, `Pooling=False` và `MultipleActiveResultSets=False`. Ví dụ T-SQL dùng tham số `@minId` khai báo `SqlDbType.Int` trong `SqlCommand`.
+
+```sql
+SELECT TOP (2) [Id], [Name] FROM [dbo].[Customers]
+WHERE [Id] > @minId ORDER BY [Id] ASC;
+```
+
+## Giới hạn của bản thử
+
+- Chỉ một SELECT trên mapping cố định hoặc biểu thức số nguyên. SQLBatch và RPC `sp_executesql` với tham số int, gồm NULL. Không hỗ trợ ghi, lệnh SET, MARS, pooling, transaction do client điều khiển, DDL, stored procedure nghiệp vụ, hàm tùy ý, COUNT hay ISNULL.
+- Tối đa 16 phiên, một kết nối PG mỗi phiên, tối đa 8 KiB văn bản SQL UTF-8, 256 token ngoài khoảng trắng, 32 tham số và 32 cột. PostgreSQL có timeout 5 giây mỗi statement. Gateway truyền từng hàng qua kênh tối đa 8 hàng, gói TDS tối đa 4.096 byte. Ngân sách cộng dồn cho mỗi kết quả là 1.000 hàng và 1 MiB dữ liệu hàng ước tính.
+- Khi hủy lệnh hoặc có lỗi backend, bỏ mọi hàng đã nhận của lệnh đó và kết nối lại. Chỉ dùng kết quả sau khi đọc đến hết và xác nhận thành công. Luồng khác vẫn chạy độc lập.
+- Đã thử hủy khi chờ khóa PostgreSQL, đọc chậm và đo tải ngắn trên dữ liệu tổng hợp. Chưa đối chiếu với SQL Server, chưa kiểm thử ứng dụng thật hay chứng minh SLA. Xem [bảng điều phối](docs/status.md) khi tiếp quản.

@@ -1,0 +1,13 @@
+[package]
+name = "posql-tds"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+posql-core.workspace = true
+tokio.workspace = true
+tokio-native-tls.workspace = true
+bytes.workspace = true
+subtle.workspace = true

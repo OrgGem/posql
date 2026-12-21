@@ -1,0 +1,420 @@
+//! Compile the customers-v1 read-only subset. Only emit SQL from checked
+//! expressions; in particular, never forward an AST fragment via Display.
+
+use posql_core::{Column, Kind, MAX_COLUMNS, QueryPlan};
+use sqlparser::{
+    ast::{
+        BinaryOperator, Expr, GroupByExpr, Ident, ObjectNamePart, OrderBy, OrderByKind,
+        OrderBySort, Query, Select, SelectFlavor, SelectItem, SetExpr, Statement, TableFactor,
+        TableWithJoins, Top, TopQuantity, Value,
+    },
+    dialect::MsSqlDialect,
+    parser::Parser,
+    tokenizer::{Token, Tokenizer},
+};
+
+type Result<T> = std::result::Result<T, &'static str>;
+const UNSUPPORTED: &str = "Unsupported SELECT feature";
+const INVALID_PARAM: &str = "Invalid integer parameter";
+
+/// The physical names in this catalog are constants, never user identifiers.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Field {
+    Id,
+    Name,
+    SortKey,
+}
+
+impl Field {
+    fn resolve(id: &Ident) -> Result<Self> {
+        match id.value.to_ascii_lowercase().as_str() {
+            "id" => Ok(Self::Id),
+            "name" => Ok(Self::Name),
+            "sortkey" => Ok(Self::SortKey),
+            _ => Err("Unknown column"),
+        }
+    }
+
+    fn physical(self) -> &'static str {
+        match self {
+            Self::Id => "customer_id",
+            Self::Name => "customer_name",
+            Self::SortKey => "sort_key",
+        }
+    }
+
+    fn logical(self) -> &'static str {
+        match self {
+            Self::Id => "Id",
+            Self::Name => "Name",
+            Self::SortKey => "SortKey",
+        }
+    }
+}
+
+// Position is one-based. The same parameter may occur more than once.
+#[derive(Clone, Copy)]
+enum Scalar {
+    Column(Field),
+    Literal(i32),
+    Bind(usize),
+    AddBinds(usize, usize),
+}
+
+impl Scalar {
+    fn sql(self) -> String {
+        match self {
+            Self::Column(f) => f.physical().to_owned(),
+            Self::Literal(n) => n.to_string(),
+            Self::Bind(p) => format!("${p}::integer"),
+            Self::AddBinds(a, b) => format!("${a}::integer + ${b}::integer"),
+        }
+    }
+
+    fn metadata(self, alias: Option<&Ident>) -> Result<Column> {
+        let name = match alias {
+            // Keep the PostgreSQL label intact (no silent identifier truncation).
+            Some(id)
+                if !id.value.is_empty() && id.value.len() <= 63 && !id.value.contains('\0') =>
+            {
+                id.value.clone()
+            }
+            Some(_) => return Err("Unsupported column alias"),
+            None => match self {
+                Self::Column(f) => f.logical().to_owned(),
+                _ => String::new(),
+            },
+        };
+        Ok(Column {
+            name,
+            kind: if matches!(self, Self::Column(Field::Name)) {
+                Kind::NVarChar
+            } else {
+                Kind::Int
+            },
+            nullable: !matches!(self, Self::Literal(_) | Self::Column(Field::Id)),
+        })
+    }
+}
+
+struct Binder<'a> {
+    has_table: bool,
+    inputs: &'a [(String, Option<i32>)],
+    positions: Vec<usize>,
+}
+
+impl Binder<'_> {
+    fn bind(&mut self, expr: &Expr) -> Result<usize> {
+        let Expr::Identifier(id) = expr else {
+            return Err(INVALID_PARAM);
+        };
+        if id.quote_style.is_some() || !id.value.starts_with('@') || id.value.starts_with("@@") {
+            return Err(INVALID_PARAM);
+        }
+        let input = self
+            .inputs
+            .iter()
+            .position(|(n, _)| n.eq_ignore_ascii_case(&id.value))
+            .ok_or(INVALID_PARAM)?;
+        if let Some(i) = self.positions.iter().position(|&p| p == input) {
+            return Ok(i + 1);
+        }
+        self.positions.push(input);
+        Ok(self.positions.len())
+    }
+
+    fn scalar(&mut self, expr: &Expr) -> Result<Scalar> {
+        match expr {
+            Expr::Value(_) => integer(expr).map(Scalar::Literal),
+            Expr::Identifier(id) if id.value.starts_with('@') => self.bind(expr).map(Scalar::Bind),
+            Expr::Identifier(id) if self.has_table => Field::resolve(id).map(Scalar::Column),
+            Expr::BinaryOp {
+                left,
+                op: BinaryOperator::Plus,
+                right,
+            } => Ok(Scalar::AddBinds(self.bind(left)?, self.bind(right)?)),
+            _ => Err(UNSUPPORTED),
+        }
+    }
+
+    fn predicate(&mut self, expr: &Expr) -> Result<String> {
+        let Expr::BinaryOp { left, op, right } = expr else {
+            return Err(UNSUPPORTED);
+        };
+        let op = match op {
+            BinaryOperator::Eq => "=",
+            BinaryOperator::Gt => ">",
+            BinaryOperator::GtEq => ">=",
+            BinaryOperator::Lt => "<",
+            BinaryOperator::LtEq => "<=",
+            BinaryOperator::NotEq => "<>",
+            _ => return Err(UNSUPPORTED),
+        };
+        let left = self.scalar(left)?;
+        let right = self.scalar(right)?;
+        // Text comparison requires a collation policy, outside customers-v1.
+        if matches!(left, Scalar::Column(Field::Name))
+            || matches!(right, Scalar::Column(Field::Name))
+        {
+            return Err(UNSUPPORTED);
+        }
+        Ok(format!("{} {op} {}", left.sql(), right.sql()))
+    }
+}
+
+fn integer(expr: &Expr) -> Result<i32> {
+    if let Expr::Value(v) = expr
+        && let Value::Number(s, false) = &v.value
+    {
+        return s.parse::<i32>().map_err(|_| UNSUPPORTED);
+    }
+    Err(UNSUPPORTED)
+}
+
+fn is_name(part: &ObjectNamePart, expected: &str) -> bool {
+    matches!(part, ObjectNamePart::Identifier(id) if id.value.eq_ignore_ascii_case(expected))
+}
+
+fn customers(from: &[TableWithJoins]) -> Result<bool> {
+    match from {
+        [] => Ok(false),
+        [
+            TableWithJoins {
+                relation:
+                    TableFactor::Table {
+                        name,
+                        alias: None,
+                        args: None,
+                        with_hints,
+                        version: None,
+                        with_ordinality: false,
+                        partitions,
+                        json_path: None,
+                        sample: None,
+                        index_directives,
+                        inheritance: None,
+                    },
+                joins,
+            },
+        ] if joins.is_empty()
+            && with_hints.is_empty()
+            && partitions.is_empty()
+            && index_directives.is_empty()
+            && matches!(name.0.as_slice(),
+                [schema, table] if is_name(schema, "dbo") && is_name(table, "Customers")) =>
+        {
+            Ok(true)
+        }
+        _ => Err(UNSUPPORTED),
+    }
+}
+
+fn simple_select(query: &Query) -> Result<&Select> {
+    let Query {
+        with: None,
+        body,
+        order_by: _,
+        limit_clause: None,
+        fetch: None,
+        locks,
+        for_clause: None,
+        settings: None,
+        format_clause: None,
+        pipe_operators,
+    } = query
+    else {
+        return Err(UNSUPPORTED);
+    };
+    let SetExpr::Select(select) = body.as_ref() else {
+        return Err(UNSUPPORTED);
+    };
+    let Select {
+        select_token: _,
+        optimizer_hints,
+        distinct: None,
+        select_modifiers: None,
+        top: _,
+        top_before_distinct: _,
+        projection,
+        exclude: None,
+        into: None,
+        from: _,
+        lateral_views,
+        prewhere: None,
+        selection: _,
+        connect_by,
+        group_by: GroupByExpr::Expressions(groups, modifiers),
+        cluster_by,
+        distribute_by,
+        sort_by,
+        having: None,
+        named_window,
+        qualify: None,
+        window_before_qualify: _,
+        value_table_mode: None,
+        flavor: SelectFlavor::Standard,
+    } = select.as_ref()
+    else {
+        return Err(UNSUPPORTED);
+    };
+    if !(1..=MAX_COLUMNS).contains(&projection.len())
+        || !locks.is_empty()
+        || !pipe_operators.is_empty()
+        || !optimizer_hints.is_empty()
+        || !lateral_views.is_empty()
+        || !connect_by.is_empty()
+        || !groups.is_empty()
+        || !modifiers.is_empty()
+        || !cluster_by.is_empty()
+        || !distribute_by.is_empty()
+        || !sort_by.is_empty()
+        || !named_window.is_empty()
+    {
+        return Err(UNSUPPORTED);
+    }
+    Ok(select)
+}
+
+fn order_and_limit(query: &Query, select: &Select, sql: &mut String) -> Result<()> {
+    let mut keys = Vec::new();
+    if let Some(order) = &query.order_by {
+        let OrderBy {
+            kind: OrderByKind::Expressions(terms),
+            interpolate: None,
+        } = order
+        else {
+            return Err(UNSUPPORTED);
+        };
+        if select.from.is_empty() || terms.is_empty() {
+            return Err(UNSUPPORTED);
+        }
+        for term in terms {
+            let Expr::Identifier(id) = &term.expr else {
+                return Err(UNSUPPORTED);
+            };
+            let key = Field::resolve(id)?;
+            // In ORDER BY, both SQL dialects can resolve a name to an
+            // output alias before a table column. Guard both namespaces.
+            let shadowed = select.projection.iter().any(|item| {
+                let SelectItem::ExprWithAlias { expr, alias } = item else {
+                    return false;
+                };
+                let matches_key = alias.value.eq_ignore_ascii_case(key.logical())
+                    || alias.value == key.physical();
+                matches_key
+                    && !matches!(expr, Expr::Identifier(source)
+                    if source.value.eq_ignore_ascii_case(key.logical()))
+            });
+            if shadowed
+                || key == Field::Name
+                || keys.contains(&key)
+                || term.with_fill.is_some()
+                || term.options.nulls_first.is_some()
+            {
+                return Err(UNSUPPORTED);
+            }
+            sql.push_str(if keys.is_empty() { " ORDER BY " } else { ", " });
+            keys.push(key);
+            sql.push_str(key.physical());
+            sql.push_str(match &term.options.sort {
+                None | Some(OrderBySort::Asc) => " ASC NULLS FIRST",
+                Some(OrderBySort::Desc) => " DESC NULLS LAST",
+                _ => return Err(UNSUPPORTED),
+            });
+        }
+    }
+    if let Some(top) = &select.top {
+        let Top {
+            with_ties: false,
+            percent: false,
+            quantity: Some(n),
+        } = top
+        else {
+            return Err(UNSUPPORTED);
+        };
+        if !keys.contains(&Field::Id) {
+            return Err("TOP requires deterministic ORDER BY Id");
+        }
+        let n = match n {
+            TopQuantity::Constant(n) => i32::try_from(*n).map_err(|_| UNSUPPORTED)?,
+            TopQuantity::Expr(e) => integer(e)?,
+        };
+        sql.push_str(&format!(" LIMIT {n}"));
+    }
+    Ok(())
+}
+
+/// Parse exactly one statement and resolve every clause before execution.
+pub fn compile(sql: &str, params: &[(String, Option<i32>)]) -> Result<QueryPlan> {
+    if sql.len() > 8192 || params.len() > 32 {
+        return Err(UNSUPPORTED);
+    }
+    let dialect = MsSqlDialect {};
+    let tokens = Tokenizer::new(&dialect, sql)
+        .tokenize_with_location()
+        .map_err(|_| "Invalid T-SQL")?;
+    // Bound the width of a flat expression too, independent of parser depth.
+    if tokens
+        .iter()
+        .filter(|t| !matches!(t.token, Token::Whitespace(_)))
+        .count()
+        > 256
+    {
+        return Err(UNSUPPORTED);
+    }
+    let statements = Parser::new(&dialect)
+        .with_recursion_limit(16)
+        .with_tokens_with_locations(tokens)
+        .parse_statements()
+        .map_err(|_| "Invalid T-SQL")?;
+    let [Statement::Query(query)] = statements.as_slice() else {
+        return Err(UNSUPPORTED);
+    };
+    let select = simple_select(query)?;
+    let mut binder = Binder {
+        has_table: customers(&select.from)?,
+        inputs: params,
+        positions: vec![],
+    };
+    let mut columns = Vec::new();
+    let mut sql = String::from("SELECT ");
+    for item in &select.projection {
+        let (expr, alias) = match item {
+            SelectItem::ExprWithAlias { expr, alias } => (expr, Some(alias)),
+            SelectItem::UnnamedExpr(expr) => (expr, None),
+            _ => return Err(UNSUPPORTED),
+        };
+        let scalar = binder.scalar(expr)?;
+        let column = scalar.metadata(alias)?;
+        if !columns.is_empty() {
+            sql.push_str(", ");
+        }
+        sql.push_str(&scalar.sql());
+        if !column.name.is_empty() {
+            sql.push_str(&format!(" AS \"{}\"", column.name.replace('"', "\"\"")));
+        }
+        columns.push(column);
+    }
+    if binder.has_table {
+        sql.push_str(" FROM public.customers");
+    }
+    if let Some(expr) = &select.selection {
+        sql.push_str(" WHERE ");
+        sql.push_str(&binder.predicate(expr)?);
+    }
+    order_and_limit(query, select, &mut sql)?;
+    if binder.positions.len() != params.len() {
+        return Err(INVALID_PARAM);
+    }
+    let params = binder.positions.into_iter().map(|i| params[i].1).collect();
+    Ok(QueryPlan {
+        mapping_version: posql_core::MAPPING_VERSION,
+        reads_customers: binder.has_table,
+        sql,
+        params,
+        columns,
+    })
+}
+
+#[cfg(test)]
+mod tests;

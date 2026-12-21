@@ -1,0 +1,60 @@
+# Phối hợp giữa các luồng phát triển
+
+## Khi bắt đầu một phiên làm việc
+
+1. Đọc [bảng điều phối](status.md), mốc trong [kế hoạch](plan.md) và lần bàn giao mới nhất của luồng mình. Kiểm tra Git để nhận biết thay đổi chưa được tích hợp.
+2. Chọn một mã việc có đủ đầu vào. Ghi người hoặc phiên giữ việc, trạng thái và mã ca liên quan vào tệp của luồng. Nếu đã có người làm, nhận việc khác hoặc thỏa thuận trước khi sửa cùng tệp.
+3. Kiểm tra [phiên bản hợp đồng](contracts.md) và [kỳ vọng theo mã ca](acceptance.md). Nếu thiếu đầu vào, dùng mẫu chuẩn để làm độc lập, ghi rõ phần giả lập.
+
+## Mỗi loại thông tin có một nơi cập nhật
+
+| Câu hỏi | Nơi cập nhật chính | Người duy trì |
+|---|---|---|
+| Mốc nào đã qua, việc gì cần quyết định? | [status.md](status.md) | D, theo bằng chứng từ các luồng |
+| Ai đang làm gì, lần sau tiếp tục ở đâu? | [A](streams/a-tds.md), [B](streams/b-compiler.md), [C](streams/c-postgres.md), [D](streams/d-integration.md) | Từng luồng |
+| Thay đổi trường dữ liệu, kiểu và hành vi lỗi? | [contracts.md](contracts.md) và fixture chung khi có | Bên tạo soạn, bên nhận duyệt, D tích hợp |
+| Vì sao chọn phương án này? | [ADR](decisions/0001-gateway.md) trong decisions/ | Người đề xuất và người ra quyết định |
+| Tính năng nào đã được chứng minh? | [acceptance.md](acceptance.md) và link artifact theo revision | D xác nhận, người chạy cung cấp log đã lọc |
+
+## Quy tắc bàn giao
+
+- Khi nhận việc, đổi trạng thái, gặp vướng mắc hoặc kết thúc phiên, cập nhật đúng tệp luồng. Ghi việc chặn bên khác ngay, nêu đầu mối và mốc cần trả lời. D phản ánh các vấn đề ảnh hưởng nhiều luồng lên bảng chung.
+- Dùng các trạng thái **Sẵn sàng → Đang làm → Chờ tích hợp → Đã nghiệm thu**. Khi bị chặn, ghi **Bị chặn** kèm phụ thuộc và điều kiện mở lại. Hoàn thành code cục bộ chỉ đủ để chuyển sang chờ tích hợp.
+- Trước khi ghép thay đổi, kiểm tra lại phiên bản các tệp chung. A/B/C sở hữu từng crate theo [cây thư mục](architecture.md). D điều phối thay đổi ở `posql-core`, `Cargo.toml`, `Cargo.lock`, client kiểm thử và CI. Khi sửa `posql-server`, A giữ phần phiên và xác thực, D giữ phần ghép module, hai bên thống nhất tệp cần sửa trước khi bắt đầu.
+- D chạy ghép sau mỗi thay đổi hợp đồng và cuối mỗi ngày có tích hợp. Cuối tuần đối chiếu với mốc gần nhất, cập nhật dự báo theo việc còn thiếu. Mỗi lần chuyển mốc phải có revision, lệnh tái hiện, kết quả, giới hạn và người xác nhận.
+- Liên kết từ mã việc đến mã ca, commit hoặc PR và log. Dùng dữ liệu tổng hợp. Không lưu mật khẩu, connection string thật, nội dung LOGIN7 hoặc dữ liệu doanh nghiệp vào tài liệu, issue hay log.
+
+## Mẫu ghi ở đầu mục bàn giao của từng luồng
+
+```text
+Ngày / người / revision / việc / trạng thái
+Đã làm và phần còn thiếu
+Hợp đồng đang dùng và thay đổi đề nghị
+Bằng chứng theo mã ca, lệnh tái hiện, thật hay giả lập, kết quả, link
+Bên cần hành động, quyết định và hạn
+Việc tiếp theo, tệp bắt đầu và điều kiện hoàn thành
+```
+
+Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi `B2 · RPC-01 · bị chặn`, chỉ rõ C phải xác nhận kiểu vật lý và A phải xác nhận chiều dài TDS trước G2. D giữ ca chưa đạt đến khi driver đọc đúng schema. Thông báo chat chỉ là lời nhắc, kết luận phải quay về tài liệu.
+
+## Khi hợp đồng thay đổi
+
+1. Mở đề nghị gắn mã như `CHG-001` trong tệp luồng. Ghi ví dụ trước/sau, lý do, mã ca bị ảnh hưởng, các bên tiêu thụ, tương thích ngược và cách hoàn tác.
+2. Bên tạo cùng mọi bên nhận rà soát. D cấp phiên bản mới khi thay đổi ngữ nghĩa, cập nhật [hợp đồng](contracts.md) và mẫu chuẩn. Nếu thay đổi ranh giới kiến trúc hay phạm vi, thêm ADR có ngày, trạng thái, lựa chọn, quyết định và hệ quả.
+3. Ghép theo thứ tự hợp đồng và fixture → bên tạo và bên dùng → kiểm thử xuyên suốt. Dùng một thay đổi đồng bộ hoặc giữ song song hai phiên bản trong lúc chuyển. Không ghép một phiên bản làm hỏng luồng còn lại.
+4. Nếu sai kết quả hoặc sai kiểu, thu hồi quy tắc mới, quay về hợp đồng đã kiểm chứng và ghi ca hồi quy trước khi mở lại. D ghi kết quả trên bảng mốc.
+
+## CHG-001 · G3 đã tích hợp trong lab
+
+Ngày 21-12-2026, D ghép hợp đồng v0.3. B đưa phiên bản ánh xạ vào plan, C nhận plan và phát từng hàng, A/D đọc kênh, xử lý hủy và kết thúc TDS. Giới hạn 32 cột đặt tại `posql-core`. Các crate cần được build cùng revision. Hình dạng SQLBatch và RPC trên đường truyền giữ nguyên. Client phải kiểm tra lỗi khi đọc tới cuối và mở lại kết nối sau hủy hoặc 50002.
+
+D lưu bằng chứng theo [mã ca](acceptance.md). Khi bàn giao, chuyển cùng lúc mã nguồn, lockfile, log và JSON đo tải. Mỗi người nhận đọc mục mới nhất của luồng, kiểm tra phiên bản mapping và tái hiện ca mình phụ trách. Thay đổi tiếp theo dùng mã CHG-002. Với lỗi tích hợp, D dừng cấp phiên thử, khôi phục cấu hình đã kiểm chứng và chạy lại SEL-02 trước khi mở lại.
+
+## Mẫu mô tả khi đề nghị tích hợp
+
+- Mã việc, mốc, người phụ trách và các tệp thay đổi.
+- Hợp đồng trước/sau, luồng phải duyệt và ảnh hưởng đến cấu hình.
+- Mã ca, lệnh chạy, revision, môi trường, số đạt/lỗi/bỏ qua/chưa chạy và lý do.
+- Rủi ro còn lại, cách quay lui, liên kết bàn giao và việc người tiếp theo cần làm.
+
+Hiện chưa cấu hình CI, issue hay tự động gửi thông báo.

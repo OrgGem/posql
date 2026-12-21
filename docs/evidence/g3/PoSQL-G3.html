@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PoSQL · Kế hoạch và kiến trúc</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#17324a;font:16px/1.62 system-ui,sans-serif;background:#fff}
+aside{position:fixed;inset:0 auto 0 0;overflow:auto;background:#102e41;color:white;padding:28px 18px;width:256px;z-index:3}
+.brand{font-size:28px;font-weight:750;letter-spacing:-.8px;padding-left:12px}.brand b{color:#66e2c3;font-weight:750}aside p{color:#bdd4db;font-size:12px;margin:0 12px}
+nav a{display:block;font-size:14px;text-decoration:none;color:#ecf4f6;border-radius:6px;padding:7px 12px;margin-bottom:2px}
+nav a:hover,nav a.active{background:#205064;color:white}nav a.active{box-shadow:inset 3px 0 #65d9c1}
+nav small,.eyebrow{display:block;color:#83caba;letter-spacing:1.4px;font-size:11px;text-transform:uppercase;font-weight:750}
+nav small{padding:0 12px;margin:23px 0 8px}.eyebrow{color:#136d66}
+main{margin-left:256px}article{margin:0 auto;max-width:1160px;padding:42px clamp(28px,4.4vw,70px) 72px}
+h1,h2{line-height:1.23;letter-spacing:-.025em;text-wrap:balance}h1{font-size:clamp(30px,3vw,44px);margin:16px 0 24px}h2{margin-top:38px;font-size:24px}h3{margin:26px 0 12px}
+p,li{max-width:89ch}li{margin-bottom:7px}a{color:#006765;text-underline-offset:3px}
+pre{padding:20px;background:#123045;color:#eaefee;border-radius:9px;overflow:auto;line-height:1.6}
+code{font-size:.9em;font-family:'DejaVu Sans Mono',monospace}p code,li code,td code{background:#e9f3f3;padding:1px 3px;border-radius:3px;color:#174756;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.53;min-width:580px}td,th{padding:12px 13px;text-align:left;vertical-align:top;overflow-wrap:break-word;border-bottom:1px solid #d7e4e8}th{background:#e8f2f3;font-size:13px}td:first-child{font-weight:600;min-width:104px}tr:nth-child(even){background:#f8fafb}
+.wrap,.graph{border:1px solid #d7e4e8;border-radius:9px;overflow:auto;margin-top:16px}.graph{padding:12px}.graph svg{min-width:800px;display:block;margin:auto;height:auto}
+#schedule{padding:22px 23px;border-radius:12px;background:#f1f7f7;margin-top:28px}#schedule h2{margin:0;font-size:21px}#schedule p{font-size:14px;margin:6px 0 16px;color:#476778}
+#buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:13px}button{font:inherit;cursor:pointer;color:inherit;border:0}
+#buttons button{font-size:14px;text-align:left;border:1px solid #c5dadb;border-radius:7px;background:white;padding:9px 12px;font-weight:650}
+#buttons button span{display:block;font-size:12px;font-weight:400}
+#buttons button[aria-pressed=true]{background:#066963;color:white;border-color:#066963}
+#jobs a{display:grid;grid-template-columns:auto 1fr;gap:12px;font-size:14px;line-height:1.48;text-decoration:none;padding:10px 0;border-bottom:1px solid #d6e6e5;color:#203c4a}
+#jobs a:hover{text-decoration:underline}#jobs b{color:#066963}#jobs a:last-child{border:0}
+header{display:none}footer{padding:15px 0;margin-top:36px;font-size:13px;color:#526979;border-top:1px solid #d7e4e8}
+@media(max-width:850px){aside{display:none;top:51px;width:100%}aside.show{display:block}aside .brand{display:none}header{display:flex;align-items:center;justify-content:space-between;background:#102e41;color:white;padding:9px 17px;font-weight:700;position:sticky;top:0;z-index:4}header button{background:#205064;border-radius:5px;padding:4px 12px;font-size:15px}main{margin:0}article{padding:27px 17px 65px}#buttons{grid-template-columns:1fr 1fr}#schedule{padding:16px}h1{font-size:29px}.graph svg{min-width:790px}}
+@media print{body{font-size:10pt}article[hidden],article{display:block!important;padding:0;break-before:page}header,aside,#schedule,footer{display:none}main{margin:0}table{min-width:0;font-size:9pt}td,th{padding:5px}tr,.graph{break-inside:avoid}.graph svg{min-width:0}.wrap,pre{overflow:visible}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:black;background:#eee}}
+#performance{padding:18px 0 0;border-top:1px solid #cadede;margin-top:12px}
+#performance h3{font-size:17px;margin:0 0 12px}#performance select{font:inherit;font-size:14px;color:#193d4f;border:1px solid #a7bdbe;border-radius:5px;padding:7px;background:white;max-width:100%}
+.bar{height:12px;background:#d8e7e6;border-radius:6px;overflow:hidden;margin:3px 0 8px}.bar div{height:100%;background:#08786b;border-radius:6px}
+#perfrows{font-size:14px;margin-top:10px}#perfrows b{font-variant-numeric:tabular-nums}#perfrows section{margin:13px 0 0}#perfrows span{display:inline-block;min-width:110px}
+</style></head><body>
+<header>PoSQL<button onclick="document.querySelector('aside').classList.toggle('show')">Mục lục</button></header>
+<aside><div class="brand">Po<b>SQL</b></div><p>G3 · Rust · Hợp đồng v0.3</p><nav><small>Điều hành</small><a href="#home">Tổng quan</a><a href="#status">Bảng điều phối</a><a href="#plan">Kế hoạch 8 tuần</a><small>Thiết kế</small><a href="#decision">Phân tích khả thi</a><a href="#arch">Kiến trúc &amp; thư mục</a><a href="#contract">Hợp đồng tích hợp</a><a href="#test">Ca nghiệm thu</a><a href="#work">Cách bàn giao</a><small>Luồng phát triển</small><a href="#a">A · TDS và phiên</a><a href="#b">B · Biên dịch</a><a href="#c">C · PostgreSQL</a><a href="#d">D · Tích hợp</a><small>Phụ lục</small><a href="#sql">SQL tham chiếu</a></nav></aside>
+<main><article id="home"><div class="eyebrow">POSQL &nbsp; / &nbsp; 01 &nbsp; / &nbsp; Tổng quan</div><div><h1>PoSQL · Cổng TDS cho PostgreSQL</h1>
+<p><strong>PoC Rust với Microsoft.Data.SqlClient.</strong> Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.</p>
+<p><strong>G3 kỹ thuật đã đạt trên dữ liệu Customers.</strong> 17/17 ca qua kiểm thử, bao gồm hủy lệnh, thay đổi schema, lỗi giữa luồng và đo tải. Chỉ chạy trong lab. Xem <a href="#status">quyết định về thí điểm và bàn giao</a>.</p>
+<p><strong>Phạm vi đầu tiên</strong> là một ứng dụng chỉ đọc, một phiên bản driver và một danh sách truy vấn có thể kiểm chứng. Chỉ tuyên bố hỗ trợ ứng dụng khi driver đọc đúng tên cột, kiểu, giá trị, lỗi và trạng thái phiên cho các ca đã chốt.</p>
+<section id="schedule"></section><h2>Bắt đầu từ đâu?</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Nhu cầu</th>
+<th>Tài liệu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nắm tiến độ, việc đang chặn, người cần phối hợp</td>
+<td><a href="#status">Bảng điều phối</a></td>
+</tr>
+<tr class="even">
+<td>Quyết định có đầu tư hay không</td>
+<td><a href="#decision">Tính khả thi và các phương án</a></td>
+</tr>
+<tr class="odd">
+<td>Đọc luồng xử lý, giới hạn và cây thư mục</td>
+<td><a href="#arch">Kiến trúc hệ thống</a></td>
+</tr>
+<tr class="even">
+<td>Lập lịch, giao việc và nghiệm thu</td>
+<td><a href="#plan">Kế hoạch 8 tuần</a></td>
+</tr>
+<tr class="odd">
+<td>Thay đổi dữ liệu đi qua các module</td>
+<td><a href="#contract">Hợp đồng tích hợp</a></td>
+</tr>
+<tr class="even">
+<td>Xác định thế nào là đúng</td>
+<td><a href="#test">Bộ ca và bằng chứng</a></td>
+</tr>
+<tr class="odd">
+<td>Tiếp nhận công việc từ người hoặc phiên khác</td>
+<td><a href="#work">Quy ước phối hợp</a></td>
+</tr>
+</tbody>
+</table>
+</div><h2>Chạy lại PoC</h2>
+<p>Gateway là binary Rust cho Linux. Chỉ bộ thử dùng .NET. Đã kiểm tra với Rust 1.95.0, .NET SDK 10.0.405, Microsoft.Data.SqlClient 6.1.8 và PostgreSQL 17.12. Cần Python 3.10+, OpenSSL, pkg-config, header OpenSSL, trình biên dịch C và Docker cục bộ qua socket <code>/var/run/docker.sock</code>.</p>
+<p>Trong máy cloud đã chuẩn bị, mở Bash ở thư mục gốc repo và nạp hai bộ công cụ cài theo người dùng. Trên máy đã có Rust và .NET trong PATH, bỏ qua hai lệnh này.</p>
+<pre class="bash"><code>source /workspace/rust-env.sh
+source /workspace/dotnet-env.sh</code></pre>
+<p>Cần image <code>postgres:17-bookworm</code> có sẵn. Nếu thiếu, chạy <code>docker --host=unix:///var/run/docker.sock pull postgres:17-bookworm</code>. Sau đó kiểm tra từ thư mục gốc repo.</p>
+<pre class="bash"><code>cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --workspace --all-targets --locked
+cargo test --workspace --doc --locked
+bash .agents/skills/posql-db/scripts/check.sh pg
+python3 tests/smoke.py
+python3 tests/load.py &gt; /tmp/posql-load.json</code></pre>
+<p>Bộ thử build gateway và client theo lockfile, tạo PostgreSQL dùng một lần, tài khoản chỉ đọc, chứng chỉ thử và mật khẩu ngẫu nhiên. Các cổng thử đều do hệ điều hành chọn trên loopback. <code>smoke.py</code> chạy 16 ca qua SqlClient, diễn tập quay lui giữa hai cấu hình, kiểm tra hủy lệnh và timeout khi chờ khóa, đổi dữ liệu và kiểu cột qua kết nối quản trị riêng rồi dừng PostgreSQL có chủ đích. Chờ <code>PASS PoSQL end-to-end</code> và mã thoát 0.</p>
+<p><code>load.py</code> chạy LOAD-01 trên Linux bằng bản Release, xen kẽ truy vấn 1 và 256 hàng ở 1, 5 và 10 phiên. Kết quả JSON ghi ra stdout, tiến độ và <code>PASS LOAD-01</code> ghi ra stderr. Chạy riêng khi máy ít tải. Xem <a href="#test">hồ sơ đo và SQL tham chiếu</a> để lặp lại đúng lần bàn giao. Không cần SQL Server. Không lưu chứng chỉ hay mật khẩu trong repo.</p>
+<h2>Khởi chạy thủ công trong lab</h2>
+<p>Để giữ gateway chạy cho client riêng, chuẩn bị PostgreSQL cục bộ với bảng <code>public.customers(customer_id integer PRIMARY KEY, customer_name varchar(50) NULL, sort_key integer NULL)</code>. Cấp SELECT cho role riêng. Thiết lập các biến bên dưới bằng cấu hình cục bộ an toàn rồi chạy <code>cargo run --locked -p posql-server</code>. Không dùng thông tin đăng nhập production.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Biến</th>
+<th>Mục đích</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>POSQL_USER</code>, <code>POSQL_PASSWORD</code></td>
+<td>Tài khoản SQL thử nghiệm tại gateway, độc lập với PG</td>
+</tr>
+<tr class="even">
+<td><code>POSQL_PFX</code>, <code>POSQL_PFX_PASSWORD</code></td>
+<td>Tệp PKCS#12 và mật khẩu. Chứng chỉ phải khớp tên/IP máy chủ và được client tin cậy</td>
+</tr>
+<tr class="odd">
+<td><code>POSQL_PORT</code></td>
+<td>Mặc định 1433. Chỉ bind 127.0.0.1</td>
+</tr>
+<tr class="even">
+<td><code>PGDATABASE</code>, <code>PGUSER</code>, <code>PGPASSWORD</code>, <code>PGPORT</code></td>
+<td>PG cục bộ 127.0.0.1. Cổng mặc định 5432. Chặng PG trong lab chưa bật TLS</td>
+</tr>
+</tbody>
+</table>
+</div><p>Client dùng database logic <code>Sales</code>, TLS 1.2, <code>Encrypt=True</code>, <code>TrustServerCertificate=False</code>, <code>Pooling=False</code> và <code>MultipleActiveResultSets=False</code>. Ví dụ T-SQL dùng tham số <code>@minId</code> khai báo <code>SqlDbType.Int</code> trong <code>SqlCommand</code>.</p>
+<pre class="sql"><code>SELECT TOP (2) [Id], [Name] FROM [dbo].[Customers]
+WHERE [Id] &gt; @minId ORDER BY [Id] ASC;</code></pre>
+<h2>Giới hạn của bản thử</h2>
+<ul>
+<li>Chỉ một SELECT trên mapping cố định hoặc biểu thức số nguyên. SQLBatch và RPC <code>sp_executesql</code> với tham số int, gồm NULL. Không hỗ trợ ghi, lệnh SET, MARS, pooling, transaction do client điều khiển, DDL, stored procedure nghiệp vụ, hàm tùy ý, COUNT hay ISNULL.</li>
+<li>Tối đa 16 phiên, một kết nối PG mỗi phiên, tối đa 8 KiB văn bản SQL UTF-8, 256 token ngoài khoảng trắng, 32 tham số và 32 cột. PostgreSQL có timeout 5 giây mỗi statement. Gateway truyền từng hàng qua kênh tối đa 8 hàng, gói TDS tối đa 4.096 byte. Ngân sách cộng dồn cho mỗi kết quả là 1.000 hàng và 1 MiB dữ liệu hàng ước tính.</li>
+<li>Khi hủy lệnh hoặc có lỗi backend, bỏ mọi hàng đã nhận của lệnh đó và kết nối lại. Chỉ dùng kết quả sau khi đọc đến hết và xác nhận thành công. Luồng khác vẫn chạy độc lập.</li>
+<li>Đã thử hủy khi chờ khóa PostgreSQL, đọc chậm và đo tải ngắn trên dữ liệu tổng hợp. Chưa đối chiếu với SQL Server, chưa kiểm thử ứng dụng thật hay chứng minh SLA. Xem <a href="#status">bảng điều phối</a> khi tiếp quản.</li>
+</ul>
+</div></article><article id="status"><div class="eyebrow">POSQL &nbsp; / &nbsp; 02 &nbsp; / &nbsp; Bảng điều phối</div><div><h1>Bảng điều phối PoSQL</h1>
+<p><strong>G3 kỹ thuật đã hoàn thành trong lab. Chưa duyệt thí điểm với ứng dụng thật.</strong></p>
+<p>Ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.3 · mapping <code>customers-v1</code> · Microsoft.Data.SqlClient 6.1.8 · PostgreSQL 17.12. Bản mã kiểm thử có mã nhận diện <code>f58259e32dd7</code> theo <a href="#test">hướng dẫn kiểm tra</a>.</p>
+<h2>Tiến độ</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Mốc</th>
+<th>Kết quả</th>
+<th>Bằng chứng và giới hạn</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>G0 · Phạm vi và hợp đồng</td>
+<td>Đủ cho lab</td>
+<td>5 crate, hồ sơ client và <a href="#contract">mẫu RPC</a>. Chỉ dùng Customers</td>
+</tr>
+<tr class="even">
+<td>G1 · TDS tới PG</td>
+<td>6/6 đạt lại</td>
+<td>TLS, từ chối sai thông tin, đọc lại Huế → Hà Nội và báo lỗi khi dừng PostgreSQL</td>
+</tr>
+<tr class="odd">
+<td>G2 · RPC và kiểu</td>
+<td>7/7 đạt lại</td>
+<td>Bind int kể cả NULL, TOP và thứ tự NULL. COUNT và ISNULL được từ chối đúng</td>
+</tr>
+<tr class="even">
+<td>G3 · Hủy, truyền hàng, tải</td>
+<td>4/4 đạt trong lab</td>
+<td>SES-01, SES-02, ERR-02 và LOAD-01. Diễn tập quay lui cục bộ thành công</td>
+</tr>
+</tbody>
+</table>
+</div><p>Đã chạy 31 unit test Rust và <a href="#test">17 ca nghiệm thu</a>. Kết quả gồm cả kiểm thử từ chối. Dữ liệu mẫu đủ để xác nhận từng hành vi trong ma trận. Mức tương thích với ứng dụng thật còn phụ thuộc vào các truy vấn bắt buộc và giao thức driver của ứng dụng.</p>
+<p><strong>Quyết định G3.</strong> Giữ cấu hình chỉ đọc, tối đa 16 phiên và chỉ nghe trên loopback. Đã đo đến 10 phiên. Chặng PG chưa có TLS. Chưa chạy SQL Server theo yêu cầu hoãn tải. Chưa có căn cứ cam kết SLA, thay thế SQL Server hoặc cấp lưu lượng thật.</p>
+<h2>Bàn giao song song</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Luồng và tệp bàn giao</th>
+<th>Đã giao</th>
+<th>Việc nhận tiếp theo và đầu mối</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="#a">A3 · TDS và phiên</a></td>
+<td>ROW theo từng gói, DONE_ATTN, lỗi giữa luồng và đóng đúng phiên</td>
+<td>A nhận cấu hình client từ D. Xác nhận reset và hủy khi thao tác ghi TLS bị chặn trước khi mở rộng</td>
+</tr>
+<tr class="even">
+<td><a href="#b">B3 · Biên dịch</a></td>
+<td>Plan gắn phiên bản, giới hạn cột dùng chung và 35 truy vấn phủ định</td>
+<td>B nhận mẫu SQL từ D. Phân loại theo tác vụ, duyệt kiểu và mapping với C</td>
+</tr>
+<tr class="odd">
+<td><a href="#c">C3 · PostgreSQL</a></td>
+<td>Kênh 8 hàng, token hủy, kiểm tra schema có khóa, đối chứng trực tiếp</td>
+<td>C đối chiếu schema thật với B, kiểm tra TLS hai đường đọc và hủy, đo chi phí catalog với D</td>
+</tr>
+<tr class="even">
+<td><a href="#d">D3 · Tích hợp</a></td>
+<td>Hồi quy, JSON tải, diễn tập hai cấu hình và <a href="#home">cách chạy lại</a></td>
+<td>D làm việc với chủ ứng dụng và vận hành để có dữ liệu thật đã ẩn thông tin, ngưỡng tải và người quyết định quay lui</td>
+</tr>
+</tbody>
+</table>
+</div><h2>Quyết định còn phụ thuộc bên ngoài lab</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>Phụ trách và đầu vào</th>
+<th>Điều kiện đóng</th>
+<th>Phạm vi khi chưa đóng</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q-01 · Mở</td>
+<td>D và chủ ứng dụng</td>
+<td>Xác nhận driver, kiểu đăng nhập, cấu hình, mẫu tác vụ bắt buộc và kết quả mong đợi đã ẩn dữ liệu</td>
+<td>Customers và SqlClient đã ghim</td>
+</tr>
+<tr class="even">
+<td>Q-02 · Đã đóng 21-12-2026</td>
+<td>A và D</td>
+<td>Codec TDS Rust, mssql-mock-tds chỉ tham khảo, CA và PKCS#12 dùng một lần</td>
+<td><a href="#decision">ADR 0001</a></td>
+</tr>
+<tr class="odd">
+<td>Q-03 · Mở</td>
+<td>B và C</td>
+<td>Chốt schema, collation, kiểu, quyền và phiên bản mapping cho từng tác vụ đích</td>
+<td>Từ chối ngoài ánh xạ cố định</td>
+</tr>
+<tr class="even">
+<td>Q-04 · Mở</td>
+<td>C, D và vận hành</td>
+<td>Chốt ngân sách PG, ngưỡng thực tế, thời gian đo dài, người vận hành và người có quyền dừng</td>
+<td>Áp dụng ngưỡng kỹ thuật trong lab. Chưa cho thí điểm bên ngoài</td>
+</tr>
+</tbody>
+</table>
+</div><h2>Điều kiện ra khỏi lab</h2>
+<p>D chỉ đề nghị thí điểm sau khi Q-01, Q-03 và Q-04 đóng, toàn bộ tác vụ bắt buộc qua kiểm tra dữ liệu và metadata, TLS đến PG được xác minh, tải đạt mục tiêu đã duyệt và quay lui được diễn tập trong staging. Thử nghiệm hiện tại chỉ đổi cấu hình giữa hai tiến trình cùng binary trên dữ liệu tạm. Xem <a href="#plan">kế hoạch</a> để đối chiếu tiêu chí từng luồng.</p>
+<p>Mỗi luồng ghi thay đổi và kết quả vào mục bàn giao của mình. D cập nhật bảng này và lưu log sau mỗi lần ghép theo <a href="#work">quy ước phối hợp</a>. Khi đóng một Q, ghi ngày và quyết định để người nhận có thể tra cứu.</p>
+</div></article><article id="plan"><div class="eyebrow">POSQL &nbsp; / &nbsp; 03 &nbsp; / &nbsp; Kế hoạch 8 tuần</div><div><h1>Kế hoạch triển khai và nghiệm thu</h1>
+<p><strong>Mục tiêu 8 tuần</strong> là quyết định có thể thí điểm với một ứng dụng chỉ đọc hay không. Giả định có bốn đầu mối A–D làm song song, một người hiểu nghiệp vụ và một môi trường PG tách biệt. Đây là ước lượng ban đầu, chưa phải lịch phát hành. Nếu chỉ có một người, làm lần lượt theo phụ thuộc và đo lại tốc độ sau G1.</p>
+<p><strong>Kết quả 21-12-2026.</strong> G0–G3 đã hoàn thành phần kỹ thuật trong lab trên dữ liệu Customers. Đã chạy lại G1 và G2, kiểm tra hủy, truyền hàng, thay đổi schema và đo tải. Hai cấu hình gateway cục bộ đã được dùng để diễn tập quay lui. Tạm dừng ở phạm vi lab đến khi xác nhận Q-01, Q-03 và Q-04. Xem <a href="#status">bảng điều phối</a> và <a href="#test">bằng chứng</a>. Lịch dưới đây giữ nguyên dự toán ban đầu.</p>
+<h2>PoC Rust trong G0 và G1</h2>
+<p>Dự kiến 5–10 ngày làm việc cho phép thử kỹ thuật đầu tiên trong kế hoạch 8 tuần. Các bước có thể thực hiện song song. Bước P4 cần cả kết nối, compiler và backend. Không tải SQL Server trong đợt này.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Bước</th>
+<th>Phụ trách</th>
+<th>Bằng chứng để đánh giá</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P0 · Cargo workspace</td>
+<td>D0</td>
+<td>Năm crate biên dịch cùng nhau, ghi nhận phiên bản Rust, chạy <code>cargo test --workspace --locked</code></td>
+</tr>
+<tr class="even">
+<td>P1 · TDS</td>
+<td>A0, A1, D0</td>
+<td>Rà soát <code>mssql-mock-tds</code> của Microsoft để tham khảo. Dùng SqlClient kiểm tra kết nối TDS 7.4 với TLS và LOGIN7 trên gateway thử nghiệm</td>
+</tr>
+<tr class="odd">
+<td>P2 · T-SQL</td>
+<td>B0, B1</td>
+<td>Kiểm thử độc lập AST, ánh xạ tên, thứ tự cột và trường hợp phải từ chối</td>
+</tr>
+<tr class="even">
+<td>P3 · PostgreSQL</td>
+<td>C0, C1</td>
+<td>Thực thi kế hoạch có tham số trên dữ liệu PG tạm với vai trò đọc. Xác nhận kết quả và kiểu vật lý</td>
+</tr>
+<tr class="odd">
+<td>P4 · Ghép hệ thống</td>
+<td>A1, B1, C1, D1</td>
+<td>SqlClient đọc dữ liệu PG qua Rust. Đổi dữ liệu bằng kết nối thứ hai rồi đọc lại để loại trừ phản hồi cố định</td>
+</tr>
+<tr class="even">
+<td>P5 · Kiểu trả về</td>
+<td>A1, B1, C1, D1</td>
+<td>Kiểm tra tên, thứ tự, kiểu, Unicode, NULL và metadata khi không có hàng</td>
+</tr>
+<tr class="odd">
+<td>P6 · Quyết định</td>
+<td>D1 với A/B/C</td>
+<td>Ghi kết quả từng bước, giới hạn của giao thức và chi phí còn lại vào <a href="#status">bảng điều phối</a>. Đánh giá lại G1 trước khi mở rộng</td>
+</tr>
+</tbody>
+</table>
+</div><p>D đã nghiệm thu riêng các ca lỗi và đường truyền thật bằng SqlClient cho G1 và G2. Các trường hợp từ chối đúng nằm trong ma trận nghiệm thu.</p>
+<h2>Việc cần làm trong năm ngày đầu</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Ngày</th>
+<th>Người dẫn</th>
+<th>Kết quả phải chia sẻ</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>D + chủ ứng dụng</td>
+<td>Chọn một tác vụ đọc quan trọng, lấy phiên bản driver, kiểu đăng nhập, thiết lập kết nối và mẫu SQL đã ẩn dữ liệu. Nếu chưa có, dùng mẫu Customers và đánh dấu chỉ là thử nghiệm kỹ thuật</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>A + D</td>
+<td>Ghim bộ công cụ Rust, SDK .NET cho client thử nghiệm và phiên bản SqlClient, dựng client, CA thử nghiệm và chứng chỉ đúng hostname. Ghi cách xác minh TLS và cách tái hiện lỗi login</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>B + C</td>
+<td>Thống nhất mapping, thứ tự tham số, kiểu và dữ liệu mẫu. Chạy lại SQL tham chiếu, đối chiếu với <a href="#contract">hợp đồng hiện hành</a></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>A + B + C</td>
+<td>Chạy riêng từng module với đối tác giả lập. A nhận schema mẫu, B nhận catalog mẫu, C nhận plan mẫu. Ghi rõ phần nào đã dùng hệ thật</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>D + A/B/C</td>
+<td>Rà soát G0, thống nhất thay đổi hợp đồng, cập nhật bảng mốc và chọn việc còn chặn đường đi từ client tới PG</td>
+</tr>
+</tbody>
+</table>
+</div><h2>Các mốc quyết định</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Mốc dự kiến</th>
+<th>Phạm vi và mã việc</th>
+<th>Điều kiện qua mốc</th>
+<th>Nếu chưa đạt</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>G0 · tuần 1</td>
+<td>A0, B0, C0, D0</td>
+<td>Có hồ sơ kết nối, phiên bản ghim, bản build chung, ví dụ request/plan/schema và bộ ca được các luồng dùng thống nhất</td>
+<td>Khóa phạm vi ở Customers nếu thiếu workload. Không hứa hỗ trợ ứng dụng cụ thể</td>
+</tr>
+<tr class="even">
+<td>G1 · tuần 2–3</td>
+<td>A1, B1, C1, D1</td>
+<td>SqlClient mở TLS và login đúng. Ca NET-01, NET-02, SEL-01, SEL-02, SEL-03, ERR-01 đều đạt qua driver, có bằng chứng thực thi thật</td>
+<td>Dừng mở rộng dialect. Phân biệt lỗi handshake, parser, executor và encoder. Xem lại <a href="#decision">ADR 0001</a> nếu chưa có đường xử lý</td>
+</tr>
+<tr class="odd">
+<td>G2 · tuần 4–5</td>
+<td>A2, B2, C2, D2</td>
+<td>RPC-01, RPC-02, ORD-01, REJ-01, REJ-02, TYPE-01, TYPE-02 đạt theo <a href="#test">ma trận</a>. Các ca G1 vẫn đạt</td>
+<td>Thu hẹp danh sách phép toán. Tính năng chưa chứng minh phải trả lỗi rõ ràng. Ca bắt buộc chưa đạt vẫn chặn mốc</td>
+</tr>
+<tr class="even">
+<td>G3 · tuần 6–8</td>
+<td>A3, B3, C3, D3</td>
+<td>SES-01, SES-02, ERR-02, LOAD-01 đạt. Chạy lại G1–G2. Chốt phạm vi thí điểm, báo cáo giới hạn và diễn tập quay lui</td>
+<td>Không cấp lưu lượng thật nếu có lỗi sai dữ liệu, rò phiên, thiếu tác vụ bắt buộc hoặc không có đường quay lui</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>Đường găng</strong> đi qua hồ sơ client → PRELOGIN/TLS → LOGIN7 → truy vấn thật → RPC có kiểu → kiểm thử hủy và tách phiên. B và C có thể phát triển trước bằng ví dụ đã chốt. Không cần chờ toàn bộ protocol để kiểm tra SQL.</p>
+<h3>Phân bổ tuần 6–8</h3>
+<ul>
+<li><strong>Tuần 6</strong> kiểm tra lỗi sau khi trả một phần dữ liệu, ATTENTION, timeout, đóng kết nối và hai phiên chạy đồng thời. Kiểm tra hành vi khi thay đổi schema.</li>
+<li><strong>Tuần 7</strong> đo chi phí gateway so với truy cập trực tiếp bằng <code>tokio-postgres</code>, chạy bộ tác vụ đã chốt, sửa lỗi ảnh hưởng dữ liệu và đo lại trên cùng dữ liệu.</li>
+<li><strong>Tuần 8</strong> thử chuyển một client thử nghiệm sang gateway trong staging, diễn tập quay lại cấu hình trước đó, chốt giới hạn và người vận hành. Ghi quyết định tiếp tục hoặc dừng.</li>
+</ul>
+<h2>Phạm vi để kiểm soát ước lượng</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Nhận trong thử nghiệm</th>
+<th>Hoãn cho đến khi có quyết định mới</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Một database, mapping tường minh, dữ liệu Unicode, số nguyên, NULL, TOP có ORDER BY xác định, tham số int, số phép toán giới hạn</td>
+<td>SQL tùy ý, so sánh text phụ thuộc collation, DML, transaction do client điều khiển, DDL, truy vấn nhiều database</td>
+</tr>
+<tr class="even">
+<td>SQLBatch một câu và RPC sp_executesql đơn giản</td>
+<td>Stored procedure nghiệp vụ, SQL động lồng nhau, MARS, BCP, cursor, Windows Auth, TDS 8.0, duyệt catalog như SSMS</td>
+</tr>
+<tr class="odd">
+<td>Tắt pooling đầu tiên, giới hạn số phiên</td>
+<td>Pooling phía ứng dụng và backend, multiplexing, mở rộng nhiều replica trước khi đo</td>
+</tr>
+</tbody>
+</table>
+</div><h2>Bàn giao sau G3</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Luồng</th>
+<th>Phần đã ghép</th>
+<th>Việc mở lại khi có dữ liệu thực tế</th>
+<th>Điều kiện hoàn tất</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="#a">A3</a></td>
+<td>ATTENTION, phản hồi từng hàng, lỗi khi trả dở và đóng phiên</td>
+<td>Chạy đúng cấu hình driver theo Q-01, kiểm tra hủy khi đường ghi bị chặn</td>
+<td>Có bằng chứng kết nối lại, không ảnh hưởng phiên khác và không để lệnh PG mồ côi</td>
+</tr>
+<tr class="even">
+<td><a href="#b">B3</a></td>
+<td>Plan gắn phiên bản, phạm vi truy vấn Customers, từ chối ngoài tập</td>
+<td>Phân loại các câu lệnh của Q-01 theo nghiệp vụ, duyệt mapping với C</td>
+<td>Mỗi mẫu bắt buộc có SQL, metadata, dữ liệu mong đợi và ca qua driver</td>
+</tr>
+<tr class="odd">
+<td><a href="#c">C3</a></td>
+<td>Kiểm tra schema, kênh giới hạn, hủy đúng phiên, đối chứng trực tiếp</td>
+<td>Kiểm tra Q-03, TLS cho kết nối đọc và hủy, đề xuất ngân sách theo Q-04</td>
+<td>Schema, quyền, chi phí kiểm tra và giới hạn kết nối được xác nhận trong staging</td>
+</tr>
+<tr class="even">
+<td><a href="#d">D3</a></td>
+<td>Chạy hồi quy, đo tải, diễn tập quay lui cục bộ</td>
+<td>Chốt Q-01 và Q-04, tái chạy trên staging, điều phối quyết định</td>
+<td>Tất cả ca bắt buộc đạt, có người chịu trách nhiệm dừng và đường quay lui đã thử</td>
+</tr>
+</tbody>
+</table>
+</div><h2>Quyết định sau G3</h2>
+<ol type="1">
+<li><strong>Thí điểm</strong> chỉ khi 100% ca bắt buộc của ứng dụng đạt, không sai kiểu hay giá trị, quyền chỉ đọc đã xác nhận, chủ ứng dụng chấp nhận giới hạn và có phương án thoát. Khi chưa có kết quả SQL Server để so sánh, chỉ ghi mức đã kiểm chứng bằng fixture và driver. Chưa công bố tương thích SQL Server rộng rãi.</li>
+<li><strong>Thu hẹp hoặc đổi hướng</strong> nếu cần thay quá nhiều code ứng dụng, có quy tắc collation không thể giữ đúng hoặc chi phí vận hành cao hơn đổi driver. So sánh bằng cùng bộ tác vụ.</li>
+<li><strong>Mở rộng có điều kiện</strong> bằng đợt riêng cho reset/pooling và các truy vấn ORM cần thiết. Trước khi ghi, viết ADR về transaction, mapping quyền, idempotency và lỗi commit. Test ghi chỉ dùng dữ liệu tạm. Chỉ ước lượng triển khai thật khi đã đo với tác vụ của ứng dụng đích.</li>
+</ol>
+<p><strong>Quay lui.</strong> Giữ nguyên cấu hình và nguồn dữ liệu đang hoạt động của ứng dụng. Chỉ chuyển client thử nghiệm đã chọn. Nếu lệch dữ liệu, trả sai metadata, không hủy được lệnh hoặc vượt ngưỡng đã chốt, dừng nhận phiên mới, đóng hoặc chờ phiên thử nghiệm, khôi phục cấu hình cũ và xác nhận tác vụ ban đầu. Mô hình này không bao gồm đồng bộ dữ liệu giữa hai hệ.</p>
+</div></article><article id="decision"><div class="eyebrow">POSQL &nbsp; / &nbsp; 04 &nbsp; / &nbsp; Phân tích khả thi</div><div><h1>ADR 0001 · Thử nghiệm gateway TDS chỉ đọc</h1>
+<p><strong>Đã chọn Rust cho PoC</strong> · 21-12-2026 · Chủ dự án đã chọn công nghệ. Việc thí điểm cần thêm bằng chứng tương thích. Đã đánh giá lại tại G1 và G3 theo <a href="#plan">kế hoạch</a>.</p>
+<h2>Quyết định cho PoC</h2>
+<p>Ứng dụng hiện có phải tiếp tục dùng driver SQL Server trong khi dữ liệu nằm trên PostgreSQL tiêu chuẩn. Chọn một tiến trình Rust độc lập trên Tokio, biên dịch một tập T-SQL giới hạn bằng sqlparser và thực thi bằng tokio-postgres. Triển khai container là mục tiêu sau PoC. Ưu tiên chứng minh đường truyền qua driver thật trước khi mở rộng thư viện hàm.</p>
+<p><strong>Đánh giá sau G3.</strong> Tiếp tục dùng Rust cho gateway chỉ đọc trong lab. <a href="#test">Kết quả thực nghiệm</a> đủ để kiểm tra một tập tác vụ ứng dụng cụ thể khi có mẫu đã ẩn dữ liệu. Chưa duyệt thí điểm thực tế. Việc mở rộng phụ thuộc vào mức bao phủ truy vấn nghiệp vụ và chi phí vận hành.</p>
+<h2>Ước lượng khả thi theo năng lực</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Năng lực</th>
+<th>Nhận định</th>
+<th>Điều kiện làm thay đổi quyết định</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Đọc bảng PostgreSQL có mapping tường minh</td>
+<td>Khả thi cao</td>
+<td>Tên mơ hồ, schema thay đổi liên tục hoặc đòi quyền vượt vai trò đọc</td>
+</tr>
+<tr class="even">
+<td>TLS, LOGIN7, SQLBatch qua một SqlClient</td>
+<td>Khả thi có điều kiện</td>
+<td>PoC đạt handshake, SQLBatch phân mảnh và lỗi đăng nhập với SqlClient 6.1.8. Chưa chứng minh cho driver khác</td>
+</tr>
+<tr class="odd">
+<td>Truy vấn có tham số qua RPC</td>
+<td>Khả thi có điều kiện</td>
+<td>Driver phát loại RPC chưa hỗ trợ hoặc suy ra kiểu khác với ứng dụng</td>
+</tr>
+<tr class="even">
+<td>Tương thích dữ liệu, metadata và trạng thái phiên</td>
+<td>Rủi ro cao</td>
+<td>Collation, ngày giờ, decimal, pooling hoặc SET ảnh hưởng hành vi thực</td>
+</tr>
+<tr class="odd">
+<td>Thay SQL Server cho mọi ứng dụng, ORM và SSMS</td>
+<td>Chưa đủ cơ sở</td>
+<td>Phụ thuộc catalog, stored procedure, MARS, Windows Auth, giao dịch và tính năng riêng của engine</td>
+</tr>
+</tbody>
+</table>
+</div><p>Đã có số liệu tải tổng hợp. Chưa có danh sách SQL hay tải thực tế của ứng dụng. Trước khi thí điểm, D cần lấy các mẫu đã loại bỏ thông tin nhạy cảm, chia theo <strong>tác vụ nghiệp vụ</strong> và đánh dấu bắt buộc. Một câu lệnh chưa hỗ trợ trên đường chạy bắt buộc có thể làm hỏng cả tác vụ dù phần lớn câu khác đã qua.</p>
+<h2>So sánh cùng tiêu chí</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Phương án</th>
+<th>Driver SQL Server</th>
+<th>Giữ cụm PG có sẵn</th>
+<th>Chi phí chính và lý do chọn</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Gateway PoSQL</td>
+<td>Có, trong phạm vi đã thử</td>
+<td>Có, cần cấp quyền và mapping</td>
+<td>Chủ động kiểm soát schema và vận hành. Phải duy trì TDS, kiểu, lỗi và hành vi SQL</td>
+</tr>
+<tr class="even">
+<td>Babelfish + postgres_fdw</td>
+<td>Có qua Babelfish</td>
+<td>Có thêm một instance trung gian</td>
+<td>Thử song song nếu vướng protocol. Cần kiểm chứng foreign table qua TDS, pushdown, catalog, giao dịch và phiên bản cụ thể</td>
+</tr>
+<tr class="odd">
+<td>Đổi ứng dụng sang Npgsql hoặc API</td>
+<td>Phải sửa phía gọi</td>
+<td>Có</td>
+<td>Ưu tiên nếu đổi được driver với chi phí thấp hơn duy trì gateway</td>
+</tr>
+<tr class="even">
+<td>PgBouncer trước PG</td>
+<td>Driver phải nói giao thức PostgreSQL</td>
+<td>Có</td>
+<td>Chỉ giải quyết quản lý kết nối, không nhận TDS</td>
+</tr>
+</tbody>
+</table>
+</div><h2>Cơ sở chọn công nghệ</h2>
+<ul>
+<li><a href="https://github.com/apache/datafusion-sqlparser-rs" rel="noreferrer" target="_blank">sqlparser</a> dùng MsSqlDialect để tạo AST. Việc suy luận kiểu, kiểm tra quyền và sinh SQL PostgreSQL thuộc về PoSQL. Phải kiểm chứng từng cú pháp vì mức bao phủ T-SQL khác ScriptDom.</li>
+<li><a href="https://github.com/microsoft/mssql-rs/tree/main/mssql-mock-tds" rel="noreferrer" target="_blank">mssql-mock-tds</a> của Microsoft dùng giấy phép MIT. Chỉ tham khảo để kiểm thử protocol. Mock trả dữ liệu cấu hình sẵn và không xác thực tài khoản thực. PoSQL cần tự kiểm tra đăng nhập và thực thi trên PG.</li>
+<li><a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-tds/" rel="noreferrer" target="_blank">MS-TDS</a> là đặc tả giao thức. <a href="https://learn.microsoft.com/en-us/sql/connect/ado-net/encryption-and-certificate-validation" rel="noreferrer" target="_blank">SqlClient và chứng chỉ</a> cùng <a href="https://learn.microsoft.com/en-us/sql/connect/ado-net/sql-server-connection-pooling" rel="noreferrer" target="_blank">pooling</a> là hai điểm buộc phải thử với client thật.</li>
+<li><a href="https://docs.rs/tokio-postgres/" rel="noreferrer" target="_blank">tokio-postgres</a> hỗ trợ tham số theo vị trí và đọc kết quả theo luồng. Một phiên trên một kết nối giúp giữ trạng thái dễ hiểu, đồng thời đặt trần số client bằng ngân sách kết nối PostgreSQL.</li>
+</ul>
+<h2>Lịch sử thay đổi</h2>
+<p>Đề xuất đầu tiên dùng .NET, ScriptDom và Npgsql. Sau khi chủ dự án chọn Rust, chuyển gateway sang Cargo workspace để kiểm soát bộ đệm, vòng đời kết nối và cách đóng gói binary. Phần C# còn lại là ứng dụng kiểm thử Microsoft.Data.SqlClient. Chưa có số đo so sánh hiệu năng hai runtime. Chấp nhận chi phí phát triển bộ dịch và TDS server cho phạm vi giới hạn.</p>
+<h2>Hệ quả và phương án dừng</h2>
+<p>Không cam kết chỉ thay địa chỉ máy chủ. Thí điểm có thể yêu cầu cài CA tin cậy, tắt pooling và MARS, chọn SQL Authentication và giới hạn câu truy vấn. Nếu ứng dụng bắt buộc đăng nhập Windows, ghi dữ liệu, dùng stored procedure hay không cho đổi thiết lập kết nối, phải định giá lại trước khi coi đây là ứng dụng thí điểm.</p>
+<p>Nếu G1 không đạt sau thời hạn đã chốt, ngừng mở rộng compiler. So sánh lại hai phương án thay thế trên cùng bộ dữ liệu và cùng tác vụ. Nếu đạt G3, lập ADR riêng trước khi cho phép ghi hoặc thay đổi mô hình gắn kết nối. Không tự động chuyển tiếp truy vấn chưa hỗ trợ sang một hệ khác.</p>
+</div></article><article id="arch"><div class="eyebrow">POSQL &nbsp; / &nbsp; 05 &nbsp; / &nbsp; Kiến trúc &amp; thư mục</div><div><h1>Kiến trúc hệ thống và cấu trúc thư mục</h1>
+<h2>G3 trong lab</h2>
+<p>Gateway là binary Rust chạy cục bộ. Kết nối thực được kiểm tra qua <code>Microsoft.Data.SqlClient → posql-server → posql-tds / posql-compiler → posql-postgres → PostgreSQL 17</code>. Rust tự xử lý giao thức phía server. Không có SQL Server hay mock trả sẵn dữ liệu trong luồng chạy.</p>
+<p>Mỗi truy vấn bảng kiểm tra kiểu, nullability và khóa chính của mapping cố định trong một giao dịch chỉ đọc với khóa ACCESS SHARE. Tối đa 16 phiên TDS hoạt động, mỗi phiên giữ một kết nối PostgreSQL. Kết quả đi từ <code>RowStream</code> qua kênh 8 hàng sang <code>ResponseWriter</code>. Chặng SqlClient dùng TLS 1.2. Chặng PostgreSQL dùng loopback với <code>NoTls</code>. G3 chưa có catalog động, truy vấn hệ thống, pooling hay điều khiển transaction từ client.</p>
+<p>Sơ đồ đầu là đích triển khai, gồm xử lý lệnh phiên, catalog động và TLS đến PostgreSQL. Sơ đồ trình tự mô tả luồng G3 đã chạy. Dùng <a href="#contract">hợp đồng v0.3</a> để tra kiểu dữ liệu và tín hiệu kết thúc.</p>
+<h2>Kiến trúc đích</h2>
+<p>Một container PoSQL, một tiến trình Rust dùng Tokio, nhiều phiên TCP độc lập. Bên ngoài là driver Microsoft.Data.SqlClient và PostgreSQL 17 hiện có. Ứng dụng chỉ cần kết nối tới TDS nếu đáp ứng được <a href="#contract">cấu hình thí điểm</a>. PostgreSQL vẫn là nơi duy nhất giữ dữ liệu nghiệp vụ.</p>
+<div class="graph"><svg id="posql0" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: 1217.5234375px;" viewBox="0 0 1217.5234375 951.20263671875" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#posql0{font-family:Arial;font-size:16px;fill:#12394a;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#posql0 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#posql0 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#posql0 .error-icon{fill:#f5f8fc;}#posql0 .error-text{fill:#0a0703;stroke:#0a0703;}#posql0 .edge-thickness-normal{stroke-width:1px;}#posql0 .edge-thickness-thick{stroke-width:3.5px;}#posql0 .edge-pattern-solid{stroke-dasharray:0;}#posql0 .edge-thickness-invisible{stroke-width:0;fill:none;}#posql0 .edge-pattern-dashed{stroke-dasharray:3;}#posql0 .edge-pattern-dotted{stroke-dasharray:2;}#posql0 .marker{fill:#526477;stroke:#526477;}#posql0 .marker.cross{stroke:#526477;}#posql0 svg{font-family:Arial;font-size:16px;}#posql0 p{margin:0;}#posql0 .label{font-family:Arial;color:#12394a;}#posql0 .cluster-label text{fill:#0a0703;}#posql0 .cluster-label span{color:#0a0703;}#posql0 .cluster-label span p{background-color:transparent;}#posql0 .label text,#posql0 span{fill:#12394a;color:#12394a;}#posql0 .node rect,#posql0 .node circle,#posql0 .node ellipse,#posql0 .node polygon,#posql0 .node path{fill:#e4f6f1;stroke:#3b8a86;stroke-width:1px;}#posql0 .rough-node .label text,#posql0 .node .label text,#posql0 .image-shape .label,#posql0 .icon-shape .label{text-anchor:middle;}#posql0 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#posql0 .rough-node .label,#posql0 .node .label,#posql0 .image-shape .label,#posql0 .icon-shape .label{text-align:center;}#posql0 .node.clickable{cursor:pointer;}#posql0 .root .anchor path{fill:#526477!important;stroke-width:0;stroke:#526477;}#posql0 .arrowheadPath{fill:#0b0b0b;}#posql0 .edgePath .path{stroke:#526477;stroke-width:2.0px;}#posql0 .flowchart-link{stroke:#526477;fill:none;}#posql0 .edgeLabel{background-color:#ffffff;text-align:center;}#posql0 .edgeLabel p{background-color:#ffffff;}#posql0 .edgeLabel rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#posql0 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#posql0 .cluster rect{fill:#f4f7fa;stroke:#b1c6cd;stroke-width:1px;}#posql0 .cluster text{fill:#0a0703;}#posql0 .cluster span{color:#0a0703;}#posql0 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Arial;font-size:12px;background:#f5f8fc;border:1px solid hsl(214.2857142857, 13.8461538462%, 87.4509803922%);border-radius:2px;pointer-events:none;z-index:100;}#posql0 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#12394a;}#posql0 rect.text{fill:none;stroke-width:0;}#posql0 .icon-shape,#posql0 .image-shape{background-color:#ffffff;text-align:center;}#posql0 .icon-shape p,#posql0 .image-shape p{background-color:#ffffff;padding:2px;}#posql0 .icon-shape rect,#posql0 .image-shape rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#posql0 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#posql0 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#posql0 :root{--mermaid-font-family:Arial;}</style><g><marker id="posql0_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="posql0_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="posql0_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="posql0_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="posql0_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="posql0_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"><g class="cluster" id="Gateway" data-look="classic"><rect style="" x="232.625" y="133" width="976.8984375" height="810.2026214599609"></rect><g class="cluster-label" transform="translate(641.76171875, 133)"><g><rect class="background" style="stroke: none"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">PoSQL</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> ·</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> một</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> tiến</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> trình</tspan></tspan></text></g></g></g></g><g class="edgePaths"><path d="M609.523,212L609.523,216.167C609.523,220.333,609.523,228.667,609.523,236.333C609.523,244,609.523,251,609.523,254.5L609.523,258" id="L_Wire_Session_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Wire_Session_0" data-points="W3sieCI6NjA5LjUyMzQzNzUsInkiOjIxMn0seyJ4Ijo2MDkuNTIzNDM3NSwieSI6MjM3fSx7IngiOjYwOS41MjM0Mzc1LCJ5IjoyNjJ9XQ==" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M516.407,316L496.002,321.917C475.597,327.833,434.787,339.667,414.382,358C393.977,376.333,393.977,401.167,393.977,426C393.977,450.833,393.977,475.667,393.977,495.333C393.977,515,393.977,529.5,393.977,536.75L393.977,544" id="L_Session_Local_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Session_Local_0" data-points="W3sieCI6NTE2LjQwNzE4NzUsInkiOjMxNn0seyJ4IjozOTMuOTc2NTYyNSwieSI6MzUxLjV9LHsieCI6MzkzLjk3NjU2MjUsInkiOjQyNn0seyJ4IjozOTMuOTc2NTYyNSwieSI6NTAwLjV9LHsieCI6MzkzLjk3NjU2MjUsInkiOjU0OH1d" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M393.977,602L393.977,609.917C393.977,617.833,393.977,633.667,448.592,651.008C503.208,668.35,612.44,687.199,667.056,696.624L721.672,706.049" id="L_Local_Encode_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Local_Encode_0" data-points="W3sieCI6MzkzLjk3NjU2MjUsInkiOjYwMn0seyJ4IjozOTMuOTc2NTYyNSwieSI6NjQ5LjV9LHsieCI6NzI1LjYxMzI4MTI1LCJ5Ijo3MDYuNzI5MTIxMzU2MzUyMn1d" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M690.685,316L708.471,321.917C726.256,327.833,761.827,339.667,779.613,350.833C797.398,362,797.398,372.5,797.398,377.75L797.398,383" id="L_Session_Compile_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Session_Compile_0" data-points="W3sieCI6NjkwLjY4NTQzNzUsInkiOjMxNn0seyJ4Ijo3OTcuMzk4NDM3NSwieSI6MzUxLjV9LHsieCI6Nzk3LjM5ODQzNzUsInkiOjM4N31d" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M1065.815,840.203L1069.045,834.286C1072.275,828.369,1078.735,816.536,1081.965,797.686C1085.195,778.836,1085.195,752.968,1085.195,727.101C1085.195,701.234,1085.195,675.367,1085.195,650.017C1085.195,624.667,1085.195,599.833,1085.195,575C1085.195,550.167,1085.195,525.333,1059.541,506.276C1033.887,487.218,982.579,473.936,956.925,467.296L931.271,460.655" id="L_Map_Compile_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Map_Compile_0" data-points="W3sieCI6MTA2NS44MTQ3NTQ2MTQwOTQsInkiOjg0MC4yMDI2MjE0NTk5NjA5fSx7IngiOjEwODUuMTk1MzEyNSwieSI6ODA0LjcwMjYyMTQ1OTk2MDl9LHsieCI6MTA4NS4xOTUzMTI1LCJ5Ijo3MjcuMTAxMzEwNzI5OTgwNX0seyJ4IjoxMDg1LjE5NTMxMjUsInkiOjY0OS41fSx7IngiOjEwODUuMTk1MzEyNSwieSI6NTc1fSx7IngiOjEwODUuMTk1MzEyNSwieSI6NTAwLjV9LHsieCI6OTI3LjM5ODQzNzUsInkiOjQ1OS42NTIyMDY5NjAyMDQxfV0=" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M746.583,465L738.874,470.917C731.165,476.833,715.746,488.667,708.037,499.833C700.328,511,700.328,521.5,700.328,526.75L700.328,532" id="L_Compile_Exec_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Compile_Exec_0" data-points="W3sieCI6NzQ2LjU4MzEwNjEyNDE2MTEsInkiOjQ2NX0seyJ4Ijo3MDAuMzI4MTI1LCJ5Ijo1MDAuNX0seyJ4Ijo3MDAuMzI4MTI1LCJ5Ijo1MzZ9XQ==" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M700.328,614L700.328,619.917C700.328,625.833,700.328,637.667,715.32,651.699C730.311,665.732,760.295,681.965,775.286,690.081L790.278,698.197" id="L_Exec_Encode_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Exec_Encode_0" data-points="W3sieCI6NzAwLjMyODEyNSwieSI6NjE0fSx7IngiOjcwMC4zMjgxMjUsInkiOjY0OS41fSx7IngiOjc5My43OTU0MTE4OTY5Nzc3LCJ5Ijo3MDAuMTAxMzEwNzI5OTgwNX1d" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M848.214,465L855.923,470.917C863.632,476.833,879.05,488.667,886.76,507C894.469,525.333,894.469,550.167,894.469,575C894.469,599.833,894.469,624.667,889.313,644.959C884.157,665.252,873.846,681.003,868.69,688.879L863.534,696.755" id="L_Compile_Encode_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Compile_Encode_0" data-points="W3sieCI6ODQ4LjIxMzc2ODg3NTgzODksInkiOjQ2NX0seyJ4Ijo4OTQuNDY4NzUsInkiOjUwMC41fSx7IngiOjg5NC40Njg3NSwieSI6NTc1fSx7IngiOjg5NC40Njg3NSwieSI6NjQ5LjV9LHsieCI6ODYxLjM0MzE5OTc1ODk1MzcsInkiOjcwMC4xMDEzMTA3Mjk5ODA1fV0=" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M656.383,62L648.573,67.917C640.763,73.833,625.143,85.667,617.333,97.5C609.523,109.333,609.523,121.167,609.523,130.583C609.523,140,609.523,147,609.523,150.5L609.523,154" id="L_Client_Wire_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Client_Wire_0" data-points="W3sieCI6NjU2LjM4MzQzNzUsInkiOjYyfSx7IngiOjYwOS41MjM0Mzc1LCJ5Ijo5Ny41fSx7IngiOjYwOS41MjM0Mzc1LCJ5IjoxMzN9LHsieCI6NjA5LjUyMzQzNzUsInkiOjE1OH1d" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M898.596,700.101L915.754,691.668C932.911,683.234,967.225,666.367,984.382,645.517C1001.539,624.667,1001.539,599.833,1001.539,575C1001.539,550.167,1001.539,525.333,1001.539,500.5C1001.539,475.667,1001.539,450.833,1001.539,426C1001.539,401.167,1001.539,376.333,1001.539,353.5C1001.539,330.667,1001.539,309.833,1001.539,290.75C1001.539,271.667,1001.539,254.333,1001.539,237C1001.539,219.667,1001.539,202.333,1001.539,185C1001.539,167.667,1001.539,150.333,1001.539,135.75C1001.539,121.167,1001.539,109.333,971.47,97.345C941.401,85.356,881.262,73.213,851.193,67.141L821.124,61.069" id="L_Encode_Client_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Encode_Client_0" data-points="W3sieCI6ODk4LjU5NjQxNjM2NDUyMjMsInkiOjcwMC4xMDEzMTA3Mjk5ODA1fSx7IngiOjEwMDEuNTM5MDYyNSwieSI6NjQ5LjV9LHsieCI6MTAwMS41MzkwNjI1LCJ5Ijo1NzV9LHsieCI6MTAwMS41MzkwNjI1LCJ5Ijo1MDAuNX0seyJ4IjoxMDAxLjUzOTA2MjUsInkiOjQyNn0seyJ4IjoxMDAxLjUzOTA2MjUsInkiOjM1MS41fSx7IngiOjEwMDEuNTM5MDYyNSwieSI6Mjg5fSx7IngiOjEwMDEuNTM5MDYyNSwieSI6MjM3fSx7IngiOjEwMDEuNTM5MDYyNSwieSI6MTg1fSx7IngiOjEwMDEuNTM5MDYyNSwieSI6MTMzfSx7IngiOjEwMDEuNTM5MDYyNSwieSI6OTcuNX0seyJ4Ijo4MTcuMjAzMTI1LCJ5Ijo2MC4yNzczMzYwNTkzNjY5Nn1d" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M566.4,600.78L524.217,608.9C482.034,617.02,397.667,633.26,336.801,650.701C275.935,668.143,238.57,686.786,219.887,696.107L201.204,705.428" id="L_Exec_PG_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_Exec_PG_0" data-points="W3sieCI6NTcwLjMyODEyNSwieSI6NjAwLjAyNDA3MTcwMDM2MDN9LHsieCI6MzEzLjMwMDc4MTI1LCJ5Ijo2NDkuNX0seyJ4IjoxOTcuNjI1LCJ5Ijo3MDcuMjE0MDU4NTc4NjQ0Mn1d" marker-start="url(#posql0_flowchart-v2-pointStart)" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path><path d="M197.625,741.059L269.678,751.666C341.732,762.274,485.839,783.488,604.665,802.501C723.492,821.513,817.039,838.324,863.813,846.729L910.586,855.134" id="L_PG_Map_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_PG_Map_0" data-points="W3sieCI6MTk3LjYyNSwieSI6NzQxLjA1OTAzNDY2NDI4MDd9LHsieCI6NjI5Ljk0NTMxMjUsInkiOjgwNC43MDI2MjE0NTk5NjA5fSx7IngiOjkxNC41MjM0Mzc1LCJ5Ijo4NTUuODQxNTIzOTU4NzM2fV0=" marker-end="url(#posql0_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_Wire_Session_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel" transform="translate(393.9765625, 426)"><g class="label" data-id="L_Session_Local_0" transform="translate(-45.640625, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="91.28125" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Lệnh</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> cục</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> bộ</tspan></tspan></text></g></g></g><g class="edgeLabel"><g class="label" data-id="L_Local_Encode_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel" transform="translate(797.3984375, 351.5)"><g class="label" data-id="L_Session_Compile_0" transform="translate(-53.859375, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="107.71875" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">QueryRequest</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(1085.1953125, 649.5)"><g class="label" data-id="L_Map_Compile_0" transform="translate(-63.65625, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="127.3125" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">CatalogSnapshot</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(700.328125, 500.5)"><g class="label" data-id="L_Compile_Exec_0" transform="translate(-39.796875, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="79.59375" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">QueryPlan</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(700.328125, 649.5)"><g class="label" data-id="L_Exec_Encode_0" transform="translate(-45.41015625, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="90.8203125" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">ResultEvent</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(894.46875, 575)"><g class="label" data-id="L_Compile_Encode_0" transform="translate(-29.140625, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="58.28125" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Từ</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> chối</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(609.5234375, 97.5)"><g class="label" data-id="L_Client_Wire_0" transform="translate(-37.9296875, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="75.859375" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">TCP</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 1433</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(1001.5390625, 351.5)"><g class="label" data-id="L_Encode_Client_0" transform="translate(-65, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="130" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Cùng</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> kết</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> nối</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> TDS</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(378.34262, 636.97991)"><g class="label" data-id="L_Exec_PG_0" transform="translate(-41.6328125, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="83.265625" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">TLS</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> ·</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 5432</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(556.81186, 793.93636)"><g class="label" data-id="L_PG_Map_0" transform="translate(-95.78125, -10.5)"><g><rect class="background" style="" x="-2" y="0" width="191.5625" height="21"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Metadata</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> được</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> cấp</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> quyền</tspan></tspan></text></g></g></g></g><g class="nodes"><g class="node default" id="flowchart-Client-0" transform="translate(692.0234375, 35)"><rect class="basic label-container" style="" x="-125.1796875" y="-27" width="250.359375" height="54"></rect><g class="label" style="" transform="translate(-95.1796875, -12)"><rect></rect><foreignObject width="190.359375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Ứng dụng .NET · SqlClient</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-Wire-1" transform="translate(609.5234375, 185)"><rect class="basic label-container" style="" x="-125.3203125" y="-27" width="250.640625" height="54"></rect><g class="label" style="" transform="translate(-95.3203125, -12)"><rect></rect><foreignObject width="190.640625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>A · TDS 7.4, TLS, xác thực</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-Session-2" transform="translate(609.5234375, 289)"><rect class="basic label-container" style="" x="-107.8359375" y="-27" width="215.671875" height="54"></rect><g class="label" style="" transform="translate(-77.8359375, -12)"><rect></rect><foreignObject width="155.671875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>A · Phiên và điều phối</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-Local-3" transform="translate(393.9765625, 575)"><rect class="basic label-container" style="" x="-126.3515625" y="-27" width="252.703125" height="54"></rect><g class="label" style="" transform="translate(-96.3515625, -12)"><rect></rect><foreignObject width="192.703125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>A · Lệnh phiên được hỗ trợ</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-Compile-4" transform="translate(797.3984375, 426)"><rect class="basic label-container" style="" x="-130" y="-39" width="260" height="78"></rect><g class="label" style="" transform="translate(-100, -24)"><rect></rect><foreignObject width="200" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel"><p>B · sqlparser và quy tắc T-SQL</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-Exec-5" transform="translate(700.328125, 575)"><rect class="basic label-container" style="" x="-130" y="-39" width="260" height="78"></rect><g class="label" style="" transform="translate(-100, -24)"><rect></rect><foreignObject width="200" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel"><p>C · tokio-postgres và kiểm tra kiểu</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-Map-6" transform="translate(1044.5234375, 879.2026214599609)"><rect class="basic label-container" style="" x="-130" y="-39" width="260" height="78"></rect><g class="label" style="" transform="translate(-100, -24)"><rect></rect><foreignObject width="200" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel"><p>C · Catalog và ánh xạ có phiên bản</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-Encode-7" transform="translate(843.66796875, 727.1013107299805)"><rect class="basic label-container" style="" x="-118.0546875" y="-27" width="236.109375" height="54"></rect><g class="label" style="" transform="translate(-88.0546875, -12)"><rect></rect><foreignObject width="176.109375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>A · Mã hóa kết quả và lỗi</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-PG-29" transform="translate(102.8125, 727.1013107299805)"><path d="M0,15.067540723083034 a94.8125,15.067540723083034 0,0,0 189.625,0 a94.8125,15.067540723083034 0,0,0 -189.625,0 l0,54.067540723083034 a94.8125,15.067540723083034 0,0,0 189.625,0 l0,-54.067540723083034" class="basic label-container" style="" transform="translate(-94.8125, -42.101311084624555)"></path><g class="label" style="" transform="translate(-87.3125, -2)"><rect></rect><foreignObject width="174.625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>PostgreSQL · quyền đọc</p></span></div></foreignObject></g></g></g></g></g></svg></div>
+<p><strong>Luồng D</strong> vận hành bộ kiểm thử từ bên ngoài bằng driver thật, kiểm tra log đã lọc và so sánh với fixture. D không phải một service nằm giữa client và database.</p>
+<h2>Đường đi của một truy vấn có tham số</h2>
+<div class="graph"><svg id="posql1" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 1430px;" viewBox="-50 -10 1430 1684" role="graphics-document document" aria-roledescription="sequence"><g><rect x="1180" y="1598" fill="#eaeaea" stroke="#666" width="150" height="65" name="P" rx="3" ry="3" class="actor actor-bottom"></rect><text x="1255" y="1630.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="1255" dy="0">PostgreSQL</tspan></text></g><g><rect x="846" y="1598" fill="#eaeaea" stroke="#666" width="150" height="65" name="C" rx="3" ry="3" class="actor actor-bottom"></rect><text x="921" y="1630.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="921" dy="0">C · Executor</tspan></text></g><g><rect x="646" y="1598" fill="#eaeaea" stroke="#666" width="150" height="65" name="B" rx="3" ry="3" class="actor actor-bottom"></rect><text x="721" y="1630.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="721" dy="0">B · Compiler</tspan></text></g><g><rect x="355" y="1598" fill="#eaeaea" stroke="#666" width="150" height="65" name="W" rx="3" ry="3" class="actor actor-bottom"></rect><text x="430" y="1630.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="430" dy="0">A · TDS và phiên</tspan></text></g><g><rect x="0" y="1598" fill="#eaeaea" stroke="#666" width="150" height="65" name="U" rx="3" ry="3" class="actor actor-bottom"></rect><text x="75" y="1630.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="75" dy="0">SqlClient</tspan></text></g><g><line id="actor4" x1="1255" y1="65" x2="1255" y2="1598" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="P"></line><g id="root-4"><rect x="1180" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="P" rx="3" ry="3" class="actor actor-top"></rect><text x="1255" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="1255" dy="0">PostgreSQL</tspan></text></g></g><g><line id="actor3" x1="921" y1="65" x2="921" y2="1598" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="C"></line><g id="root-3"><rect x="846" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="C" rx="3" ry="3" class="actor actor-top"></rect><text x="921" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="921" dy="0">C · Executor</tspan></text></g></g><g><line id="actor2" x1="721" y1="65" x2="721" y2="1598" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="B"></line><g id="root-2"><rect x="646" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="B" rx="3" ry="3" class="actor actor-top"></rect><text x="721" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="721" dy="0">B · Compiler</tspan></text></g></g><g><line id="actor1" x1="430" y1="65" x2="430" y2="1598" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="W"></line><g id="root-1"><rect x="355" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="W" rx="3" ry="3" class="actor actor-top"></rect><text x="430" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="430" dy="0">A · TDS và phiên</tspan></text></g></g><g><line id="actor0" x1="75" y1="65" x2="75" y2="1598" class="actor-line 200" stroke-width="0.5px" stroke="#999" name="U"></line><g id="root-0"><rect x="0" y="0" fill="#eaeaea" stroke="#666" width="150" height="65" name="U" rx="3" ry="3" class="actor actor-top"></rect><text x="75" y="32.5" dominant-baseline="central" alignment-baseline="central" class="actor actor-box" style="text-anchor: middle; font-size: 16px; font-weight: 400; font-family: Arial;"><tspan x="75" dy="0">SqlClient</tspan></text></g></g><style>#posql1{font-family:Arial;font-size:16px;fill:#12394a;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#posql1 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#posql1 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#posql1 .error-icon{fill:#f5f8fc;}#posql1 .error-text{fill:#0a0703;stroke:#0a0703;}#posql1 .edge-thickness-normal{stroke-width:1px;}#posql1 .edge-thickness-thick{stroke-width:3.5px;}#posql1 .edge-pattern-solid{stroke-dasharray:0;}#posql1 .edge-thickness-invisible{stroke-width:0;fill:none;}#posql1 .edge-pattern-dashed{stroke-dasharray:3;}#posql1 .edge-pattern-dotted{stroke-dasharray:2;}#posql1 .marker{fill:#526477;stroke:#526477;}#posql1 .marker.cross{stroke:#526477;}#posql1 svg{font-family:Arial;font-size:16px;}#posql1 p{margin:0;}#posql1 .actor{stroke:#3b8a86;fill:#e4f6f1;}#posql1 text.actor&gt;tspan{fill:#12394a;stroke:none;}#posql1 .actor-line{stroke:#3b8a86;}#posql1 .innerArc{stroke-width:1.5;stroke-dasharray:none;}#posql1 .messageLine0{stroke-width:1.5;stroke-dasharray:none;stroke:#163454;}#posql1 .messageLine1{stroke-width:1.5;stroke-dasharray:2,2;stroke:#163454;}#posql1 #arrowhead path{fill:#163454;stroke:#163454;}#posql1 .sequenceNumber{fill:#ad9b88;}#posql1 #sequencenumber{fill:#163454;}#posql1 #crosshead path{fill:#163454;stroke:#163454;}#posql1 .messageText{fill:#163454;stroke:none;}#posql1 .labelBox{stroke:#3b8a86;fill:#fff6df;}#posql1 .labelText,#posql1 .labelText&gt;tspan{fill:#163454;stroke:none;}#posql1 .loopText,#posql1 .loopText&gt;tspan{fill:#12394a;stroke:none;}#posql1 .loopLine{stroke-width:2px;stroke-dasharray:2,2;stroke:#3b8a86;fill:#3b8a86;}#posql1 .note{stroke:hsl(43.125, 60%, 83.7254901961%);fill:#fff6df;}#posql1 .noteText,#posql1 .noteText&gt;tspan{fill:#333;stroke:none;}#posql1 .activation0{fill:#fff6df;stroke:hsl(43.125, 100%, 83.7254901961%);}#posql1 .activation1{fill:#fff6df;stroke:hsl(43.125, 100%, 83.7254901961%);}#posql1 .activation2{fill:#fff6df;stroke:hsl(43.125, 100%, 83.7254901961%);}#posql1 .actorPopupMenu{position:absolute;}#posql1 .actorPopupMenuPanel{position:absolute;fill:#e4f6f1;box-shadow:0px 8px 16px 0px rgba(0,0,0,0.2);filter:drop-shadow(3px 5px 2px rgb(0 0 0 / 0.4));}#posql1 .actor-man line{stroke:#3b8a86;fill:#e4f6f1;}#posql1 .actor-man circle,#posql1 line{stroke:#3b8a86;fill:#e4f6f1;stroke-width:2px;}#posql1 :root{--mermaid-font-family:Arial;}</style><g></g><defs><symbol id="computer" width="24" height="24"><path transform="scale(.5)" d="M2 2v13h20v-13h-20zm18 11h-16v-9h16v9zm-10.228 6l.466-1h3.524l.467 1h-4.457zm14.228 3h-24l2-6h2.104l-1.33 4h18.45l-1.297-4h2.073l2 6zm-5-10h-14v-7h14v7z"></path></symbol></defs><defs><symbol id="database" fill-rule="evenodd" clip-rule="evenodd"><path transform="scale(.5)" d="M12.258.001l.256.004.255.005.253.008.251.01.249.012.247.015.246.016.242.019.241.02.239.023.236.024.233.027.231.028.229.031.225.032.223.034.22.036.217.038.214.04.211.041.208.043.205.045.201.046.198.048.194.05.191.051.187.053.183.054.18.056.175.057.172.059.168.06.163.061.16.063.155.064.15.066.074.033.073.033.071.034.07.034.069.035.068.035.067.035.066.035.064.036.064.036.062.036.06.036.06.037.058.037.058.037.055.038.055.038.053.038.052.038.051.039.05.039.048.039.047.039.045.04.044.04.043.04.041.04.04.041.039.041.037.041.036.041.034.041.033.042.032.042.03.042.029.042.027.042.026.043.024.043.023.043.021.043.02.043.018.044.017.043.015.044.013.044.012.044.011.045.009.044.007.045.006.045.004.045.002.045.001.045v17l-.001.045-.002.045-.004.045-.006.045-.007.045-.009.044-.011.045-.012.044-.013.044-.015.044-.017.043-.018.044-.02.043-.021.043-.023.043-.024.043-.026.043-.027.042-.029.042-.03.042-.032.042-.033.042-.034.041-.036.041-.037.041-.039.041-.04.041-.041.04-.043.04-.044.04-.045.04-.047.039-.048.039-.05.039-.051.039-.052.038-.053.038-.055.038-.055.038-.058.037-.058.037-.06.037-.06.036-.062.036-.064.036-.064.036-.066.035-.067.035-.068.035-.069.035-.07.034-.071.034-.073.033-.074.033-.15.066-.155.064-.16.063-.163.061-.168.06-.172.059-.175.057-.18.056-.183.054-.187.053-.191.051-.194.05-.198.048-.201.046-.205.045-.208.043-.211.041-.214.04-.217.038-.22.036-.223.034-.225.032-.229.031-.231.028-.233.027-.236.024-.239.023-.241.02-.242.019-.246.016-.247.015-.249.012-.251.01-.253.008-.255.005-.256.004-.258.001-.258-.001-.256-.004-.255-.005-.253-.008-.251-.01-.249-.012-.247-.015-.245-.016-.243-.019-.241-.02-.238-.023-.236-.024-.234-.027-.231-.028-.228-.031-.226-.032-.223-.034-.22-.036-.217-.038-.214-.04-.211-.041-.208-.043-.204-.045-.201-.046-.198-.048-.195-.05-.19-.051-.187-.053-.184-.054-.179-.056-.176-.057-.172-.059-.167-.06-.164-.061-.159-.063-.155-.064-.151-.066-.074-.033-.072-.033-.072-.034-.07-.034-.069-.035-.068-.035-.067-.035-.066-.035-.064-.036-.063-.036-.062-.036-.061-.036-.06-.037-.058-.037-.057-.037-.056-.038-.055-.038-.053-.038-.052-.038-.051-.039-.049-.039-.049-.039-.046-.039-.046-.04-.044-.04-.043-.04-.041-.04-.04-.041-.039-.041-.037-.041-.036-.041-.034-.041-.033-.042-.032-.042-.03-.042-.029-.042-.027-.042-.026-.043-.024-.043-.023-.043-.021-.043-.02-.043-.018-.044-.017-.043-.015-.044-.013-.044-.012-.044-.011-.045-.009-.044-.007-.045-.006-.045-.004-.045-.002-.045-.001-.045v-17l.001-.045.002-.045.004-.045.006-.045.007-.045.009-.044.011-.045.012-.044.013-.044.015-.044.017-.043.018-.044.02-.043.021-.043.023-.043.024-.043.026-.043.027-.042.029-.042.03-.042.032-.042.033-.042.034-.041.036-.041.037-.041.039-.041.04-.041.041-.04.043-.04.044-.04.046-.04.046-.039.049-.039.049-.039.051-.039.052-.038.053-.038.055-.038.056-.038.057-.037.058-.037.06-.037.061-.036.062-.036.063-.036.064-.036.066-.035.067-.035.068-.035.069-.035.07-.034.072-.034.072-.033.074-.033.151-.066.155-.064.159-.063.164-.061.167-.06.172-.059.176-.057.179-.056.184-.054.187-.053.19-.051.195-.05.198-.048.201-.046.204-.045.208-.043.211-.041.214-.04.217-.038.22-.036.223-.034.226-.032.228-.031.231-.028.234-.027.236-.024.238-.023.241-.02.243-.019.245-.016.247-.015.249-.012.251-.01.253-.008.255-.005.256-.004.258-.001.258.001zm-9.258 20.499v.01l.001.021.003.021.004.022.005.021.006.022.007.022.009.023.01.022.011.023.012.023.013.023.015.023.016.024.017.023.018.024.019.024.021.024.022.025.023.024.024.025.052.049.056.05.061.051.066.051.07.051.075.051.079.052.084.052.088.052.092.052.097.052.102.051.105.052.11.052.114.051.119.051.123.051.127.05.131.05.135.05.139.048.144.049.147.047.152.047.155.047.16.045.163.045.167.043.171.043.176.041.178.041.183.039.187.039.19.037.194.035.197.035.202.033.204.031.209.03.212.029.216.027.219.025.222.024.226.021.23.02.233.018.236.016.24.015.243.012.246.01.249.008.253.005.256.004.259.001.26-.001.257-.004.254-.005.25-.008.247-.011.244-.012.241-.014.237-.016.233-.018.231-.021.226-.021.224-.024.22-.026.216-.027.212-.028.21-.031.205-.031.202-.034.198-.034.194-.036.191-.037.187-.039.183-.04.179-.04.175-.042.172-.043.168-.044.163-.045.16-.046.155-.046.152-.047.148-.048.143-.049.139-.049.136-.05.131-.05.126-.05.123-.051.118-.052.114-.051.11-.052.106-.052.101-.052.096-.052.092-.052.088-.053.083-.051.079-.052.074-.052.07-.051.065-.051.06-.051.056-.05.051-.05.023-.024.023-.025.021-.024.02-.024.019-.024.018-.024.017-.024.015-.023.014-.024.013-.023.012-.023.01-.023.01-.022.008-.022.006-.022.006-.022.004-.022.004-.021.001-.021.001-.021v-4.127l-.077.055-.08.053-.083.054-.085.053-.087.052-.09.052-.093.051-.095.05-.097.05-.1.049-.102.049-.105.048-.106.047-.109.047-.111.046-.114.045-.115.045-.118.044-.12.043-.122.042-.124.042-.126.041-.128.04-.13.04-.132.038-.134.038-.135.037-.138.037-.139.035-.142.035-.143.034-.144.033-.147.032-.148.031-.15.03-.151.03-.153.029-.154.027-.156.027-.158.026-.159.025-.161.024-.162.023-.163.022-.165.021-.166.02-.167.019-.169.018-.169.017-.171.016-.173.015-.173.014-.175.013-.175.012-.177.011-.178.01-.179.008-.179.008-.181.006-.182.005-.182.004-.184.003-.184.002h-.37l-.184-.002-.184-.003-.182-.004-.182-.005-.181-.006-.179-.008-.179-.008-.178-.01-.176-.011-.176-.012-.175-.013-.173-.014-.172-.015-.171-.016-.17-.017-.169-.018-.167-.019-.166-.02-.165-.021-.163-.022-.162-.023-.161-.024-.159-.025-.157-.026-.156-.027-.155-.027-.153-.029-.151-.03-.15-.03-.148-.031-.146-.032-.145-.033-.143-.034-.141-.035-.14-.035-.137-.037-.136-.037-.134-.038-.132-.038-.13-.04-.128-.04-.126-.041-.124-.042-.122-.042-.12-.044-.117-.043-.116-.045-.113-.045-.112-.046-.109-.047-.106-.047-.105-.048-.102-.049-.1-.049-.097-.05-.095-.05-.093-.052-.09-.051-.087-.052-.085-.053-.083-.054-.08-.054-.077-.054v4.127zm0-5.654v.011l.001.021.003.021.004.021.005.022.006.022.007.022.009.022.01.022.011.023.012.023.013.023.015.024.016.023.017.024.018.024.019.024.021.024.022.024.023.025.024.024.052.05.056.05.061.05.066.051.07.051.075.052.079.051.084.052.088.052.092.052.097.052.102.052.105.052.11.051.114.051.119.052.123.05.127.051.131.05.135.049.139.049.144.048.147.048.152.047.155.046.16.045.163.045.167.044.171.042.176.042.178.04.183.04.187.038.19.037.194.036.197.034.202.033.204.032.209.03.212.028.216.027.219.025.222.024.226.022.23.02.233.018.236.016.24.014.243.012.246.01.249.008.253.006.256.003.259.001.26-.001.257-.003.254-.006.25-.008.247-.01.244-.012.241-.015.237-.016.233-.018.231-.02.226-.022.224-.024.22-.025.216-.027.212-.029.21-.03.205-.032.202-.033.198-.035.194-.036.191-.037.187-.039.183-.039.179-.041.175-.042.172-.043.168-.044.163-.045.16-.045.155-.047.152-.047.148-.048.143-.048.139-.05.136-.049.131-.05.126-.051.123-.051.118-.051.114-.052.11-.052.106-.052.101-.052.096-.052.092-.052.088-.052.083-.052.079-.052.074-.051.07-.052.065-.051.06-.05.056-.051.051-.049.023-.025.023-.024.021-.025.02-.024.019-.024.018-.024.017-.024.015-.023.014-.023.013-.024.012-.022.01-.023.01-.023.008-.022.006-.022.006-.022.004-.021.004-.022.001-.021.001-.021v-4.139l-.077.054-.08.054-.083.054-.085.052-.087.053-.09.051-.093.051-.095.051-.097.05-.1.049-.102.049-.105.048-.106.047-.109.047-.111.046-.114.045-.115.044-.118.044-.12.044-.122.042-.124.042-.126.041-.128.04-.13.039-.132.039-.134.038-.135.037-.138.036-.139.036-.142.035-.143.033-.144.033-.147.033-.148.031-.15.03-.151.03-.153.028-.154.028-.156.027-.158.026-.159.025-.161.024-.162.023-.163.022-.165.021-.166.02-.167.019-.169.018-.169.017-.171.016-.173.015-.173.014-.175.013-.175.012-.177.011-.178.009-.179.009-.179.007-.181.007-.182.005-.182.004-.184.003-.184.002h-.37l-.184-.002-.184-.003-.182-.004-.182-.005-.181-.007-.179-.007-.179-.009-.178-.009-.176-.011-.176-.012-.175-.013-.173-.014-.172-.015-.171-.016-.17-.017-.169-.018-.167-.019-.166-.02-.165-.021-.163-.022-.162-.023-.161-.024-.159-.025-.157-.026-.156-.027-.155-.028-.153-.028-.151-.03-.15-.03-.148-.031-.146-.033-.145-.033-.143-.033-.141-.035-.14-.036-.137-.036-.136-.037-.134-.038-.132-.039-.13-.039-.128-.04-.126-.041-.124-.042-.122-.043-.12-.043-.117-.044-.116-.044-.113-.046-.112-.046-.109-.046-.106-.047-.105-.048-.102-.049-.1-.049-.097-.05-.095-.051-.093-.051-.09-.051-.087-.053-.085-.052-.083-.054-.08-.054-.077-.054v4.139zm0-5.666v.011l.001.02.003.022.004.021.005.022.006.021.007.022.009.023.01.022.011.023.012.023.013.023.015.023.016.024.017.024.018.023.019.024.021.025.022.024.023.024.024.025.052.05.056.05.061.05.066.051.07.051.075.052.079.051.084.052.088.052.092.052.097.052.102.052.105.051.11.052.114.051.119.051.123.051.127.05.131.05.135.05.139.049.144.048.147.048.152.047.155.046.16.045.163.045.167.043.171.043.176.042.178.04.183.04.187.038.19.037.194.036.197.034.202.033.204.032.209.03.212.028.216.027.219.025.222.024.226.021.23.02.233.018.236.017.24.014.243.012.246.01.249.008.253.006.256.003.259.001.26-.001.257-.003.254-.006.25-.008.247-.01.244-.013.241-.014.237-.016.233-.018.231-.02.226-.022.224-.024.22-.025.216-.027.212-.029.21-.03.205-.032.202-.033.198-.035.194-.036.191-.037.187-.039.183-.039.179-.041.175-.042.172-.043.168-.044.163-.045.16-.045.155-.047.152-.047.148-.048.143-.049.139-.049.136-.049.131-.051.126-.05.123-.051.118-.052.114-.051.11-.052.106-.052.101-.052.096-.052.092-.052.088-.052.083-.052.079-.052.074-.052.07-.051.065-.051.06-.051.056-.05.051-.049.023-.025.023-.025.021-.024.02-.024.019-.024.018-.024.017-.024.015-.023.014-.024.013-.023.012-.023.01-.022.01-.023.008-.022.006-.022.006-.022.004-.022.004-.021.001-.021.001-.021v-4.153l-.077.054-.08.054-.083.053-.085.053-.087.053-.09.051-.093.051-.095.051-.097.05-.1.049-.102.048-.105.048-.106.048-.109.046-.111.046-.114.046-.115.044-.118.044-.12.043-.122.043-.124.042-.126.041-.128.04-.13.039-.132.039-.134.038-.135.037-.138.036-.139.036-.142.034-.143.034-.144.033-.147.032-.148.032-.15.03-.151.03-.153.028-.154.028-.156.027-.158.026-.159.024-.161.024-.162.023-.163.023-.165.021-.166.02-.167.019-.169.018-.169.017-.171.016-.173.015-.173.014-.175.013-.175.012-.177.01-.178.01-.179.009-.179.007-.181.006-.182.006-.182.004-.184.003-.184.001-.185.001-.185-.001-.184-.001-.184-.003-.182-.004-.182-.006-.181-.006-.179-.007-.179-.009-.178-.01-.176-.01-.176-.012-.175-.013-.173-.014-.172-.015-.171-.016-.17-.017-.169-.018-.167-.019-.166-.02-.165-.021-.163-.023-.162-.023-.161-.024-.159-.024-.157-.026-.156-.027-.155-.028-.153-.028-.151-.03-.15-.03-.148-.032-.146-.032-.145-.033-.143-.034-.141-.034-.14-.036-.137-.036-.136-.037-.134-.038-.132-.039-.13-.039-.128-.041-.126-.041-.124-.041-.122-.043-.12-.043-.117-.044-.116-.044-.113-.046-.112-.046-.109-.046-.106-.048-.105-.048-.102-.048-.1-.05-.097-.049-.095-.051-.093-.051-.09-.052-.087-.052-.085-.053-.083-.053-.08-.054-.077-.054v4.153zm8.74-8.179l-.257.004-.254.005-.25.008-.247.011-.244.012-.241.014-.237.016-.233.018-.231.021-.226.022-.224.023-.22.026-.216.027-.212.028-.21.031-.205.032-.202.033-.198.034-.194.036-.191.038-.187.038-.183.04-.179.041-.175.042-.172.043-.168.043-.163.045-.16.046-.155.046-.152.048-.148.048-.143.048-.139.049-.136.05-.131.05-.126.051-.123.051-.118.051-.114.052-.11.052-.106.052-.101.052-.096.052-.092.052-.088.052-.083.052-.079.052-.074.051-.07.052-.065.051-.06.05-.056.05-.051.05-.023.025-.023.024-.021.024-.02.025-.019.024-.018.024-.017.023-.015.024-.014.023-.013.023-.012.023-.01.023-.01.022-.008.022-.006.023-.006.021-.004.022-.004.021-.001.021-.001.021.001.021.001.021.004.021.004.022.006.021.006.023.008.022.01.022.01.023.012.023.013.023.014.023.015.024.017.023.018.024.019.024.02.025.021.024.023.024.023.025.051.05.056.05.06.05.065.051.07.052.074.051.079.052.083.052.088.052.092.052.096.052.101.052.106.052.11.052.114.052.118.051.123.051.126.051.131.05.136.05.139.049.143.048.148.048.152.048.155.046.16.046.163.045.168.043.172.043.175.042.179.041.183.04.187.038.191.038.194.036.198.034.202.033.205.032.21.031.212.028.216.027.22.026.224.023.226.022.231.021.233.018.237.016.241.014.244.012.247.011.25.008.254.005.257.004.26.001.26-.001.257-.004.254-.005.25-.008.247-.011.244-.012.241-.014.237-.016.233-.018.231-.021.226-.022.224-.023.22-.026.216-.027.212-.028.21-.031.205-.032.202-.033.198-.034.194-.036.191-.038.187-.038.183-.04.179-.041.175-.042.172-.043.168-.043.163-.045.16-.046.155-.046.152-.048.148-.048.143-.048.139-.049.136-.05.131-.05.126-.051.123-.051.118-.051.114-.052.11-.052.106-.052.101-.052.096-.052.092-.052.088-.052.083-.052.079-.052.074-.051.07-.052.065-.051.06-.05.056-.05.051-.05.023-.025.023-.024.021-.024.02-.025.019-.024.018-.024.017-.023.015-.024.014-.023.013-.023.012-.023.01-.023.01-.022.008-.022.006-.023.006-.021.004-.022.004-.021.001-.021.001-.021-.001-.021-.001-.021-.004-.021-.004-.022-.006-.021-.006-.023-.008-.022-.01-.022-.01-.023-.012-.023-.013-.023-.014-.023-.015-.024-.017-.023-.018-.024-.019-.024-.02-.025-.021-.024-.023-.024-.023-.025-.051-.05-.056-.05-.06-.05-.065-.051-.07-.052-.074-.051-.079-.052-.083-.052-.088-.052-.092-.052-.096-.052-.101-.052-.106-.052-.11-.052-.114-.052-.118-.051-.123-.051-.126-.051-.131-.05-.136-.05-.139-.049-.143-.048-.148-.048-.152-.048-.155-.046-.16-.046-.163-.045-.168-.043-.172-.043-.175-.042-.179-.041-.183-.04-.187-.038-.191-.038-.194-.036-.198-.034-.202-.033-.205-.032-.21-.031-.212-.028-.216-.027-.22-.026-.224-.023-.226-.022-.231-.021-.233-.018-.237-.016-.241-.014-.244-.012-.247-.011-.25-.008-.254-.005-.257-.004-.26-.001-.26.001z"></path></symbol></defs><defs><symbol id="clock" width="24" height="24"><path transform="scale(.5)" d="M12 2c5.514 0 10 4.486 10 10s-4.486 10-10 10-10-4.486-10-10 4.486-10 10-10zm0-2c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm5.848 12.459c.202.038.202.333.001.372-1.907.361-6.045 1.111-6.547 1.111-.719 0-1.301-.582-1.301-1.301 0-.512.77-5.447 1.125-7.445.034-.192.312-.181.343.014l.985 6.238 5.394 1.011z"></path></symbol></defs><defs><marker id="arrowhead" refX="7.9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M -1 0 L 10 5 L 0 10 z"></path></marker></defs><defs><marker id="crosshead" markerWidth="15" markerHeight="8" orient="auto" refX="4" refY="4.5"><path fill="none" stroke="#000000" stroke-width="1pt" d="M 1,2 L 6,7 M 6,2 L 1,7" style="stroke-dasharray: 0, 0;"></path></marker></defs><defs><marker id="filled-head" refX="15.5" refY="7" markerWidth="20" markerHeight="28" orient="auto"><path d="M 18,7 L9,13 L14,7 L9,1 Z"></path></marker></defs><defs><marker id="sequencenumber" refX="15" refY="15" markerWidth="60" markerHeight="40" orient="auto"><circle cx="15" cy="15" r="6"></circle></marker></defs><g><line x1="64" y1="1010" x2="932" y2="1010" class="loopLine"></line><line x1="932" y1="1010" x2="932" y2="1143" class="loopLine"></line><line x1="64" y1="1143" x2="932" y2="1143" class="loopLine"></line><line x1="64" y1="1010" x2="64" y2="1143" class="loopLine"></line><polygon points="64,1010 114,1010 114,1023 105.6,1030 64,1030" class="labelBox"></polygon><text x="89" y="1023" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="labelText" style="font-family: Arial; font-size: 16px; font-weight: 400;">loop</text><text x="523" y="1028" text-anchor="middle" class="loopText" style="font-family: Arial; font-size: 16px; font-weight: 400;"><tspan x="523">[Các hàng theo thứ tự]</tspan></text></g><g><line x1="64" y1="1153" x2="932" y2="1153" class="loopLine"></line><line x1="932" y1="1153" x2="932" y2="1423" class="loopLine"></line><line x1="64" y1="1423" x2="932" y2="1423" class="loopLine"></line><line x1="64" y1="1153" x2="64" y2="1423" class="loopLine"></line><line x1="64" y1="1291" x2="932" y2="1291" class="loopLine" style="stroke-dasharray: 3, 3;"></line><polygon points="64,1153 114,1153 114,1166 105.6,1173 64,1173" class="labelBox"></polygon><text x="89" y="1166" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="labelText" style="font-family: Arial; font-size: 16px; font-weight: 400;">alt</text><text x="523" y="1171" text-anchor="middle" class="loopText" style="font-family: Arial; font-size: 16px; font-weight: 400;"><tspan x="523">[Thành công sau commit]</tspan></text><text x="498" y="1309" text-anchor="middle" class="loopText" style="font-family: Arial; font-size: 16px; font-weight: 400;">[Lỗi muộn]</text></g><g><line x1="54" y1="608" x2="1266" y2="608" class="loopLine"></line><line x1="1266" y1="608" x2="1266" y2="1433" class="loopLine"></line><line x1="54" y1="1433" x2="1266" y2="1433" class="loopLine"></line><line x1="54" y1="608" x2="54" y2="1433" class="loopLine"></line><line x1="54" y1="792" x2="1266" y2="792" class="loopLine" style="stroke-dasharray: 3, 3;"></line><polygon points="54,608 104,608 104,621 95.6,628 54,628" class="labelBox"></polygon><text x="79" y="621" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="labelText" style="font-family: Arial; font-size: 16px; font-weight: 400;">alt</text><text x="685" y="626" text-anchor="middle" class="loopText" style="font-family: Arial; font-size: 16px; font-weight: 400;"><tspan x="685">[Hủy khi chờ khóa]</tspan></text><text x="660" y="810" text-anchor="middle" class="loopText" style="font-family: Arial; font-size: 16px; font-weight: 400;">[Đọc kết quả]</text></g><g><line x1="44" y1="431" x2="1276" y2="431" class="loopLine"></line><line x1="1276" y1="431" x2="1276" y2="1578" class="loopLine"></line><line x1="44" y1="1578" x2="1276" y2="1578" class="loopLine"></line><line x1="44" y1="431" x2="44" y2="1578" class="loopLine"></line><line x1="44" y1="1448" x2="1276" y2="1448" class="loopLine" style="stroke-dasharray: 3, 3;"></line><polygon points="44,431 94,431 94,444 85.6,451 44,451" class="labelBox"></polygon><text x="69" y="444" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="labelText" style="font-family: Arial; font-size: 16px; font-weight: 400;">alt</text><text x="685" y="449" text-anchor="middle" class="loopText" style="font-family: Arial; font-size: 16px; font-weight: 400;"><tspan x="685">[Truy vấn nằm trong phạm vi]</tspan></text><text x="660" y="1466" text-anchor="middle" class="loopText" style="font-family: Arial; font-size: 16px; font-weight: 400;">[Cú pháp hoặc kiểu chưa hỗ trợ]</text></g><text x="251" y="80" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">PRELOGIN, TLS, LOGIN7</text><line x1="76" y1="109" x2="426" y2="109" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="674" y="124" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Lấy kết nối theo quyền và database</text><line x1="431" y1="153" x2="917" y2="153" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="1087" y="168" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Mở phiên đọc, đặt timeout 5 giây</text><line x1="922" y1="197" x2="1251" y2="197" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="1090" y="212" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Sẵn sàng</text><line x1="1254" y1="243" x2="925" y2="243" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="677" y="258" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Phiên PostgreSQL</text><line x1="920" y1="287" x2="434" y2="287" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="254" y="302" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Phản hồi đăng nhập hợp lệ</text><line x1="429" y1="331" x2="79" y2="331" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="251" y="346" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">RPC sp_executesql với tham số int</text><line x1="76" y1="377" x2="426" y2="377" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="574" y="392" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">SQL và tham số, mapping tĩnh</text><line x1="431" y1="421" x2="717" y2="421" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="577" y="481" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">QueryPlan có kiểu và vị trí bind</text><line x1="720" y1="510" x2="434" y2="510" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="674" y="525" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Thực thi plan trong phiên hiện tại</text><line x1="431" y1="554" x2="917" y2="554" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="1087" y="569" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">ACCESS SHARE và kiểm tra catalog</text><line x1="922" y1="598" x2="1251" y2="598" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="251" y="658" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">ATTENTION</text><line x1="76" y1="687" x2="426" y2="687" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="841" y="702" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Yêu cầu hủy trên kết nối riêng</text><line x1="431" y1="731" x2="1251" y2="731" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="254" y="746" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">DONE_ATTN rồi đóng phiên</text><line x1="429" y1="777" x2="79" y2="777" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="1087" y="837" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">SQL và giá trị tách riêng</text><line x1="922" y1="866" x2="1251" y2="866" class="messageLine0" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="fill: none;"></line><text x="1090" y="881" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Kiểu vật lý và dữ liệu</text><line x1="1254" y1="910" x2="925" y2="910" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="677" y="925" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Hàng đầu đã kiểm tra hoặc tập rỗng</text><line x1="920" y1="956" x2="434" y2="956" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="254" y="971" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">COLMETADATA</text><line x1="429" y1="1000" x2="79" y2="1000" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="677" y="1060" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Kênh tối đa 8 hàng</text><line x1="920" y1="1089" x2="434" y2="1089" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="254" y="1104" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">ROW trong gói tối đa 4096 byte</text><line x1="429" y1="1133" x2="79" y2="1133" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="677" y="1203" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Ok với số hàng</text><line x1="920" y1="1232" x2="434" y2="1232" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="254" y="1247" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Kết thúc RPC thành công</text><line x1="429" y1="1276" x2="79" y2="1276" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="677" y="1336" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Lỗi</text><line x1="920" y1="1367" x2="434" y2="1367" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="254" y="1382" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">ERROR và DONEPROC lỗi, đóng phiên</text><line x1="429" y1="1413" x2="79" y2="1413" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="577" y="1493" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">Từ chối trước khi truy vấn PG</text><line x1="720" y1="1522" x2="434" y2="1522" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line><text x="254" y="1537" text-anchor="middle" dominant-baseline="middle" alignment-baseline="middle" class="messageText" dy="1em" style="font-family: Arial; font-size: 16px; font-weight: 400;">ERROR và trạng thái kết thúc lỗi</text><line x1="429" y1="1568" x2="79" y2="1568" class="messageLine1" stroke-width="2" stroke="none" marker-end="url(#arrowhead)" style="stroke-dasharray: 3, 3; fill: none;"></line></svg></div>
+<h3>TDS và phiên</h3>
+<ul>
+<li>G3 dùng TDS 7.4 với <code>tokio-native-tls</code> và danh tính máy chủ PKCS#12 do CA thử nghiệm ký. Không đưa khóa riêng vào Git. Đóng gói TLS handshake theo PRELOGIN của TDS 7.x, sau đó bảo vệ lưu lượng đăng nhập và dữ liệu. Kiểm tra chứng chỉ, giới hạn thời gian bắt tay và kích thước gói. Không tự hạ cấp mã hóa.</li>
+<li>SQL Authentication tại gateway dùng danh tính thử nghiệm riêng. Cấu hình ánh xạ danh tính sang một database và vai trò PostgreSQL tối thiểu. Lấy bí mật từ kho bí mật khi chạy. Không dùng mật khẩu client làm chuỗi kết nối PG.</li>
+<li>Gắn một kết nối PostgreSQL cho mỗi phiên TDS đã đăng nhập. Một lệnh hoạt động mỗi phiên. Luồng A sở hữu vòng đời phiên, luồng C sở hữu kết nối vật lý. Tắt MARS và pooling phía client. Chưa thêm pool cho <code>tokio-postgres</code> trong mốc đầu.</li>
+<li>G3 từ chối lệnh SET và truy vấn hệ thống. Mỗi lệnh mới cần được đặc tả trước khi hỗ trợ. Ví dụ, <code>SET NOCOUNT</code> tác động đến cờ đếm hàng của phản hồi. Mọi thay đổi trạng thái phải có kiểm thử. Không giả thành công với <code>SET</code> lạ hoặc công bố phiên bản SQL Server mà ứng dụng hiểu là hỗ trợ đầy đủ.</li>
+</ul>
+<h3>Biên dịch và kiểm soát truy cập</h3>
+<ol type="1">
+<li>Giải mã SQLBatch hoặc RPC. Kiểm tra toàn bộ batch trước khi làm bất kỳ việc gì có tác dụng phụ. Dừng khi có nhiều statement trong cấu hình ban đầu.</li>
+<li><code>sqlparser</code> 0.64 với <code>MsSqlDialect</code> tạo cây cú pháp. Compiler chuyển phần hợp lệ sang biểu diễn trung gian có kiểu của PoSQL. Chỉ chấp nhận các nút, bảng, cột, hàm, toán tử và kiểu đã duyệt. <code>SELECT INTO</code>, hàm chưa biết và hint chưa hỗ trợ đều bị từ chối.</li>
+<li>Phân giải <code>dbo.Customers.Name</code> sang <code>public.customers.customer_name</code> qua catalog gắn với quyền và phiên bản mapping. Tên không phân giải duy nhất phải báo lỗi. Bảo toàn nhãn cột mà ứng dụng đọc.</li>
+<li>Suy luận kiểu T-SQL, thứ tự NULL, giới hạn TOP và thứ tự tham số. Sinh SQL với tên đối tượng đã kiểm tra, quote đúng, schema đầy đủ và giá trị bind riêng. Truy vấn phải khớp <a href="#contract">hợp đồng</a>.</li>
+<li>Dùng quyền PG chỉ đọc, search path cố định, giới hạn thời gian và danh sách hàm được phép. Với môi trường thật, xác minh cả TLS đến PG. Cấu hình mapping mới phải được kiểm tra rồi phát hành nguyên khối. Nếu catalog không còn khớp, dừng truy vấn và yêu cầu kết nối lại.</li>
+</ol>
+<h3>Trả kết quả và lỗi</h3>
+<p>C so sánh <code>mapping_version</code>, số cột, kiểu và độ dài của cột với plan. C chỉ yêu cầu hàng kế tiếp khi đã giữ được chỗ trống trong kênh. A ghép các hàng vào gói TDS 4.096 byte và gửi ngay hàng đầu tiên. Hàng thứ 1.001 hoặc hàng khiến tổng dữ liệu vượt 1 MiB sẽ gây lỗi. Giới hạn này không bao gồm bộ nhớ của TLS, driver và hệ điều hành.</p>
+<p><code>posql-server/src/stream.rs</code> theo dõi client và future thực thi trong cùng tác vụ. Khi client hủy, ngắt kết nối hoặc hết hạn truyền, gateway dừng đọc và dùng token hủy của đúng phiên PG. Một phiên đã hủy sẽ đóng, kể cả khi đã gửi DONE_ATTN. Nếu đang ghi gói TLS bị chặn, quá hạn có thể đóng kết nối trước khi trả ACK. SES-01 kiểm chứng hủy khi chờ khóa. ERR-02 kiểm chứng client đọc chậm và lỗi muộn trong lúc truyền dữ liệu.</p>
+<p>Chỉ báo thành công khi C đã hoàn tất, A đã gửi hết hàng và số hàng trùng khớp. Nếu bộ đọc gặp lỗi trong khi truyền, trả ERROR và trạng thái kết thúc lỗi nếu đường truyền còn dùng được. Đóng phiên, không phát lại truy vấn. Ứng dụng phải bỏ toàn bộ kết quả dở dang.</p>
+<h3>Đường ghi dự kiến sau MVP</h3>
+<p>Tách sang mốc riêng sau G3. Xác định quyền ghi, kiểu trả về, hành vi <code>OUTPUT</code> và cách tác động của trigger. Xử lý transaction manager request, transaction descriptor, commit, rollback, lỗi giữa giao dịch và mất kết nối khi chưa biết kết quả commit. Chưa có bằng chứng thì từ chối ghi, không retry tự động.</p>
+<h2>Cây thư mục hiện tại</h2>
+<p>Dùng một Cargo workspace để xây và kiểm thử từng crate độc lập. Cây dưới đây mô tả ranh giới trách nhiệm. Triển khai container gateway và quản lý vận hành còn ở giai đoạn sau thử nghiệm.</p>
+<pre class="text"><code>posql/
+├── Cargo.toml                          D · manifest chung
+├── rust-toolchain.toml                 D · Rust 1.95.0
+├── Cargo.lock                          D · khóa phiên bản phụ thuộc
+├── crates/
+│   ├── posql-core/                     D · hợp đồng do A/B/C cùng duyệt
+│   ├── posql-server/                   D · ghép module, cấu hình, vòng lặp Tokio
+│   │   ├── src/main.rs                 A · xác thực và vòng đời phiên
+│   │   └── src/stream.rs               A/D · hàng, hủy và kết thúc truy vấn
+│   ├── posql-tds/                      A · codec, TLS, LOGIN7 và token
+│   ├── posql-compiler/                 B · phân tích cú pháp, kiểu, bind, sinh SQL
+│   └── posql-postgres/                 C · thực thi, kiểm tra schema, đổi kiểu
+│       └── examples/pg_load.rs         C/D · đối chứng trực tiếp
+├── tests/
+│   ├── smoke.py                        D · điều phối lab và PostgreSQL tạm
+│   ├── load.py                         D · đo và đối chiếu hai đường truy cập
+│   └── clients/dotnet/                 D · kiểm thử với Microsoft.Data.SqlClient
+└── docs/
+    ├── status.md                       Mốc tích hợp và rủi ro liên luồng
+    ├── architecture.md                 Cấu trúc và vòng đời
+    ├── plan.md                         Lịch và điều kiện nghiệm thu
+    ├── contracts.md                    Ngữ nghĩa tại ranh giới module
+    ├── acceptance.md                   Mã ca, kỳ vọng, bằng chứng
+    ├── coordination.md                 Cách cập nhật và bàn giao
+    ├── streams/                        Một tệp công việc mỗi luồng
+    ├── evidence/g3/                    Log, số liệu và mã kiểm tra tệp nguồn
+    ├── decisions/                      Lý do quyết định và hệ quả
+    └── examples/                       Dữ liệu mẫu chạy độc lập</code></pre>
+<p><strong>Quy tắc phụ thuộc.</strong> <code>posql-server</code> ghép các module. <code>posql-core</code> sở hữu kiểu dữ liệu dùng chung, độc lập với token trên đường truyền, AST của parser và kiểu dữ liệu riêng của driver. <code>posql-tds</code>, <code>posql-compiler</code> và <code>posql-postgres</code> trao đổi qua các kiểu đó. C# chỉ dùng cho ứng dụng kiểm thử, gateway chạy bằng Rust.</p>
+<p><strong>Phạm vi PoC.</strong> Dùng PostgreSQL tạm, cô lập và tài khoản đọc. TLS trên chặng TDS và TLS trên chặng PostgreSQL là hai quyết định riêng. Trước khi mở mạng ra ngoài môi trường thử nghiệm, kiểm chứng TLS phía PostgreSQL, giới hạn tải, hủy và khả năng truyền kết quả lớn theo <a href="#test">ma trận kiểm thử</a>.</p>
+<h2>Năng lực vận hành cần đo</h2>
+<ul>
+<li>Số phiên tối đa mỗi replica không vượt <code>floor((max_connections − dự phòng − kết nối ứng dụng khác) / số replica đồng thời)</code>. Ví dụ 120 kết nối, dành 20 cho vận hành và 40 cho hệ khác, hai replica có trần 30 phiên mỗi replica. Tính cả replica mới khi cập nhật. Đây là ví dụ, phải thay bằng số liệu thực.</li>
+<li>Lưu thời gian parse, chờ kết nối, tới hàng đầu tiên, tổng thời gian, số hàng, số byte, số lần từ chối và hủy. Dùng mã request trong log, tránh nhãn metrics theo từng session. Không ghi SQL thô, LOGIN7 hay giá trị tham số.</li>
+<li>Khi tăng tải, đo riêng chi phí compiler, băng thông và số phiên PG. Chỉ cache plan sau khi đo. Khóa cache phải phân biệt quyền, database, phiên bản mapping, tùy chọn phiên và kiểu tham số. Không cache kết quả trong MVP.</li>
+<li>Khi triển khai nhiều replica, cân bằng tải TCP theo kết nối. Khi thay phiên bản, ngừng nhận kết nối mới rồi chờ phiên cũ kết thúc có thời hạn. Phiên đang chạy không tự di chuyển qua replica khác. Chưa có cơ sở cam kết SLA.</li>
+</ul>
+</div></article><article id="contract"><div class="eyebrow">POSQL &nbsp; / &nbsp; 06 &nbsp; / &nbsp; Hợp đồng tích hợp</div><div><h1>Hợp đồng tích hợp Rust v0.3</h1>
+<p><strong>Mục tiêu của bốn luồng.</strong> A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.3 thay giao diện trả toàn bộ kết quả của v0.2 bằng kênh hàng và trạng thái hoàn thành riêng. Ánh xạ dữ liệu vẫn là <code>customers-v1</code>.</p>
+<h2>Hồ sơ kết nối tham chiếu</h2>
+<ul>
+<li>Microsoft.Data.SqlClient 6.1.8 cho PoC. TDS 7.4, SQL Authentication, TCP 1433. Client thử nghiệm bật <code>Encrypt=True</code> và <code>TrustServerCertificate=False</code>, tắt <code>MultipleActiveResultSets</code> và <code>Pooling</code>. Dùng một kết nối tokio-postgres cho mỗi phiên, không dùng pool. Không dùng <code>Encrypt=Strict</code> vì chế độ đó cần TDS 8.0.</li>
+<li>Một account thử nghiệm được cấp quyền đọc trên database logic <code>Sales</code>. Mapping mẫu <code>dbo.Customers</code> → <code>public.customers</code>. Chỉ cho phép tên đã ánh xạ duy nhất. Khóa phiên bản mapping suốt phiên, kiểm tra lại khi schema thay đổi.</li>
+<li>Bộ thử ban đầu dùng SQLBatch hoặc RPC <code>sp_executesql</code> với khai báo kiểu tường minh. Chỉ một statement và một result set. Không cho phép lệnh ghi. Nếu driver tự gửi lệnh khởi tạo, A0 phải ghi lại loại lệnh đã lọc và cùng B/D quyết định hỗ trợ hay trả lỗi.</li>
+</ul>
+<h2>Dữ liệu giữa bốn luồng</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Hợp đồng</th>
+<th>Bên tạo → bên nhận</th>
+<th>Trường bắt buộc và bất biến</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SessionContext</td>
+<td>A → B, C</td>
+<td>sessionId, database logic, quyền hiệu lực, cờ phiên, mappingVersion. Ảnh chụp bất biến theo request</td>
+</tr>
+<tr class="even">
+<td>CatalogSnapshot</td>
+<td>C → B</td>
+<td>mappingVersion, tên logic, tên PG đầy đủ, kiểu vật lý, kiểu T-SQL, độ dài và nullability. Chỉ chứa đối tượng được cấp quyền</td>
+</tr>
+<tr class="odd">
+<td>QueryRequest</td>
+<td>A → B</td>
+<td>requestId, session, loại SQLBatch/RPC, statement, tham số có tên/kiểu/giá trị tách riêng, deadline. A giữ tín hiệu hủy xuyên suốt</td>
+</tr>
+<tr class="even">
+<td>QueryPlan</td>
+<td>B → A → C</td>
+<td>SQL PG, vị trí bind và tên nguồn, kiểu đích, cột theo thứ tự gồm nhãn/kiểu logic/kiểu vật lý, mappingVersion. Giá trị lấy từ request gốc</td>
+</tr>
+<tr class="odd">
+<td>ResultEvent</td>
+<td>C → A</td>
+<td>Schema đúng một lần trước hàng đầu, 0..n Row, kết thúc bằng Complete hoặc Fault. Lỗi sớm có thể chỉ trả Fault</td>
+</tr>
+<tr class="even">
+<td>GatewayError</td>
+<td>A, B, C → A</td>
+<td>mã ổn định, giai đoạn, thông điệp an toàn, vị trí nếu có, cần đóng phiên hay không. A chuyển sang lỗi TDS theo ngữ cảnh</td>
+</tr>
+<tr class="odd">
+<td>CaseResult</td>
+<td>D thu từ mọi luồng</td>
+<td>caseId, revision, phiên bản hợp đồng và môi trường, loại bằng chứng, kỳ vọng, kết quả, liên kết log đã lọc</td>
+</tr>
+</tbody>
+</table>
+</div><p>Không để sqlparser, token TDS hay đối tượng tokio-postgres xuất hiện trong kiểu chia sẻ. Chỉ truyền tham chiếu dữ liệu trong cùng tiến trình. JSON bên dưới là ví dụ cho fixture.</p>
+<h2>Phạm vi hiện thực PoC trong Cargo workspace</h2>
+<ul>
+<li><code>posql-core</code> chứa mô hình có kiểu nhỏ nhất. <code>Column</code> gồm tên, <code>Kind::Int</code> hoặc <code>Kind::NVarChar</code> và cờ nullable. <code>Value</code> chứa <code>Int(i32)</code>, <code>Text(String)</code> hoặc <code>Null</code>. Độ dài logic Name là 50 đơn vị mã UTF-16.</li>
+<li><code>posql-tds</code> nhận một SQLBatch hoặc RPC đơn, chuyển đến <code>posql-server</code> phần SQL và các cặp tên, giá trị int có thể NULL. Lời gọi RPC chỉ nhận sp_executesql có khai báo int khớp tham số.</li>
+<li><code>posql-compiler</code> nhận <code>compile(sql, params)</code>, dùng MsSqlDialect của sqlparser và ánh xạ cố định customers-v1. Kết quả <code>QueryPlan</code> gồm <code>mapping_version</code>, <code>reads_customers</code>, <code>sql</code>, <code>params</code> theo vị trí bind và <code>columns</code> theo thứ tự đầu ra. <code>MAX_COLUMNS</code> trong core giới hạn cả compiler và TDS ở 32 cột. Chỉ nhận một tập con SELECT. Câu lệnh ngoài tập phải bị từ chối.</li>
+<li><code>posql-postgres</code> chạy plan qua tokio-postgres. Từ chối plan có phiên bản khác <code>MAPPING_VERSION</code>. Kiểm tra kiểu vật lý trước khi đọc dữ liệu. Khi <code>reads_customers</code> bật, executor kiểm tra cả ba cột và khóa chính dưới khóa ACCESS SHARE trong giao dịch chỉ đọc. Danh sách ánh xạ cố định ở compiler. Chưa có catalog động.</li>
+<li><code>posql-server</code> điều phối và giữ phiên. C# chỉ dùng cho chương trình thử nghiệm độc lập trong <code>tests/clients/dotnet</code>. Hình dạng JSON dưới đây mô tả ngữ nghĩa, chưa yêu cầu tuần tự hóa dữ liệu giữa các crate.</li>
+</ul>
+<h3>CHG-001 · Thứ tự phản hồi và dọn phiên</h3>
+<ol type="1">
+<li>A/D tạo <code>tokio::sync::mpsc::channel(8)</code>. C gọi <code>Session::execute(&amp;mut self, &amp;QueryPlan, Sender&lt;Vec&lt;Value&gt;&gt;)</code>. Trong cùng tác vụ, A/D theo dõi dữ liệu đến từ client, đọc kênh và chạy future của C. C chờ chỗ trống trước khi yêu cầu hàng tiếp theo từ <code>RowStream</code>.</li>
+<li>Schema nằm trong plan. A dùng <code>ResponseWriter::start</code> trước hàng đầu tiên đã kiểm tra, hoặc sau <code>Ok(0)</code> cho tập rỗng. Gửi hàng đầu ngay. Các hàng còn lại ghép trong gói tối đa 4.096 byte. Giới hạn cộng dồn là 1.000 hàng và 1 MiB ước tính cho dữ liệu hàng. Bộ đệm của driver và hệ điều hành nằm ngoài con số đó.</li>
+<li>Chỉ <code>Ok(n)</code> từ executor xác nhận đọc xong và commit thành công nếu có giao dịch. Kênh đóng riêng lẻ chưa đủ. A gửi hết hàng trong kênh, kiểm tra số hàng bằng n rồi mới kết thúc thành công. SQLBatch dùng DONE. RPC dùng DONEINPROC, RETURNSTATUS và DONEPROC.</li>
+<li>Nếu C trả lỗi muộn, A gửi ERROR 50002 cùng DONE hoặc DONEPROC có cờ lỗi khi đường truyền còn đồng bộ rồi đóng. Không gửi lại bất kỳ hàng nào. Client phải bỏ toàn bộ kết quả dở dang.</li>
+<li>ATTENTION hợp lệ là gói 0x06 rỗng. Khi đang xử lý, A/D dừng future đọc, dùng <code>cancel_token()</code> của đúng kết nối với thời hạn gửi 1 giây và trả DONE_ATTN nếu còn ghi được. ACK và giá trị <code>pg_cancel_sent</code> không xác nhận riêng rằng PG đã hết truy vấn. D kiểm tra lại bằng <code>pg_stat_activity</code>. Đóng phiên sau hủy, mất kết nối hoặc lỗi 50002. Hủy tới sau DONE cũng được xác nhận rồi đóng phiên.</li>
+<li>PostgreSQL giới hạn 5 giây mỗi statement. Vòng truyền hàng có thời hạn 10 giây, bước ghi kết thúc có thời hạn riêng 10 giây. Khi đang ghi gói TLS bị chặn, ATTENTION phải chờ ghi xong. Nếu hết hạn giữa gói, đóng kết nối và không hứa trả ACK. Chưa hỗ trợ tái dùng phiên sau hủy.</li>
+</ol>
+<h2>Mẫu xuyên suốt RPC-01</h2>
+<p>Client gửi <code>@minId int</code> với giá trị <code>0</code>. A giải mã lời gọi bằng tên hoặc mã thủ tục tương ứng. B nhận phần statement và bind riêng.</p>
+<pre class="sql"><code>SELECT TOP (2) [Id], [Name]
+FROM [dbo].[Customers]
+WHERE [Id] &gt; @minId
+ORDER BY [Id] ASC;</code></pre>
+<p>C cung cấp catalog mẫu <code>customers-v1</code> với <code>Id → customer_id int4 NOT NULL</code>, <code>Name → customer_name varchar(50) NULL</code>, <code>SortKey → sort_key int4 NULL</code>. Kiểu logic của Name là <code>nvarchar(50)</code>. Kiểm tra giới hạn theo đơn vị mã UTF-16 của SQL Server, không chỉ theo số ký tự PG.</p>
+<pre class="json"><code>{
+  "mappingVersion": "customers-v1",
+  "readsCustomers": true,
+  "sql": "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM public.customers WHERE customer_id &gt; $1::integer ORDER BY customer_id ASC NULLS FIRST LIMIT 2",
+  "binds": [{"position": 1, "from": "@minId", "pgType": "int4"}],
+  "columns": [
+    {"label": "Id", "logical": "int", "physical": "int4", "nullable": false},
+    {"label": "Name", "logical": "nvarchar(50)", "physical": "varchar", "nullable": true}
+  ]
+}</code></pre>
+<p>C kiểm tra quyền, mappingVersion và schema trả về, sau đó đưa vào kênh các hàng <code>[1, null]</code>, <code>[2, "Huế"]</code>. A mã hóa NULL đúng kiểu và dữ liệu Unicode. D kiểm tra <code>GetName</code>, <code>GetFieldType</code>, <code>IsDBNull</code>, giá trị và kết thúc result set. Nếu đổi tham số thành NULL vẫn phải có schema dù không có hàng.</p>
+<h2>Quy tắc xử lý lỗi</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Mã nội bộ</th>
+<th>Hành vi quan sát được</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>LoginDenied</td>
+<td>Không tạo phiên sử dụng được, không tiết lộ lý do chi tiết về tài khoản</td>
+</tr>
+<tr class="even">
+<td>UnsupportedFeature / InvalidParameter</td>
+<td>Trả lỗi trước khi chạy statement, không thực thi nửa batch. Có thể tiếp tục nếu phiên còn đồng bộ</td>
+</tr>
+<tr class="odd">
+<td>CatalogChanged / TypeMismatch</td>
+<td>Không trả metadata sai. Hủy kết quả, vô hiệu snapshot và đóng phiên nếu cần kết nối lại</td>
+</tr>
+<tr class="even">
+<td>Cancelled / DeadlineExceeded</td>
+<td>Dừng đọc, yêu cầu hủy PG, hoàn tất thủ tục ATTENTION nếu có, đóng phiên bị hủy</td>
+</tr>
+<tr class="odd">
+<td>BackendUnavailable / StreamInterrupted</td>
+<td>Trả lỗi nếu kênh còn hợp lệ, nếu không thì đóng. Không phát lại truy vấn đã gửi một phần</td>
+</tr>
+</tbody>
+</table>
+</div><p>PoC trả lỗi đăng nhập 18456 (state 1, class 14), từ chối truy vấn 50001 và lỗi backend hoặc schema 50002 (state 1, class 16). Lỗi 50001 cho phép thử lệnh tiếp theo. Lỗi 50002 làm đóng phiên. ATTENTION đã thử khi chờ khóa trong SES-01. Không chuyển tiếp thông báo nội bộ có tên máy, SQL thô, giá trị bind hay bí mật.</p>
+<p><strong>Quyền thay đổi.</strong> Bên tạo và các bên tiêu thụ cùng duyệt theo <a href="#work">quy trình tích hợp</a>. Khi thay đổi ngữ nghĩa, phải tăng phiên bản, cập nhật ví dụ và chạy lại ca liên quan. Mã lỗi nội bộ không thay cho mã lỗi SQL Server trên đường truyền.</p>
+</div></article><article id="test"><div class="eyebrow">POSQL &nbsp; / &nbsp; 07 &nbsp; / &nbsp; Ca nghiệm thu</div><div><h1>Ma trận kiểm thử và bằng chứng</h1>
+<p><strong>21-12-2026 · G3 kỹ thuật đạt 17/17 ca trên dữ liệu Customers.</strong> Đã chạy lại 6 ca G1, 7 ca G2 và 4 ca G3. Trong đó 16 ca qua <code>tests/smoke.py</code>, một ca qua <code>tests/load.py</code>. Các ca từ chối xác nhận gateway trả lỗi đúng thiết kế. Chưa đối chiếu trên máy chủ SQL Server, chưa nghiệm thu tác vụ của ứng dụng thật.</p>
+<p><strong>Môi trường</strong> gồm Rust 1.95.0, sqlparser 0.64.0, tokio-postgres 0.7.19, .NET SDK 10.0.405, Microsoft.Data.SqlClient 6.1.8 và PostgreSQL 17.12. Chạy tại thư mục gốc theo <a href="#home">README</a>. Định dạng, Clippy với cảnh báo thành lỗi, 31 unit test (15 TDS, 10 compiler, 6 PostgreSQL), kiểm tra tài liệu Rust và PostgreSQL cơ bản đều đạt. SQL tham chiếu khớp từng dòng.</p>
+<p><strong>Kiểm tra bản bàn giao.</strong> Trong gói mã nguồn, chạy <code>sha256sum -c docs/evidence/g3/SHA256SUMS</code> để đối chiếu 28 tệp mã, cấu hình build, SQL tham chiếu và kiểm thử. SHA-256 của danh sách tệp bắt đầu bằng <code>f58259e32dd7</code>. Dùng mã này khi bàn giao bản chưa có commit. Cùng thư mục có <code>tests.log</code>, <code>load.log</code> và <code>load.json</code>. Các tài khoản và chứng chỉ trong bộ thử chỉ tồn tại tạm thời.</p>
+<h2>Bộ ca bắt buộc</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Mã</th>
+<th>Điều kiện</th>
+<th>Kỳ vọng khi nghiệm thu</th>
+<th>Hiện có</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>NET-01</td>
+<td>Mở SqlClient với CA thử nghiệm được tin cậy</td>
+<td>OpenAsync thành công, TLS, phiên đúng database và quyền</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="even">
+<td>NET-02</td>
+<td>Sai tên chứng chỉ, sai mật khẩu, database ngoài quyền, mỗi lần sai một điều kiện</td>
+<td>Cả ba kết nối đều thất bại, không giữ kết nối PG thừa</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="odd">
+<td>SEL-01</td>
+<td><code>SELECT 1 AS [Value]</code> qua SQLBatch</td>
+<td>Cột Value, System.Int32, GetInt32 trả 1. Có trace thực thi PG cùng requestId</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="even">
+<td>SEL-02</td>
+<td><code>SELECT [Id], [Name] FROM dbo.Customers ORDER BY [Id]</code></td>
+<td>Đúng tên và thứ tự, hàng 1 có NULL, hàng 2 có Huế, hàng 3 có Đà Nẵng. Đọc tiếp truy vấn không có hàng vẫn có schema</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="odd">
+<td>SEL-03</td>
+<td>Bên tạo dữ liệu đổi tên hàng 2 sang Hà Nội rồi commit ở DB tạm, đọc lại cùng phiên autocommit</td>
+<td>Tên mới đến client. Tạo lại fixture khi chạy lại bộ thử</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="even">
+<td>ERR-01</td>
+<td>Ngắt backend thử nghiệm khi có phiên, thử đọc tiếp</td>
+<td>Lỗi hoặc đóng phiên, không có kết quả cố định, không rò kết nối</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="odd">
+<td>RPC-01</td>
+<td><a href="#contract">Mẫu có TOP và bind</a> với 0, 1, NULL</td>
+<td>Lần lượt trả Id (1,2), (2,3), không có hàng. Khai báo int kể cả khi NULL. Lặp với tham số thiếu phải báo lỗi</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="even">
+<td>RPC-02</td>
+<td><code>SELECT @p + @p AS Total</code> với @p int bằng 7</td>
+<td>Cùng vị trí bind <code>$1</code>, Total là int bằng 14. Kiểm tra plan lẫn dữ liệu</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="odd">
+<td>ORD-01</td>
+<td><code>TOP (1) Id</code> theo SortKey tăng, sau đó Id tăng</td>
+<td>Id bằng 1 do NULL đứng trước, kể cả khi PG mặc định khác</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="even">
+<td>REJ-01</td>
+<td>SELECT có NOLOCK, SELECT INTO hoặc gọi hàm chưa duyệt</td>
+<td>Từ chối từng trường hợp trước executor, không bỏ qua hint hay thực hiện tác dụng phụ</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="odd">
+<td>REJ-02</td>
+<td><code>SELECT 1; DELETE FROM dbo.Customers</code></td>
+<td>Từ chối toàn batch, không hàng nào được gửi, không statement nghiệp vụ nào tới PG</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="even">
+<td>TYPE-01</td>
+<td><code>COUNT(*)</code> trên ba hàng</td>
+<td>v0.3 mặc định từ chối. Nếu mở qua thay đổi hợp đồng, trả int 3, kiểm tra cả overflow</td>
+<td>Đạt · từ chối 50001</td>
+</tr>
+<tr class="odd">
+<td>TYPE-02</td>
+<td><code>ISNULL(CAST(NULL AS varchar(3)), 'abcdef')</code></td>
+<td>v0.3 mặc định từ chối. Nếu mở qua thay đổi hợp đồng, trả abc và varchar(3)</td>
+<td>Đạt · từ chối 50001</td>
+</tr>
+<tr class="even">
+<td>SES-01</td>
+<td>Hai phiên đồng thời. Hủy một lệnh chậm bằng SqlCommand.Cancel, sau đó truy vấn lại</td>
+<td>Phiên còn lại không bị ảnh hưởng. Phiên bị hủy tiếp tục chính xác hoặc bị đóng rõ ràng. Không còn truy vấn mồ côi</td>
+<td>Đạt · hủy, đóng phiên và dọn PG</td>
+</tr>
+<tr class="odd">
+<td>SES-02</td>
+<td>Đổi mapping hoặc kiểu cột giữa hai lần đọc trong DB tạm</td>
+<td>Không gửi metadata sai, phiên cũ bị từ chối nếu không còn khớp. Phiên mới dùng mapping đã duyệt</td>
+<td>Đạt · SqlClient</td>
+</tr>
+<tr class="even">
+<td>ERR-02</td>
+<td>Làm gián đoạn luồng sau hàng đầu và thử client đọc chậm</td>
+<td>Không kết thúc thành công sau lỗi, không phát lại, không tích lũy toàn result set. Giải phóng tài nguyên</td>
+<td>Đạt · lỗi sau 1.000 hàng</td>
+</tr>
+<tr class="odd">
+<td>LOAD-01</td>
+<td>Thử tải chỉ đọc ở 1, 5 và 10 phiên nếu đủ ngân sách</td>
+<td>Báo cáo p50/p95, số lỗi, bộ nhớ, kết nối và đối chiếu với truy cập tokio-postgres trực tiếp</td>
+<td>Đạt · 9 lượt đối chiếu</td>
+</tr>
+</tbody>
+</table>
+</div><h2>Kết quả qua driver</h2>
+<ul>
+<li><strong>G1 và G2.</strong> Sai mật khẩu hoặc database trả 18456. Client từ chối chứng chỉ sai tên. Trước khi thay dữ liệu chỉ còn một kết nối reader. Đổi Huế thành Hà Nội ở kết nối quản trị và commit, phiên cũ thấy dữ liệu mới. Tập rỗng vẫn có metadata. SQLBatch nhiều gói và RPC với cờ 0x02 đều qua. Sau khi dừng PG, SELECT 1 nhận 50002.</li>
+<li><strong>SES-01.</strong> Phiên quản trị giữ ACCESS EXCLUSIVE. Bộ thử xác nhận 2 reader và đúng 1 lệnh bị chặn qua <code>pg_blocking_pids</code> và <code>pg_stat_activity</code>. Phiên còn lại trả 3 trong lúc chờ. Từ khi bắt đầu truy vấn đến khi <code>SqlCommand.Cancel()</code> hoàn tất và kiểm tra dọn phiên mất 27 ms. Gateway ghi <code>pg_cancel_sent=true</code>. Phiên đã hủy không thực hiện được lệnh khác. Còn 1 reader và 0 lệnh bị chặn trước khi thả khóa. Lặp lại nhưng để hết hạn PG, nhận 50002 và xác nhận dọn phiên sau 5.022 ms. Chưa thử hủy khi bộ ghi TLS bị chặn hoàn toàn.</li>
+<li><strong>SES-02.</strong> Khi SortKey đổi từ integer sang varchar, truy vấn dùng SortKey để sắp xếp nhưng chỉ chiếu Id bị từ chối với 50002. Khôi phục schema, phiên mới đọc đúng ba hàng.</li>
+<li><strong>ERR-02.</strong> Client đọc chậm, kiểm tra lần lượt từng Id và chuỗi Unicode của 1.000 hàng. Ca TOP thành công. Với 1.001 hàng, client nhận đúng 1.000 hàng theo thứ tự rồi gặp 50002. Phiên lỗi bị đóng, không có lần lặp hoặc kết thúc thành công. Phiên còn lại đọc đúng sau dọn dữ liệu. Unit test kiểm tra kênh đầy ngừng yêu cầu hàng tiếp theo và người đọc biến mất.</li>
+<li><strong>Quay lui ngoài 17 mã ca.</strong> Hai gateway cùng binary dùng hai cổng và hai role PG. Client đọc cùng ba hàng qua cổng ban đầu và cổng thử. Sau khi thu hồi SELECT của role thử, cổng thử trả 50002. Dừng gateway thử, quay về cổng ban đầu, xác nhận ba hàng và 0 phiên của role thử. Phạm vi là cấu hình cục bộ, chưa diễn tập thay binary hay hệ thống thật.</li>
+</ul>
+<h2>Đo tải LOAD-01</h2>
+<p>Để tái hiện lần bàn giao, chạy <code>python3 tests/load.py --warmup 3 --duration 8 &gt; /tmp/posql-g3-load.json</code> trên Linux. Dùng cùng PostgreSQL tạm và dữ liệu cho cả hai đường. Mỗi mức 1, 5 và 10 phiên có ba lượt so sánh, luân phiên đường chạy trước. Mỗi đường làm nóng 3 giây rồi đo 8 giây. Lệnh mặc định rút ngắn còn 1 giây và 4 giây. Tùy chọn <code>--full</code> làm nóng 60 giây và đo 300 giây mỗi đường, ba lượt. Chưa chạy hồ sơ dài.</p>
+<p>Mỗi phiên xen kẽ <code>SELECT 1 AS [Value]</code> với đọc 256 cặp Id/Name theo Id. Đồng hồ đo từ khi gửi truy vấn đến khi kiểm tra hết metadata, hàng và giá trị. Thời gian khởi động tiến trình client và mở các kết nối được lưu riêng ở <code>setup_ms</code>. Từng lượt dùng phân vị theo hạng gần nhất trên toàn bộ mẫu của các phiên. So sánh SqlClient qua TLS và gateway với tokio-postgres trực tiếp bao gồm khác biệt giữa hai driver và hai giao thức. Không thể tách riêng chi phí gateway từ phép đo này.</p>
+<p><strong>Điều kiện kỹ thuật</strong> gồm mức tăng p95 của truy vấn nhỏ tối đa 10 ms trong từng lượt, kết quả đúng, số phiên reader quan sát không vượt mức yêu cầu và trở về 0 sau khi kết thúc. Dùng Linux VmHWM để đo đỉnh RSS của riêng tiến trình gateway. Số kết nối được lấy mẫu khi mở, mỗi giây và sau khi đóng. Chưa xác lập SLA hoặc ngưỡng cho truy vấn 256 hàng.</p>
+<p>Các cột thời gian trình bày <strong>p50 / p95</strong> theo mili giây. Δ p95 là chênh lệch giữa gateway và PG trực tiếp cho truy vấn nhỏ trong cùng lượt. RSS tính bằng KiB.</p>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Phiên · lượt</th>
+<th>Nhỏ qua PG</th>
+<th>Nhỏ qua PoSQL</th>
+<th>Δ p95</th>
+<th>256 hàng qua PG</th>
+<th>256 hàng qua PoSQL</th>
+<th>RSS</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 · 1</td>
+<td>0,476 / 1,442</td>
+<td>0,923 / 2,144</td>
+<td>0,702</td>
+<td>0,702 / 1,755</td>
+<td>3,863 / 6,794</td>
+<td>10.632</td>
+</tr>
+<tr class="even">
+<td>1 · 2</td>
+<td>0,408 / 1,075</td>
+<td>0,944 / 3,259</td>
+<td>2,184</td>
+<td>0,624 / 1,380</td>
+<td>4,016 / 9,201</td>
+<td>10.644</td>
+</tr>
+<tr class="odd">
+<td>1 · 3</td>
+<td>0,499 / 1,764</td>
+<td>0,898 / 2,753</td>
+<td>0,989</td>
+<td>0,726 / 2,055</td>
+<td>3,836 / 7,635</td>
+<td>10.484</td>
+</tr>
+<tr class="even">
+<td>5 · 1</td>
+<td>1,170 / 3,488</td>
+<td>2,111 / 5,274</td>
+<td>1,786</td>
+<td>1,525 / 4,197</td>
+<td>7,707 / 15,662</td>
+<td>11.272</td>
+</tr>
+<tr class="odd">
+<td>5 · 2</td>
+<td>1,131 / 3,241</td>
+<td>2,042 / 4,485</td>
+<td>1,244</td>
+<td>1,467 / 3,725</td>
+<td>7,571 / 12,872</td>
+<td>11.128</td>
+</tr>
+<tr class="even">
+<td>5 · 3</td>
+<td>1,083 / 2,583</td>
+<td>2,064 / 4,349</td>
+<td>1,766</td>
+<td>1,423 / 3,020</td>
+<td>7,578 / 12,998</td>
+<td>11.164</td>
+</tr>
+<tr class="odd">
+<td>10 · 1</td>
+<td>1,579 / 3,566</td>
+<td>3,025 / 6,273</td>
+<td>2,707</td>
+<td>1,941 / 4,121</td>
+<td>10,508 / 16,858</td>
+<td>11.688</td>
+</tr>
+<tr class="even">
+<td>10 · 2</td>
+<td>1,687 / 4,643</td>
+<td>3,032 / 6,361</td>
+<td>1,718</td>
+<td>2,060 / 5,267</td>
+<td>10,555 / 17,436</td>
+<td>11.736</td>
+</tr>
+<tr class="odd">
+<td>10 · 3</td>
+<td>1,542 / 3,268</td>
+<td>2,893 / 6,184</td>
+<td>2,916</td>
+<td>1,916 / 3,761</td>
+<td>10,375 / 16,938</td>
+<td>11.672</td>
+</tr>
+</tbody>
+</table>
+</div><p><strong>9/9 lượt đạt.</strong> Đã kiểm tra 63.688 truy vấn qua gateway và 218.770 truy vấn trực tiếp trong thời gian đo. Không có lỗi kiểm tra dữ liệu hoặc vượt ngân sách phiên. Số phiên reader sau mỗi đường chạy đều bằng 0. Đỉnh RSS gateway là 11.736 KiB. Mức tăng p95 lớn nhất của truy vấn nhỏ là 2,916 ms ở 10 phiên, lượt 3. Với 256 hàng, p95 qua gateway cao nhất là 17,436 ms. Các mức tải có thời gian chạy bằng nhau nên số mẫu thu được khác nhau.</p>
+<p>Khởi động client và mở phiên mất 14,710–50,140 ms khi vào PG trực tiếp và 391,770–544,310 ms khi qua gateway. Thời gian này bao gồm khởi động runtime. Chưa đo riêng handshake, chi phí catalog hay tác động của môi trường mạng thật.</p>
+<h2>Chạy lại phần PostgreSQL</h2>
+<p><a href="#sql">SQL tham chiếu</a> tạo bảng thường trong database trống và tạo role không có quyền login. Tất cả thay đổi nằm trong giao dịch được rollback. Chỉ chạy trên PostgreSQL dùng một lần, bằng tài khoản tạo được role. Cấu hình bên dưới dùng Docker cục bộ ở thư mục gốc repo, không mở cổng và yêu cầu image <code>postgres:17-bookworm</code> có sẵn.</p>
+<pre class="bash"><code>(
+set -eu
+local_docker() { env -u DOCKER_HOST -u DOCKER_CONTEXT -u DOCKER_TLS -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH docker --host=unix:///var/run/docker.sock "$@"; }
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+export POSTGRES_PASSWORD
+cid=$(local_docker run -d --pull=never --network none -e POSTGRES_PASSWORD postgres:17-bookworm)
+trap 'local_docker rm -fv "$cid" &gt;/dev/null' EXIT
+for i in {1..60}; do if local_docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres &gt;/dev/null; then break; fi; sleep 1; done
+local_docker exec -i "$cid" psql -X -U postgres -d postgres -Atq -P 'null=&lt;NULL&gt;' -v ON_ERROR_STOP=1 &lt; docs/examples/pg-reference.sql
+)</code></pre>
+<p>Kết quả tham chiếu của lần chạy ngày 21-12-2026, PostgreSQL 17.12, exit code 0. Dòng không có hàng của <code>EXECUTE customer_list(NULL)</code> không in dữ liệu ở chế độ này.</p>
+<pre class="text"><code>17.12 (Debian 17.12-1.pgdg12+1)
+1
+1|&lt;NULL&gt;
+2|Huế
+2|Huế
+3|Đà Nẵng
+14
+1
+3|bigint
+abcdef|abc
+f
+1|&lt;NULL&gt;
+2|Hà Nội</code></pre>
+<p><code>f</code> xác nhận reader không có quyền UPDATE trên bảng mẫu. Lần thay đổi dữ liệu trong script dùng chủ bảng trong cùng giao dịch. SEL-03 qua gateway phải dùng hai kết nối riêng và commit thay đổi. Các ca độc lập phải dùng lại dữ liệu ban đầu.</p>
+<p>Các nguồn để đối chiếu gồm <a href="https://learn.microsoft.com/en-us/sql/t-sql/functions/count-transact-sql" rel="noreferrer" target="_blank">COUNT</a>, <a href="https://learn.microsoft.com/en-us/sql/t-sql/functions/isnull-transact-sql" rel="noreferrer" target="_blank">ISNULL</a> và <a href="https://www.postgresql.org/docs/17/queries-order.html" rel="noreferrer" target="_blank">thứ tự NULL của PostgreSQL</a>. Khi việc chạy SQL Server được mở lại, đối chiếu theo cùng fixture và lưu phiên bản máy chủ, collation, cờ phiên cùng bằng chứng riêng. Không tính ca từ chối đúng là tính năng SQL đã hỗ trợ.</p>
+</div></article><article id="work"><div class="eyebrow">POSQL &nbsp; / &nbsp; 08 &nbsp; / &nbsp; Cách bàn giao</div><div><h1>Phối hợp giữa các luồng phát triển</h1>
+<h2>Khi bắt đầu một phiên làm việc</h2>
+<ol type="1">
+<li>Đọc <a href="#status">bảng điều phối</a>, mốc trong <a href="#plan">kế hoạch</a> và lần bàn giao mới nhất của luồng mình. Kiểm tra Git để nhận biết thay đổi chưa được tích hợp.</li>
+<li>Chọn một mã việc có đủ đầu vào. Ghi người hoặc phiên giữ việc, trạng thái và mã ca liên quan vào tệp của luồng. Nếu đã có người làm, nhận việc khác hoặc thỏa thuận trước khi sửa cùng tệp.</li>
+<li>Kiểm tra <a href="#contract">phiên bản hợp đồng</a> và <a href="#test">kỳ vọng theo mã ca</a>. Nếu thiếu đầu vào, dùng mẫu chuẩn để làm độc lập, ghi rõ phần giả lập.</li>
+</ol>
+<h2>Mỗi loại thông tin có một nơi cập nhật</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Câu hỏi</th>
+<th>Nơi cập nhật chính</th>
+<th>Người duy trì</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mốc nào đã qua, việc gì cần quyết định?</td>
+<td><a href="#status">status.md</a></td>
+<td>D, theo bằng chứng từ các luồng</td>
+</tr>
+<tr class="even">
+<td>Ai đang làm gì, lần sau tiếp tục ở đâu?</td>
+<td><a href="#a">A</a>, <a href="#b">B</a>, <a href="#c">C</a>, <a href="#d">D</a></td>
+<td>Từng luồng</td>
+</tr>
+<tr class="odd">
+<td>Thay đổi trường dữ liệu, kiểu và hành vi lỗi?</td>
+<td><a href="#contract">contracts.md</a> và fixture chung khi có</td>
+<td>Bên tạo soạn, bên nhận duyệt, D tích hợp</td>
+</tr>
+<tr class="even">
+<td>Vì sao chọn phương án này?</td>
+<td><a href="#decision">ADR</a> trong decisions/</td>
+<td>Người đề xuất và người ra quyết định</td>
+</tr>
+<tr class="odd">
+<td>Tính năng nào đã được chứng minh?</td>
+<td><a href="#test">acceptance.md</a> và link artifact theo revision</td>
+<td>D xác nhận, người chạy cung cấp log đã lọc</td>
+</tr>
+</tbody>
+</table>
+</div><h2>Quy tắc bàn giao</h2>
+<ul>
+<li>Khi nhận việc, đổi trạng thái, gặp vướng mắc hoặc kết thúc phiên, cập nhật đúng tệp luồng. Ghi việc chặn bên khác ngay, nêu đầu mối và mốc cần trả lời. D phản ánh các vấn đề ảnh hưởng nhiều luồng lên bảng chung.</li>
+<li>Dùng các trạng thái <strong>Sẵn sàng → Đang làm → Chờ tích hợp → Đã nghiệm thu</strong>. Khi bị chặn, ghi <strong>Bị chặn</strong> kèm phụ thuộc và điều kiện mở lại. Hoàn thành code cục bộ chỉ đủ để chuyển sang chờ tích hợp.</li>
+<li>Trước khi ghép thay đổi, kiểm tra lại phiên bản các tệp chung. A/B/C sở hữu từng crate theo <a href="#arch">cây thư mục</a>. D điều phối thay đổi ở <code>posql-core</code>, <code>Cargo.toml</code>, <code>Cargo.lock</code>, client kiểm thử và CI. Khi sửa <code>posql-server</code>, A giữ phần phiên và xác thực, D giữ phần ghép module, hai bên thống nhất tệp cần sửa trước khi bắt đầu.</li>
+<li>D chạy ghép sau mỗi thay đổi hợp đồng và cuối mỗi ngày có tích hợp. Cuối tuần đối chiếu với mốc gần nhất, cập nhật dự báo theo việc còn thiếu. Mỗi lần chuyển mốc phải có revision, lệnh tái hiện, kết quả, giới hạn và người xác nhận.</li>
+<li>Liên kết từ mã việc đến mã ca, commit hoặc PR và log. Dùng dữ liệu tổng hợp. Không lưu mật khẩu, connection string thật, nội dung LOGIN7 hoặc dữ liệu doanh nghiệp vào tài liệu, issue hay log.</li>
+</ul>
+<h2>Mẫu ghi ở đầu mục bàn giao của từng luồng</h2>
+<pre class="text"><code>Ngày / người / revision / việc / trạng thái
+Đã làm và phần còn thiếu
+Hợp đồng đang dùng và thay đổi đề nghị
+Bằng chứng theo mã ca, lệnh tái hiện, thật hay giả lập, kết quả, link
+Bên cần hành động, quyết định và hạn
+Việc tiếp theo, tệp bắt đầu và điều kiện hoàn thành</code></pre>
+<p>Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi <code>B2 · RPC-01 · bị chặn</code>, chỉ rõ C phải xác nhận kiểu vật lý và A phải xác nhận chiều dài TDS trước G2. D giữ ca chưa đạt đến khi driver đọc đúng schema. Thông báo chat chỉ là lời nhắc, kết luận phải quay về tài liệu.</p>
+<h2>Khi hợp đồng thay đổi</h2>
+<ol type="1">
+<li>Mở đề nghị gắn mã như <code>CHG-001</code> trong tệp luồng. Ghi ví dụ trước/sau, lý do, mã ca bị ảnh hưởng, các bên tiêu thụ, tương thích ngược và cách hoàn tác.</li>
+<li>Bên tạo cùng mọi bên nhận rà soát. D cấp phiên bản mới khi thay đổi ngữ nghĩa, cập nhật <a href="#contract">hợp đồng</a> và mẫu chuẩn. Nếu thay đổi ranh giới kiến trúc hay phạm vi, thêm ADR có ngày, trạng thái, lựa chọn, quyết định và hệ quả.</li>
+<li>Ghép theo thứ tự hợp đồng và fixture → bên tạo và bên dùng → kiểm thử xuyên suốt. Dùng một thay đổi đồng bộ hoặc giữ song song hai phiên bản trong lúc chuyển. Không ghép một phiên bản làm hỏng luồng còn lại.</li>
+<li>Nếu sai kết quả hoặc sai kiểu, thu hồi quy tắc mới, quay về hợp đồng đã kiểm chứng và ghi ca hồi quy trước khi mở lại. D ghi kết quả trên bảng mốc.</li>
+</ol>
+<h2>CHG-001 · G3 đã tích hợp trong lab</h2>
+<p>Ngày 21-12-2026, D ghép hợp đồng v0.3. B đưa phiên bản ánh xạ vào plan, C nhận plan và phát từng hàng, A/D đọc kênh, xử lý hủy và kết thúc TDS. Giới hạn 32 cột đặt tại <code>posql-core</code>. Các crate cần được build cùng revision. Hình dạng SQLBatch và RPC trên đường truyền giữ nguyên. Client phải kiểm tra lỗi khi đọc tới cuối và mở lại kết nối sau hủy hoặc 50002.</p>
+<p>D lưu bằng chứng theo <a href="#test">mã ca</a>. Khi bàn giao, chuyển cùng lúc mã nguồn, lockfile, log và JSON đo tải. Mỗi người nhận đọc mục mới nhất của luồng, kiểm tra phiên bản mapping và tái hiện ca mình phụ trách. Thay đổi tiếp theo dùng mã CHG-002. Với lỗi tích hợp, D dừng cấp phiên thử, khôi phục cấu hình đã kiểm chứng và chạy lại SEL-02 trước khi mở lại.</p>
+<h2>Mẫu mô tả khi đề nghị tích hợp</h2>
+<ul>
+<li>Mã việc, mốc, người phụ trách và các tệp thay đổi.</li>
+<li>Hợp đồng trước/sau, luồng phải duyệt và ảnh hưởng đến cấu hình.</li>
+<li>Mã ca, lệnh chạy, revision, môi trường, số đạt/lỗi/bỏ qua/chưa chạy và lý do.</li>
+<li>Rủi ro còn lại, cách quay lui, liên kết bàn giao và việc người tiếp theo cần làm.</li>
+</ul>
+<p>Hiện chưa cấu hình CI, issue hay tự động gửi thông báo.</p>
+</div></article><article id="a"><div class="eyebrow">POSQL &nbsp; / &nbsp; 09 &nbsp; / &nbsp; A · TDS và phiên</div><div><h1>Luồng A · TDS và phiên</h1>
+<p><strong>Phụ trách</strong> <code>crates/posql-tds</code> và phần xác thực, quản lý phiên trong <code>crates/posql-server</code>. Người nhận việc ghi tên và mã việc ở mục bàn giao.</p>
+<p><strong>Đầu vào</strong> Bộ client và CA thử nghiệm từ D. Dùng schema và hàng RPC-01 giả lập khi C chưa sẵn sàng.</p>
+<p><strong>Đầu ra</strong> Giao hồ sơ kết nối và loại token cho D, QueryRequest cùng cờ phiên cho B, tín hiệu hủy và vòng đời phiên cho C.</p>
+<h2>Hàng đợi</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Việc</th>
+<th>Trạng thái</th>
+<th>Đầu vào cần có</th>
+<th>Đầu ra nghiệm thu</th>
+<th>Ca liên quan</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A0</td>
+<td>Đạt trong lab</td>
+<td>Phiên bản client từ D0 để chốt</td>
+<td>P1 · Rà soát MIT của mssql-mock-tds, chọn codec TDS và mô tả handshake và lệnh driver tự gửi. Gửi mẫu request cho B</td>
+<td>NET-01, NET-02</td>
+</tr>
+<tr class="even">
+<td>A1</td>
+<td>Đạt trong lab</td>
+<td>A0, D0. Dùng executor giả trước C1</td>
+<td>P1/P4/P5 · PRELOGIN, tokio-native-tls, LOGIN7, SQLBatch, lỗi login, trả metadata và hàng qua driver. Kiểm tra cả gói tin bị phân mảnh</td>
+<td>NET-01, NET-02, SEL-01–03, ERR-01</td>
+</tr>
+<tr class="odd">
+<td>A2</td>
+<td>Đạt trong lab</td>
+<td>A1, hợp đồng bind của B2</td>
+<td>RPC theo tên và ID, NULL, token kết thúc, lỗi bind và kiểu không hỗ trợ. Kiểm tra truy vấn tiếp theo trên cùng phiên</td>
+<td>RPC-01, RPC-02, REJ-01, REJ-02</td>
+</tr>
+<tr class="even">
+<td>A3</td>
+<td>Đạt trong lab</td>
+<td>A2, C2</td>
+<td>ATTENTION, deadline, disconnect và dọn trạng thái. Báo cho D phạm vi tái sử dụng phiên đã chứng minh</td>
+<td>SES-01, ERR-02</td>
+</tr>
+</tbody>
+</table>
+</div><p>Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem <a href="#plan">điều kiện qua mốc</a>, <a href="#contract">hợp đồng</a> và <a href="#test">mã ca</a>.</p>
+<h2>Bàn giao mới nhất</h2>
+<p><strong>21-12-2026 · A3 · Đã nghiệm thu trong lab · v0.3 · TDS 7.4.</strong> <code>ResponseWriter</code> trong <code>crates/posql-tds/src/response.rs</code> gửi ngay hàng đầu tiên. Các hàng sau được ghép vào gói tối đa 4.096 byte. Bộ đệm chỉ giữ phần gói chưa gửi và một token giới hạn theo schema, tối đa 32 cột. Chỉ gói cuối bật EOM.</p>
+<ul>
+<li>SQLBatch và RPC dùng cùng <code>DONE_ATTN</code> khi hủy. Sau lỗi do backend, gateway gửi <code>ERROR</code> và <code>DONE</code> hoặc <code>DONEPROC</code> với cờ lỗi, kể cả khi đã trả một phần dữ liệu. Khi lỗi ghi hoặc timeout ngay giữa gói, đóng kết nối để tránh mất đồng bộ.</li>
+<li><code>cargo test --locked -p posql-tds</code> đạt 15 test, trong đó 6 test của bộ ghi kiểm tra tập rỗng, phân gói, ACK khi hủy, lỗi từng phần, giới hạn cột và ngắt kênh. Clippy không có cảnh báo.</li>
+<li>D xác nhận SES-01 và ERR-02 qua SqlClient trong <a href="#test">ma trận</a>. Không dùng lại phiên đã hủy, cần kết nối lại. Sau khi hủy, phiên khác đọc đúng dữ liệu và PG không còn lệnh chờ khóa. Bài kiểm tra hết hạn riêng xác nhận 50002 sau khoảng 5 giây.</li>
+<li><strong>Bàn giao cho A và D.</strong> Tái hiện bằng <code>python3 tests/smoke.py</code>. Kiểm tra <code>pg_cancel_sent=true</code>, lần đọc của phiên còn lại và kết quả kiểm tra dọn phiên. Bắt đầu tại <code>crates/posql-server/src/stream.rs</code> nếu cần xử lý hủy khi bộ ghi TLS bị chặn. Hiện ACK có thể trễ hoặc không đến nếu phải đóng kết nối do quá hạn. Trước khi mở rộng hồ sơ client, D cung cấp thiết lập thật theo Q-01. A kiểm tra lại gói khởi tạo, ATTENTION và cách client kết nối lại.</li>
+</ul>
+<h3>Bàn giao trước</h3>
+<p><strong>21-12-2026 · PoC Rust · hợp đồng v0.2.</strong> TDS 7.4 và TLS 1.2 qua SqlClient đã chạy. SQLBatch nhiều gói dùng trạng thái 0x04 và sp_executesql dùng cờ 0x02. Lỗi 50001 cho phép đọc tiếp, 50002 đóng phiên.</p>
+<p>Bằng chứng từ <code>cargo test --workspace --locked</code> và <code>python3 tests/smoke.py</code>. Xem <a href="#test">ma trận</a> và <a href="#status">bảng điều phối</a>. Ghi lần cập nhật mới ở trên theo <a href="#work">mẫu bàn giao</a>.</p>
+</div></article><article id="b"><div class="eyebrow">POSQL &nbsp; / &nbsp; 10 &nbsp; / &nbsp; B · Biên dịch</div><div><h1>Luồng B · Biên dịch T-SQL</h1>
+<p><strong>Phụ trách</strong> <code>crates/posql-compiler</code> và các ca kiểm thử của crate. Người nhận việc ghi tên và mã việc ở mục bàn giao.</p>
+<p><strong>Đầu vào</strong> Dùng ánh xạ cố định <code>customers-v1</code> trong hợp đồng, request mẫu RPC-01 và cây cú pháp của <code>sqlparser</code> 0.64 với <code>MsSqlDialect</code>.</p>
+<p><strong>Đầu ra</strong> Giao QueryPlan và thứ tự bind cho C, schema logic và mã lỗi cho A, fixture mong đợi cho D.</p>
+<h2>Hàng đợi</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Việc</th>
+<th>Trạng thái</th>
+<th>Đầu vào cần có</th>
+<th>Đầu ra nghiệm thu</th>
+<th>Ca liên quan</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B0</td>
+<td>Đạt trong lab</td>
+<td>Mẫu hợp đồng</td>
+<td>P2 · Chốt AST cho phép, mapping và quy tắc lỗi. Viết mẫu plan và ca cần từ chối trước thực thi</td>
+<td>RPC-01, REJ-02</td>
+</tr>
+<tr class="even">
+<td>B1</td>
+<td>Đạt trong lab</td>
+<td>B0, D0</td>
+<td>P2/P4/P5 · Biên dịch một SELECT, literal int, đọc Id/Name, alias và ORDER BY. Phân giải tên chưa ánh xạ thành lỗi</td>
+<td>SEL-01–03</td>
+</tr>
+<tr class="odd">
+<td>B2</td>
+<td>Đạt trong lab</td>
+<td>B1, snapshot của C0</td>
+<td>Bind theo tên, TOP, NULLS FIRST, tham số lặp. Từ chối hint, hàm và kiểu chưa chứng minh</td>
+<td>RPC-01, RPC-02, ORD-01, REJ-01, REJ-02, TYPE-01, TYPE-02</td>
+</tr>
+<tr class="even">
+<td>B3</td>
+<td>Đạt trong lab</td>
+<td>B2, bộ Customers từ D</td>
+<td>Gắn phiên bản ánh xạ cho từng plan, kiểm tra tác vụ đọc dài và ca bị từ chối. Chờ mẫu thực tế để đánh giá ứng dụng</td>
+<td>SES-02, ERR-02, LOAD-01</td>
+</tr>
+</tbody>
+</table>
+</div><p>Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem <a href="#plan">điều kiện qua mốc</a>, <a href="#contract">hợp đồng</a> và <a href="#test">mã ca</a>.</p>
+<h2>Phân loại tác vụ Customers</h2>
+<ul>
+<li><strong>Đọc giá trị và danh sách</strong> (SEL-01–03). Truy vấn hằng <code>SELECT 1 AS [Value]</code> bỏ qua kiểm tra bảng. Với <code>FROM dbo.Customers</code>, chỉ ánh xạ Id, Name, SortKey lần lượt sang customer_id, customer_name, sort_key. Kết quả rỗng vẫn có tên và kiểu cột.</li>
+<li><strong>Lọc và sắp xếp</strong> (RPC-01, RPC-02, ORD-01). Cho phép so sánh đơn trên số nguyên, tham số int có thể NULL, cộng hai tham số, sắp xếp theo Id hoặc SortKey. TOP cần hằng số và ORDER BY có Id để phân định. Cùng tên tham số dùng cùng vị trí bind.</li>
+<li><strong>Đọc dài</strong> (ERR-02, LOAD-01). <code>SELECT Id, Name FROM dbo.Customers ORDER BY Id</code> giữ nguyên số hàng yêu cầu. Chỉ thêm <code>LIMIT 1000</code> khi có <code>TOP (1000)</code>. Unit test B kiểm tra SQL và metadata. Việc đo tải, xử lý ngắt và giới hạn truyền hàng do A/C/D kiểm chứng riêng.</li>
+<li><strong>Tính đúng của ánh xạ</strong> (SES-02). Mỗi plan mang <code>mapping_version</code> từ <code>posql_core::MAPPING_VERSION</code>. Cờ <code>reads_customers</code> dựa trên FROM, kể cả khi cột nguồn chỉ xuất hiện trong WHERE hoặc ORDER BY. C kiểm tra phiên bản và schema vật lý trước khi thực thi.</li>
+<li><strong>Từ chối</strong> (REJ-01, REJ-02, TYPE-01, TYPE-02). Không hỗ trợ bảng khác, tên vật lý thay tên logic, cột lạ, <code>SELECT *</code>, JOIN, GROUP BY, COUNT, ISNULL, hàm tùy ý, so sánh hay sắp xếp text, hint, batch nhiều câu hoặc ghi dữ liệu. Từ chối đúng không có nghĩa là hỗ trợ tính năng.</li>
+</ul>
+<p><strong>Giới hạn compiler</strong> gồm 8.192 byte SQL UTF-8, 256 token không tính khoảng trắng và chú thích, 32 cột, 32 tham số và 63 byte cho tên cột do client đặt. Giới hạn của giao thức và backend có thể chặt hơn.</p>
+<h2>Bàn giao mới nhất</h2>
+<p><strong>21-12-2026 · B3 · Đã nghiệm thu trong lab · v0.3.</strong> Đã chạy <code>cargo test --locked -p posql-compiler</code> tại thư mục gốc. Cả 10 unit test đạt, gồm một test duyệt 35 câu lệnh phải từ chối. Kiểm tra định dạng và Clippy với <code>-D warnings</code> đều đạt. Các kết quả này áp dụng cho ánh xạ tĩnh customers-v1 và dữ liệu lab.</p>
+<p><strong>Kết quả ghép với C/D.</strong> SES-02 phát hiện SortKey đổi kiểu ngay cả khi chỉ chiếu Id. ERR-02 phân biệt đúng <code>TOP (1000)</code> với câu lệnh không giới hạn. LOAD-01 dùng cả plan hằng và plan bảng. Mỗi plan mang phiên bản <code>customers-v1</code>. B và A dùng chung <code>posql_core::MAX_COLUMNS</code>. Tái hiện bằng <code>python3 tests/smoke.py</code> và hồ sơ đo trong <a href="#test">ma trận</a>.</p>
+<p><strong>Bàn giao Q-01 và Q-03.</strong> Khi có tác vụ thực tế, D chuyển danh sách câu SQL đã ẩn dữ liệu, loại batch hoặc RPC, tên và kiểu tham số, tùy chọn phiên, tên và kiểu cột trả về, thứ tự mong đợi và mức bắt buộc. B gắn mã từng mẫu ở <code>crates/posql-compiler/src/tests.rs</code>, phân loại hỗ trợ, từ chối hoặc chờ làm rõ ngữ nghĩa. Thống nhất thay đổi ánh xạ với C trước khi mở rộng. D chạy lại qua driver và ghi bằng chứng từng tác vụ. Chưa có dữ liệu để kết luận phạm vi ứng dụng thật.</p>
+<h2>Lịch sử</h2>
+<p><strong>21-12-2026 · PoC Rust · hợp đồng v0.2.</strong> Đã kiểm tra SELECT đơn, TOP có Id làm khóa phân định, thứ tự NULL và bind theo tên. Các ca COUNT, ISNULL, hint và nhiều statement trả 50001.</p>
+<p>Bằng chứng từ <code>cargo test --workspace --locked</code> và <code>python3 tests/smoke.py</code>. Xem <a href="#test">ma trận</a> và <a href="#status">bảng điều phối</a>. Ghi lần cập nhật mới ở trên theo <a href="#work">mẫu bàn giao</a>.</p>
+</div></article><article id="c"><div class="eyebrow">POSQL &nbsp; / &nbsp; 11 &nbsp; / &nbsp; C · PostgreSQL</div><div><h1>Luồng C · PostgreSQL và dữ liệu</h1>
+<p><strong>Phụ trách</strong> <code>crates/posql-postgres</code> và các ca kiểm thử của crate. Người nhận việc ghi tên và mã việc ở mục bàn giao.</p>
+<p><strong>Đầu vào</strong> Dùng plan mẫu RPC-01 và dữ liệu từ <a href="#sql">SQL tham chiếu</a> khi compiler chưa sẵn sàng.</p>
+<p><strong>Đầu ra</strong> Giao catalog và chính sách kiểu cho B, ResultEvent cùng hành vi hủy cho A, dữ liệu độc lập và cách quan sát PostgreSQL cho D.</p>
+<h2>Hàng đợi</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Việc</th>
+<th>Trạng thái</th>
+<th>Đầu vào cần có</th>
+<th>Đầu ra nghiệm thu</th>
+<th>Ca liên quan</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C0</td>
+<td>Đạt trong lab</td>
+<td>PG 17 tạm</td>
+<td>P3 · Lặp lại fixture bằng role đọc, xác nhận mapping. Gửi snapshot và cách tạo dữ liệu thử đã commit riêng cho SEL-03</td>
+<td>SEL-02, SEL-03</td>
+</tr>
+<tr class="even">
+<td>C1</td>
+<td>Đạt trong lab</td>
+<td>C0, D0</td>
+<td>P3/P4/P5 · Mở kết nối tokio-postgres với quyền tối thiểu, chạy SELECT, kiểm tra schema, trả hàng và giải phóng tài nguyên</td>
+<td>SEL-01–03, ERR-01</td>
+</tr>
+<tr class="odd">
+<td>C2</td>
+<td>Đạt trong lab</td>
+<td>C1, B0</td>
+<td>Bind vị trí có kiểu, tham số NULL, kiểm tra giới hạn UTF-16. So sánh schema trước khi trả metadata</td>
+<td>RPC-01, RPC-02, ORD-01, TYPE-01, TYPE-02</td>
+</tr>
+<tr class="even">
+<td>C3</td>
+<td>Đạt trong lab</td>
+<td>C2, A2</td>
+<td>Hủy lệnh, xử lý thay đổi kiểu, client chậm và lỗi giữa luồng. Đo kết nối và bộ nhớ cùng D</td>
+<td>SES-01, SES-02, ERR-02, LOAD-01</td>
+</tr>
+</tbody>
+</table>
+</div><p>Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem <a href="#plan">điều kiện qua mốc</a>, <a href="#contract">hợp đồng</a> và <a href="#test">mã ca</a>.</p>
+<h2>Bàn giao mới nhất</h2>
+<p><strong>21-12-2026 · C3 · Đã nghiệm thu trong lab · v0.3.</strong> Luồng C đã chuyển sang đọc từng hàng qua <code>RowStream</code>, kiểm tra <code>mapping_version</code> và cấp <code>Session::cancel_token()</code> cho luồng A. Mỗi lần đọc phải có chỗ trống trong kênh giới hạn dung lượng. A/D vừa chạy <code>execute</code> vừa tiêu thụ hàng, chỉ gửi thành công sau khi hàm trả <code>Ok(count)</code> và đã gửi hết hàng. Với truy vấn bảng, chỉ trả <code>Ok</code> sau commit. Nếu gặp lỗi muộn, không phát lại dữ liệu. Khi client hủy hoặc ngắt, A/D yêu cầu hủy truy vấn PostgreSQL rồi đóng phiên.</p>
+<ul>
+<li><code>cargo test --locked -p posql-postgres</code> đạt 6/6 unit test. Bốn ca mới dùng luồng giả để kiểm tra kênh đầy, phía nhận biến mất, lỗi sau hàng đầu và ranh giới 1.000/1.001 hàng. <code>cargo clippy --locked -p posql-postgres --all-targets -- -D warnings</code> đạt.</li>
+<li>Với <code>tokio-postgres 0.7.19</code>, kênh phản hồi trong <code>client.rs</code> dùng <code>mpsc::channel(1)</code> theo lô thông điệp. <code>connection.rs</code> tạm dừng đọc khi kênh đầy. Kích thước lô, bộ đệm socket và bộ nhớ cho giá trị đã giải mã vẫn khác nhau. Ngưỡng 1 MiB là ngân sách ước tính cho dữ liệu hàng TDS, không phải trần RAM của tiến trình.</li>
+<li><code>python3 tests/smoke.py</code> với PostgreSQL 17.12 và SqlClient kiểm tra hủy khi chờ khóa, timeout riêng, thay kiểu SortKey, đọc chậm và lỗi sau 1.000 hàng. Cả SES-01, SES-02 và ERR-02 đều đạt. Trong LOAD-01, số phiên reader quan sát được đúng bằng 1, 5 hoặc 10 khi khởi động và trở về 0 sau từng đường đo. Xem <a href="#test">kết quả tải</a>.</li>
+<li><strong>Bàn giao cho C cùng B/D.</strong> Bắt đầu ở <code>crates/posql-postgres/src/lib.rs</code> và <code>examples/pg_load.rs</code>. Đối chiếu schema, collation và quyền thật với B theo Q-03. Cùng D chốt ngân sách PG và đo riêng chi phí kiểm tra catalog cho Q-04. Trước khi dùng mạng ngoài loopback cần TLS ở cả kết nối đọc và hủy. Giữ kiểm tra ACCESS SHARE và mapping nếu tối ưu có cache.</li>
+</ul>
+<h3>Bàn giao trước</h3>
+<p><strong>21-12-2026 · PoC Rust · hợp đồng v0.2.</strong> Đã chạy tokio-postgres với phiên đọc, kiểm tra schema dưới ACCESS SHARE, phát hiện SortKey đổi kiểu và từ chối trả dữ liệu sai. SES-02 đạt.</p>
+<p>Bằng chứng từ <code>cargo test --workspace --locked</code> và <code>python3 tests/smoke.py</code>. Xem <a href="#test">ma trận</a> và <a href="#status">bảng điều phối</a>. Ghi lần cập nhật mới ở trên theo <a href="#work">mẫu bàn giao</a>.</p>
+</div></article><article id="d"><div class="eyebrow">POSQL &nbsp; / &nbsp; 12 &nbsp; / &nbsp; D · Tích hợp</div><div><h1>Luồng D · Tích hợp và nghiệm thu</h1>
+<p><strong>Phụ trách</strong> <code>crates/posql-core</code>, phần ghép module trong <code>crates/posql-server</code>, <code>tests/clients/dotnet</code>, Cargo workspace, fixture và CI. Người nhận việc ghi tên và mã việc ở mục bàn giao.</p>
+<p><strong>Đầu vào</strong> Dùng dữ liệu Customers nếu chưa có mẫu ứng dụng. Gắn nhãn thử nghiệm kỹ thuật trong mọi báo cáo thay thế.</p>
+<p><strong>Đầu ra</strong> Giao bộ khung build, tài liệu chung, fixture và cấu hình client không bí mật. Chủ trì quyết định tại mỗi mốc với chủ ứng dụng.</p>
+<h2>Hàng đợi</h2>
+<div class="wrap"><table>
+<thead>
+<tr class="header">
+<th>Việc</th>
+<th>Trạng thái</th>
+<th>Đầu vào cần có</th>
+<th>Đầu ra nghiệm thu</th>
+<th>Ca liên quan</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>D0</td>
+<td>Đạt trong lab</td>
+<td>Phạm vi đề xuất</td>
+<td>P0/P1 · Chọn driver, ghi phiên bản Rust, khóa phụ thuộc Cargo, tạo client thử, cung cấp CA lab và một lệnh tái hiện cho cả đội. Chốt hợp đồng v0.2 với A/B/C</td>
+<td>NET-01, RPC-01</td>
+</tr>
+<tr class="even">
+<td>D1</td>
+<td>Đạt trong lab</td>
+<td>A1, B1, C1 để nghiệm thu</td>
+<td>P4/P5/P6 · Ghép gateway Rust, chạy driver qua gateway, kiểm tra trace, đổi dữ liệu bằng kết nối khác, ngắt backend, lưu báo cáo</td>
+<td>Toàn G1</td>
+</tr>
+<tr class="odd">
+<td>D2</td>
+<td>Đạt trong lab</td>
+<td>A2, B2, C2 để nghiệm thu</td>
+<td>Chạy ma trận RPC, kiểu và lỗi. Xác minh executor không được gọi cho ca bị từ chối. Phân biệt feature đã hỗ trợ với ca từ chối đúng</td>
+<td>G1 + G2</td>
+</tr>
+<tr class="even">
+<td>D3</td>
+<td>Đạt trong lab</td>
+<td>A3, B3, C3 để nghiệm thu</td>
+<td>Kiểm tra tách phiên, tải và tác vụ Customers. Chờ Q-01 để đánh giá tác vụ thật. So sánh với tokio-postgres trực tiếp, diễn tập quay lui, chốt có thí điểm hay không</td>
+<td>G1 + G2 + G3</td>
+</tr>
+</tbody>
+</table>
+</div><p>Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem <a href="#plan">điều kiện qua mốc</a>, <a href="#contract">hợp đồng</a> và <a href="#test">mã ca</a>.</p>
+<h2>Bàn giao mới nhất</h2>
+<p><strong>21-12-2026 · D3 · Đã nghiệm thu trong lab · v0.3.</strong> D đã ghép bốn luồng, 5 crate và bộ thử Microsoft.Data.SqlClient 6.1.8. Kết quả trên PostgreSQL 17.12 gồm 31 unit test Rust và 17/17 ca nghiệm thu. Chưa duyệt cấp lưu lượng ứng dụng thật.</p>
+<ol type="1">
+<li><strong>Tái hiện.</strong> Dùng <a href="#home">README</a> và <a href="#test">ma trận kiểm thử</a>. Chạy kiểm tra Rust, script PG và SQL tham chiếu, sau đó <code>tests/smoke.py</code> và <code>tests/load.py</code> lần lượt. Xem <code>docs/evidence/g3/</code> trong gói mã nguồn để tra log, phiên bản mã và từng lượt đo.</li>
+<li><strong>Kiểm tra phiên.</strong> <code>tests/clients/dotnet/Program.cs</code> đồng bộ với <code>tests/smoke.py</code>. Chờ xác nhận lệnh thực sự bị khóa trong PG trước khi hủy. So sánh với lệnh để hết hạn. Kiểm tra phiên sống, phiên đóng, không còn lệnh bị khóa và đúng 1.000 hàng trước lỗi 50002 ở ERR-02.</li>
+<li><strong>Đo tải.</strong> <code>tests/clients/dotnet/Load.cs</code> và <code>crates/posql-postgres/examples/pg_load.rs</code> kiểm tra cả dữ liệu và metadata. <code>tests/load.py</code> so sánh p50/p95, lấy RSS cao nhất của gateway, kiểm tra số phiên và lưu JSON. Khi thay cấu hình, lưu hồ sơ đo mới cùng log và mã nguồn.</li>
+<li><strong>Quay lui.</strong> Hàm <code>rollback</code> trong <code>tests/smoke.py</code> đã chuyển client thử giữa hai cổng của cùng binary, thu hồi SELECT của role thử, kiểm tra 50002, dừng gateway thử rồi đọc lại ba hàng qua cổng cũ. Số phiên role thử còn lại bằng 0. Chưa thử đổi phiên bản hay chuyển ứng dụng thật.</li>
+<li><strong>Bàn giao tiếp.</strong> D nhận Q-01 từ chủ ứng dụng và gom Q-03 của B/C, Q-04 của C/vận hành. Khi có đầu vào, thêm ca nghiệp vụ đã ẩn dữ liệu, đo tải dài trong môi trường tách biệt, chỉ định người dừng và diễn tập quay lui trên staging. Cập nhật <a href="#status">bảng điều phối</a> trước khi cấp lưu lượng. Chưa thiết lập CI.</li>
+</ol>
+<h3>Bàn giao trước</h3>
+<p><strong>PoC Rust v0.2.</strong> 19 unit test và 14/17 ca đã đạt, các ca còn thiếu là SES-01, ERR-02 và LOAD-01. G3 đã bổ sung cả ba.</p>
+</div></article><article id="sql"><div class="eyebrow">POSQL &nbsp; / &nbsp; 13 &nbsp; / &nbsp; SQL tham chiếu</div><div><h1>SQL tham chiếu</h1>
+<p>Chỉ dùng cho PG trống trong container tạm. Đọc <a href="#test">cách chạy an toàn</a> trước khi sử dụng.</p>
+<pre class="sql"><code>-- Chỉ chạy bằng psql trong PostgreSQL 17 tạm, database trống.
+-- Tất cả thay đổi nằm trong một giao dịch và được rollback.
+\set ON_ERROR_STOP on
+BEGIN;
+SHOW server_version;
+CREATE ROLE posql_demo_reader NOLOGIN;
+CREATE TABLE public.customers (
+    customer_id integer PRIMARY KEY,
+    customer_name varchar(50),
+    sort_key integer
+);
+INSERT INTO public.customers VALUES
+    (1, NULL, NULL), (2, 'Huế', 2), (3, 'Đà Nẵng', 1);
+GRANT USAGE ON SCHEMA public TO posql_demo_reader;
+GRANT SELECT ON public.customers TO posql_demo_reader;
+SET LOCAL ROLE posql_demo_reader;
+
+-- SEL-01, SEL-02, RPC-01, RPC-02
+SELECT 1 AS "Value";
+PREPARE customer_list(integer) AS
+    SELECT customer_id AS "Id", customer_name AS "Name"
+    FROM public.customers
+    WHERE customer_id &gt; $1
+    ORDER BY customer_id ASC NULLS FIRST
+    LIMIT 2;
+EXECUTE customer_list(0);
+EXECUTE customer_list(1);
+EXECUTE customer_list(NULL);
+PREPARE repeat_parameter(integer) AS SELECT $1 + $1 AS "Total";
+EXECUTE repeat_parameter(7);
+
+-- ORD-01, TYPE-01, TYPE-02
+SELECT customer_id AS "Id" FROM public.customers
+    ORDER BY sort_key ASC NULLS FIRST, customer_id ASC NULLS FIRST LIMIT 1;
+SELECT count(*) AS n, pg_typeof(count(*)) AS native_type FROM public.customers;
+SELECT COALESCE(CAST(NULL AS varchar(3)), 'abcdef') AS naive,
+       CAST(COALESCE(CAST(NULL AS varchar(3)), 'abcdef') AS varchar(3)) AS bounded;
+SELECT has_table_privilege(current_user, 'public.customers', 'UPDATE') AS can_update;
+
+-- SEL-03. Chỉ vai trò tạo dữ liệu mẫu được dùng để thay đổi bản ghi.
+RESET ROLE;
+UPDATE public.customers SET customer_name = 'Hà Nội' WHERE customer_id = 2;
+SET LOCAL ROLE posql_demo_reader;
+EXECUTE customer_list(0);
+DEALLOCATE customer_list;
+DEALLOCATE repeat_parameter;
+RESET ROLE;
+ROLLBACK;</code></pre>
+</div></article></main>
+<script>
+const data=[["A0", "Đạt trong lab", "Phiên bản client từ D0 để chốt", "P1 · Rà soát MIT của mssql-mock-tds, chọn codec TDS và mô tả handshake và lệnh driver tự gửi. Gửi mẫu request cho B", "NET-01, NET-02"], ["A1", "Đạt trong lab", "A0, D0. Dùng executor giả trước C1", "P1/P4/P5 · PRELOGIN, tokio-native-tls, LOGIN7, SQLBatch, lỗi login, trả metadata và hàng qua driver. Kiểm tra cả gói tin bị phân mảnh", "NET-01, NET-02, SEL-01–03, ERR-01"], ["A2", "Đạt trong lab", "A1, hợp đồng bind của B2", "RPC theo tên và ID, NULL, token kết thúc, lỗi bind và kiểu không hỗ trợ. Kiểm tra truy vấn tiếp theo trên cùng phiên", "RPC-01, RPC-02, REJ-01, REJ-02"], ["A3", "Đạt trong lab", "A2, C2", "ATTENTION, deadline, disconnect và dọn trạng thái. Báo cho D phạm vi tái sử dụng phiên đã chứng minh", "SES-01, ERR-02"], ["B0", "Đạt trong lab", "Mẫu hợp đồng", "P2 · Chốt AST cho phép, mapping và quy tắc lỗi. Viết mẫu plan và ca cần từ chối trước thực thi", "RPC-01, REJ-02"], ["B1", "Đạt trong lab", "B0, D0", "P2/P4/P5 · Biên dịch một SELECT, literal int, đọc Id/Name, alias và ORDER BY. Phân giải tên chưa ánh xạ thành lỗi", "SEL-01–03"], ["B2", "Đạt trong lab", "B1, snapshot của C0", "Bind theo tên, TOP, NULLS FIRST, tham số lặp. Từ chối hint, hàm và kiểu chưa chứng minh", "RPC-01, RPC-02, ORD-01, REJ-01, REJ-02, TYPE-01, TYPE-02"], ["B3", "Đạt trong lab", "B2, bộ Customers từ D", "Gắn phiên bản ánh xạ cho từng plan, kiểm tra tác vụ đọc dài và ca bị từ chối. Chờ mẫu thực tế để đánh giá ứng dụng", "SES-02, ERR-02, LOAD-01"], ["C0", "Đạt trong lab", "PG 17 tạm", "P3 · Lặp lại fixture bằng role đọc, xác nhận mapping. Gửi snapshot và cách tạo dữ liệu thử đã commit riêng cho SEL-03", "SEL-02, SEL-03"], ["C1", "Đạt trong lab", "C0, D0", "P3/P4/P5 · Mở kết nối tokio-postgres với quyền tối thiểu, chạy SELECT, kiểm tra schema, trả hàng và giải phóng tài nguyên", "SEL-01–03, ERR-01"], ["C2", "Đạt trong lab", "C1, B0", "Bind vị trí có kiểu, tham số NULL, kiểm tra giới hạn UTF-16. So sánh schema trước khi trả metadata", "RPC-01, RPC-02, ORD-01, TYPE-01, TYPE-02"], ["C3", "Đạt trong lab", "C2, A2", "Hủy lệnh, xử lý thay đổi kiểu, client chậm và lỗi giữa luồng. Đo kết nối và bộ nhớ cùng D", "SES-01, SES-02, ERR-02, LOAD-01"], ["D0", "Đạt trong lab", "Phạm vi đề xuất", "P0/P1 · Chọn driver, ghi phiên bản Rust, khóa phụ thuộc Cargo, tạo client thử, cung cấp CA lab và một lệnh tái hiện cho cả đội. Chốt hợp đồng v0.2 với A/B/C", "NET-01, RPC-01"], ["D1", "Đạt trong lab", "A1, B1, C1 để nghiệm thu", "P4/P5/P6 · Ghép gateway Rust, chạy driver qua gateway, kiểm tra trace, đổi dữ liệu bằng kết nối khác, ngắt backend, lưu báo cáo", "Toàn G1"], ["D2", "Đạt trong lab", "A2, B2, C2 để nghiệm thu", "Chạy ma trận RPC, kiểu và lỗi. Xác minh executor không được gọi cho ca bị từ chối. Phân biệt feature đã hỗ trợ với ca từ chối đúng", "G1 + G2"], ["D3", "Đạt trong lab", "A3, B3, C3 để nghiệm thu", "Kiểm tra tách phiên, tải và tác vụ Customers. Chờ Q-01 để đánh giá tác vụ thật. So sánh với tokio-postgres trực tiếp, diễn tập quay lui, chốt có thí điểm hay không", "G1 + G2 + G3"]];
+const phases=['Phạm vi','Kết nối thật','RPC và kiểu','Kiểm thử tải'], weeks=['Tuần 1','Tuần 2–3','Tuần 4–5','Tuần 6–8'];
+const panel=document.querySelector('#schedule');
+panel.innerHTML='<h2>G3 · 17 trên 17 ca đạt trong lab</h2><p>Chọn mốc và mở từng việc để đọc bàn giao của luồng.</p><div id="buttons"></div><div id="jobs" aria-live="polite"></div>';
+let btns=document.querySelector('#buttons'),jobs=document.querySelector('#jobs');
+function stage(i){
+ Array.from(btns.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ jobs.replaceChildren();
+ for(let row of data.filter(x=>x[0].endsWith(i))){
+ let a=document.createElement('a');a.href='#'+row[0][0].toLowerCase();
+ let b=document.createElement('b');b.textContent=row[0];let s=document.createElement('span');s.textContent=row[1]+" · "+row[3];a.append(b,s);jobs.appendChild(a)
+ }}
+phases.forEach((p,i)=>{let b=document.createElement('button');b.innerHTML='G'+i+' · '+p+'<span>'+weeks[i]+'</span>';b.onclick=()=>stage(i);btns.appendChild(b)});stage(3);
+const trials=[{"clients": 1, "trial": 1, "direct": {"small": {"n": 5296, "p50_ms": 0.476, "p95_ms": 1.442}, "large": {"n": 5296, "p50_ms": 0.702, "p95_ms": 1.755}, "setup_ms": 14.71, "peak_sessions": 1, "sessions_after": 0, "gateway_peak_rss_kib": null}, "gateway": {"small": {"n": 1511, "p50_ms": 0.923, "p95_ms": 2.144}, "large": {"n": 1511, "p50_ms": 3.863, "p95_ms": 6.794}, "setup_ms": 425.89, "peak_sessions": 1, "sessions_after": 0, "gateway_peak_rss_kib": 10632}, "small_p95_delta_ms": 0.702}, {"clients": 1, "trial": 2, "gateway": {"small": {"n": 1332, "p50_ms": 0.944, "p95_ms": 3.259}, "large": {"n": 1332, "p50_ms": 4.016, "p95_ms": 9.201}, "setup_ms": 416.31, "peak_sessions": 1, "sessions_after": 0, "gateway_peak_rss_kib": 10644}, "direct": {"small": {"n": 6096, "p50_ms": 0.408, "p95_ms": 1.075}, "large": {"n": 6096, "p50_ms": 0.624, "p95_ms": 1.38}, "setup_ms": 16.4, "peak_sessions": 1, "sessions_after": 0, "gateway_peak_rss_kib": null}, "small_p95_delta_ms": 2.184}, {"clients": 1, "trial": 3, "direct": {"small": {"n": 4605, "p50_ms": 0.499, "p95_ms": 1.764}, "large": {"n": 4605, "p50_ms": 0.726, "p95_ms": 2.055}, "setup_ms": 22.23, "peak_sessions": 1, "sessions_after": 0, "gateway_peak_rss_kib": null}, "gateway": {"small": {"n": 1451, "p50_ms": 0.898, "p95_ms": 2.753}, "large": {"n": 1451, "p50_ms": 3.836, "p95_ms": 7.635}, "setup_ms": 447.66, "peak_sessions": 1, "sessions_after": 0, "gateway_peak_rss_kib": 10484}, "small_p95_delta_ms": 0.989}, {"clients": 5, "trial": 1, "direct": {"small": {"n": 11730, "p50_ms": 1.17, "p95_ms": 3.488}, "large": {"n": 11730, "p50_ms": 1.525, "p95_ms": 4.197}, "setup_ms": 24.5, "peak_sessions": 5, "sessions_after": 0, "gateway_peak_rss_kib": null}, "gateway": {"small": {"n": 3541, "p50_ms": 2.111, "p95_ms": 5.274}, "large": {"n": 3541, "p50_ms": 7.707, "p95_ms": 15.662}, "setup_ms": 544.31, "peak_sessions": 5, "sessions_after": 0, "gateway_peak_rss_kib": 11272}, "small_p95_delta_ms": 1.786}, {"clients": 5, "trial": 2, "gateway": {"small": {"n": 3785, "p50_ms": 2.042, "p95_ms": 4.485}, "large": {"n": 3785, "p50_ms": 7.571, "p95_ms": 12.872}, "setup_ms": 419.66, "peak_sessions": 5, "sessions_after": 0, "gateway_peak_rss_kib": 11128}, "direct": {"small": {"n": 12001, "p50_ms": 1.131, "p95_ms": 3.241}, "large": {"n": 12001, "p50_ms": 1.467, "p95_ms": 3.725}, "setup_ms": 17.84, "peak_sessions": 5, "sessions_after": 0, "gateway_peak_rss_kib": null}, "small_p95_delta_ms": 1.244}, {"clients": 5, "trial": 3, "direct": {"small": {"n": 13458, "p50_ms": 1.083, "p95_ms": 2.583}, "large": {"n": 13458, "p50_ms": 1.423, "p95_ms": 3.02}, "setup_ms": 18.49, "peak_sessions": 5, "sessions_after": 0, "gateway_peak_rss_kib": null}, "gateway": {"small": {"n": 3770, "p50_ms": 2.064, "p95_ms": 4.349}, "large": {"n": 3770, "p50_ms": 7.578, "p95_ms": 12.998}, "setup_ms": 441.64, "peak_sessions": 5, "sessions_after": 0, "gateway_peak_rss_kib": 11164}, "small_p95_delta_ms": 1.766}, {"clients": 10, "trial": 1, "direct": {"small": {"n": 19162, "p50_ms": 1.579, "p95_ms": 3.566}, "large": {"n": 19162, "p50_ms": 1.941, "p95_ms": 4.121}, "setup_ms": 29.79, "peak_sessions": 10, "sessions_after": 0, "gateway_peak_rss_kib": null}, "gateway": {"small": {"n": 5488, "p50_ms": 3.025, "p95_ms": 6.273}, "large": {"n": 5488, "p50_ms": 10.508, "p95_ms": 16.858}, "setup_ms": 391.77, "peak_sessions": 10, "sessions_after": 0, "gateway_peak_rss_kib": 11688}, "small_p95_delta_ms": 2.707}, {"clients": 10, "trial": 2, "gateway": {"small": {"n": 5398, "p50_ms": 3.032, "p95_ms": 6.361}, "large": {"n": 5398, "p50_ms": 10.555, "p95_ms": 17.436}, "setup_ms": 529.6, "peak_sessions": 10, "sessions_after": 0, "gateway_peak_rss_kib": 11736}, "direct": {"small": {"n": 16763, "p50_ms": 1.687, "p95_ms": 4.643}, "large": {"n": 16763, "p50_ms": 2.06, "p95_ms": 5.267}, "setup_ms": 50.14, "peak_sessions": 10, "sessions_after": 0, "gateway_peak_rss_kib": null}, "small_p95_delta_ms": 1.718}, {"clients": 10, "trial": 3, "direct": {"small": {"n": 20274, "p50_ms": 1.542, "p95_ms": 3.268}, "large": {"n": 20274, "p50_ms": 1.916, "p95_ms": 3.761}, "setup_ms": 33.05, "peak_sessions": 10, "sessions_after": 0, "gateway_peak_rss_kib": null}, "gateway": {"small": {"n": 5568, "p50_ms": 2.893, "p95_ms": 6.184}, "large": {"n": 5568, "p50_ms": 10.375, "p95_ms": 16.938}, "setup_ms": 472.17, "peak_sessions": 10, "sessions_after": 0, "gateway_peak_rss_kib": 11672}, "small_p95_delta_ms": 2.916}];
+const perf=document.createElement('section');perf.id='performance';panel.appendChild(perf);
+perf.innerHTML='<h3>LOAD-01 · Độ trễ p95 theo lượt đo</h3><label for="trial">Lượt đo &nbsp;</label><select id="trial"></select><div id="perfrows" aria-live="polite"></div><p>Mỗi cặp thanh dùng cùng thang đo. Mốc 10 ms áp dụng cho mức tăng của truy vấn nhỏ. <a href="#test">Xem phương pháp và toàn bộ số liệu</a></p>';
+const select=perf.querySelector('select'), area=perf.querySelector('#perfrows');
+const ms=x=>x.toFixed(3).replace('.',',')+' ms';
+trials.forEach((v,i)=>select.add(new Option(v.clients+' phiên · Lượt '+v.trial,i)));
+select.value=String(trials.reduce((imax,v,i)=>v.small_p95_delta_ms>trials[imax].small_p95_delta_ms?i:imax,0));
+function displayTrial(){
+ const t=trials[Number(select.value)];
+ area.innerHTML=['small','large'].map(kind=>{
+  const max=Math.max(t.direct[kind].p95_ms,t.gateway[kind].p95_ms);
+  return '<section><b>'+(kind==='small'?'Truy vấn nhỏ':'Đọc 256 hàng')+'</b> · '+t.gateway[kind].n+' mẫu qua gateway</section>'+['direct','gateway'].map((path,i)=>{
+   const p=t[path][kind].p95_ms;
+   return '<span>'+(i?'PoSQL':'PG trực tiếp')+'</span> <b>'+ms(p)+'</b><div class="bar"><div style="width:'+100*p/max+'%;background:'+(i?'#08786b':'#466283')+'"></div></div>';
+  }).join('');
+ }).join('')+'<b>Chênh lệch p95 truy vấn nhỏ &nbsp; '+ms(t.small_p95_delta_ms)+'</b>';
+}
+select.onchange=displayTrial;displayTrial();
+let pages=Array.from(document.querySelectorAll('article'));
+for(let page of pages){let f=document.createElement('footer');f.innerHTML='Bản đọc ngoại tuyến · 21-12-2026 · Xem docs/status.md để cập nhật tiến độ. &nbsp; <a href="#home">Tổng quan</a>';page.appendChild(f)}
+function openPage(){
+ let key=location.hash.slice(1);if(!pages.some(p=>p.id===key))key='home';
+ pages.forEach(p=>p.hidden=p.id!==key);
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+key));
+ document.querySelector('aside').classList.remove('show');window.scrollTo(0,0)
+}
+document.querySelector('nav').onclick=e=>{if(e.target.tagName==='A')document.querySelector('aside').classList.remove('show')};
+window.onhashchange=openPage;openPage();
+</script></body></html>

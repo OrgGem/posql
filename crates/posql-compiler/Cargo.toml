@@ -1,0 +1,10 @@
+[package]
+name = "posql-compiler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+posql-core.workspace = true
+sqlparser.workspace = true

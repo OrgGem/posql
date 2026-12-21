@@ -1,0 +1,80 @@
+   Compiling posql-core v0.1.0 (/workspace/posql/crates/posql-core)
+   Compiling posql-postgres v0.1.0 (/workspace/posql/crates/posql-postgres)
+   Compiling posql-tds v0.1.0 (/workspace/posql/crates/posql-tds)
+   Compiling posql-compiler v0.1.0 (/workspace/posql/crates/posql-compiler)
+   Compiling posql-server v0.1.0 (/workspace/posql/crates/posql-server)
+    Finished `release` profile [optimized] target(s) in 13.93s
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> /workspace/posql/tests/clients/dotnet/bin/Release/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.71
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+ 1 clients trial 1 direct  setup 14.71 ms peak sessions 1 RSS None KiB
+  small n=5296 p50/p95=0.476/1.442 ms
+  large n=5296 p50/p95=0.702/1.755 ms
+ 1 clients trial 1 gateway setup 425.89 ms peak sessions 1 RSS 10632 KiB
+  small n=1511 p50/p95=0.923/2.144 ms
+  large n=1511 p50/p95=3.863/6.794 ms
+  small p95 delta +0.702 ms
+ 1 clients trial 2 gateway setup 416.31 ms peak sessions 1 RSS 10644 KiB
+  small n=1332 p50/p95=0.944/3.259 ms
+  large n=1332 p50/p95=4.016/9.201 ms
+ 1 clients trial 2 direct  setup 16.4 ms peak sessions 1 RSS None KiB
+  small n=6096 p50/p95=0.408/1.075 ms
+  large n=6096 p50/p95=0.624/1.38 ms
+  small p95 delta +2.184 ms
+ 1 clients trial 3 direct  setup 22.23 ms peak sessions 1 RSS None KiB
+  small n=4605 p50/p95=0.499/1.764 ms
+  large n=4605 p50/p95=0.726/2.055 ms
+ 1 clients trial 3 gateway setup 447.66 ms peak sessions 1 RSS 10484 KiB
+  small n=1451 p50/p95=0.898/2.753 ms
+  large n=1451 p50/p95=3.836/7.635 ms
+  small p95 delta +0.989 ms
+ 5 clients trial 1 direct  setup 24.5 ms peak sessions 5 RSS None KiB
+  small n=11730 p50/p95=1.17/3.488 ms
+  large n=11730 p50/p95=1.525/4.197 ms
+ 5 clients trial 1 gateway setup 544.31 ms peak sessions 5 RSS 11272 KiB
+  small n=3541 p50/p95=2.111/5.274 ms
+  large n=3541 p50/p95=7.707/15.662 ms
+  small p95 delta +1.786 ms
+ 5 clients trial 2 gateway setup 419.66 ms peak sessions 5 RSS 11128 KiB
+  small n=3785 p50/p95=2.042/4.485 ms
+  large n=3785 p50/p95=7.571/12.872 ms
+ 5 clients trial 2 direct  setup 17.84 ms peak sessions 5 RSS None KiB
+  small n=12001 p50/p95=1.131/3.241 ms
+  large n=12001 p50/p95=1.467/3.725 ms
+  small p95 delta +1.244 ms
+ 5 clients trial 3 direct  setup 18.49 ms peak sessions 5 RSS None KiB
+  small n=13458 p50/p95=1.083/2.583 ms
+  large n=13458 p50/p95=1.423/3.02 ms
+ 5 clients trial 3 gateway setup 441.64 ms peak sessions 5 RSS 11164 KiB
+  small n=3770 p50/p95=2.064/4.349 ms
+  large n=3770 p50/p95=7.578/12.998 ms
+  small p95 delta +1.766 ms
+10 clients trial 1 direct  setup 29.79 ms peak sessions 10 RSS None KiB
+  small n=19162 p50/p95=1.579/3.566 ms
+  large n=19162 p50/p95=1.941/4.121 ms
+10 clients trial 1 gateway setup 391.77 ms peak sessions 10 RSS 11688 KiB
+  small n=5488 p50/p95=3.025/6.273 ms
+  large n=5488 p50/p95=10.508/16.858 ms
+  small p95 delta +2.707 ms
+10 clients trial 2 gateway setup 529.6 ms peak sessions 10 RSS 11736 KiB
+  small n=5398 p50/p95=3.032/6.361 ms
+  large n=5398 p50/p95=10.555/17.436 ms
+10 clients trial 2 direct  setup 50.14 ms peak sessions 10 RSS None KiB
+  small n=16763 p50/p95=1.687/4.643 ms
+  large n=16763 p50/p95=2.06/5.267 ms
+  small p95 delta +1.718 ms
+10 clients trial 3 direct  setup 33.05 ms peak sessions 10 RSS None KiB
+  small n=20274 p50/p95=1.542/3.268 ms
+  large n=20274 p50/p95=1.916/3.761 ms
+10 clients trial 3 gateway setup 472.17 ms peak sessions 10 RSS 11672 KiB
+  small n=5568 p50/p95=2.893/6.184 ms
+  large n=5568 p50/p95=10.375/16.938 ms
+  small p95 delta +2.916 ms
+PASS LOAD-01
