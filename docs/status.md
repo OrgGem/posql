@@ -1,6 +1,8 @@
 # Bảng điều phối PoSQL
 
-**G3 kỹ thuật đã hoàn thành trong lab. Chưa duyệt thí điểm với ứng dụng thật.**
+**G3 đã lên GitHub. G4 đang ở bước lập kế hoạch, chưa triển khai.**
+
+[Commit G3 e462e7e](https://github.com/OrgGem/posql/commit/e462e7e4340c3d2e7aafcd88ec6d55a6b15742fa) là mốc hồi quy. [Kế hoạch G4](g4.md) gồm 12 đầu việc trong 6 tuần dự kiến. Chưa duyệt thí điểm với ứng dụng thật.
 
 Ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.3 · mapping `customers-v1` · Microsoft.Data.SqlClient 6.1.8 · PostgreSQL 17.12. Bản mã kiểm thử có mã nhận diện `f58259e32dd7` theo [hướng dẫn kiểm tra](acceptance.md).
 
@@ -12,12 +14,22 @@ Ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.3 · mapping `customers-v1` 
 | G1 · TDS tới PG | 6/6 đạt lại | TLS, từ chối sai thông tin, đọc lại Huế → Hà Nội và báo lỗi khi dừng PostgreSQL |
 | G2 · RPC và kiểu | 7/7 đạt lại | Bind int kể cả NULL, TOP và thứ tự NULL. COUNT và ISNULL được từ chối đúng |
 | G3 · Hủy, truyền hàng, tải | 4/4 đạt trong lab | SES-01, SES-02, ERR-02 và LOAD-01. Diễn tập quay lui cục bộ thành công |
+| G4 · Staging | Chưa chạy 11 ca | [Phiếu xác nhận](g4/inputs.md) và [nghiệm thu G4](g4/acceptance.md). D nhận Q-01 trước khi đánh giá ứng dụng |
 
 Đã chạy 31 unit test Rust và [17 ca nghiệm thu](acceptance.md). Kết quả gồm cả kiểm thử từ chối. Dữ liệu mẫu đủ để xác nhận từng hành vi trong ma trận. Mức tương thích với ứng dụng thật còn phụ thuộc vào các truy vấn bắt buộc và giao thức driver của ứng dụng.
 
 **Quyết định G3.** Giữ cấu hình chỉ đọc, tối đa 16 phiên và chỉ nghe trên loopback. Đã đo đến 10 phiên. Chặng PG chưa có TLS. Chưa chạy SQL Server theo yêu cầu hoãn tải. Chưa có căn cứ cam kết SLA, thay thế SQL Server hoặc cấp lưu lượng thật.
 
-## Bàn giao song song
+## Khởi động G4
+
+| Đầu mối | Có thể bắt đầu ngay | Phụ thuộc trước khi nghiệm thu |
+|---|---|---|
+| [A4](streams/a-tds.md) | Tạo ca hủy khi đường ghi TLS bị chặn và kiểm tra dừng nhận phiên | Hồ sơ Q-01, đường hủy có TLS từ C, thời hạn Q-04 |
+| [B4](streams/b-compiler.md) | Chuẩn bị bảng phân loại mẫu và ca hồi quy từ Customers | Bộ tác vụ Q-01, mapping Q-03 và dữ liệu chuẩn độc lập |
+| [C4](streams/c-postgres.md) | Kiểm tra CA và hostname trên cả đường đọc lẫn đường hủy ở lab | Quyền staging, schema Q-03, giới hạn Q-04 |
+| [D4](streams/d-integration.md) | Lập CI, thiết kế image chạy không đặc quyền và nhận tác vụ | Chủ ứng dụng xác nhận Q-01, vận hành chốt Q-04 và lịch diễn tập |
+
+## Bàn giao G3
 
 | Luồng và tệp bàn giao | Đã giao | Việc nhận tiếp theo và đầu mối |
 |---|---|---|

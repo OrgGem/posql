@@ -14,8 +14,17 @@
 | C1 | Đạt trong lab | C0, D0 | P3/P4/P5 · Mở kết nối tokio-postgres với quyền tối thiểu, chạy SELECT, kiểm tra schema, trả hàng và giải phóng tài nguyên | SEL-01–03, ERR-01 |
 | C2 | Đạt trong lab | C1, B0 | Bind vị trí có kiểu, tham số NULL, kiểm tra giới hạn UTF-16. So sánh schema trước khi trả metadata | RPC-01, RPC-02, ORD-01, TYPE-01, TYPE-02 |
 | C3 | Đạt trong lab | C2, A2 | Hủy lệnh, xử lý thay đổi kiểu, client chậm và lỗi giữa luồng. Đo kết nối và bộ nhớ cùng D | SES-01, SES-02, ERR-02, LOAD-01 |
+| C4 | Dự kiến | C3, Q-03, Q-04, CA và hostname staging | [Kế hoạch G4](../g4.md) · Xác minh TLS, ánh xạ, giới hạn kết nối và hủy lệnh trên staging | PG-TLS-04, MAP-04, CAP-04, CAN-04 |
 
-Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca](../acceptance.md).
+Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G4
+
+C4 chưa triển khai. Thiếu quyền đọc, CA tin cậy hoặc ngân sách kết nối đã duyệt sẽ chặn nghiệm thu staging.
+
+1. **C4.1 · Tuần 1.** Nhận schema, collation và quyền PostgreSQL từ quản trị viên. Cùng B chốt Q-03, gửi phiên bản ánh xạ và danh sách quyền tối thiểu cho A/D. Với Q-04, cùng D tính trần phiên mỗi replica sau khi trừ kết nối dự phòng và tải khác, kể cả lúc cập nhật phiên bản.
+2. **C4.2 · Tuần 2–3.** Tại `crates/posql-postgres/src/lib.rs`, phối hợp A áp dụng TLS cho cả truy vấn và yêu cầu hủy. PG-TLS-04 phải từ chối sai hostname hoặc CA trên cả hai đường. MAP-04 phải phát hiện lệch schema trước khi trả hàng. Cùng D kiểm tra CAP-04 từ chối phiên vượt trần và giải phóng chỗ sau khi đóng.
+3. **C4.3 · Tuần 4–6.** Cùng D xây bộ chạy riêng cho staging, tham chiếu `crates/posql-postgres/examples/pg_load.rs` để đo PG trực tiếp. Chỉ chạy `tests/smoke.py` với PG tạm trong lab. CAN-04 phải hủy đúng truy vấn khi chờ khóa, giữ phiên khác hoạt động và không để truy vấn mồ côi. Bàn giao cho D số phiên trước và sau tải, p95, kết quả bốn ca cùng log đã lọc theo revision.
 
 ## Bàn giao mới nhất
 

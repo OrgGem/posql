@@ -14,8 +14,17 @@
 | A1 | Đạt trong lab | A0, D0. Dùng executor giả trước C1 | P1/P4/P5 · PRELOGIN, tokio-native-tls, LOGIN7, SQLBatch, lỗi login, trả metadata và hàng qua driver. Kiểm tra cả gói tin bị phân mảnh | NET-01, NET-02, SEL-01–03, ERR-01 |
 | A2 | Đạt trong lab | A1, hợp đồng bind của B2 | RPC theo tên và ID, NULL, token kết thúc, lỗi bind và kiểu không hỗ trợ. Kiểm tra truy vấn tiếp theo trên cùng phiên | RPC-01, RPC-02, REJ-01, REJ-02 |
 | A3 | Đạt trong lab | A2, C2 | ATTENTION, deadline, disconnect và dọn trạng thái. Báo cho D phạm vi tái sử dụng phiên đã chứng minh | SES-01, ERR-02 |
+| A4 | Dự kiến | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
 
-Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca](../acceptance.md).
+Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G4
+
+Các việc sau mới ở mức kế hoạch, chưa triển khai hoặc nghiệm thu.
+
+1. **A4.1 · Tuần 1 · TDS-04.** A phụ trách giao thức và phiên, cùng D giải quyết Q-01. Nhận phiên bản driver, cấu hình TLS, đăng nhập và lệnh khởi tạo đã lọc. Ghi hồ sơ vào `docs/contracts.md` và ca tái hiện tại `tests/clients/dotnet/`. Đạt khi client hợp lệ đọc được dữ liệu, còn chứng chỉ sai tên và database ngoài quyền đều bị từ chối.
+2. **A4.2 · Tuần 2–3 · CAN-04.** Theo hồ sơ A4.1, kiểm tra giới hạn gói, xác thực và quyền chỉ đọc trong `crates/posql-tds/`. Phối hợp C hủy lệnh PG qua TLS tại `crates/posql-server/src/stream.rs` khi client ngừng đọc. Phải dừng lệnh đúng hạn, gửi ACK khi an toàn hoặc đóng phiên nếu ghi dở, giữ phiên khác độc lập và tránh lộ bí mật trong log.
+3. **A4.3 · Tuần 4–6 · OPS-04.** Sau CAN-04, áp dụng ngân sách kết nối và thời hạn đã duyệt ở `crates/posql-server/src/main.rs`. Diễn tập trên staging việc từ chối phiên vượt trần, dừng nhận phiên mới và giải phóng phiên cũ đúng hạn. Giao D log đã lọc, số phiên và thời gian đo để ghi nhận trong `docs/evidence/g4/`. Nếu rò dữ liệu, còn lệnh PG quá hạn hoặc vượt trần, dừng thử và khôi phục cấu hình trước đó.
 
 ## Bàn giao mới nhất
 

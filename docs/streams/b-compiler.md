@@ -14,8 +14,9 @@
 | B1 | Đạt trong lab | B0, D0 | P2/P4/P5 · Biên dịch một SELECT, literal int, đọc Id/Name, alias và ORDER BY. Phân giải tên chưa ánh xạ thành lỗi | SEL-01–03 |
 | B2 | Đạt trong lab | B1, snapshot của C0 | Bind theo tên, TOP, NULLS FIRST, tham số lặp. Từ chối hint, hàm và kiểu chưa chứng minh | RPC-01, RPC-02, ORD-01, REJ-01, REJ-02, TYPE-01, TYPE-02 |
 | B3 | Đạt trong lab | B2, bộ Customers từ D | Gắn phiên bản ánh xạ cho từng plan, kiểm tra tác vụ đọc dài và ca bị từ chối. Chờ mẫu thực tế để đánh giá ứng dụng | SES-02, ERR-02, LOAD-01 |
+| B4 | Dự kiến | Q-01 từ D, Q-03 cùng C | Đối chiếu từng tác vụ và hành vi từ chối theo [Kế hoạch G4](../g4.md) | APP-04, SQL-04, MAP-04 |
 
-Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca](../acceptance.md).
+Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Phân loại tác vụ Customers
 
@@ -26,6 +27,14 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 - **Từ chối** (REJ-01, REJ-02, TYPE-01, TYPE-02). Không hỗ trợ bảng khác, tên vật lý thay tên logic, cột lạ, `SELECT *`, JOIN, GROUP BY, COUNT, ISNULL, hàm tùy ý, so sánh hay sắp xếp text, hint, batch nhiều câu hoặc ghi dữ liệu. Từ chối đúng không có nghĩa là hỗ trợ tính năng.
 
 **Giới hạn compiler** gồm 8.192 byte SQL UTF-8, 256 token không tính khoảng trắng và chú thích, 32 cột, 32 tham số và 63 byte cho tên cột do client đặt. Giới hạn của giao thức và backend có thể chặt hơn.
+
+## Kế hoạch G4
+
+**Chưa triển khai.** Thiếu mẫu ứng dụng, ánh xạ hoặc kết quả chuẩn được duyệt sẽ chặn nghiệm thu tác vụ liên quan.
+
+1. **B4.1 · Tuần 1 · APP-04.** Nhận bộ SQL đã ẩn dữ liệu từ D theo Q-01, kèm kiểu tham số, thiết lập phiên và mức bắt buộc. Gắn mã cho từng mẫu, phân loại hỗ trợ, cần mở rộng hoặc từ chối. Giao D danh sách đầy đủ và nêu tác vụ bị chặn.
+2. **B4.2 · Tuần 2–3 · SQL-04 và MAP-04.** Chốt phiên bản ánh xạ Q-03 với C trong `docs/contracts.md`. Chỉ bổ sung biểu thức có kiểu cần cho tác vụ đã duyệt vào `crates/posql-compiler/src/lib.rs`. Cùng C kiểm tra NULL, giới hạn kiểu và sai phiên bản ở `crates/posql-compiler/src/tests.rs`. Bàn giao A/C các plan, metadata và lỗi dự kiến sau khi kiểm thử đạt.
+3. **B4.3 · Tuần 4–6 · APP-04, SQL-04, MAP-04.** Cùng D chạy xuyên suốt qua `tests/clients/dotnet`, đối chiếu giá trị, thứ tự, kiểu và lỗi với bộ kết quả chuẩn được chủ ứng dụng duyệt. Xác nhận câu bị từ chối không đến bộ thực thi. D lưu bằng chứng theo mã ca trong `docs/evidence/g4/`. Chỉ nghiệm thu khi mọi tác vụ bắt buộc khớp. Không cài SQL Server.
 
 ## Bàn giao mới nhất
 

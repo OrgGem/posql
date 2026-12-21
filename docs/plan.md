@@ -1,5 +1,9 @@
 # Kế hoạch triển khai và nghiệm thu
 
+**Giai đoạn hiện tại.** [Kế hoạch G4](g4.md) tiếp nhận A4, B4, C4 và D4 sau khi hoàn tất G3 trong lab. Xem [phiếu đầu vào](g4/inputs.md) và [ma trận 11 ca](g4/acceptance.md) trước khi chuẩn bị staging.
+
+## Dự toán G0–G3
+
 **Mục tiêu 8 tuần** là quyết định có thể thí điểm với một ứng dụng chỉ đọc hay không. Giả định có bốn đầu mối A–D làm song song, một người hiểu nghiệp vụ và một môi trường PG tách biệt. Đây là ước lượng ban đầu, chưa phải lịch phát hành. Nếu chỉ có một người, làm lần lượt theo phụ thuộc và đo lại tốc độ sau G1.
 
 **Kết quả 21-12-2026.** G0–G3 đã hoàn thành phần kỹ thuật trong lab trên dữ liệu Customers. Đã chạy lại G1 và G2, kiểm tra hủy, truyền hàng, thay đổi schema và đo tải. Hai cấu hình gateway cục bộ đã được dùng để diễn tập quay lui. Tạm dừng ở phạm vi lab đến khi xác nhận Q-01, Q-03 và Q-04. Xem [bảng điều phối](status.md) và [bằng chứng](acceptance.md). Lịch dưới đây giữ nguyên dự toán ban đầu.

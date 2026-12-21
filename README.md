@@ -4,6 +4,8 @@
 
 **G3 kỹ thuật đã đạt trên dữ liệu Customers.** 17/17 ca qua kiểm thử, bao gồm hủy lệnh, thay đổi schema, lỗi giữa luồng và đo tải. Chỉ chạy trong lab. Xem [quyết định về thí điểm và bàn giao](docs/status.md).
 
+**G4 đã có kế hoạch.** Bốn luồng dự kiến làm song song trong 6 tuần. Bắt đầu từ [lịch và phụ thuộc](docs/g4.md), [phiếu đầu vào](docs/g4/inputs.md) và [11 ca nghiệm thu staging](docs/g4/acceptance.md). Chưa triển khai G4 hoặc chuyển lưu lượng thật.
+
 **Phạm vi đầu tiên** là một ứng dụng chỉ đọc, một phiên bản driver và một danh sách truy vấn có thể kiểm chứng. Chỉ tuyên bố hỗ trợ ứng dụng khi driver đọc đúng tên cột, kiểu, giá trị, lỗi và trạng thái phiên cho các ca đã chốt.
 
 ## Bắt đầu từ đâu?
@@ -13,7 +15,7 @@
 | Nắm tiến độ, việc đang chặn, người cần phối hợp | [Bảng điều phối](docs/status.md) |
 | Quyết định có đầu tư hay không | [Tính khả thi và các phương án](docs/decisions/0001-gateway.md) |
 | Đọc luồng xử lý, giới hạn và cây thư mục | [Kiến trúc hệ thống](docs/architecture.md) |
-| Lập lịch, giao việc và nghiệm thu | [Kế hoạch 8 tuần](docs/plan.md) |
+| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md) và [kế hoạch G4](docs/g4.md) |
 | Thay đổi dữ liệu đi qua các module | [Hợp đồng tích hợp](docs/contracts.md) |
 | Xác định thế nào là đúng | [Bộ ca và bằng chứng](docs/acceptance.md) |
 | Tiếp nhận công việc từ người hoặc phiên khác | [Quy ước phối hợp](docs/coordination.md) |

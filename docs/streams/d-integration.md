@@ -14,8 +14,15 @@
 | D1 | Đạt trong lab | A1, B1, C1 để nghiệm thu | P4/P5/P6 · Ghép gateway Rust, chạy driver qua gateway, kiểm tra trace, đổi dữ liệu bằng kết nối khác, ngắt backend, lưu báo cáo | Toàn G1 |
 | D2 | Đạt trong lab | A2, B2, C2 để nghiệm thu | Chạy ma trận RPC, kiểu và lỗi. Xác minh executor không được gọi cho ca bị từ chối. Phân biệt feature đã hỗ trợ với ca từ chối đúng | G1 + G2 |
 | D3 | Đạt trong lab | A3, B3, C3 để nghiệm thu | Kiểm tra tách phiên, tải và tác vụ Customers. Chờ Q-01 để đánh giá tác vụ thật. So sánh với tokio-postgres trực tiếp, diễn tập quay lui, chốt có thí điểm hay không | G1 + G2 + G3 |
+| D4 | Chờ Q-01, Q-04 | Chủ ứng dụng, vận hành và A4/B4/C4 | [Kế hoạch G4](../g4.md) · Bộ thử nghiệp vụ, CI, báo cáo staging và đề xuất quyết định | APP-04, CI-04, OPS-04, LOAD-04, BACK-04 |
 
-Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca](../acceptance.md).
+Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G4
+
+1. **D4.1 · Tuần 1 · APP-04.** Nhận Q-01 từ chủ ứng dụng gồm phiên bản driver, cấu hình đã lọc, truy vấn bắt buộc và kết quả kỳ vọng. Chốt Q-04 với vận hành về tải, ngưỡng p95, ngân sách kết nối, điều kiện dừng và người có quyền dừng. Đưa mẫu ẩn danh vào `tests/clients/dotnet/`. Mỗi tác vụ phải có mã ca, kiểu dữ liệu, giá trị và lỗi mong đợi để A/B/C đối chiếu.
+2. **D4.2 · Tuần 2–3 · CI-04, OPS-04.** Dùng lockfile và bộ thử D4.1 để tạo CI trong `.github/workflows/`. Đóng gói gateway bằng container, phối hợp A/C kiểm tra trạng thái sẵn sàng khi PG ngắt và phục hồi. Yêu cầu chạy lại thành công từ checkout sạch, lưu mã phiên bản image, log CI và số liệu độ trễ, lỗi, phiên đang mở đã loại bí mật.
+3. **D4.3 · Tuần 4–6 · LOAD-04, BACK-04.** Sau khi ghép A4/B4/C4 và chốt Q-03, chạy toàn bộ ca bắt buộc trên staging, đo theo Q-04 và diễn tập khôi phục bản cũ. `python3 tests/load.py --full` chỉ đo trong lab. Lưu báo cáo, CSV hoặc JSON, thời gian quay lui và kết quả đọc lại vào `docs/evidence/g4/`. Chỉ đề xuất thí điểm nếu mọi ca đạt và không còn phiên thừa. Chưa triển khai cho client thật.
 
 ## Bàn giao mới nhất
 

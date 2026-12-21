@@ -1,5 +1,9 @@
 # Phối hợp giữa các luồng phát triển
 
+## Điều phối G4
+
+D cập nhật [phiếu đầu vào](g4/inputs.md) cùng chủ ứng dụng, B, C và vận hành. [Lịch G4](g4.md) phân công 12 đầu việc. Duy trì mã ca G3 trong [bằng chứng gốc](acceptance.md). Kết quả mới ghi theo [ma trận G4](g4/acceptance.md) và thư mục riêng cho mỗi revision. Không thay log G3 khi thử bản mới.
+
 ## Khi bắt đầu một phiên làm việc
 
 1. Đọc [bảng điều phối](status.md), mốc trong [kế hoạch](plan.md) và lần bàn giao mới nhất của luồng mình. Kiểm tra Git để nhận biết thay đổi chưa được tích hợp.
