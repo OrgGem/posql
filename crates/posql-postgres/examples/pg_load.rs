@@ -6,7 +6,7 @@ use tokio_postgres::{Client, Config, NoTls};
 
 const QUERIES: [&str; 2] = [
     r#"SELECT 1 AS "Value""#,
-    r#"SELECT customer_id AS "Id", customer_name AS "Name" FROM public.customers ORDER BY customer_id"#,
+    r#"SELECT customer_id AS "Id", customer_name AS "Name" FROM ONLY public.customers ORDER BY customer_id"#,
 ];
 
 fn names() -> Vec<Option<String>> {

@@ -103,7 +103,7 @@ impl Session {
             .start()
             .await
             .map_err(|_| "PostgreSQL transaction failed")?;
-        tx.batch_execute("LOCK TABLE public.customers IN ACCESS SHARE MODE")
+        tx.batch_execute("LOCK TABLE ONLY public.customers IN ACCESS SHARE MODE")
             .await
             .map_err(|error| match error.code() {
                 Some(&tokio_postgres::error::SqlState::QUERY_CANCELED) => {

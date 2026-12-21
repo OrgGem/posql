@@ -18,6 +18,14 @@ IMAGE = "postgres:17-bookworm"
 DOCKER = ["docker", "--host=unix:///var/run/docker.sock"]
 
 
+def lab_env():
+    # Test children must not inherit a staging endpoint, CA or secret-file policy.
+    return {k: v for k, v in os.environ.items()
+            if not k.startswith("POSQL_") and k not in {
+                "PGUSER", "PGDATABASE", "PGHOST", "PGPORT", "PGPASSWORD", "PGPASSWORD_FILE"
+            }}
+
+
 def docker_env():
     settings = os.environ.copy()
     for key in ("HOST", "CONTEXT", "TLS", "TLS_VERIFY", "CERT_PATH"):
@@ -100,7 +108,7 @@ def certs(folder):
 @contextmanager
 def running(cmd, env):
     process = sp.Popen(cmd, text=True, stdin=sp.PIPE, stdout=sp.PIPE,
-                       env=os.environ | env)
+                       env=lab_env() | env)
     try:
         yield process
     finally:
@@ -162,7 +170,7 @@ def lock_probe(cid):
 def rollback(cid, binary, gateway_env, client_env, cmd):
     """Exercise a client configuration rollback using two isolated endpoints."""
     def probe(settings, expected):
-        sp.run([*cmd, "probe", expected], env=os.environ | settings,
+        sp.run([*cmd, "probe", expected], env=lab_env() | settings,
                check=True, timeout=20)
 
     password = secrets.token_hex(24)
@@ -231,7 +239,7 @@ def smoke():
             rollback(cid, binary, gateway_env, client_env, cmd)
             # Only exercise the explicitly selected synthetic replay on this private fixture.
             sp.run([*cmd, "replay", "customers-v1"], check=True, timeout=20,
-                   env=os.environ | client_env | {"POSQL_HOST": "127.0.0.1"})
+                   env=lab_env() | client_env | {"POSQL_HOST": "127.0.0.1"})
             with lock_probe(cid) as probe, running(cmd, client_env) as client:
                 steps = [
                     ("BEFORE_REJECT", None),

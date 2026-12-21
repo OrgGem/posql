@@ -26,7 +26,7 @@ fn rpc_filters_null_and_returns_logical_schema() {
     let plan = compile(sql, &[("@minId".into(), None)]).unwrap();
     assert_eq!(
         plan.sql,
-        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC NULLS FIRST LIMIT 2"
+        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC NULLS FIRST LIMIT 2"
     );
     assert_eq!(plan.params, vec![None]);
     assert_eq!(plan.columns[1].kind, Kind::NVarChar);
@@ -125,7 +125,7 @@ fn workload_read_preserves_explicit_and_unbounded_shapes() {
     .unwrap();
     assert_eq!(
         all.sql,
-        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM public.customers ORDER BY customer_id ASC NULLS FIRST"
+        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers ORDER BY customer_id ASC NULLS FIRST"
     );
     assert_eq!(page.sql, format!("{} LIMIT 1000", all.sql));
     assert_eq!(all.columns, page.columns);
@@ -147,7 +147,7 @@ fn mapping_applies_even_to_nonprojected_fields() {
     assert_eq!(plan.mapping_version, "customers-v1");
     assert_eq!(
         plan.sql,
-        "SELECT 1 AS \"Value\" FROM public.customers WHERE sort_key > $1::integer ORDER BY customer_id ASC NULLS FIRST"
+        "SELECT 1 AS \"Value\" FROM ONLY public.customers WHERE sort_key > $1::integer ORDER BY customer_id ASC NULLS FIRST"
     );
 }
 
@@ -175,7 +175,7 @@ fn customer_range_binds_in_expression_order_even_for_nulls() {
         assert_eq!(plan.params, [lo, hi]);
         assert_eq!(
             plan.sql,
-            "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY customer_id ASC NULLS FIRST"
+            "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY customer_id ASC NULLS FIRST"
         );
         assert_eq!(plan.mapping_version, "customers-v1");
         assert!(plan.reads_customers);
@@ -195,7 +195,7 @@ fn nullable_sort_key_only_filters_when_requested() {
         assert_eq!(
             plan.sql,
             format!(
-                "SELECT customer_id AS \"Id\" FROM public.customers WHERE sort_key {test} ORDER BY customer_id ASC NULLS FIRST"
+                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE sort_key {test} ORDER BY customer_id ASC NULLS FIRST"
             )
         );
         // Comments and brackets must not change binding or create extra predicates.
@@ -213,7 +213,7 @@ fn nullable_sort_key_only_filters_when_requested() {
         assert_eq!(
             plan.sql,
             format!(
-                "SELECT customer_id AS \"Id\" FROM public.customers WHERE $1::integer <= customer_id AND customer_id <= $1::integer AND sort_key {test} ORDER BY customer_id ASC NULLS FIRST"
+                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id <= $1::integer AND sort_key {test} ORDER BY customer_id ASC NULLS FIRST"
             )
         );
     }

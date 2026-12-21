@@ -12,8 +12,15 @@ pub struct Login {
     password: Vec<u8>,
 }
 
+const LOGIN_UNITS: usize = 128;
+
 impl Login {
-    pub fn new(user: &str, password: &str) -> Self {
+    pub fn new(user: &str, password: &str) -> Result<Self, &'static str> {
+        for value in [user, password] {
+            if !(1..=LOGIN_UNITS).contains(&value.encode_utf16().take(LOGIN_UNITS + 1).count()) {
+                return Err("LOGIN7 fields require 1 to 128 UTF-16 code units");
+            }
+        }
         let utf16 = |s: &str| {
             s.encode_utf16()
                 .flat_map(u16::to_le_bytes)
@@ -24,10 +31,10 @@ impl Login {
         for b in &mut password {
             *b = b.rotate_left(4) ^ 0xa5;
         }
-        Self {
+        Ok(Self {
             user: utf16(user),
             password,
-        }
+        })
     }
 
     pub fn accepts(&self, data: &[u8]) -> bool {
@@ -48,7 +55,7 @@ impl Login {
             let word = |i| u16::from_le_bytes([data[i], data[i + 1]]) as usize;
             let offset = word(index);
             let units = word(index + 2);
-            if offset < next || !(1..=128).contains(&units) {
+            if offset < next || !(1..=LOGIN_UNITS).contains(&units) {
                 return None;
             }
             next = offset + units * 2;
@@ -102,8 +109,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn configured_login_must_fit_on_the_wire() {
+        let full = "🌏".repeat(64);
+        let excess = format!("{full}a");
+        assert!(Login::new(&full, &full).is_ok());
+        for invalid in ["", &excess] {
+            assert!(Login::new(invalid, "test").is_err());
+            assert!(Login::new("test", invalid).is_err());
+        }
+    }
+
+    #[test]
     fn sql_login_checks_authentication_and_nonoverlapping_fields() {
-        let login = Login::new("demo", "test");
+        let login = Login::new("demo", "test").unwrap();
         let mut packet = vec![0u8; 94];
         packet[4..8].copy_from_slice(&[4, 0, 0, 0x74]);
         for (field, bytes) in [
@@ -139,7 +157,7 @@ mod tests {
     #[test]
     fn reject_unsupported_headers_and_truncated_login() {
         assert!(decode(1, &[0; 22]).is_err());
-        let login = Login::new("demo", "test");
+        let login = Login::new("demo", "test").unwrap();
         for n in 0..94 {
             assert!(!login.accepts(&vec![0; n]));
         }

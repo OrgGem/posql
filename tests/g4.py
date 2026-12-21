@@ -10,7 +10,7 @@ import subprocess as sp
 import tempfile
 import time
 
-from smoke import CLIENT, ROOT, admin, certs, docker, lock_probe, postgres, running
+from smoke import CLIENT, ROOT, admin, certs, docker, lab_env, lock_probe, postgres, running
 
 BINARY = Path(os.getenv("CARGO_TARGET_DIR", ROOT / "target")) / "debug/posql-server"
 PROBE = ["dotnet", CLIENT / "bin/Debug/net10.0/PoSQL.Smoke.dll", "probe"]
@@ -81,7 +81,7 @@ def connections(cid, expected, seconds=3, *, candidate=0):
 
 
 def probe(client, mode):
-    sp.run([*PROBE, mode], env=os.environ | client, timeout=20, check=True)
+    sp.run([*PROBE, mode], env=lab_env() | client, timeout=20, check=True)
 
 
 def send(process, line):
@@ -140,7 +140,7 @@ def gateway(folder, pg, tds, login):
         POSQL_MODE="staging", POSQL_PORT="0", POSQL_BIND=HOST,
         POSQL_HEALTH_PORT="0", POSQL_MAX_SESSIONS="2", POSQL_DRAIN_SECONDS="10")
     # Simulate mounted secrets. The client has its own login environment.
-    env = os.environ | settings
+    env = lab_env() | settings
     keys = ("PGPASSWORD", "POSQL_PASSWORD", "POSQL_PFX_PASSWORD")
     for key in keys:
         file = folder / key
@@ -280,6 +280,17 @@ def exercise(cid, old, new):
     old.get("/ready")
     probe(old.client, "read")
     print("PASS MAP-04 unexpected column write grant blocks readiness and customer queries")
+
+    # Classic inheritance permits duplicate parent IDs in the child. The
+    # customers-v1 mapping must stay confined to the parent regardless.
+    admin(cid, """
+        CREATE TABLE public.unmapped_child () INHERITS (public.customers);
+        INSERT INTO public.unmapped_child VALUES (1, 'child', NULL);
+    """)
+    old.get("/ready")
+    probe(old.client, "replay")
+    admin(cid, "DROP TABLE public.unmapped_child")
+    print("PASS MAP-04 unmapped inheritance rows excluded")
 
     # Stop accepting PG logins just for the candidate. The original gateway
     # remains available throughout rollback. Both run the same test binary.

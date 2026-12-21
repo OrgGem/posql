@@ -18,7 +18,7 @@ import sys
 import tempfile
 import time
 
-from smoke import ROOT, CLIENT, admin, certs, monitor, postgres, running
+from smoke import ROOT, CLIENT, admin, certs, lab_env, monitor, postgres, running
 
 RELEASE = Path(os.getenv("CARGO_TARGET_DIR", ROOT / "target")) / "release"
 DOTNET = CLIENT / "bin/Release/net10.0/PoSQL.Smoke.dll"
@@ -43,7 +43,7 @@ def startup(process):
 @contextmanager
 def gateway(pg, credentials, directory):
     # Discard per-query stderr logs to avoid perturbing throughput or filling a pipe.
-    env = os.environ | pg | credentials | {
+    env = lab_env() | pg | credentials | {
         "POSQL_PORT": "0", "POSQL_MODE": "lab", "PGHOST": "127.0.0.1",
         "POSQL_BIND": "127.0.0.1",
     }

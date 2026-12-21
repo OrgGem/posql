@@ -145,7 +145,8 @@ impl Settings {
             health_port: number("POSQL_HEALTH_PORT")?,
             max_sessions: max.into(),
             drain: Duration::from_secs(drain.into()),
-            auth: Login::new(&required("POSQL_USER")?, &secret("POSQL_PASSWORD")?),
+            auth: Login::new(&required("POSQL_USER")?, &secret("POSQL_PASSWORD")?)
+                .map_err(io::Error::other)?,
             tls: tls.into(),
             backend,
         })

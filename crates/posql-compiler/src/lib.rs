@@ -422,7 +422,8 @@ pub fn compile(sql: &str, params: &[(String, Option<i32>)]) -> Result<QueryPlan>
         columns.push(column);
     }
     if binder.has_table {
-        sql.push_str(" FROM public.customers");
+        // Unmapped inheritance children do not share the parent primary key.
+        sql.push_str(" FROM ONLY public.customers");
     }
     if let Some(expr) = &select.selection {
         sql.push_str(" WHERE ");
