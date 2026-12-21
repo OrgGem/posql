@@ -10,6 +10,7 @@ Dùng checkout sạch khi gắn mã commit. Dockerfile ghim Rust 1.95.0 theo dig
 rev=$(git rev-parse HEAD)
 docker build --build-arg REVISION="$rev" -t "posql:$rev" .
 python3 deploy/check-image.py "posql:$rev" --revision "$rev"
+python3 tests/g4_image.py "posql:$rev"
 ```
 
 Nếu mạng build dùng CA nội bộ, truyền bundle CA công khai qua BuildKit. Ví dụ trên máy cloud dùng `docker build --secret id=cargo_ca,src=/etc/ssl/certs/ca-certificates.crt -t posql:local .`. Cargo vẫn xác minh TLS. Bundle chỉ được gắn tạm trong bước build. Chứng chỉ PostgreSQL được cấp riêng khi chạy.
@@ -24,7 +25,7 @@ sh deploy/build-local.sh posql:local
 python3 deploy/check-image.py posql:local
 ```
 
-`check-image.py` cần Python 3.10+, OpenSSL và tệp `tests/smoke.py`. Script kiểm tra người dùng, cổng, entrypoint, biến môi trường và nhãn revision nếu yêu cầu. Tạo chứng chỉ và các tệp mật khẩu tạm, chạy với `--network none --read-only --cap-drop ALL --security-opt no-new-privileges`. Xác nhận thiếu CA của PG bị từ chối, có CA thì mở được listener, SIGTERM dừng sạch. Thử nghiệm này xác nhận khởi động. Phần kết nối đến PostgreSQL và kiểm tra TLS do `python3 tests/g4.py` thực hiện riêng trên dữ liệu lab.
+`check-image.py` cần Python 3.10+, OpenSSL và tệp `tests/smoke.py`. Script kiểm tra người dùng, cổng, entrypoint, biến môi trường và nhãn revision nếu yêu cầu. Tạo chứng chỉ và các tệp mật khẩu tạm, chạy với `--network none --read-only --cap-drop ALL --security-opt no-new-privileges`. Xác nhận thiếu CA của PG bị từ chối, có CA thì mở được listener, SIGTERM dừng sạch. Dùng `tests/g4_image.py` với Docker, .NET SDK 10, OpenSSL và image PostgreSQL cục bộ để chạy [Customers](../docs/g4/workload.md) qua image. Script kiểm tra cả chặng TDS và trạng thái TLS của phiên PG bằng `pg_stat_ssl`. Bộ `tests/g4.py` kiểm tra đường hủy, thay chứng chỉ, quyền và lỗi xác minh trên binary riêng.
 
 ## Trước khi thử trên staging
 
@@ -38,4 +39,4 @@ python3 deploy/check-image.py posql:local
 
 `.github/workflows/gateway.yml` chỉ yêu cầu quyền đọc mã. Khi mở PR hoặc push lên main, CI kiểm tra Rust, client .NET, PostgreSQL tạm, các ca G4 trong lab, ảnh và một job đo LOAD-01 riêng. Job tải lưu `load.json` 14 ngày. Driver dùng .NET SDK 10.0.405, PostgreSQL 17 được ghim theo digest. Cập nhật các digest cùng đợt rà soát phụ thuộc.
 
-Chạy thủ công workflow để đo `--full` hoặc đặt biến repo `POSQL_WEEKLY_LOAD=true` để bật đo hằng tuần vào 02:23 UTC Chủ nhật. Mỗi lần đo dài cần ít nhất 108 phút, chưa tính build. Lịch mặc định không khởi chạy các job nếu chưa bật biến. CI không phát hành ảnh, không dùng bí mật staging và không tải SQL Server. Quy trình kiểm tra ảnh hiện xác minh cấu hình và khởi động. Việc duyệt bản phát hành theo chính sách nội bộ và đo LOAD-04 trên staging còn chờ vận hành.
+Chạy thủ công workflow để đo `--full` hoặc đặt biến repo `POSQL_WEEKLY_LOAD=true` để bật đo hằng tuần vào 02:23 UTC Chủ nhật. Mỗi lần đo dài cần ít nhất 108 phút, chưa tính build. Lịch mặc định không khởi chạy các job nếu chưa bật biến. CI không phát hành ảnh, không dùng bí mật staging và không tải SQL Server. Job image xác minh cấu hình, khởi động, đọc dữ liệu qua SqlClient và TLS tới PG. Việc duyệt bản phát hành theo chính sách nội bộ và đo LOAD-04 trên staging còn chờ vận hành.

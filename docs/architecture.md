@@ -1,14 +1,14 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
-## G3 trong lab
+## G4 trong lab
 
-Gateway là binary Rust chạy cục bộ. Kết nối thực được kiểm tra qua `Microsoft.Data.SqlClient → posql-server → posql-tds / posql-compiler → posql-postgres → PostgreSQL 17`. Rust tự xử lý giao thức phía server. Không có SQL Server hay mock trả sẵn dữ liệu trong luồng chạy.
+Gateway chạy bằng binary Rust hoặc image Linux không đặc quyền. Kết nối thực được kiểm tra qua `Microsoft.Data.SqlClient → posql-server → posql-tds / posql-compiler → posql-postgres → PostgreSQL 17`. Rust tự xử lý giao thức phía server. Không có SQL Server hay mock trả sẵn dữ liệu trong luồng chạy.
 
-Mỗi truy vấn bảng kiểm tra kiểu, nullability và khóa chính của mapping cố định trong một giao dịch chỉ đọc với khóa ACCESS SHARE. Tối đa 16 phiên TDS hoạt động, mỗi phiên giữ một kết nối PostgreSQL. Kết quả đi từ `RowStream` qua kênh 8 hàng sang `ResponseWriter`. Chặng SqlClient dùng TLS 1.2. Chặng PostgreSQL dùng loopback với `NoTls`. G3 chưa có catalog động, truy vấn hệ thống, pooling hay điều khiển transaction từ client.
+Mỗi truy vấn bảng kiểm tra kiểu, nullability và khóa chính của mapping cố định trong một giao dịch chỉ đọc với khóa ACCESS SHARE. Tối đa 16 phiên TDS hoạt động, mỗi phiên giữ một kết nối PostgreSQL. Kết quả đi từ `RowStream` qua kênh 8 hàng sang `ResponseWriter`. Chặng SqlClient dùng TLS 1.2. Chặng PostgreSQL dùng loopback với `NoTls` khi chọn `lab`. Chế độ `staging` bắt buộc CA và xác minh danh tính trên cả truy vấn, probe và hủy lệnh. G4 chưa có catalog động, truy vấn hệ thống, pooling hay điều khiển transaction từ client.
 
-Sơ đồ đầu là đích triển khai, gồm xử lý lệnh phiên, catalog động và TLS đến PostgreSQL. Sơ đồ trình tự mô tả luồng G3 đã chạy. Dùng [hợp đồng v0.3](contracts.md) để tra kiểu dữ liệu và tín hiệu kết thúc.
+Hai sơ đồ mô tả cấu hình G4 dùng TLS hai chặng trên hạ tầng tạm. Dùng [hợp đồng v0.4](contracts.md) để tra kiểu dữ liệu và tín hiệu kết thúc.
 
-## Kiến trúc đích
+## Cấu trúc triển khai
 
 Một container PoSQL, một tiến trình Rust dùng Tokio, nhiều phiên TCP độc lập. Bên ngoài là driver Microsoft.Data.SqlClient và PostgreSQL 17 hiện có. Ứng dụng chỉ cần kết nối tới TDS nếu đáp ứng được [cấu hình thí điểm](contracts.md). PostgreSQL vẫn là nơi duy nhất giữ dữ liệu nghiệp vụ.
 
@@ -18,24 +18,25 @@ flowchart TB
   subgraph Gateway["PoSQL · một tiến trình"]
     Wire["A · TDS 7.4, TLS, xác thực"]
     Session["A · Phiên và điều phối"]
-    Local["A · Lệnh phiên được hỗ trợ"]
+    Health["D · HTTP loopback và số liệu"]
     Compile["B · sqlparser và quy tắc T-SQL"]
     Exec["C · tokio-postgres và kiểm tra kiểu"]
-    Map["C · Catalog và ánh xạ có phiên bản"]
+    Map["B/C · Ánh xạ customers-v1"]
     Encode["A · Mã hóa kết quả và lỗi"]
     Wire --> Session
-    Session -->|Lệnh cục bộ| Local
-    Local --> Encode
+    Health -->|Kiểm tra sẵn sàng| Exec
+    Session -->|Số liệu| Health
     Session -->|QueryRequest| Compile
-    Map -->|CatalogSnapshot| Compile
+    Map --> Compile
+    Map --> Exec
     Compile -->|QueryPlan| Exec
-    Exec -->|ResultEvent| Encode
+    Exec -->|Kênh 8 hàng| Encode
     Compile -->|Từ chối| Encode
   end
   Client -->|TCP 1433| Wire
   Encode -->|Cùng kết nối TDS| Client
   Exec <-->|TLS · 5432| PG[("PostgreSQL · quyền đọc")]
-  PG -->|Metadata được cấp quyền| Map
+  Session -->|ATTENTION| Exec
 ```
 
 **Luồng D** vận hành bộ kiểm thử từ bên ngoài bằng driver thật, kiểm tra log đã lọc và so sánh với fixture. D không phải một service nằm giữa client và database.
@@ -51,7 +52,7 @@ sequenceDiagram
     participant P as PostgreSQL
     U->>W: PRELOGIN, TLS, LOGIN7
     W->>C: Lấy kết nối theo quyền và database
-    C->>P: Mở phiên đọc, đặt timeout 5 giây
+    C->>P: TLS và phiên đọc, timeout 5 giây
     P-->>C: Sẵn sàng
     C-->>W: Phiên PostgreSQL
     W-->>U: Phản hồi đăng nhập hợp lệ
@@ -63,8 +64,8 @@ sequenceDiagram
         C->>P: ACCESS SHARE và kiểm tra catalog
         alt Hủy khi chờ khóa
             U->>W: ATTENTION
-            W->>P: Yêu cầu hủy trên kết nối riêng
-            W-->>U: DONE_ATTN rồi đóng phiên
+            W->>P: Yêu cầu hủy qua TLS riêng
+            W-->>U: DONE_ATTN nếu còn đồng bộ, đóng phiên
         else Đọc kết quả
             C->>P: SQL và giá trị tách riêng
             P-->>C: Kiểu vật lý và dữ liệu
@@ -90,10 +91,10 @@ sequenceDiagram
 
 ### TDS và phiên
 
-- G3 dùng TDS 7.4 với `tokio-native-tls` và danh tính máy chủ PKCS#12 do CA thử nghiệm ký. Không đưa khóa riêng vào Git. Đóng gói TLS handshake theo PRELOGIN của TDS 7.x, sau đó bảo vệ lưu lượng đăng nhập và dữ liệu. Kiểm tra chứng chỉ, giới hạn thời gian bắt tay và kích thước gói. Không tự hạ cấp mã hóa.
+- G4 dùng TDS 7.4 với `tokio-native-tls` và danh tính máy chủ PKCS#12 do CA thử nghiệm ký. Không đưa khóa riêng vào Git. Đóng gói TLS handshake theo PRELOGIN của TDS 7.x, sau đó bảo vệ lưu lượng đăng nhập và dữ liệu. Kiểm tra chứng chỉ, giới hạn thời gian bắt tay và kích thước gói. Không tự hạ cấp mã hóa.
 - SQL Authentication tại gateway dùng danh tính thử nghiệm riêng. Cấu hình ánh xạ danh tính sang một database và vai trò PostgreSQL tối thiểu. Lấy bí mật từ kho bí mật khi chạy. Không dùng mật khẩu client làm chuỗi kết nối PG.
 - Gắn một kết nối PostgreSQL cho mỗi phiên TDS đã đăng nhập. Một lệnh hoạt động mỗi phiên. Luồng A sở hữu vòng đời phiên, luồng C sở hữu kết nối vật lý. Tắt MARS và pooling phía client. Chưa thêm pool cho `tokio-postgres` trong mốc đầu.
-- G3 từ chối lệnh SET và truy vấn hệ thống. Mỗi lệnh mới cần được đặc tả trước khi hỗ trợ. Ví dụ, `SET NOCOUNT` tác động đến cờ đếm hàng của phản hồi. Mọi thay đổi trạng thái phải có kiểm thử. Không giả thành công với `SET` lạ hoặc công bố phiên bản SQL Server mà ứng dụng hiểu là hỗ trợ đầy đủ.
+- G4 từ chối lệnh SET và truy vấn hệ thống. Mỗi lệnh mới cần được đặc tả trước khi hỗ trợ. Ví dụ, `SET NOCOUNT` tác động đến cờ đếm hàng của phản hồi. Mọi thay đổi trạng thái phải có kiểm thử. Không giả thành công với `SET` lạ hoặc công bố phiên bản SQL Server mà ứng dụng hiểu là hỗ trợ đầy đủ.
 
 ### Biên dịch và kiểm soát truy cập
 
@@ -107,56 +108,67 @@ sequenceDiagram
 
 C so sánh `mapping_version`, số cột, kiểu và độ dài của cột với plan. C chỉ yêu cầu hàng kế tiếp khi đã giữ được chỗ trống trong kênh. A ghép các hàng vào gói TDS 4.096 byte và gửi ngay hàng đầu tiên. Hàng thứ 1.001 hoặc hàng khiến tổng dữ liệu vượt 1 MiB sẽ gây lỗi. Giới hạn này không bao gồm bộ nhớ của TLS, driver và hệ điều hành.
 
-`posql-server/src/stream.rs` theo dõi client và future thực thi trong cùng tác vụ. Khi client hủy, ngắt kết nối hoặc hết hạn truyền, gateway dừng đọc và dùng token hủy của đúng phiên PG. Một phiên đã hủy sẽ đóng, kể cả khi đã gửi DONE_ATTN. Nếu đang ghi gói TLS bị chặn, quá hạn có thể đóng kết nối trước khi trả ACK. SES-01 kiểm chứng hủy khi chờ khóa. ERR-02 kiểm chứng client đọc chậm và lỗi muộn trong lúc truyền dữ liệu.
+`posql-server/src/stream.rs` theo dõi client và future thực thi trong cùng tác vụ. Khi client hủy, ngắt kết nối hoặc hết hạn truyền, gateway dừng đọc và dùng token hủy của đúng phiên PG. Một phiên đã hủy sẽ đóng, kể cả khi đã gửi DONE_ATTN. Kênh điều khiển vẫn nhận ATTENTION khi ghi TLS bị chặn. Nếu đã bắt đầu ghi dở một gói, gateway đóng kết nối sau bước hủy và không nối thêm ACK. SES-01 kiểm chứng hủy khi chờ khóa. [CAN-04](g4/results.md) kết hợp thao tác ghi TLS bị chặn với đọc PG đang chờ khóa. ERR-02 kiểm chứng client đọc chậm và lỗi muộn trong lúc truyền dữ liệu.
 
 Chỉ báo thành công khi C đã hoàn tất, A đã gửi hết hàng và số hàng trùng khớp. Nếu bộ đọc gặp lỗi trong khi truyền, trả ERROR và trạng thái kết thúc lỗi nếu đường truyền còn dùng được. Đóng phiên, không phát lại truy vấn. Ứng dụng phải bỏ toàn bộ kết quả dở dang.
 
 ### Đường ghi dự kiến sau MVP
 
-Tách sang mốc riêng sau G3. Xác định quyền ghi, kiểu trả về, hành vi `OUTPUT` và cách tác động của trigger. Xử lý transaction manager request, transaction descriptor, commit, rollback, lỗi giữa giao dịch và mất kết nối khi chưa biết kết quả commit. Chưa có bằng chứng thì từ chối ghi, không retry tự động.
+Tách sang mốc riêng sau G4. Xác định quyền ghi, kiểu trả về, hành vi `OUTPUT` và cách tác động của trigger. Xử lý transaction manager request, transaction descriptor, commit, rollback, lỗi giữa giao dịch và mất kết nối khi chưa biết kết quả commit. Chưa có bằng chứng thì từ chối ghi, không retry tự động.
 
 ## Cây thư mục hiện tại
 
-Dùng một Cargo workspace để xây và kiểm thử từng crate độc lập. Cây dưới đây mô tả ranh giới trách nhiệm. Triển khai container gateway và quản lý vận hành còn ở giai đoạn sau thử nghiệm.
+Dùng một Cargo workspace để xây và kiểm thử từng crate độc lập. Cây dưới đây mô tả ranh giới trách nhiệm. Xem [vận hành G4](g4/operations.md) để tra cấu hình, số liệu và cách dừng dịch vụ.
 
 ```text
 posql/
 ├── Cargo.toml                          D · manifest chung
 ├── rust-toolchain.toml                 D · Rust 1.95.0
 ├── Cargo.lock                          D · khóa phiên bản phụ thuộc
+├── Dockerfile                          D · image không đặc quyền
+├── .github/workflows/gateway.yml        D · kiểm tra CI và job tải
+├── deploy/                             D · cấu hình, kiểm tra image và build cục bộ
 ├── crates/
 │   ├── posql-core/                     D · hợp đồng do A/B/C cùng duyệt
 │   ├── posql-server/                   D · ghép module, cấu hình, vòng lặp Tokio
 │   │   ├── src/main.rs                 A · xác thực và vòng đời phiên
+│   │   ├── src/config.rs               D · cấu hình và bí mật lúc chạy
+│   │   ├── src/health.rs               D · kiểm tra trạng thái trên loopback
+│   │   ├── src/metrics.rs              D · Prometheus
 │   │   └── src/stream.rs               A/D · hàng, hủy và kết thúc truy vấn
 │   ├── posql-tds/                      A · codec, TLS, LOGIN7 và token
 │   ├── posql-compiler/                 B · phân tích cú pháp, kiểu, bind, sinh SQL
 │   └── posql-postgres/                 C · thực thi, kiểm tra schema, đổi kiểu
+│       ├── src/backend.rs              C · chính sách kết nối và TLS
 │       └── examples/pg_load.rs         C/D · đối chứng trực tiếp
 ├── tests/
 │   ├── smoke.py                        D · điều phối lab và PostgreSQL tạm
+│   ├── g4.py                           D · TLS, hủy, sức chứa và dừng
+│   ├── g4_image.py                     D · SqlClient qua image và PG có TLS
 │   ├── load.py                         D · đo và đối chiếu hai đường truy cập
 │   └── clients/dotnet/                 D · kiểm thử với Microsoft.Data.SqlClient
 └── docs/
     ├── status.md                       Mốc tích hợp và rủi ro liên luồng
     ├── architecture.md                 Cấu trúc và vòng đời
-    ├── plan.md                         Lịch và điều kiện nghiệm thu
+    ├── plan.md                         Lịch G0–G3 và điều kiện nghiệm thu
+    ├── g4.md                           Kế hoạch G4 của bốn luồng
     ├── contracts.md                    Ngữ nghĩa tại ranh giới module
     ├── acceptance.md                   Mã ca, kỳ vọng, bằng chứng
     ├── coordination.md                 Cách cập nhật và bàn giao
     ├── streams/                        Một tệp công việc mỗi luồng
-    ├── evidence/g3/                    Log, số liệu và mã kiểm tra tệp nguồn
+    ├── evidence/                       Bằng chứng từng mốc theo revision
+    ├── g4/                             Đầu vào, ca nghiệm thu và kết quả G4
     ├── decisions/                      Lý do quyết định và hệ quả
     └── examples/                       Dữ liệu mẫu chạy độc lập
 ```
 
 **Quy tắc phụ thuộc.** `posql-server` ghép các module. `posql-core` sở hữu kiểu dữ liệu dùng chung, độc lập với token trên đường truyền, AST của parser và kiểu dữ liệu riêng của driver. `posql-tds`, `posql-compiler` và `posql-postgres` trao đổi qua các kiểu đó. C# chỉ dùng cho ứng dụng kiểm thử, gateway chạy bằng Rust.
 
-**Phạm vi PoC.** Dùng PostgreSQL tạm, cô lập và tài khoản đọc. TLS trên chặng TDS và TLS trên chặng PostgreSQL là hai quyết định riêng. Trước khi mở mạng ra ngoài môi trường thử nghiệm, kiểm chứng TLS phía PostgreSQL, giới hạn tải, hủy và khả năng truyền kết quả lớn theo [ma trận kiểm thử](acceptance.md).
+**Phạm vi PoC.** Dùng PostgreSQL tạm, cô lập và tài khoản đọc. TLS trên chặng TDS và TLS trên chặng PostgreSQL là hai quyết định riêng. Trước khi mở mạng ra ngoài môi trường thử nghiệm, kiểm chứng TLS phía PostgreSQL, giới hạn tải, hủy và khả năng truyền kết quả lớn theo [ma trận G4](g4/acceptance.md).
 
 ## Năng lực vận hành cần đo
 
-- Số phiên tối đa mỗi replica không vượt `floor((max_connections − dự phòng − kết nối ứng dụng khác) / số replica đồng thời)`. Ví dụ 120 kết nối, dành 20 cho vận hành và 40 cho hệ khác, hai replica có trần 30 phiên mỗi replica. Tính cả replica mới khi cập nhật. Đây là ví dụ, phải thay bằng số liệu thực.
+- Dùng [công thức Q-04](g4/inputs.md) cho số phiên của mỗi replica. Ví dụ PG cho phép 120 kết nối, dành 20 cho vận hành, 40 cho hệ khác và 8 cho probe cùng đường hủy. Khi chạy đồng thời hai replica, ngân sách PG còn 26 phiên mỗi bản. Cấu hình gateway G4 giới hạn tối đa 16 phiên mỗi bản. Tính cả replica mới khi cập nhật và dùng số liệu thực trước khi cấp tải.
 - Lưu thời gian parse, chờ kết nối, tới hàng đầu tiên, tổng thời gian, số hàng, số byte, số lần từ chối và hủy. Dùng mã request trong log, tránh nhãn metrics theo từng session. Không ghi SQL thô, LOGIN7 hay giá trị tham số.
 - Khi tăng tải, đo riêng chi phí compiler, băng thông và số phiên PG. Chỉ cache plan sau khi đo. Khóa cache phải phân biệt quyền, database, phiên bản mapping, tùy chọn phiên và kiểu tham số. Không cache kết quả trong MVP.
 - Khi triển khai nhiều replica, cân bằng tải TCP theo kết nối. Khi thay phiên bản, ngừng nhận kết nối mới rồi chờ phiên cũ kết thúc có thời hạn. Phiên đang chạy không tự di chuyển qua replica khác. Chưa có cơ sở cam kết SLA.

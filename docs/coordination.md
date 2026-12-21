@@ -18,7 +18,7 @@ D cập nhật [phiếu đầu vào](g4/inputs.md) cùng chủ ứng dụng, B, 
 | Ai đang làm gì, lần sau tiếp tục ở đâu? | [A](streams/a-tds.md), [B](streams/b-compiler.md), [C](streams/c-postgres.md), [D](streams/d-integration.md) | Từng luồng |
 | Thay đổi trường dữ liệu, kiểu và hành vi lỗi? | [contracts.md](contracts.md) và fixture chung khi có | Bên tạo soạn, bên nhận duyệt, D tích hợp |
 | Vì sao chọn phương án này? | [ADR](decisions/0001-gateway.md) trong decisions/ | Người đề xuất và người ra quyết định |
-| Tính năng nào đã được chứng minh? | [acceptance.md](acceptance.md) và link artifact theo revision | D xác nhận, người chạy cung cấp log đã lọc |
+| Tính năng nào đã được chứng minh? | [G1–G3](acceptance.md), [G4](g4/results.md) và bằng chứng theo revision | D xác nhận, người chạy cung cấp log đã lọc |
 
 ## Quy tắc bàn giao
 
@@ -48,11 +48,15 @@ Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi `B2 · RPC-01 · 
 3. Ghép theo thứ tự hợp đồng và fixture → bên tạo và bên dùng → kiểm thử xuyên suốt. Dùng một thay đổi đồng bộ hoặc giữ song song hai phiên bản trong lúc chuyển. Không ghép một phiên bản làm hỏng luồng còn lại.
 4. Nếu sai kết quả hoặc sai kiểu, thu hồi quy tắc mới, quay về hợp đồng đã kiểm chứng và ghi ca hồi quy trước khi mở lại. D ghi kết quả trên bảng mốc.
 
+## CHG-002 · G4 tích hợp trên Customers
+
+Hợp đồng v0.4 được ghép trong commit `aeb5921` và kiểm thử lại trên `2da85b7` sau khi giới hạn LOGIN7, tách cấu hình lab và loại bảng con kế thừa. A kết thúc phiên khi đường ghi bị chặn, C chịu trách nhiệm TLS cho cả hai kết nối, B bổ sung vị từ cho phép và D xác nhận qua SqlClient. Bộ thử `f9c76b8` bổ sung trường hợp ghi TLS chờ đồng thời với khóa PG. Xem [kết quả G4](g4/results.md). Trước khi mở thêm kiểu hoặc đổi hành vi, dùng CHG-003 và chạy lại các ca bị ảnh hưởng. Giữ nguyên Q-01, Q-03, Q-04 tới khi có xác nhận thật.
+
 ## CHG-001 · G3 đã tích hợp trong lab
 
 Ngày 21-12-2026, D ghép hợp đồng v0.3. B đưa phiên bản ánh xạ vào plan, C nhận plan và phát từng hàng, A/D đọc kênh, xử lý hủy và kết thúc TDS. Giới hạn 32 cột đặt tại `posql-core`. Các crate cần được build cùng revision. Hình dạng SQLBatch và RPC trên đường truyền giữ nguyên. Client phải kiểm tra lỗi khi đọc tới cuối và mở lại kết nối sau hủy hoặc 50002.
 
-D lưu bằng chứng theo [mã ca](acceptance.md). Khi bàn giao, chuyển cùng lúc mã nguồn, lockfile, log và JSON đo tải. Mỗi người nhận đọc mục mới nhất của luồng, kiểm tra phiên bản mapping và tái hiện ca mình phụ trách. Thay đổi tiếp theo dùng mã CHG-002. Với lỗi tích hợp, D dừng cấp phiên thử, khôi phục cấu hình đã kiểm chứng và chạy lại SEL-02 trước khi mở lại.
+D lưu bằng chứng theo [mã ca](acceptance.md). Khi bàn giao, chuyển cùng lúc mã nguồn, lockfile, log và JSON đo tải. Mỗi người nhận đọc mục mới nhất của luồng, kiểm tra phiên bản mapping và tái hiện ca mình phụ trách. Thay đổi tiếp theo đã được ghi tại CHG-002. Với lỗi tích hợp, D dừng cấp phiên thử, khôi phục cấu hình đã kiểm chứng và chạy lại SEL-02 trước khi mở lại.
 
 ## Mẫu mô tả khi đề nghị tích hợp
 
@@ -61,4 +65,4 @@ D lưu bằng chứng theo [mã ca](acceptance.md). Khi bàn giao, chuyển cùn
 - Mã ca, lệnh chạy, revision, môi trường, số đạt/lỗi/bỏ qua/chưa chạy và lý do.
 - Rủi ro còn lại, cách quay lui, liên kết bàn giao và việc người tiếp theo cần làm.
 
-Hiện chưa cấu hình CI, issue hay tự động gửi thông báo.
+Đã thêm workflow CI cho bản G4 cục bộ. Chưa có kết quả từ GitHub Actions. Xem [quy trình CI](../deploy/README.md).

@@ -14,19 +14,29 @@
 | A1 | Đạt trong lab | A0, D0. Dùng executor giả trước C1 | P1/P4/P5 · PRELOGIN, tokio-native-tls, LOGIN7, SQLBatch, lỗi login, trả metadata và hàng qua driver. Kiểm tra cả gói tin bị phân mảnh | NET-01, NET-02, SEL-01–03, ERR-01 |
 | A2 | Đạt trong lab | A1, hợp đồng bind của B2 | RPC theo tên và ID, NULL, token kết thúc, lỗi bind và kiểu không hỗ trợ. Kiểm tra truy vấn tiếp theo trên cùng phiên | RPC-01, RPC-02, REJ-01, REJ-02 |
 | A3 | Đạt trong lab | A2, C2 | ATTENTION, deadline, disconnect và dọn trạng thái. Báo cho D phạm vi tái sử dụng phiên đã chứng minh | SES-01, ERR-02 |
-| A4 | Dự kiến | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
+| A4 | Đã ghép trong lab, chờ Q-01 và Q-04 | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Kế hoạch G4
 
-Các việc sau mới ở mức kế hoạch, chưa triển khai hoặc nghiệm thu.
+Đã triển khai kiểm soát TDS và hủy khi ghi bị chặn trong lab. Chờ D xác nhận Q-01 và nghiệm thu trên staging.
 
 1. **A4.1 · Tuần 1 · TDS-04.** A phụ trách giao thức và phiên, cùng D giải quyết Q-01. Nhận phiên bản driver, cấu hình TLS, đăng nhập và lệnh khởi tạo đã lọc. Ghi hồ sơ vào `docs/contracts.md` và ca tái hiện tại `tests/clients/dotnet/`. Đạt khi client hợp lệ đọc được dữ liệu, còn chứng chỉ sai tên và database ngoài quyền đều bị từ chối.
 2. **A4.2 · Tuần 2–3 · CAN-04.** Theo hồ sơ A4.1, kiểm tra giới hạn gói, xác thực và quyền chỉ đọc trong `crates/posql-tds/`. Phối hợp C hủy lệnh PG qua TLS tại `crates/posql-server/src/stream.rs` khi client ngừng đọc. Phải dừng lệnh đúng hạn, gửi ACK khi an toàn hoặc đóng phiên nếu ghi dở, giữ phiên khác độc lập và tránh lộ bí mật trong log.
 3. **A4.3 · Tuần 4–6 · OPS-04.** Sau CAN-04, áp dụng ngân sách kết nối và thời hạn đã duyệt ở `crates/posql-server/src/main.rs`. Diễn tập trên staging việc từ chối phiên vượt trần, dừng nhận phiên mới và giải phóng phiên cũ đúng hạn. Giao D log đã lọc, số phiên và thời gian đo để ghi nhận trong `docs/evidence/g4/`. Nếu rò dữ liệu, còn lệnh PG quá hạn hoặc vượt trần, dừng thử và khôi phục cấu hình trước đó.
 
 ## Bàn giao mới nhất
+
+**21-12-2026 · A4 · 2da85b7 · v0.4 · Customers.** `posql-tds` kiểm tra PRELOGIN có TLS, tắt MARS, giới hạn gói 4.096 byte và kiểm tra vị trí, độ dài các trường đăng nhập. `crates/posql-server/src/stream.rs` theo dõi kênh điều khiển suốt 10 giây tối đa của lần truyền kết quả, kể cả khi ghi TLS bị chặn.
+
+- Khi hủy, mất kết nối hoặc quá hạn, dừng đọc hàng và gửi yêu cầu hủy đúng phiên PG. Đọc phần còn lại của gói ATTENTION, gửi hủy PG và gửi ACK có hạn riêng 1 giây mỗi bước. Nếu đang ghi dở, đóng phiên ngay sau bước hủy PG, không nối token vào gói dở. Chỉ gửi `DONE_ATTN` khi còn đồng bộ. ACK xác nhận đã nhận ATTENTION. Kiểm tra `pg_cancel_sent`, `cause`, `write_pending` và đối chiếu `pg_stat_activity` để xác nhận việc dọn lệnh. Luôn đóng phiên sau hủy.
+- Tái hiện bằng `cargo test --locked -p posql-server -p posql-tds`. Trong 6 ca chạy độc lập ở `stream::tests`, ca TLS 1.2 dùng OpenSSL tạo chứng chỉ tạm trong bộ nhớ. Kênh 256 byte khiến ghi TLS thực sự chờ. Chỉ sau khi `poll_write` trả `Pending`, client mới gửi ATTENTION hoặc ngắt kết nối. Hai trường hợp đều gọi hủy một lần. Bộ kiểm thử này mô phỏng phía PG.
+- 19 test TDS và 10 test server đạt, gồm từ chối thông tin cấu hình vượt 128 đơn vị mã UTF-16 trước khi mở listener. `python3 tests/smoke.py` và `python3 tests/g4.py` xác nhận TDS-04, xoay CA, CAP-04 và OPS-04 trên lab. Khi chờ khóa thật, PG nhận hủy qua TLS, dọn xong trong 126 ms và phiên thứ hai đọc được. Xem [bằng chứng](../g4/results.md).
+- **CAN-04 · Bổ sung ở `f9c76b8`.** `tests/g4.py` tự chạy ca Rust thứ bảy `postgres_stalled_tls` sau khi tạo PG tạm có TLS và đặt khóa tư vấn trên đường đọc. Thử riêng ATTENTION và ngắt kết nối khi cả ghi TLS lẫn đọc PG đang bị chặn. Phiên SqlClient thứ hai kiểm tra đọc trước và sau tín hiệu ngắt. Bản kiểm thử này đo được 276 ms với ATTENTION và 268 ms khi mất kết nối, đều trong hạn 3 giây của lab. Lần chạy Cargo thông thường loại ca này vì phụ thuộc fixture của Python.
+- **Tiếp nhận.** D gửi hồ sơ khởi tạo và xác thực Q-01. A cùng C kiểm tra lại CAN-04 trên mạng đích với đường ghi TLS bị chặn, PG thật và tải đồng thời. Xác nhận mốc ghi chờ, thời gian hủy, đóng khi gói dở và quyền mở phiên mới theo Q-04. Giữ riêng hai kịch bản ATTENTION và mất kết nối.
+
+### Lịch sử G3
 
 **21-12-2026 · A3 · Đã nghiệm thu trong lab · v0.3 · TDS 7.4.** `ResponseWriter` trong `crates/posql-tds/src/response.rs` gửi ngay hàng đầu tiên. Các hàng sau được ghép vào gói tối đa 4.096 byte. Bộ đệm chỉ giữ phần gói chưa gửi và một token giới hạn theo schema, tối đa 32 cột. Chỉ gói cuối bật EOM.
 

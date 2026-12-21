@@ -1,6 +1,6 @@
 # G4 · Nghiệm thu staging và quay lui
 
-**Chưa chạy các ca G4.** D chỉ ghi đạt khi có bằng chứng cho đúng phiên bản mã, image, mapping, driver, dữ liệu và môi trường. Dùng [phiếu đầu vào](inputs.md) để tra phạm vi và ngưỡng. Ca chưa có dữ liệu hoặc chưa chạy vẫn chặn quyết định thí điểm.
+**Chưa nghiệm thu trên staging.** [Báo cáo Customers](results.md) ghi phần đã kiểm chứng trên hạ tầng tạm cho từng mã ca. D chỉ ghi đạt khi có bằng chứng cho đúng phiên bản mã, image, mapping, driver, dữ liệu và môi trường. Dùng [phiếu đầu vào](inputs.md) để tra phạm vi và ngưỡng. Ca chưa có dữ liệu hoặc chưa chạy vẫn chặn quyết định thí điểm.
 
 ## 11 ca bắt buộc
 

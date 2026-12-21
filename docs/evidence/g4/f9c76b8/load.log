@@ -1,0 +1,80 @@
+   Compiling posql-core v0.1.0 (/workspace/scratch/g4/combined/crates/posql-core)
+   Compiling posql-postgres v0.1.0 (/workspace/scratch/g4/combined/crates/posql-postgres)
+   Compiling posql-tds v0.1.0 (/workspace/scratch/g4/combined/crates/posql-tds)
+   Compiling posql-compiler v0.1.0 (/workspace/scratch/g4/combined/crates/posql-compiler)
+   Compiling posql-server v0.1.0 (/workspace/scratch/g4/combined/crates/posql-server)
+    Finished `release` profile [optimized] target(s) in 18.53s
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> /workspace/scratch/g4/combined/tests/clients/dotnet/bin/Release/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.88
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+ 1 clients trial 1 direct  setup 40.73 ms peak sessions 1 RSS None KiB
+  small n=2401 p50/p95/p99=0.481/1.747/4.107 ms
+  large n=2401 p50/p95/p99=0.703/2.368/4.52 ms
+ 1 clients trial 1 gateway setup 503.51 ms peak sessions 1 RSS 10804 KiB
+  small n=738 p50/p95/p99=0.867/2.517/4.196 ms
+  large n=738 p50/p95/p99=3.873/7.31/11.769 ms
+  small p95 delta +0.770 ms
+ 1 clients trial 2 gateway setup 393.23 ms peak sessions 1 RSS 10932 KiB
+  small n=556 p50/p95/p99=1.053/3.046/5.23 ms
+  large n=556 p50/p95/p99=4.515/10.19/24.851 ms
+ 1 clients trial 2 direct  setup 22.18 ms peak sessions 1 RSS None KiB
+  small n=3015 p50/p95/p99=0.412/1.13/2.956 ms
+  large n=3015 p50/p95/p99=0.616/1.4/2.976 ms
+  small p95 delta +1.916 ms
+ 1 clients trial 3 direct  setup 17.68 ms peak sessions 1 RSS None KiB
+  small n=3319 p50/p95/p99=0.383/1.081/2.147 ms
+  large n=3319 p50/p95/p99=0.593/1.285/2.597 ms
+ 1 clients trial 3 gateway setup 404.16 ms peak sessions 1 RSS 10972 KiB
+  small n=721 p50/p95/p99=0.918/2.262/4.408 ms
+  large n=721 p50/p95/p99=3.985/7.33/10.871 ms
+  small p95 delta +1.181 ms
+ 5 clients trial 1 direct  setup 24.99 ms peak sessions 5 RSS None KiB
+  small n=7686 p50/p95/p99=1.006/2.042/3.087 ms
+  large n=7686 p50/p95/p99=1.327/2.512/3.821 ms
+ 5 clients trial 1 gateway setup 488.47 ms peak sessions 5 RSS 11276 KiB
+  small n=1784 p50/p95/p99=2.107/4.479/7.217 ms
+  large n=1784 p50/p95/p99=8.271/13.703/21.257 ms
+  small p95 delta +2.437 ms
+ 5 clients trial 2 gateway setup 387.32 ms peak sessions 5 RSS 11404 KiB
+  small n=1851 p50/p95/p99=2.165/4.225/6.366 ms
+  large n=1851 p50/p95/p99=8.003/12.575/17.172 ms
+ 5 clients trial 2 direct  setup 24.47 ms peak sessions 5 RSS None KiB
+  small n=6664 p50/p95/p99=1.054/2.67/5.305 ms
+  large n=6664 p50/p95/p99=1.373/3.257/6.655 ms
+  small p95 delta +1.555 ms
+ 5 clients trial 3 direct  setup 22.15 ms peak sessions 5 RSS None KiB
+  small n=6250 p50/p95/p99=1.074/3.49/6.085 ms
+  large n=6250 p50/p95/p99=1.401/4.097/6.569 ms
+ 5 clients trial 3 gateway setup 538.61 ms peak sessions 5 RSS 11376 KiB
+  small n=1482 p50/p95/p99=2.467/6.1/10.224 ms
+  large n=1482 p50/p95/p99=9.226/20.988/28.183 ms
+  small p95 delta +2.610 ms
+10 clients trial 1 direct  setup 39.44 ms peak sessions 10 RSS None KiB
+  small n=9706 p50/p95/p99=1.513/3.761/7.185 ms
+  large n=9706 p50/p95/p99=1.854/4.261/7.824 ms
+10 clients trial 1 gateway setup 597.67 ms peak sessions 10 RSS 11748 KiB
+  small n=1747 p50/p95/p99=4.141/11.646/20.704 ms
+  large n=1747 p50/p95/p99=14.687/35.304/63.041 ms
+  small p95 delta +7.885 ms
+10 clients trial 2 gateway setup 573.61 ms peak sessions 10 RSS 11764 KiB
+  small n=1860 p50/p95/p99=4.047/9.526/18.335 ms
+  large n=1860 p50/p95/p99=14.238/27.396/58.644 ms
+10 clients trial 2 direct  setup 35.8 ms peak sessions 10 RSS None KiB
+  small n=10833 p50/p95/p99=1.465/3.07/5.302 ms
+  large n=10833 p50/p95/p99=1.806/3.596/5.894 ms
+  small p95 delta +6.456 ms
+10 clients trial 3 direct  setup 36.3 ms peak sessions 10 RSS None KiB
+  small n=10135 p50/p95/p99=1.517/3.462/6.22 ms
+  large n=10135 p50/p95/p99=1.86/3.895/6.805 ms
+10 clients trial 3 gateway setup 770.39 ms peak sessions 10 RSS 11996 KiB
+  small n=2375 p50/p95/p99=3.413/7.223/12.028 ms
+  large n=2375 p50/p95/p99=12.161/20.498/30.033 ms
+  small p95 delta +3.761 ms
+PASS LOAD-01

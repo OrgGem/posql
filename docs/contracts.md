@@ -1,6 +1,6 @@
-# Hợp đồng tích hợp Rust v0.3
+# Hợp đồng tích hợp Rust v0.4
 
-**Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.3 thay giao diện trả toàn bộ kết quả của v0.2 bằng kênh hàng và trạng thái hoàn thành riêng. Ánh xạ dữ liệu vẫn là `customers-v1`.
+**Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ dữ liệu vẫn là `customers-v1`.
 
 ## Hồ sơ kết nối tham chiếu
 
@@ -30,14 +30,23 @@ Không để sqlparser, token TDS hay đối tượng tokio-postgres xuất hi�
 - `posql-postgres` chạy plan qua tokio-postgres. Từ chối plan có phiên bản khác `MAPPING_VERSION`. Kiểm tra kiểu vật lý trước khi đọc dữ liệu. Khi `reads_customers` bật, executor kiểm tra cả ba cột và khóa chính dưới khóa ACCESS SHARE trong giao dịch chỉ đọc. Danh sách ánh xạ cố định ở compiler. Chưa có catalog động.
 - `posql-server` điều phối và giữ phiên. C# chỉ dùng cho chương trình thử nghiệm độc lập trong `tests/clients/dotnet`. Hình dạng JSON dưới đây mô tả ngữ nghĩa, chưa yêu cầu tuần tự hóa dữ liệu giữa các crate.
 
-### CHG-001 · Thứ tự phản hồi và dọn phiên
+### CHG-002 · Phạm vi G4 trong lab
+
+- **A → D.** Các trường `POSQL_USER` và `POSQL_PASSWORD` phải biểu diễn được trong LOGIN7, tối đa 128 đơn vị mã UTF-16 mỗi trường. Cấu hình vượt giới hạn bị từ chối trước khi mở listener.
+- **B ↔ C.** Chỉ khóa và đọc bảng gốc bằng `LOCK TABLE ONLY public.customers` và `FROM ONLY public.customers`. PostgreSQL cho phép bảng con kế thừa có mã trùng với bảng cha. Các hàng này nằm ngoài phạm vi của `customers-v1`.
+- **B → C.** Hỗ trợ kết hợp các phép so sánh nguyên bằng AND, nhóm bằng ngoặc và `SortKey IS NULL` hoặc `IS NOT NULL`. Điều kiện dùng cùng một binder theo thứ tự xuất hiện, kể cả với RPC gửi ngược thứ tự. OR, IS NULL trên trường khác và toán tử chưa duyệt trả 50001. [Mẫu và kết quả](g4/workload.md) chốt phạm vi. Phiên bản ánh xạ vẫn là `customers-v1`.
+- **A ↔ C.** `Backend::new(config, ca_pem)` xây chính sách kết nối, `Session::connect(&backend)` mở phiên, `session.cancel().await` dùng cùng chính sách TLS và hostname. `Backend::probe()` kiểm tra đăng nhập, schema, quyền và SELECT 1 bằng kết nối riêng. Quyền được kiểm tra lại trước khi đọc bảng. Xem [cấu hình](g4/operations.md).
+- **A → D.** `stream::run` trả `Read(n)`, `Cancelled`, `Close` hoặc lỗi I/O. Đường tiếp nhận tín hiệu vẫn được theo dõi khi thao tác ghi TLS bị chặn. Hủy giữa gói dẫn đến đóng phiên. Khi gửi được DONE_ATTN thì chỉ xác nhận đã nhận tín hiệu. D xác nhận dọn lệnh độc lập bằng PostgreSQL.
+- **D → ứng dụng.** Hành vi TDS đã hỗ trợ ở G3 được giữ cho client tham chiếu. Kiểm tra framing, LOGIN7, schema và quyền chặt hơn. Khi nâng cấp, kiểm tra trước cấu hình driver, quyền PG và CA. Nếu phải quay lui, khôi phục cả image lẫn cấu hình cùng phiên bản. Không đưa cấu hình PG rõ của lab sang mạng thật.
+
+### CHG-001 · Thứ tự phản hồi và dọn phiên sau khi cập nhật G4
 
 1. A/D tạo `tokio::sync::mpsc::channel(8)`. C gọi `Session::execute(&mut self, &QueryPlan, Sender<Vec<Value>>)`. Trong cùng tác vụ, A/D theo dõi dữ liệu đến từ client, đọc kênh và chạy future của C. C chờ chỗ trống trước khi yêu cầu hàng tiếp theo từ `RowStream`.
 2. Schema nằm trong plan. A dùng `ResponseWriter::start` trước hàng đầu tiên đã kiểm tra, hoặc sau `Ok(0)` cho tập rỗng. Gửi hàng đầu ngay. Các hàng còn lại ghép trong gói tối đa 4.096 byte. Giới hạn cộng dồn là 1.000 hàng và 1 MiB ước tính cho dữ liệu hàng. Bộ đệm của driver và hệ điều hành nằm ngoài con số đó.
 3. Chỉ `Ok(n)` từ executor xác nhận đọc xong và commit thành công nếu có giao dịch. Kênh đóng riêng lẻ chưa đủ. A gửi hết hàng trong kênh, kiểm tra số hàng bằng n rồi mới kết thúc thành công. SQLBatch dùng DONE. RPC dùng DONEINPROC, RETURNSTATUS và DONEPROC.
 4. Nếu C trả lỗi muộn, A gửi ERROR 50002 cùng DONE hoặc DONEPROC có cờ lỗi khi đường truyền còn đồng bộ rồi đóng. Không gửi lại bất kỳ hàng nào. Client phải bỏ toàn bộ kết quả dở dang.
-5. ATTENTION hợp lệ là gói 0x06 rỗng. Khi đang xử lý, A/D dừng future đọc, dùng `cancel_token()` của đúng kết nối với thời hạn gửi 1 giây và trả DONE_ATTN nếu còn ghi được. ACK và giá trị `pg_cancel_sent` không xác nhận riêng rằng PG đã hết truy vấn. D kiểm tra lại bằng `pg_stat_activity`. Đóng phiên sau hủy, mất kết nối hoặc lỗi 50002. Hủy tới sau DONE cũng được xác nhận rồi đóng phiên.
-6. PostgreSQL giới hạn 5 giây mỗi statement. Vòng truyền hàng có thời hạn 10 giây, bước ghi kết thúc có thời hạn riêng 10 giây. Khi đang ghi gói TLS bị chặn, ATTENTION phải chờ ghi xong. Nếu hết hạn giữa gói, đóng kết nối và không hứa trả ACK. Chưa hỗ trợ tái dùng phiên sau hủy.
+5. ATTENTION hợp lệ là gói 0x06 rỗng. Khi đang xử lý, A/D dừng future đọc, dùng `Session::cancel()` của đúng kết nối với thời hạn gửi 1 giây và trả DONE_ATTN nếu còn ghi được. ACK và giá trị `pg_cancel_sent` không xác nhận riêng rằng PG đã hết truy vấn. D kiểm tra lại bằng `pg_stat_activity`. Đóng phiên sau hủy, mất kết nối hoặc lỗi 50002. Hủy tới sau DONE cũng được xác nhận rồi đóng phiên.
+6. PostgreSQL giới hạn 5 giây mỗi statement. Vòng thực thi và truyền hàng gồm cả gói kết thúc có thời hạn chung 10 giây. Khi ghi bị chặn, ATTENTION hoặc ngắt kết nối có thể dừng vòng truyền ngay. Đọc phần còn lại của ATTENTION, gửi hủy PG và ghi ACK có giới hạn riêng 1 giây cho từng bước. Không nối ACK vào gói dở. Chưa hỗ trợ tái dùng phiên sau hủy.
 
 ## Mẫu xuyên suốt RPC-01
 
@@ -56,7 +65,7 @@ C cung cấp catalog mẫu `customers-v1` với `Id → customer_id int4 NOT NUL
 {
   "mappingVersion": "customers-v1",
   "readsCustomers": true,
-  "sql": "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC NULLS FIRST LIMIT 2",
+  "sql": "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC NULLS FIRST LIMIT 2",
   "binds": [{"position": 1, "from": "@minId", "pgType": "int4"}],
   "columns": [
     {"label": "Id", "logical": "int", "physical": "int4", "nullable": false},

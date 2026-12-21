@@ -1,0 +1,30 @@
+Revision 2da85b7d8c9824a7274d0e6681fd2763067232f3
+PASS actionlint 1.7.9 and shell syntax
+#10 DONE 28.5s
+
+#11 [gateway 1/1] COPY --from=builder /runtime/ /
+#11 DONE 0.2s
+
+#12 exporting to image
+#12 exporting layers 0.1s done
+#12 writing image sha256:5f2a283e4171e314aab3d1dc127313aeba2be45ec7b7fd9f1909bd1258f2bf13 done
+#12 naming to docker.io/library/posql:g4-candidate done
+#12 DONE 0.1s
+Image ID sha256:5f2a283e4171e314aab3d1dc127313aeba2be45ec7b7fd9f1909bd1258f2bf13 revision=2da85b7d8c9824a7274d0e6681fd2763067232f3 bytes=22082465 user=65532:65532
+PASS CI-04 image policy, missing CA, read-only startup and SIGTERM
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> /workspace/scratch/g4/candidate/tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.63
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS CI-04 SqlClient -> gateway image -> PostgreSQL TLS, image=sha256:5f2a283e4171e314aab3d1dc127313aeba2be45ec7b7fd9f1909bd1258f2bf13

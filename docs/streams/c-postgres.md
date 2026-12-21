@@ -14,19 +14,30 @@
 | C1 | Đạt trong lab | C0, D0 | P3/P4/P5 · Mở kết nối tokio-postgres với quyền tối thiểu, chạy SELECT, kiểm tra schema, trả hàng và giải phóng tài nguyên | SEL-01–03, ERR-01 |
 | C2 | Đạt trong lab | C1, B0 | Bind vị trí có kiểu, tham số NULL, kiểm tra giới hạn UTF-16. So sánh schema trước khi trả metadata | RPC-01, RPC-02, ORD-01, TYPE-01, TYPE-02 |
 | C3 | Đạt trong lab | C2, A2 | Hủy lệnh, xử lý thay đổi kiểu, client chậm và lỗi giữa luồng. Đo kết nối và bộ nhớ cùng D | SES-01, SES-02, ERR-02, LOAD-01 |
-| C4 | Dự kiến | C3, Q-03, Q-04, CA và hostname staging | [Kế hoạch G4](../g4.md) · Xác minh TLS, ánh xạ, giới hạn kết nối và hủy lệnh trên staging | PG-TLS-04, MAP-04, CAP-04, CAN-04 |
+| C4 | Đã ghép trong lab, chờ Q-03 và Q-04 | C3, Q-03, Q-04, CA và hostname staging | [Kế hoạch G4](../g4.md) · Xác minh TLS, ánh xạ, giới hạn kết nối và hủy lệnh trên staging | PG-TLS-04, MAP-04, CAP-04, CAN-04 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Kế hoạch G4
 
-C4 chưa triển khai. Thiếu quyền đọc, CA tin cậy hoặc ngân sách kết nối đã duyệt sẽ chặn nghiệm thu staging.
+Đã triển khai bộ kết nối và kiểm tra quyền cho Customers. Hồ sơ Q-03, Q-04 và CA staging còn chờ xác nhận.
 
 1. **C4.1 · Tuần 1.** Nhận schema, collation và quyền PostgreSQL từ quản trị viên. Cùng B chốt Q-03, gửi phiên bản ánh xạ và danh sách quyền tối thiểu cho A/D. Với Q-04, cùng D tính trần phiên mỗi replica sau khi trừ kết nối dự phòng và tải khác, kể cả lúc cập nhật phiên bản.
 2. **C4.2 · Tuần 2–3.** Tại `crates/posql-postgres/src/lib.rs`, phối hợp A áp dụng TLS cho cả truy vấn và yêu cầu hủy. PG-TLS-04 phải từ chối sai hostname hoặc CA trên cả hai đường. MAP-04 phải phát hiện lệch schema trước khi trả hàng. Cùng D kiểm tra CAP-04 từ chối phiên vượt trần và giải phóng chỗ sau khi đóng.
 3. **C4.3 · Tuần 4–6.** Cùng D xây bộ chạy riêng cho staging, tham chiếu `crates/posql-postgres/examples/pg_load.rs` để đo PG trực tiếp. Chỉ chạy `tests/smoke.py` với PG tạm trong lab. CAN-04 phải hủy đúng truy vấn khi chờ khóa, giữ phiên khác hoạt động và không để truy vấn mồ côi. Bàn giao cho D số phiên trước và sau tải, p95, kết quả bốn ca cùng log đã lọc theo revision.
 
 ## Bàn giao mới nhất
+
+**21-12-2026 · C4 · 2da85b7 · v0.4 · Customers.** `crates/posql-postgres/src/backend.rs` cấu hình chung TLS 1.2 trở lên cho kết nối đọc, kiểm tra sẵn sàng và hủy. Khi có CA, chỉ tin các chứng chỉ gốc trong PEM đã cấp, kiểm tra tên máy và dừng khi PostgreSQL từ chối TLS. Cấu hình lab thiếu CA chỉ dùng một địa chỉ `127.0.0.1`. `Session::cancel()` thay cho việc lấy token trực tiếp. Gửi yêu cầu hủy thành công chưa xác nhận lệnh đã dừng. A phải đóng phiên và D đối chiếu hoạt động PG.
+
+- `Backend::probe()` dùng kết nối riêng mang tên `posql-probe`, cùng role và chính sách TLS. Probe xác nhận ánh xạ, quyền và `SELECT 1` trong giao dịch chỉ đọc. D cần dành chỗ cho probe và hủy trong Q-04. Giới hạn mở phiên là 5 giây, `statement_timeout` là 5 giây trên từng lệnh.
+- Các truy vấn đọc Customers kiểm tra lại quyền và schema trong cùng lần đọc catalog dưới khóa ACCESS SHARE. Role cần CONNECT, USAGE và SELECT toàn bảng. Từ chối role đặc quyền, CREATE trên database hoặc schema public, quyền ghi trên bảng hoặc riêng từng cột. Ánh xạ yêu cầu bảng thường, khóa chính, kiểu, NULL và collation mặc định của cột Name. Quản trị viên vẫn phải duyệt quyền ngoài bảng, RLS và dữ liệu thực theo Q-03.
+- `cargo test --locked -p posql-postgres` đạt 8/8 unit test gồm hai ca mới kiểm tra địa chỉ lab, CA trống hoặc hỏng và không hạ cấp TLS. `cargo clippy --locked -p posql-postgres --all-targets -- -D warnings` đạt. D đã chạy `tests/smoke.py`, `tests/g4.py` và `tests/g4_image.py`. [Báo cáo G4](../g4/results.md) ghi cả bốn cấu hình TLS, kết quả dọn phiên và ngân sách thử.
+- MAP-04 chặn đọc khi mất khóa chính, lệch kiểu hay cấp dư UPDATE trên một cột. Dùng `ONLY` khi khóa và đọc bảng để giữ nguyên miền khóa chính khi có bảng con kế thừa. CAP-04 giữ nhiều nhất bốn kết nối đọc trên hai tiến trình với trần hai mỗi bên. Đã dùng lại được chỗ trống. LOAD-01 đạt đỉnh số phiên đúng bằng 1, 5 hoặc 10 và về 0 sau mỗi lượt. Khi mở staging, đo riêng chi phí kiểm tra catalog cho truy vấn 256 hàng.
+- **CAN-04 · `f9c76b8`.** D dùng chính sách RLS tạm dừng lần quét tại Id 850 trong lab. C xác nhận kết nối PG có TLS, đang chờ đúng khóa do bộ thử giữ qua `pg_blocking_pids` và chỉ còn phiên độc lập sau mỗi tín hiệu hủy hoặc ngắt. Phép thử này chỉ tạo điều kiện chờ và chưa đánh giá chính sách RLS của ứng dụng.
+- **Tiếp nhận.** C đối chiếu Q-03 cùng B và quản trị viên PG tại `crates/posql-postgres/src/lib.rs`. Gửi D ngân sách Q-04 gồm cả probe, hủy và thời gian chạy song song. C và A đo lại hủy khi đổi endpoint. Chỉ xác nhận dọn xong sau khi kiểm tra hoạt động PG. Khi thử tải staging, dùng CA thực và đường đối chứng đã duyệt.
+
+### Bàn giao G3
 
 **21-12-2026 · C3 · Đã nghiệm thu trong lab · v0.3.** Luồng C đã chuyển sang đọc từng hàng qua `RowStream`, kiểm tra `mapping_version` và cấp `Session::cancel_token()` cho luồng A. Mỗi lần đọc phải có chỗ trống trong kênh giới hạn dung lượng. A/D vừa chạy `execute` vừa tiêu thụ hàng, chỉ gửi thành công sau khi hàm trả `Ok(count)` và đã gửi hết hàng. Với truy vấn bảng, chỉ trả `Ok` sau commit. Nếu gặp lỗi muộn, không phát lại dữ liệu. Khi client hủy hoặc ngắt, A/D yêu cầu hủy truy vấn PostgreSQL rồi đóng phiên.
 

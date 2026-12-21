@@ -14,14 +14,14 @@
 | B1 | Đạt trong lab | B0, D0 | P2/P4/P5 · Biên dịch một SELECT, literal int, đọc Id/Name, alias và ORDER BY. Phân giải tên chưa ánh xạ thành lỗi | SEL-01–03 |
 | B2 | Đạt trong lab | B1, snapshot của C0 | Bind theo tên, TOP, NULLS FIRST, tham số lặp. Từ chối hint, hàm và kiểu chưa chứng minh | RPC-01, RPC-02, ORD-01, REJ-01, REJ-02, TYPE-01, TYPE-02 |
 | B3 | Đạt trong lab | B2, bộ Customers từ D | Gắn phiên bản ánh xạ cho từng plan, kiểm tra tác vụ đọc dài và ca bị từ chối. Chờ mẫu thực tế để đánh giá ứng dụng | SES-02, ERR-02, LOAD-01 |
-| B4 | Dự kiến | Q-01 từ D, Q-03 cùng C | Đối chiếu từng tác vụ và hành vi từ chối theo [Kế hoạch G4](../g4.md) | APP-04, SQL-04, MAP-04 |
+| B4 | Đã ghép trong lab, chờ Q-01 và Q-03 | Dữ liệu Customers, mẫu từ D và ánh xạ cùng C | Đối chiếu từng tác vụ và hành vi từ chối theo [Kế hoạch G4](../g4.md) | APP-04, SQL-04, MAP-04 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Phân loại tác vụ Customers
 
 - **Đọc giá trị và danh sách** (SEL-01–03). Truy vấn hằng `SELECT 1 AS [Value]` bỏ qua kiểm tra bảng. Với `FROM dbo.Customers`, chỉ ánh xạ Id, Name, SortKey lần lượt sang customer_id, customer_name, sort_key. Kết quả rỗng vẫn có tên và kiểu cột.
-- **Lọc và sắp xếp** (RPC-01, RPC-02, ORD-01). Cho phép so sánh đơn trên số nguyên, tham số int có thể NULL, cộng hai tham số, sắp xếp theo Id hoặc SortKey. TOP cần hằng số và ORDER BY có Id để phân định. Cùng tên tham số dùng cùng vị trí bind.
+- **Lọc và sắp xếp** (RPC-01, RPC-02, ORD-01). Cho phép kết hợp các so sánh số nguyên và kiểm tra SortKey IS NULL hoặc IS NOT NULL bằng AND. Hỗ trợ tham số int có thể NULL, cộng hai tham số, sắp xếp theo Id hoặc SortKey. TOP cần hằng số và ORDER BY có Id để phân định. Cùng tên tham số dùng cùng vị trí bind.
 - **Đọc dài** (ERR-02, LOAD-01). `SELECT Id, Name FROM dbo.Customers ORDER BY Id` giữ nguyên số hàng yêu cầu. Chỉ thêm `LIMIT 1000` khi có `TOP (1000)`. Unit test B kiểm tra SQL và metadata. Việc đo tải, xử lý ngắt và giới hạn truyền hàng do A/C/D kiểm chứng riêng.
 - **Tính đúng của ánh xạ** (SES-02). Mỗi plan mang `mapping_version` từ `posql_core::MAPPING_VERSION`. Cờ `reads_customers` dựa trên FROM, kể cả khi cột nguồn chỉ xuất hiện trong WHERE hoặc ORDER BY. C kiểm tra phiên bản và schema vật lý trước khi thực thi.
 - **Từ chối** (REJ-01, REJ-02, TYPE-01, TYPE-02). Không hỗ trợ bảng khác, tên vật lý thay tên logic, cột lạ, `SELECT *`, JOIN, GROUP BY, COUNT, ISNULL, hàm tùy ý, so sánh hay sắp xếp text, hint, batch nhiều câu hoặc ghi dữ liệu. Từ chối đúng không có nghĩa là hỗ trợ tính năng.
@@ -30,13 +30,21 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Kế hoạch G4
 
-**Chưa triển khai.** Thiếu mẫu ứng dụng, ánh xạ hoặc kết quả chuẩn được duyệt sẽ chặn nghiệm thu tác vụ liên quan.
+**Đã triển khai phần biên dịch cho [bộ mẫu Customers](../g4/workload.md).** Thiếu mẫu ứng dụng, ánh xạ hoặc kết quả chuẩn được duyệt sẽ chặn nghiệm thu tác vụ liên quan.
 
 1. **B4.1 · Tuần 1 · APP-04.** Nhận bộ SQL đã ẩn dữ liệu từ D theo Q-01, kèm kiểu tham số, thiết lập phiên và mức bắt buộc. Gắn mã cho từng mẫu, phân loại hỗ trợ, cần mở rộng hoặc từ chối. Giao D danh sách đầy đủ và nêu tác vụ bị chặn.
 2. **B4.2 · Tuần 2–3 · SQL-04 và MAP-04.** Chốt phiên bản ánh xạ Q-03 với C trong `docs/contracts.md`. Chỉ bổ sung biểu thức có kiểu cần cho tác vụ đã duyệt vào `crates/posql-compiler/src/lib.rs`. Cùng C kiểm tra NULL, giới hạn kiểu và sai phiên bản ở `crates/posql-compiler/src/tests.rs`. Bàn giao A/C các plan, metadata và lỗi dự kiến sau khi kiểm thử đạt.
 3. **B4.3 · Tuần 4–6 · APP-04, SQL-04, MAP-04.** Cùng D chạy xuyên suốt qua `tests/clients/dotnet`, đối chiếu giá trị, thứ tự, kiểu và lỗi với bộ kết quả chuẩn được chủ ứng dụng duyệt. Xác nhận câu bị từ chối không đến bộ thực thi. D lưu bằng chứng theo mã ca trong `docs/evidence/g4/`. Chỉ nghiệm thu khi mọi tác vụ bắt buộc khớp. Không cài SQL Server.
 
 ## Bàn giao mới nhất
+
+**21-12-2026 · B4 · 2da85b7 · v0.4 · Customers.** Chạy `cargo test --locked -p posql-compiler` đạt 13/13 unit test. Clippy với `-D warnings` đạt. Ba test mới kiểm tra thứ tự bind, cận NULL, int biên, dấu ngoặc, chú thích, vị từ trên SortKey và 14 đầu vào phải từ chối. Phiên bản ánh xạ vẫn là `customers-v1`.
+
+**Kết quả tích hợp.** [Bộ ca](../g4/workload.md) có bốn biến thể đọc khoảng qua SqlClient. Cả bốn khớp dữ liệu và metadata. `tests/smoke.py` xác nhận tám yêu cầu bị từ chối không làm tăng số lần thực thi và kiểm tra biên UTF-16. `tests/g4.py` xác nhận `FROM ONLY` loại hàng trùng Id ở bảng con. Xem [kết quả SQL-04, APP-04 và MAP-04](../g4/results.md).
+
+**Bàn giao A/C/D.** D cung cấp Q-01 gồm mẫu, kiểu bind, thứ tự gửi và kết quả độc lập. Khởi đầu tại `crates/posql-compiler/src/tests.rs`. B và C duyệt từng cột của Q-03 kể cả cột chỉ dùng trong điều kiện. Chốt ngữ nghĩa trước khi mở rộng ngoài AND và kiểm tra NULL đã thử. A giữ mã 50001 cho yêu cầu ngoài danh sách. D kiểm tra lại toàn tác vụ qua driver.
+
+## Bàn giao G3
 
 **21-12-2026 · B3 · Đã nghiệm thu trong lab · v0.3.** Đã chạy `cargo test --locked -p posql-compiler` tại thư mục gốc. Cả 10 unit test đạt, gồm một test duyệt 35 câu lệnh phải từ chối. Kiểm tra định dạng và Clippy với `-D warnings` đều đạt. Các kết quả này áp dụng cho ánh xạ tĩnh customers-v1 và dữ liệu lab.
 

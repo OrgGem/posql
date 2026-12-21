@@ -1,6 +1,6 @@
 # Kế hoạch triển khai và nghiệm thu
 
-**Giai đoạn hiện tại.** [Kế hoạch G4](g4.md) tiếp nhận A4, B4, C4 và D4 sau khi hoàn tất G3 trong lab. Xem [phiếu đầu vào](g4/inputs.md) và [ma trận 11 ca](g4/acceptance.md) trước khi chuẩn bị staging.
+**Giai đoạn hiện tại.** A4, B4, C4 và D4 đã ghép trên Customers. Đối chiếu [kế hoạch G4](g4.md) với [kết quả lab](g4/results.md). Xem [phiếu đầu vào](g4/inputs.md) và [ma trận 11 ca](g4/acceptance.md) trước khi chuẩn bị staging.
 
 ## Dự toán G0–G3
 

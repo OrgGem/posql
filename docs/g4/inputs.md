@@ -1,6 +1,14 @@
 # G4 · Phiếu xác nhận đầu vào
 
-**Trạng thái ban đầu** là ba quyết định còn mở. D điền một bản cho mỗi ứng dụng, gắn mã tham chiếu vào [bảng điều phối](../status.md). Giữ tài liệu nhạy cảm trong nơi lưu trữ đã được tổ chức cấp quyền. Chỉ đưa thông tin đã ẩn danh và mã tham chiếu vào Git.
+**Quyết định ngày 21-12-2026.** Tiếp tục với Customers trong lab. Giữ mở Q-01, Q-03 và Q-04 cho staging. Dữ liệu bên dưới dành cho ứng dụng đích. Các giá trị lab chỉ phục vụ tái hiện [kết quả G4](results.md).
+
+| Quyết định | Đầu vào thay thế đã dùng trong lab |
+|---|---|
+| Q-01 | [Bốn biến thể đọc Customers](workload.md), SqlClient 6.1.8 với SQL Authentication, TLS, không MARS và không pooling |
+| Q-03 | [Ánh xạ customers-v1](../contracts.md), PostgreSQL 17.12 dùng một lần với bảng gốc có khóa chính và role chỉ đọc |
+| Q-04 | CAP-04 dùng 2 phiên mỗi gateway trong 2 tiến trình. LOAD-01 dùng 1, 5, 10 phiên và ngưỡng chênh lệch p95 truy vấn nhỏ 10 ms của G3 |
+
+**Hồ sơ staging.** D điền một bản cho mỗi ứng dụng, gắn mã tham chiếu vào [bảng điều phối](../status.md). Giữ tài liệu nhạy cảm trong nơi lưu trữ đã được tổ chức cấp quyền. Chỉ đưa thông tin đã ẩn danh và mã tham chiếu vào Git.
 
 ## Q-01 · Tác vụ và kết quả chuẩn
 
@@ -13,7 +21,7 @@
 | Tần suất, độ đồng thời, kích thước dữ liệu và tỉ lệ từng loại truy vấn | Chưa đo | D và vận hành |
 | Danh sách bắt buộc, ngoại lệ chấp nhận được, tác vụ bị chặn và người duyệt | Chưa xác nhận | Chủ ứng dụng |
 
-D sao chép bảng dưới cho từng bước trong tác vụ. Thứ tự bước phải phản ánh đúng một phiên làm việc. Mẫu minh họa lấy từ G3 và chỉ có giá trị làm ví dụ.
+D sao chép bảng dưới cho từng bước trong tác vụ. Thứ tự bước phải phản ánh đúng một phiên làm việc. Mẫu LAB-01 lấy từ G3. Bộ APP-04 trong lab chưa thay thế APP-01 của ứng dụng.
 
 | Mã bước | Kiểu yêu cầu và đầu vào | Kết quả chuẩn | Phân loại của B | Bằng chứng |
 |---|---|---|---|---|
