@@ -13,6 +13,7 @@ pub(super) const PACKET: usize = 4096;
 const RESPONSE: u8 = 4;
 const PRELOGIN: u8 = 0x12;
 const MAX_REQUEST: usize = 128 * 1024;
+const MAX_HANDSHAKE: usize = 64 * 1024;
 
 fn invalid() -> Error {
     Error::new(ErrorKind::InvalidData, "invalid TDS framing")
@@ -45,7 +46,9 @@ pub async fn receive(stream: &mut (impl AsyncRead + Unpin)) -> io::Result<(u8, V
         let len = u16::from_be_bytes([h[2], h[3]]) as usize;
         // SqlClient uses 0x04 (ST_BATCH) for non-final fragments.
         // Reject RESETCONNECTION, IGNORE and unsupported packet flags.
-        if !(HEADER..=32767).contains(&len)
+        if !(HEADER..=PACKET).contains(&len)
+            || (h[0] == 6 && len != HEADER)
+            || (len == HEADER && h[1] != 1)
             || !matches!(h[1], 0 | 1 | 4)
             || *kind.get_or_insert(h[0]) != h[0]
         {
@@ -71,6 +74,7 @@ pub struct Transport<S> {
     header: [u8; HEADER],
     filled: usize,
     remaining: usize,
+    handshake_budget: usize,
     output: Vec<u8>,
     sent: usize,
 }
@@ -83,6 +87,7 @@ impl<S> Transport<S> {
             header: [0; HEADER],
             filled: 0,
             remaining: 0,
+            handshake_budget: MAX_HANDSHAKE,
             output: vec![],
             sent: 0,
         }
@@ -112,9 +117,14 @@ impl<S: AsyncRead + Unpin> AsyncRead for Transport<S> {
                 this.filled += buf.filled().len();
             }
             let len = u16::from_be_bytes([this.header[2], this.header[3]]) as usize;
-            if this.header[0] != PRELOGIN || len <= HEADER {
+            if this.header[0] != PRELOGIN
+                || !matches!(this.header[1], 0 | 1 | 4)
+                || !(HEADER + 1..=PACKET).contains(&len)
+                || len > this.handshake_budget
+            {
                 return Poll::Ready(Err(invalid()));
             }
+            this.handshake_budget -= len;
             this.remaining = len - HEADER;
             this.filled = 0;
         }
@@ -174,26 +184,37 @@ const PRELOGIN_REPLY: &[u8] = &[
 ];
 
 fn check_prelogin(data: &[u8]) -> io::Result<()> {
+    // PRELOGIN starts with VERSION and a directory of distinct options.
+    // No option payload may overlap the directory or point outside the frame.
+    if data.first() != Some(&0) {
+        return Err(invalid());
+    }
+    let mut first_data = data.len();
+    let mut seen = [false; 256];
     let mut pos = 0;
-    let mut encryption = None;
     while let Some(&token) = data.get(pos) {
         if token == 0xff {
-            return match encryption {
-                Some(1 | 3) => Ok(()),
-                _ => Err(invalid()),
+            return if seen[1] && pos < first_data {
+                Ok(())
+            } else {
+                Err(invalid())
             };
         }
         let &[_, a, b, c, d] = data.get(pos..pos + 5).ok_or_else(invalid)? else {
             return Err(invalid());
         };
+        if std::mem::replace(&mut seen[token as usize], true) {
+            return Err(invalid());
+        }
         let offset = u16::from_be_bytes([a, b]) as usize;
         let len = u16::from_be_bytes([c, d]) as usize;
+        first_data = first_data.min(offset);
         let opt = data.get(offset..offset + len).ok_or_else(invalid)?;
-        if token == 1 {
-            if len != 1 || encryption.is_some() {
-                return Err(invalid());
-            }
-            encryption = Some(opt[0]);
+        match token {
+            0 if len != 6 => return Err(invalid()),
+            1 if !matches!(opt, [1 | 3]) => return Err(invalid()), // TLS required
+            4 if opt != [0] => return Err(invalid()),              // MARS disabled
+            _ => (),
         }
         pos += 5;
     }
@@ -246,6 +267,32 @@ mod tests {
                 .is_err()
         );
         assert!(receive(&mut &[1u8, 1, 0, 3, 0, 0, 1, 0][..]).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn reject_invalid_packet_sizes_and_fragmented_attention() {
+        for mut h in [
+            header(PACKET - HEADER + 1, 1, true),
+            header(0, 1, false),
+            header(1, 1, true),
+        ] {
+            if h[2] == 0 {
+                h[0] = 6;
+            }
+            assert_eq!(
+                receive(&mut &h[..]).await.unwrap_err().kind(),
+                ErrorKind::InvalidData
+            );
+        }
+    }
+
+    #[test]
+    fn reject_ambiguous_prelogin_and_mars() {
+        for (index, value) in [(0, 2), (5, 0), (7, 3), (23, 1)] {
+            let mut data = PRELOGIN_REPLY.to_vec();
+            data[index] = value;
+            assert!(check_prelogin(&data).is_err());
+        }
     }
 
     #[test]

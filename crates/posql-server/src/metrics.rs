@@ -1,0 +1,143 @@
+//! Fixed-cardinality process metrics. No identifiers, query text or client data.
+use std::{
+    fmt::Write,
+    sync::atomic::{AtomicU64, Ordering::Relaxed},
+    time::Duration,
+};
+
+#[derive(Default)]
+pub struct Counter(AtomicU64);
+
+impl Counter {
+    pub fn inc(&self) {
+        self.add(1);
+    }
+
+    pub fn add(&self, n: u64) {
+        self.0.fetch_add(n, Relaxed);
+    }
+
+    fn get(&self) -> u64 {
+        self.0.load(Relaxed)
+    }
+}
+
+// Values are upper bounds, in microseconds, for each non-cumulative bin.
+const LIMITS: [u64; 12] = [
+    500, 1000, 2000, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 1_000_000, 5_000_000,
+    10_000_000,
+];
+
+#[derive(Default)]
+struct Histogram {
+    bins: [Counter; LIMITS.len() + 1],
+    sum_us: Counter,
+}
+
+impl Histogram {
+    fn record(&self, elapsed: Duration) {
+        let us = elapsed.as_micros() as u64;
+        self.bins[LIMITS.partition_point(|&limit| limit < us)].inc();
+        self.sum_us.add(us);
+    }
+
+    fn render(&self, out: &mut String, name: &str) {
+        writeln!(out, "# TYPE {name} histogram").unwrap();
+        let mut total = 0;
+        for (i, bin) in self.bins.iter().enumerate() {
+            total += bin.get();
+            let le = LIMITS.get(i).map_or_else(
+                || "+Inf".into(),
+                |&us| Duration::from_micros(us).as_secs_f64().to_string(),
+            );
+            writeln!(out, "{name}_bucket{{le=\"{le}\"}} {total}").unwrap();
+        }
+        writeln!(out, "{name}_count {total}").unwrap();
+        let sum = Duration::from_micros(self.sum_us.get()).as_secs_f64();
+        writeln!(out, "{name}_sum {sum}").unwrap();
+    }
+}
+
+#[derive(Default)]
+pub struct Metrics {
+    pub sessions_rejected: Counter,
+    pub login_failures: Counter,
+    pub queries_started: Counter,
+    pub queries_rejected: Counter,
+    pub queries_failed: Counter,
+    pub rows: Counter,
+    cancellations: Counter,
+    cancel_send_failures: Counter,
+    query_duration: Histogram,
+    time_to_first_row: Histogram,
+}
+
+impl Metrics {
+    pub fn first_row(&self, elapsed: Duration) {
+        self.time_to_first_row.record(elapsed);
+    }
+
+    pub fn finished(&self, elapsed: Duration) {
+        self.query_duration.record(elapsed);
+    }
+
+    pub fn cancellation(&self, sent: bool) {
+        self.cancellations.inc();
+        if !sent {
+            self.cancel_send_failures.inc();
+        }
+    }
+
+    pub fn render(&self, active: usize, max: usize, draining: bool) -> String {
+        let mut out = format!(
+            "posql_sessions_active {active}\nposql_max_sessions {max}\nposql_draining {}\n",
+            u8::from(draining)
+        );
+        for (key, counter) in [
+            ("sessions_rejected", &self.sessions_rejected),
+            ("login_failures", &self.login_failures),
+            ("queries_started", &self.queries_started),
+            ("queries_rejected", &self.queries_rejected),
+            ("queries_failed", &self.queries_failed),
+            ("rows", &self.rows),
+            ("cancellations", &self.cancellations),
+            ("cancel_send_failures", &self.cancel_send_failures),
+        ] {
+            writeln!(out, "# TYPE posql_{key}_total counter").unwrap();
+            writeln!(out, "posql_{key}_total {}", counter.get()).unwrap();
+        }
+        self.query_duration
+            .render(&mut out, "posql_query_duration_seconds");
+        self.time_to_first_row
+            .render(&mut out, "posql_time_to_first_row_seconds");
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn histograms_include_boundaries_and_infinity() {
+        let metrics = Metrics::default();
+        metrics.finished(Duration::from_micros(500));
+        metrics.finished(Duration::from_micros(501));
+        metrics.finished(Duration::from_secs(11));
+        metrics.cancellation(false);
+        metrics.cancellation(true);
+        let text = metrics.render(1, 2, true);
+        for line in [
+            "posql_query_duration_seconds_bucket{le=\"0.0005\"} 1",
+            "posql_query_duration_seconds_bucket{le=\"0.001\"} 2",
+            "posql_query_duration_seconds_bucket{le=\"+Inf\"} 3",
+            "posql_query_duration_seconds_count 3",
+            "posql_time_to_first_row_seconds_count 0",
+            "posql_cancellations_total 2",
+            "posql_cancel_send_failures_total 1",
+            "posql_draining 1",
+        ] {
+            assert!(text.lines().any(|v| v == line), "{line}");
+        }
+    }
+}

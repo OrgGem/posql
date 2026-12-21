@@ -43,7 +43,10 @@ def startup(process):
 @contextmanager
 def gateway(pg, credentials, directory):
     # Discard per-query stderr logs to avoid perturbing throughput or filling a pipe.
-    env = os.environ | pg | credentials | {"POSQL_PORT": "0"}
+    env = os.environ | pg | credentials | {
+        "POSQL_PORT": "0", "POSQL_MODE": "lab", "PGHOST": "127.0.0.1",
+        "POSQL_BIND": "127.0.0.1",
+    }
     with sp.Popen([RELEASE / "posql-server"], text=True, stdout=sp.PIPE,
                   stderr=sp.DEVNULL, env=env) as server:
         try:
@@ -71,6 +74,12 @@ def rss_peak_kib(server):
     return int(next(line for line in status.splitlines() if line.startswith("VmHWM:")).split()[1])
 
 
+def gateway_cpu_seconds(server):
+    # Linux process fields 14 and 15, with comm (which may include spaces) removed.
+    fields = Path(f"/proc/{server.pid}/stat").read_text().rsplit(")", 1)[1].split()
+    return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+
+
 def percentiles(stdout, count):
     samples = {"small": [], "large": []}
     workers = {"small": 0, "large": 0}
@@ -90,6 +99,7 @@ def percentiles(stdout, count):
             "n": len(values),
             "p50_ms": values[ceil(len(values) * .50) - 1] / 1000,
             "p95_ms": values[ceil(len(values) * .95) - 1] / 1000,
+            "p99_ms": values[ceil(len(values) * .99) - 1] / 1000,
         }
     return result
 
@@ -105,6 +115,8 @@ def measure(observer, command, env, args, count, server=None):
         peak = sessions(observer)
         if peak != count:
             raise RuntimeError(f"Expected {count} sessions, got {peak}")
+        if server:
+            initial_cpu = gateway_cpu_seconds(server)
         with ThreadPoolExecutor(max_workers=1) as pool:
             finish = pool.submit(client.communicate, "GO\n", args.warmup + args.duration + 30)
             while not finish.done():
@@ -124,8 +136,15 @@ def measure(observer, command, env, args, count, server=None):
         time.sleep(.1)
     if peak > count:
         raise RuntimeError("Exceeded session budget")
-    return dict(percentiles(stdout, count), setup_ms=setup_ms, peak_sessions=peak,
-                sessions_after=0, gateway_peak_rss_kib=rss_peak_kib(server) if server else None)
+    stats = percentiles(stdout, count)
+    n = sum(stat["n"] for stat in stats.values())
+    # Clients finish the in-flight pair after the time window. Throughput
+    # based on the requested window is an estimate, especially on short runs.
+    return dict(stats, setup_ms=setup_ms, peak_sessions=peak, sessions_after=0,
+                approx_queries_per_s=round(n / args.duration, 2),
+                gateway_cpu_s_with_warmup=round(gateway_cpu_seconds(server) - initial_cpu, 3)
+                if server else None,
+                gateway_peak_rss_kib=rss_peak_kib(server) if server else None)
 
 
 def benchmark(args, report):
@@ -155,7 +174,7 @@ def benchmark(args, report):
                           flush=True)
                     for kind in ("small", "large"):
                         lat = stats[kind]
-                        print(f"  {kind} n={lat['n']} p50/p95={lat['p50_ms']}/{lat['p95_ms']} ms")
+                        print(f"  {kind} n={lat['n']} p50/p95/p99={lat['p50_ms']}/{lat['p95_ms']}/{lat['p99_ms']} ms")
                 overhead = result["gateway"]["small"]["p95_ms"] - result["direct"]["small"]["p95_ms"]
                 result["small_p95_delta_ms"] = round(overhead, 3)
                 if result["small_p95_delta_ms"] > LIMIT_MS:

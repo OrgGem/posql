@@ -1,0 +1,41 @@
+# Đóng gói PoSQL và kiểm tra CI
+
+Các lệnh chạy từ gốc repo trên Linux với Docker BuildKit. Bộ kiểm tra dùng socket Docker cục bộ `/var/run/docker.sock`. Mọi thao tác ở đây chỉ tạo ảnh cục bộ hoặc container dùng một lần. Chưa cấp lưu lượng ứng dụng.
+
+## Build từ mã nguồn
+
+Dùng checkout sạch khi gắn mã commit. Dockerfile ghim Rust 1.95.0 theo digest, dùng Cargo.lock và chỉ sao chép binary, trình nạp, thư viện động cần thiết và cấu hình DNS vào ảnh `scratch`. Ảnh chạy với UID và GID 65532, cổng TDS 1433 và nhận SIGTERM trực tiếp. `.dockerignore` chỉ cho phép mã Rust, manifest, lockfile và script chuẩn bị thư mục runtime.
+
+```bash
+rev=$(git rev-parse HEAD)
+docker build --build-arg REVISION="$rev" -t "posql:$rev" .
+python3 deploy/check-image.py "posql:$rev" --revision "$rev"
+```
+
+Nếu mạng build dùng CA nội bộ, truyền bundle CA công khai qua BuildKit. Ví dụ trên máy cloud dùng `docker build --secret id=cargo_ca,src=/etc/ssl/certs/ca-certificates.crt -t posql:local .`. Cargo vẫn xác minh TLS. Bundle chỉ được gắn tạm trong bước build. Chứng chỉ PostgreSQL được cấp riêng khi chạy.
+
+## Đóng gói ngoại tuyến
+
+Dùng máy Linux tin cậy, đã có Rust và cache phụ thuộc. Thay thế bước biên dịch trong Docker bằng ngữ cảnh BuildKit cục bộ từ bản Release cùng các thư viện của máy build. Kiểm tra trên cùng kiến trúc CPU. Phiên bản thư viện có thể khác ảnh build trong Docker. Không dùng kết quả này để xác nhận hai ảnh giống nhau.
+
+```bash
+cargo build --offline --locked --release --bin posql-server
+sh deploy/build-local.sh posql:local
+python3 deploy/check-image.py posql:local
+```
+
+`check-image.py` cần Python 3.10+, OpenSSL và tệp `tests/smoke.py`. Script kiểm tra người dùng, cổng, entrypoint, biến môi trường và nhãn revision nếu yêu cầu. Tạo chứng chỉ và các tệp mật khẩu tạm, chạy với `--network none --read-only --cap-drop ALL --security-opt no-new-privileges`. Xác nhận thiếu CA của PG bị từ chối, có CA thì mở được listener, SIGTERM dừng sạch. Thử nghiệm này xác nhận khởi động. Phần kết nối đến PostgreSQL và kiểm tra TLS do `python3 tests/g4.py` thực hiện riêng trên dữ liệu lab.
+
+## Trước khi thử trên staging
+
+1. Vận hành điền [phiếu đầu vào](../docs/g4/inputs.md) và thay các giá trị mẫu trong `deploy/staging.env.example` ngoài Git. Đặt trần phiên theo ngân sách đã duyệt, tính thêm truy vấn readiness, kết nối hủy và thời gian chạy song song hai bản.
+2. Gắn riêng thư mục bí mật chỉ đọc vào `/run/posql`. Cấp quyền đọc cho UID 65532, chỉ cho phép đúng các tệp đã liệt kê. Không gắn khóa CA riêng. Dùng PKCS#12 đúng hostname TDS và bundle PEM của PostgreSQL đúng môi trường. Mỗi mật khẩu chỉ nhận từ một nguồn. Đừng đặt giá trị mật khẩu thật trong tệp mẫu hay build argument.
+3. Giữ loopback khi client dùng chung không gian mạng. Để client khác truy cập, cần cấu hình địa chỉ IPv4 trên mạng riêng của container và giới hạn nguồn TCP bằng chính sách mạng. Không công khai cổng trên Internet. Bật filesystem chỉ đọc, bỏ Linux capabilities và cấm nâng đặc quyền.
+4. Kiểm tra HTTP từ tiến trình giám sát dùng chung không gian mạng. Ảnh không có shell hoặc curl. `/live` xác nhận tiến trình hoạt động, `/ready` yêu cầu còn chỗ và PG đạt kiểm tra, `/metrics` trả số liệu. Cổng HTTP chỉ nghe loopback. Khi thay chứng chỉ, khởi động bản mới với tệp mới, xác nhận TLS và readiness, rút bản cũ khỏi tuyến trước khi gửi SIGTERM. Thời gian chờ của trình quản lý phải lớn hơn `POSQL_DRAIN_SECONDS`.
+5. Ghi lại SHA mã, ID ảnh cục bộ, digest từ registry nếu sau này phát hành, báo cáo kiểm tra theo chính sách tổ chức và kết quả [BACK-04](../docs/g4/acceptance.md). ID cục bộ khác với digest manifest phát hành. Vẫn phải duyệt ảnh và diễn tập quay lui trước khi cho thí điểm.
+
+## GitHub Actions
+
+`.github/workflows/gateway.yml` chỉ yêu cầu quyền đọc mã. Khi mở PR hoặc push lên main, CI kiểm tra Rust, client .NET, PostgreSQL tạm, các ca G4 trong lab, ảnh và một job đo LOAD-01 riêng. Job tải lưu `load.json` 14 ngày. Driver dùng .NET SDK 10.0.405, PostgreSQL 17 được ghim theo digest. Cập nhật các digest cùng đợt rà soát phụ thuộc.
+
+Chạy thủ công workflow để đo `--full` hoặc đặt biến repo `POSQL_WEEKLY_LOAD=true` để bật đo hằng tuần vào 02:23 UTC Chủ nhật. Mỗi lần đo dài cần ít nhất 108 phút, chưa tính build. Lịch mặc định không khởi chạy các job nếu chưa bật biến. CI không phát hành ảnh, không dùng bí mật staging và không tải SQL Server. Quy trình kiểm tra ảnh hiện xác minh cấu hình và khởi động. Việc duyệt bản phát hành theo chính sách nội bộ và đo LOAD-04 trên staging còn chờ vận hành.

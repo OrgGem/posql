@@ -7,10 +7,16 @@ if (args is ["load", ..]) return await Load.RunAsync(args);
 string phase = "configuration";
 try
 {
+    // Only the explicit replay command accepts an external hostname. It never runs
+    // negative queries or asks for test-fixture changes, even on unexpected input.
+    bool replay = args is ["replay", "customers-v1"];
+    string host = replay ? Required("POSQL_HOST") : "127.0.0.1";
+    Check(Uri.CheckHostName(host) is UriHostNameType.Dns or UriHostNameType.IPv4, "invalid hostname");
     int port = int.Parse(Required("POSQL_PORT"));
+    Check(port is > 0 and <= 65535, "invalid port");
     var settings = new SqlConnectionStringBuilder
     {
-        DataSource = $"tcp:127.0.0.1,{port}",
+        DataSource = $"tcp:{host},{port}",
         InitialCatalog = "Sales",
         UserID = Required("POSQL_USER"),
         Password = Required("POSQL_PASSWORD"),
@@ -22,28 +28,62 @@ try
         ConnectTimeout = 8,
     };
 
+    const string all = "SELECT [Id], [Name] FROM dbo.Customers ORDER BY [Id]";
+    if (args is ["probe", "login-fail" or "cert-fail" or "capacity"])
+    {
+        phase = args[1];
+        await RejectLogin(settings, args[1]);
+        return 0;
+    }
+
     phase = "NET-01";
     await using var db = new SqlConnection(settings.ConnectionString);
     await db.OpenAsync();
     Check(db.Database == "Sales", "database");
+
+    if (args.Length > 0)
+    {
+        switch (args)
+        {
+            case ["replay", "customers-v1"]:
+            case ["probe", "replay"]:
+                await Customers(new(all, db), (1, null), (2, "Huế"), (3, "Đà Nẵng"));
+                await CustomerRanges(db);
+                break;
+            case ["probe", "read"]:
+                phase = "rollback read";
+                await Customers(new(all, db), (1, null), (2, "Huế"), (3, "Đà Nẵng"));
+                break;
+            case ["probe", "denied"]:
+                phase = "rollback denied";
+                await RejectQuery(new(all, db), 50002);
+                break;
+            case ["probe", "hold"]:
+                phase = "hold";
+                Console.WriteLine("HELD");
+                while (true)
+                {
+                    string? step = await Task.Run(Console.ReadLine).WaitAsync(TimeSpan.FromSeconds(60));
+                    if (step == "QUIT") break;
+                    Check(step == "READ", "expected READ or QUIT");
+                    await using var cmd = new SqlCommand("SELECT 1 AS [Value]", db);
+                    Check(await cmd.ExecuteScalarAsync() is 1, "held query");
+                    Console.WriteLine("READ");
+                }
+                break;
+            case ["probe", "cancel" or "cancel-fail"]:
+                phase = args[1];
+                await CancelBlocked(db, all, null, args[1] == "cancel-fail");
+                break;
+            default:
+                throw new InvalidDataException("unknown command");
+        }
+        return 0;
+    }
     Console.WriteLine($"PASS {phase}");
 
-    const string all = "SELECT [Id], [Name] FROM dbo.Customers ORDER BY [Id]";
-    if (args is ["probe", "read"])
-    {
-        phase = "rollback read";
-        await Customers(new(all, db), (1, null), (2, "Huế"), (3, "Đà Nẵng"));
-        return 0;
-    }
-    if (args is ["probe", "denied"])
-    {
-        phase = "rollback denied";
-        await RejectQuery(new(all, db), 50002);
-        return 0;
-    }
-
     phase = "NET-02 certificate";
-    await RejectLogin(new(settings.ConnectionString) { HostNameInCertificate = "wrong-host.invalid" }, tls: true);
+    await RejectLogin(new(settings.ConnectionString) { HostNameInCertificate = "wrong-host.invalid" }, "cert-fail");
     phase = "NET-02 login";
     await RejectLogin(new(settings.ConnectionString) { Password = Guid.NewGuid().ToString() });
     phase = "NET-02 database";
@@ -90,6 +130,13 @@ try
     phase = "ORD-01";
     await Integer(new("SELECT TOP (1) [Id] FROM dbo.Customers ORDER BY [SortKey] ASC, [Id] ASC", db), "Id", 1);
 
+    await CustomerRanges(db);
+
+    await Sync("BEFORE_REJECT");
+    phase = "SQL-04 OR";
+    await RejectQuery(new("SELECT Id FROM dbo.Customers WHERE Id > 1 OR SortKey IS NULL", db));
+    phase = "SQL-04 write";
+    await RejectQuery(new("UPDATE dbo.Customers SET Name = N'forbidden' WHERE Id = 0", db));
     phase = "REJ-01 hint";
     await RejectQuery(new("SELECT [Id] FROM dbo.Customers WITH (NOLOCK)", db));
     phase = "REJ-01 SELECT INTO";
@@ -103,6 +150,7 @@ try
     phase = "TYPE-02";
     await RejectQuery(new("SELECT ISNULL(CAST(NULL AS varchar(3)), 'abcdef')", db));
 
+    await Sync("AFTER_REJECT");
     phase = "SEL-03";
     await Sync("UPDATE");
     await Customers(new(all, db), (1, null), (2, "Hà Nội"), (3, "Đà Nẵng"));
@@ -121,11 +169,11 @@ try
         await probe.OpenAsync();
         const string order = "SELECT TOP (1) Id FROM dbo.Customers ORDER BY SortKey, Id";
         await Integer(new(order, probe), "Id", 1);
-        phase = "SES-02 schema changed";
+        phase = "SES-02 MAP-04 schema changed";
         await Sync("CHANGE_SCHEMA");
         await RejectQuery(new(order, probe), 50002);
     }
-    phase = "SES-02 restored";
+    phase = "SES-02 MAP-04 restored";
     await Sync("RESTORE_SCHEMA");
     await using (var fresh = new SqlConnection(settings.ConnectionString))
     {
@@ -133,34 +181,38 @@ try
         await Customers(new(all, fresh), (1, null), (2, "Hà Nội"), (3, "Đà Nẵng"));
     }
 
+    phase = "MAP-04 missing primary key";
+    await using (var probe = new SqlConnection(settings.ConnectionString))
+    {
+        await probe.OpenAsync();
+        await Sync("DROP_KEY");
+        await RejectQuery(new(all, probe), 50002);
+        await CheckClosed(probe);
+    }
+    await Sync("RESTORE_KEY");
+    phase = "MAP-04 restored primary key";
+    await Customers(new(all, db), (1, null), (2, "Hà Nội"), (3, "Đà Nẵng"));
+
+    // PostgreSQL counts code points, while nvarchar(50) counts UTF-16 units.
+    const string fourth = "SELECT Id, Name FROM dbo.Customers WHERE Id > 3 ORDER BY Id";
+    phase = "SQL-04 UTF-16 boundary";
+    await Sync("UTF16_LIMIT");
+    await Customers(new(fourth, db), (4, string.Concat(Enumerable.Repeat("🌊", 25))));
+    phase = "SQL-04 UTF-16 overflow";
+    await using (var probe = new SqlConnection(settings.ConnectionString))
+    {
+        await probe.OpenAsync();
+        await Sync("UTF16_OVER");
+        await RejectQuery(new(fourth, probe), 50002);
+        await CheckClosed(probe);
+    }
+    await Sync("UTF16_CLEAN");
+
     phase = "SES-01 independent session";
     await using (var victim = new SqlConnection(settings.ConnectionString))
     {
         await victim.OpenAsync();
-        await using var blocked = new SqlCommand(all, victim);
-        await Sync("LOCK");
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        var pending = blocked.ExecuteReaderAsync();
-        await Sync("BLOCKED");
-        await Integer(new("SELECT 3 AS [Value]", db), "Value", 3);
-        Check(!pending.IsCompleted, "expected a blocked read");
-        phase = "SES-01";
-        blocked.Cancel();
-        try
-        {
-            await using var unexpected = await pending.WaitAsync(TimeSpan.FromSeconds(4));
-            throw new InvalidDataException("cancelled query succeeded");
-        }
-        catch (SqlException ex) when (ex.Number == 0 && ex.Class == 11)
-        {
-            // SqlClient translates a TDS attention acknowledgment into cancellation.
-        }
-        catch (OperationCanceledException) when (pending.IsCanceled) { }
-        Check(timer.Elapsed < TimeSpan.FromSeconds(4), "cancellation reached the PG timeout");
-        await CheckClosed(victim);
-        await Sync("CANCELLED");
-        Check(timer.Elapsed < TimeSpan.FromSeconds(4.5), "backend cleanup reached the PG timeout");
-        Console.WriteLine($"PASS {phase} attention and PG cleanup in {timer.ElapsedMilliseconds} ms");
+        await CancelBlocked(victim, all, db, false);
     }
     phase = "SES-01 surviving reader";
     await Customers(new(all, db), (1, null), (2, "Hà Nội"), (3, "Đà Nẵng"));
@@ -208,6 +260,60 @@ catch (Exception ex)
     };
     Console.Error.WriteLine($"FAIL {phase} — {detail}");
     return 1;
+}
+
+async Task CustomerRanges(SqlConnection db)
+{
+    const string range = "SELECT Id, Name FROM dbo.Customers WHERE @lo <= Id AND Id < @hi";
+    SqlCommand Filter(int? upper, string predicate = "")
+    {
+        var command = new SqlCommand(range + predicate + " ORDER BY Id", db);
+        command.Parameters.Add("@lo", SqlDbType.Int).Value = 1;
+        command.Parameters.Add("@hi", SqlDbType.Int).Value = (object?)upper ?? DBNull.Value;
+        return command;
+    }
+
+    phase = "APP-04 range";
+    await Customers(Filter(3), (1, null), (2, "Huế"));
+    phase = "APP-04 NULL bound";
+    await Customers(Filter(null));
+    phase = "APP-04 IS NULL";
+    await Customers(Filter(3, " AND SortKey IS NULL"), (1, null));
+    phase = "APP-04 IS NOT NULL";
+    await Customers(Filter(3, " AND SortKey IS NOT NULL"), (2, "Huế"));
+}
+
+async Task CancelBlocked(SqlConnection victim, string sql, SqlConnection? survivor, bool failedChannel)
+{
+    await using var blocked = new SqlCommand(sql, victim);
+    await Sync("LOCK");
+    var timer = System.Diagnostics.Stopwatch.StartNew();
+    var pending = blocked.ExecuteReaderAsync();
+    await Sync("BLOCKED");
+    if (survivor != null)
+    {
+        await Integer(new("SELECT 3 AS [Value]", survivor), "Value", 3);
+        phase = "SES-01";
+    }
+    Check(!pending.IsCompleted, "expected a blocked read");
+    blocked.Cancel();
+    try
+    {
+        await using var unexpected = await pending.WaitAsync(TimeSpan.FromSeconds(4));
+        throw new InvalidDataException("cancelled query succeeded");
+    }
+    catch (SqlException ex) when (ex.Number == 0 && ex.Class == 11)
+    {
+        // SqlClient translates a TDS attention acknowledgment into cancellation.
+    }
+    catch (SqlException ex) when (failedChannel && ex.Class >= 20 && ex.Number != -2) { }
+    catch (OperationCanceledException) when (pending.IsCanceled) { }
+    Check(timer.Elapsed < TimeSpan.FromSeconds(4), "cancellation reached the PG timeout");
+    await CheckClosed(victim);
+    await Sync("CANCELLED");
+    if (!failedChannel)
+        Check(timer.Elapsed < TimeSpan.FromSeconds(4.5), "backend cleanup reached the PG timeout");
+    Console.WriteLine($"PASS {phase} client cancellation and PG cleanup in {timer.ElapsedMilliseconds} ms");
 }
 
 async Task Sync(string step)
@@ -262,16 +368,21 @@ static async Task StreamRows(SqlConnection connection, bool overflow)
     Console.WriteLine($"PASS ERR-02 slow reader, {count} ordered rows");
 }
 
-async Task RejectLogin(SqlConnectionStringBuilder settings, bool tls = false)
+async Task RejectLogin(SqlConnectionStringBuilder settings, string mode = "auth")
 {
     await using var connection = new SqlConnection(settings.ConnectionString);
     try
     {
         await connection.OpenAsync();
     }
-    catch (SqlException ex) when (tls
-        ? ex.GetBaseException() is System.Security.Authentication.AuthenticationException
-        : ex.Number == 18456)
+    catch (SqlException ex) when (mode switch
+    {
+        "cert-fail" => ex.GetBaseException() is System.Security.Authentication.AuthenticationException,
+        "login-fail" => ex.Number == 50002,
+        "capacity" => ex.Number == 50002 || (ex.Class >= 20 && ex.Number != -2 &&
+            ex.GetBaseException() is not System.Security.Authentication.AuthenticationException),
+        _ => ex.Number == 18456
+    })
     {
         Console.WriteLine($"PASS {phase}");
         return;

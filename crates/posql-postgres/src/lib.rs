@@ -1,10 +1,17 @@
-//! One local PostgreSQL reader per TDS session. Only execute plans from the
-//! PoSQL compiler. The server enforces loopback for this NoTls lab backend.
+//! One read-only PostgreSQL connection per TDS session. Only execute plans
+//! from the PoSQL compiler. The Backend owns the transport policy.
+mod backend;
+pub use backend::Backend;
+use postgres_native_tls::MakeTlsConnector;
 
 use futures_util::{Stream, StreamExt, TryStreamExt, pin_mut};
 use posql_core::{Column, Kind, QueryPlan, Value};
-use tokio::{sync::mpsc::Sender, task::JoinHandle};
-use tokio_postgres::{CancelToken, Client, Config, GenericClient, NoTls, Row, types::Type};
+use tokio::{
+    sync::mpsc::Sender,
+    task::JoinHandle,
+    time::{Duration, timeout},
+};
+use tokio_postgres::{Client, GenericClient, NoTls, Row, Transaction, types::Type};
 
 const MAX_ROWS: usize = 1_000;
 const MAX_ROW_BYTES: usize = 1 << 20;
@@ -16,6 +23,7 @@ const TOO_LARGE: &str = "Result exceeds the PoC limit";
 pub struct Session {
     client: Client,
     driver: JoinHandle<()>,
+    tls: Option<MakeTlsConnector>,
 }
 
 impl Drop for Session {
@@ -26,16 +34,20 @@ impl Drop for Session {
 }
 
 impl Session {
-    pub async fn connect(config: &Config) -> Result<Self, &'static str> {
-        let (client, connection) = config
-            .connect(NoTls)
+    pub async fn connect(backend: &Backend) -> Result<Self, &'static str> {
+        // Config::connect_timeout applies to individual socket attempts only.
+        timeout(Duration::from_secs(5), Self::open(backend))
             .await
-            .map_err(|_| "PostgreSQL connection failed")?;
-        let driver = tokio::spawn(async move {
-            // Failures surface via Client. Do not forward raw PostgreSQL errors.
-            let _ = connection.await;
-        });
-        let session = Self { client, driver };
+            .map_err(|_| "PostgreSQL session setup timed out")?
+    }
+
+    async fn open(backend: &Backend) -> Result<Self, &'static str> {
+        let (client, driver) = backend.open().await?;
+        let session = Self {
+            client,
+            driver,
+            tls: backend.tls.clone(),
+        };
         session
             .client
             .batch_execute(
@@ -48,8 +60,15 @@ impl Session {
         Ok(session)
     }
 
-    pub fn cancel_token(&self) -> CancelToken {
-        self.client.cancel_token()
+    /// CancelToken preserves the original socket address, hostname and SSL
+    /// mode. Never retry a failed TLS cancellation with a plaintext connection.
+    pub async fn cancel(&self) -> Result<(), &'static str> {
+        let token = self.client.cancel_token();
+        match &self.tls {
+            Some(tls) => token.cancel_query(tls.clone()).await,
+            None => token.cancel_query(NoTls).await,
+        }
+        .map_err(|_| "PostgreSQL cancellation failed")
     }
 
     /// The consumer must drain the channel concurrently. Only a successful
@@ -66,6 +85,15 @@ impl Session {
             return read_rows(&self.client, plan, &output).await;
         }
 
+        let tx = self.checked_customers().await?;
+        let count = read_rows(&tx, plan, &output).await?;
+        tx.commit()
+            .await
+            .map_err(|_| "PostgreSQL transaction failed")?;
+        Ok(count)
+    }
+
+    async fn checked_customers(&mut self) -> Result<Transaction<'_>, &'static str> {
         // Even an unprojected column can change the semantics of WHERE or
         // ORDER BY. Hold the lock through execution so DDL cannot race the check.
         let tx = self
@@ -93,21 +121,31 @@ impl Session {
             .try_get(0)
             .map_err(|_| MISMATCH)?;
         if !valid {
-            return Err(MISMATCH);
+            return Err("PostgreSQL schema or permissions mismatch");
         }
 
-        let count = read_rows(&tx, plan, &output).await?;
-        tx.commit()
-            .await
-            .map_err(|_| "PostgreSQL transaction failed")?;
-        Ok(count)
+        Ok(tx)
     }
 }
 
 // Column names are unique on a relation. Ignore unrelated, unmapped columns.
 const CHECK_CUSTOMERS: &str = "
     SELECT count(*) = 3
+      AND EXISTS (
+        SELECT 1 FROM pg_catalog.pg_roles AS r
+        WHERE r.rolname = current_user
+          AND NOT (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb
+                   OR r.rolreplication OR r.rolbypassrls)
+      )
+      AND has_schema_privilege('public', 'USAGE')
+      AND NOT has_schema_privilege('public', 'CREATE')
+      AND has_database_privilege(current_database(), 'CONNECT')
+      AND NOT has_database_privilege(current_database(), 'CREATE')
+      AND has_table_privilege('public.customers', 'SELECT')
+      AND NOT has_table_privilege('public.customers', 'DELETE, TRUNCATE, TRIGGER')
+      AND NOT has_any_column_privilege('public.customers', 'INSERT, UPDATE, REFERENCES')
     FROM pg_catalog.pg_attribute AS a
+    JOIN pg_catalog.pg_class AS t ON t.oid = a.attrelid AND t.relkind = 'r'
     WHERE a.attrelid = 'public.customers'::regclass
       AND a.attnum > 0 AND NOT a.attisdropped
       AND (
@@ -118,7 +156,8 @@ const CHECK_CUSTOMERS: &str = "
               AND c.conkey = ARRAY[a.attnum]
          ))
         OR (a.attname = 'customer_name' AND a.atttypid = 'varchar'::regtype
-            AND a.atttypmod = $1::int4 + 4 AND NOT a.attnotnull)
+            AND a.atttypmod = $1::int4 + 4 AND NOT a.attnotnull
+            AND a.attcollation = 'pg_catalog.\"default\"'::regcollation)
         OR (a.attname = 'sort_key' AND a.atttypid = 'int4'::regtype AND NOT a.attnotnull)
       )";
 

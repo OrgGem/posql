@@ -137,9 +137,34 @@ impl Binder<'_> {
         }
     }
 
-    fn predicate(&mut self, expr: &Expr) -> Result<String> {
-        let Expr::BinaryOp { left, op, right } = expr else {
-            return Err(UNSUPPORTED);
+    fn predicate(&mut self, expr: &Expr, sql: &mut String) -> Result<()> {
+        // AND is the only supported connective. Nested groups can be flattened
+        // without changing NULL semantics or first-use order of the binds.
+        let (left, op, right) = match expr {
+            Expr::Nested(inner) => return self.predicate(inner, sql),
+            Expr::BinaryOp {
+                left,
+                op: BinaryOperator::And,
+                right,
+            } => {
+                self.predicate(left, sql)?;
+                sql.push_str(" AND ");
+                return self.predicate(right, sql);
+            }
+            Expr::IsNull(arg) | Expr::IsNotNull(arg) => {
+                let Scalar::Column(Field::SortKey) = self.scalar(arg)? else {
+                    return Err(UNSUPPORTED);
+                };
+                sql.push_str(Field::SortKey.physical());
+                sql.push_str(if matches!(expr, Expr::IsNull(_)) {
+                    " IS NULL"
+                } else {
+                    " IS NOT NULL"
+                });
+                return Ok(());
+            }
+            Expr::BinaryOp { left, op, right } => (left, op, right),
+            _ => return Err(UNSUPPORTED),
         };
         let op = match op {
             BinaryOperator::Eq => "=",
@@ -158,7 +183,8 @@ impl Binder<'_> {
         {
             return Err(UNSUPPORTED);
         }
-        Ok(format!("{} {op} {}", left.sql(), right.sql()))
+        sql.push_str(&format!("{} {op} {}", left.sql(), right.sql()));
+        Ok(())
     }
 }
 
@@ -400,7 +426,7 @@ pub fn compile(sql: &str, params: &[(String, Option<i32>)]) -> Result<QueryPlan>
     }
     if let Some(expr) = &select.selection {
         sql.push_str(" WHERE ");
-        sql.push_str(&binder.predicate(expr)?);
+        binder.predicate(expr, &mut sql)?;
     }
     order_and_limit(query, select, &mut sql)?;
     if binder.positions.len() != params.len() {

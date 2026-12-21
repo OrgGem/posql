@@ -1,78 +1,52 @@
-//! Local-only PoSQL proof of concept. The listener and PG backend
-//! intentionally use loopback. Never supply production credentials here.
+//! One authenticated TDS connection owns one PostgreSQL session.
+mod config;
+mod health;
+mod metrics;
 mod stream;
+use config::Settings;
+use metrics::Metrics;
 use posql_postgres::Session;
 use posql_tds as tds;
-use std::{env, fs, io, net::Ipv4Addr, sync::Arc, time::Duration};
+use std::{
+    io,
+    net::Ipv4Addr,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
+};
 use tokio::{
     net::{TcpListener, TcpStream},
     sync::Semaphore,
+    task::JoinSet,
     time::timeout,
 };
-use tokio_native_tls::{
-    TlsAcceptor,
-    native_tls::{self, Identity, Protocol},
-};
-use tokio_postgres::Config;
 
 struct Gateway {
-    auth: tds::Login,
-    tls: TlsAcceptor,
-    pg: Config,
-}
-
-fn required(name: &str) -> io::Result<String> {
-    env::var(name)
-        .ok()
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| io::Error::other(format!("missing {name}")))
-}
-
-fn port(name: &str, default: u16) -> io::Result<u16> {
-    env::var(name).map_or(Ok(default), |v| {
-        v.parse()
-            .map_err(|_| io::Error::other(format!("invalid {name}")))
-    })
+    settings: Settings,
+    slots: Arc<Semaphore>,
+    probe: Semaphore,
+    draining: AtomicBool,
+    metrics: Metrics,
 }
 
 impl Gateway {
-    fn load() -> io::Result<Self> {
-        let pfx = fs::read(required("POSQL_PFX")?)?;
-        let id = Identity::from_pkcs12(&pfx, &required("POSQL_PFX_PASSWORD")?)
-            .map_err(|_| io::Error::other("cannot open PKCS#12 server identity"))?;
-        let tls = native_tls::TlsAcceptor::builder(id)
-            .min_protocol_version(Some(Protocol::Tlsv12))
-            .max_protocol_version(Some(Protocol::Tlsv12))
-            .build()
-            .map_err(|_| io::Error::other("cannot configure TLS 1.2"))?;
-        let mut pg = Config::new();
-        pg.host("127.0.0.1")
-            .port(port("PGPORT", 5432)?)
-            .application_name("posql-poc")
-            .dbname(&required("PGDATABASE")?)
-            .user(&required("PGUSER")?)
-            .password(required("PGPASSWORD")?)
-            .connect_timeout(Duration::from_secs(4));
-        Ok(Self {
-            auth: tds::Login::new(&required("POSQL_USER")?, &required("POSQL_PASSWORD")?),
-            tls: tls.into(),
-            pg,
-        })
-    }
-
     async fn serve(&self, socket: TcpStream, id: u64) -> io::Result<()> {
         socket.set_nodelay(true)?;
         let (stream, mut pg) = timeout(Duration::from_secs(10), async {
-            let mut stream = tds::handshake(socket, &self.tls).await?;
+            let mut stream = tds::handshake(socket, &self.settings.tls).await?;
             let (kind, login) = tds::receive(&mut stream).await?;
-            if kind != 0x10 || !self.auth.accepts(&login) {
+            if kind != 0x10 || !self.settings.auth.accepts(&login) {
+                self.metrics.login_failures.inc();
                 tds::send(&mut stream, &tds::error(18456, false)).await?;
                 return Err(io::Error::other("login denied"));
             }
             drop(login);
-            let pg = match Session::connect(&self.pg).await {
+            let pg = match Session::connect(&self.settings.backend).await {
                 Ok(pg) => pg,
                 Err(reason) => {
+                    self.metrics.login_failures.inc();
                     tds::send(&mut stream, &tds::error(50002, false)).await?;
                     return Err(io::Error::other(reason));
                 }
@@ -98,6 +72,7 @@ impl Gateway {
                 break;
             }
             if !matches!(kind, 1 | 3) {
+                self.metrics.queries_rejected.inc();
                 timeout(
                     write_timeout,
                     tds::send(&mut output, &tds::error(50001, false)),
@@ -105,10 +80,12 @@ impl Gateway {
                 .await??;
                 break;
             }
+            let started = Instant::now();
             let plan =
                 tds::decode(kind, &packet).and_then(|q| posql_compiler::compile(&q.sql, &q.params));
             match plan {
                 Err(reason) => {
+                    self.metrics.queries_rejected.inc();
                     eprintln!("session={id} request={request} rejected={reason}");
                     timeout(
                         write_timeout,
@@ -117,18 +94,32 @@ impl Gateway {
                     .await??;
                 }
                 Ok(plan) => {
-                    if let stream::Next::Close = stream::run(
+                    self.metrics.queries_started.inc();
+                    let result = stream::run(
                         &mut input,
                         &mut output,
                         &mut pg,
                         &plan,
                         kind == 3,
-                        id,
-                        request,
+                        stream::Context {
+                            id,
+                            request,
+                            metrics: &self.metrics,
+                        },
                     )
-                    .await?
-                    {
-                        break;
+                    .await;
+                    self.metrics.finished(started.elapsed());
+                    match result {
+                        Ok(stream::Next::Read(rows)) => self.metrics.rows.add(rows as u64),
+                        Ok(stream::Next::Cancelled) => break,
+                        Ok(stream::Next::Close) => {
+                            self.metrics.queries_failed.inc();
+                            break;
+                        }
+                        Err(error) => {
+                            self.metrics.queries_failed.inc();
+                            return Err(error);
+                        }
                     }
                 }
             }
@@ -139,24 +130,86 @@ impl Gateway {
 
 #[tokio::main]
 async fn main() -> io::Result<()> {
-    let gateway = Arc::new(Gateway::load()?);
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port("POSQL_PORT", 1433)?)).await?;
+    let settings = Settings::load()?;
+    let listener = TcpListener::bind(settings.listen).await?;
+    let health = match settings.health_port {
+        Some(port) => Some(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?),
+        None => None,
+    };
+    let gateway = Arc::new(Gateway {
+        slots: Arc::new(Semaphore::new(settings.max_sessions)),
+        settings,
+        probe: Semaphore::new(1),
+        draining: AtomicBool::new(false),
+        metrics: Metrics::default(),
+    });
+    #[cfg(unix)]
+    let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+    let shutdown = async {
+        #[cfg(unix)]
+        tokio::select! {
+            _ = terminate.recv() => Ok(()),
+            result = tokio::signal::ctrl_c() => result,
+        }
+        #[cfg(not(unix))]
+        tokio::signal::ctrl_c().await
+    };
+    tokio::pin!(shutdown);
     println!("PoSQL listening on {}", listener.local_addr()?);
-    let slots = Arc::new(Semaphore::new(16));
-    for id in 1_u64.. {
-        let (socket, _) = listener.accept().await?;
-        let Ok(permit) = slots.clone().try_acquire_owned() else {
-            continue;
-        };
-        let service = gateway.clone();
-        tokio::spawn(async move {
-            let _guard = permit;
-            if let Err(err) = service.serve(socket, id).await
-                && err.kind() != io::ErrorKind::UnexpectedEof
-            {
-                eprintln!("session={id} ended: {err}");
-            }
-        });
+    let mut supervisor = JoinSet::new();
+    if let Some(health) = health {
+        println!("PoSQL health on {}", health.local_addr()?);
+        supervisor.spawn(health::serve(health, gateway.clone()));
     }
-    Ok(())
+    let mut sessions = JoinSet::new();
+    let mut id = 0_u64;
+    let result = loop {
+        tokio::select! {
+            biased;
+            result = &mut shutdown => break result,
+            Some(_) = supervisor.join_next(), if !supervisor.is_empty() => {
+                break Err(io::Error::other("health listener stopped"));
+            }
+            Some(done) = sessions.join_next(), if !sessions.is_empty() => {
+                if done.is_err() { eprintln!("session task failed"); }
+            }
+            connection = listener.accept() => {
+                let (socket, _) = match connection {
+                    Ok(pair) => pair,
+                    Err(error) => break Err(error),
+                };
+                let Ok(permit) = gateway.slots.clone().try_acquire_owned() else {
+                    gateway.metrics.sessions_rejected.inc();
+                    continue;
+                };
+                id = id.wrapping_add(1);
+                let service = gateway.clone();
+                sessions.spawn(async move {
+                    let _guard = permit;
+                    if let Err(err) = service.serve(socket, id).await
+                        && err.kind() != io::ErrorKind::UnexpectedEof
+                    {
+                        eprintln!("session={id} ended kind={:?}", err.kind());
+                    }
+                });
+            }
+        }
+    };
+    gateway.draining.store(true, Ordering::Release);
+    drop(listener);
+    eprintln!("draining sessions={}", sessions.len());
+    // Observe each completion without letting one panicking session abort the drain.
+    let finish = async {
+        while let Some(done) = sessions.join_next().await {
+            if done.is_err() {
+                eprintln!("session task failed while draining");
+            }
+        }
+    };
+    if timeout(gateway.settings.drain, finish).await.is_err() {
+        eprintln!("drain deadline reached remaining={}", sessions.len());
+        sessions.shutdown().await;
+    }
+    supervisor.shutdown().await;
+    result
 }

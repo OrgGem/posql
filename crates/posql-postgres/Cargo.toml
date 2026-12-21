@@ -10,3 +10,5 @@ posql-core.workspace = true
 tokio.workspace = true
 tokio-postgres.workspace = true
 futures-util.workspace = true
+postgres-native-tls = "0.5"
+tokio-native-tls.workspace = true

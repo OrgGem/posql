@@ -1,121 +1,459 @@
-//! One active query per TDS session. The PostgreSQL future is polled here,
-//! not detached, so every exit path also drops the pending reader/transaction.
-use posql_core::QueryPlan;
+//! Run one query with independent control and data paths. Both live in this
+//! session's task. Cancelling the data path drops the executor and transaction.
+use crate::metrics::Metrics;
+use posql_core::{QueryPlan, Value};
 use posql_postgres::Session;
-use posql_tds::{self as tds, ResponseWriter};
-use std::{io, time::Duration};
+use posql_tds::ResponseWriter;
+use std::{
+    io,
+    time::{Duration, Instant},
+};
 use tokio::{
-    io::{AsyncBufRead, AsyncBufReadExt, AsyncWrite},
+    io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWrite},
     sync::mpsc,
     time::timeout,
 };
-use tokio_postgres::NoTls;
 
 const ROW_WINDOW: usize = 8;
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(10);
 const CANCEL_TIMEOUT: Duration = Duration::from_secs(1);
 pub const ATTENTION: u8 = 6;
 
-enum Outcome {
-    Complete(usize),
-    Failed(&'static str),
+#[derive(Debug, PartialEq, Eq)]
+pub enum Next {
+    Read(usize),
+    Close,
     Cancelled,
 }
 
+pub struct Context<'a> {
+    pub id: u64,
+    pub request: u64,
+    pub metrics: &'a Metrics,
+}
+
+enum Delivery {
+    Complete(usize),
+    Failed(&'static str),
+}
+
+pub(super) trait Backend {
+    async fn execute(
+        &mut self,
+        plan: &QueryPlan,
+        rows: mpsc::Sender<Vec<Value>>,
+    ) -> Result<usize, &'static str>;
+    async fn send_cancel(&mut self) -> bool;
+}
+
+impl Backend for Session {
+    async fn execute(
+        &mut self,
+        plan: &QueryPlan,
+        rows: mpsc::Sender<Vec<Value>>,
+    ) -> Result<usize, &'static str> {
+        Session::execute(self, plan, rows).await
+    }
+
+    async fn send_cancel(&mut self) -> bool {
+        self.cancel().await.is_ok()
+    }
+}
+
+// An intact writer is parked in the slot only between *complete* token writes.
+// Dropping the future during write_all/flush leaves it empty: no code can
+// append an ACK to a partially written TDS packet or retry a TLS record.
 async fn pump(
-    input: &mut (impl AsyncBufRead + Unpin),
-    response: &mut ResponseWriter<impl AsyncWrite + Unpin>,
-    pg: &mut Session,
+    slot: &mut Option<ResponseWriter<impl AsyncWrite + Unpin>>,
+    pg: &mut impl Backend,
     plan: &QueryPlan,
-) -> io::Result<Outcome> {
+    metrics: &Metrics,
+) -> io::Result<Delivery> {
+    let start = Instant::now();
     let (send, mut rows) = mpsc::channel(ROW_WINDOW);
     let execute = pg.execute(plan, send);
     tokio::pin!(execute);
     let mut completed = None;
     let mut started = false;
     loop {
-        // A single poll of execute may enqueue several rows AND return.
-        // Drain them in order even when the last event was an error.
+        // Drain even if execute enqueued rows and returned on the same poll.
         if rows.is_empty()
             && let Some(result) = completed
         {
-            if !started && matches!(result, Outcome::Complete(0)) {
-                response.start(&plan.columns).await?;
-            }
-            return Ok(result);
+            let mut writer = slot.take().expect("writer parked between rows");
+            return match result {
+                Ok(n) => {
+                    if !started {
+                        writer.start(&plan.columns).await?;
+                    }
+                    writer.finish(n).await?;
+                    Ok(Delivery::Complete(n))
+                }
+                Err(reason) => {
+                    writer.fail(50002).await?;
+                    Ok(Delivery::Failed(reason))
+                }
+            };
         }
         tokio::select! {
             biased;
-            // Only peek in select!: dropping a partially read TDS header
-            // would leave the session misaligned. Never cancel a packet write.
-            incoming = input.fill_buf() => {
-                if incoming?.is_empty() {
-                    return Err(io::ErrorKind::UnexpectedEof.into());
-                }
-                let (kind, body) = timeout(CANCEL_TIMEOUT, tds::receive(input)).await??;
-                if kind == ATTENTION && body.is_empty() {
-                    return Ok(Outcome::Cancelled);
-                }
-                return Err(io::Error::new(io::ErrorKind::InvalidData,"pipelining is disabled"));
-            }
             Some(row) = rows.recv() => {
+                let mut writer = slot.take().expect("writer parked between rows");
                 if !started {
-                    response.start(&plan.columns).await?;
-                    started=true;
+                    writer.start(&plan.columns).await?;
                 }
-                response.row(&plan.columns, &row).await?;
+                writer.row(&plan.columns, &row).await?;
+                if !started {
+                    metrics.first_row(start.elapsed());
+                    started = true;
+                }
+                *slot = Some(writer);
             }
-            result = &mut execute, if completed.is_none() => {
-                completed = Some(match result {
-                    Ok(n) => Outcome::Complete(n),
-                    Err(reason) => Outcome::Failed(reason),
-                });
-            }
+            result = &mut execute, if completed.is_none() => completed = Some(result),
         }
     }
 }
 
-pub enum Next {
-    Read,
-    Close,
+// ATTENTION is a single empty end-of-message packet. Read its fixed-size
+// header only after fill_buf has won the race and the query future is gone.
+async fn attention(input: &mut (impl AsyncBufRead + Unpin)) -> io::Result<()> {
+    let mut header = [0; 8];
+    timeout(CANCEL_TIMEOUT, input.read_exact(&mut header)).await??;
+    if !matches!(header, [ATTENTION, 1, 0, 8, ..]) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "expected ATTENTION",
+        ));
+    }
+    Ok(())
 }
 
 pub async fn run(
     input: &mut (impl AsyncBufRead + Unpin),
     output: &mut (impl AsyncWrite + Unpin),
-    pg: &mut Session,
+    pg: &mut impl Backend,
     plan: &QueryPlan,
     rpc: bool,
-    id: u64,
-    request: u64,
+    Context {
+        id,
+        request,
+        metrics,
+    }: Context<'_>,
 ) -> io::Result<Next> {
-    let mut response = ResponseWriter::new(output, rpc);
-    let result = timeout(RESPONSE_TIMEOUT, pump(input, &mut response, pg, plan))
-        .await
-        .map_err(io::Error::from)
-        .and_then(|r| r);
-    match result {
-        Ok(Outcome::Complete(count)) => {
-            timeout(RESPONSE_TIMEOUT, response.finish(count)).await??;
-            eprintln!("session={id} request={request} pg=ok rpc={rpc} rows={count}");
-            return Ok(Next::Read);
-        }
-        Ok(Outcome::Failed(reason)) => {
-            eprintln!("session={id} request={request} pg=error reason={reason}");
-            timeout(RESPONSE_TIMEOUT, response.fail(50002)).await??;
-        }
-        cancelled_or_disconnected => {
-            // A cancellation can race query completion. Never send another
-            // statement on this connection even if PG accepted the signal.
-            let token = pg.cancel_token();
-            let sent = matches!(
-                timeout(CANCEL_TIMEOUT, token.cancel_query(NoTls)).await,
-                Ok(Ok(()))
-            );
-            eprintln!("session={id} request={request} pg_cancel_sent={sent}");
-            cancelled_or_disconnected?;
-            timeout(RESPONSE_TIMEOUT, response.attention()).await??;
-        }
+    let mut writer = Some(ResponseWriter::new(output, rpc));
+    let interrupt = tokio::select! {
+        biased;
+        // This branch stays live even when pump is stalled writing to TLS.
+        incoming = input.fill_buf() => match incoming {
+            Ok([]) => Err(io::ErrorKind::UnexpectedEof.into()),
+            Ok(_) => attention(input).await,
+            Err(err) => Err(err),
+        },
+        delivery = timeout(RESPONSE_TIMEOUT, pump(&mut writer, pg, plan, metrics)) => match delivery {
+            Ok(Ok(Delivery::Complete(count))) => {
+                eprintln!("session={id} request={request} pg=ok rpc={rpc} rows={count}");
+                return Ok(Next::Read(count));
+            }
+            Ok(Ok(Delivery::Failed(reason))) => {
+                eprintln!("session={id} request={request} pg=error reason={reason}");
+                return Ok(Next::Close);
+            }
+            Ok(Err(err)) => Err(err),
+            Err(_) => Err(io::ErrorKind::TimedOut.into()),
+        },
+    };
+
+    let cause = match &interrupt {
+        Ok(()) => "attention",
+        Err(err) if err.kind() == io::ErrorKind::TimedOut => "timeout",
+        Err(err) if err.kind() == io::ErrorKind::InvalidData => "protocol",
+        Err(_) => "disconnect",
+    };
+    let sent = matches!(timeout(CANCEL_TIMEOUT, pg.send_cancel()).await, Ok(true));
+    metrics.cancellation(sent);
+    eprintln!(
+        "session={id} request={request} pg_cancel_sent={sent} cause={cause} write_pending={}",
+        writer.is_none()
+    );
+    interrupt?;
+    if let Some(writer) = writer {
+        timeout(CANCEL_TIMEOUT, writer.attention()).await??;
+        return Ok(Next::Cancelled);
     }
     Ok(Next::Close)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::future::pending;
+    use tokio::io::{AsyncWriteExt, BufReader, duplex};
+
+    const CANCEL: [u8; 8] = [ATTENTION, 1, 0, 8, 0, 0, 1, 0];
+
+    #[derive(Default)]
+    struct PendingQuery {
+        rows: Option<mpsc::Sender<Vec<Value>>>,
+        cancellations: usize,
+        stall_cancel: bool,
+    }
+
+    impl Backend for PendingQuery {
+        async fn execute(
+            &mut self,
+            _plan: &QueryPlan,
+            rows: mpsc::Sender<Vec<Value>>,
+        ) -> Result<usize, &'static str> {
+            rows.send(vec![Value::Int(1)]).await.unwrap();
+            self.rows = Some(rows);
+            pending().await
+        }
+
+        async fn send_cancel(&mut self) -> bool {
+            // Dropping the execution future must release the receiver first.
+            assert!(self.rows.as_ref().unwrap().is_closed());
+            self.cancellations += 1;
+            if self.stall_cancel {
+                pending::<()>().await;
+            }
+            true
+        }
+    }
+
+    async fn interrupt(
+        capacity: usize,
+        control: &[u8],
+        stall_cancel: bool,
+    ) -> (io::Result<Next>, Vec<u8>) {
+        let (mut client, server) = duplex(capacity);
+        let (read, mut write) = tokio::io::split(server);
+        let mut input = BufReader::new(read);
+        let mut pg = PendingQuery {
+            stall_cancel,
+            ..Default::default()
+        };
+        let plan = posql_compiler::compile("SELECT 1 AS [Value]", &[]).unwrap();
+        let metrics = Metrics::default();
+        let context = Context {
+            id: 1,
+            request: 2,
+            metrics: &metrics,
+        };
+        let (result, first) = timeout(Duration::from_secs(2), async {
+            tokio::join!(
+                run(&mut input, &mut write, &mut pg, &plan, false, context),
+                async {
+                    // Do not interrupt until a real write occurred. An 8-byte
+                    // duplex capacity stalls the writer inside the first packet.
+                    let first = client.read_u8().await.unwrap();
+                    if control.is_empty() {
+                        client.shutdown().await.unwrap();
+                    } else {
+                        client.write_all(control).await.unwrap();
+                    }
+                    first
+                }
+            )
+        })
+        .await
+        .expect("control read blocked behind output");
+        assert_eq!(pg.cancellations, 1);
+        if stall_cancel {
+            assert!(
+                metrics
+                    .render(0, 1, false)
+                    .contains("posql_cancel_send_failures_total 1")
+            );
+        }
+        drop((input, write));
+        let mut wire = vec![first];
+        client.read_to_end(&mut wire).await.unwrap();
+        (result, wire)
+    }
+
+    #[tokio::test]
+    async fn stalled_write_attention_closes_without_appending_to_partial_packet() {
+        let (result, wire) = interrupt(8, &CANCEL, false).await;
+        assert_eq!(result.unwrap(), Next::Close);
+        assert_eq!(&wire[..2], &[4, 0]);
+        assert!(wire.len() < u16::from_be_bytes([wire[2], wire[3]]) as usize);
+    }
+
+    #[tokio::test]
+    async fn stalled_write_disconnect_cancels_and_releases_query() {
+        let (result, wire) = interrupt(8, &[], false).await;
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+        assert!(wire.len() <= 9);
+    }
+
+    #[tokio::test]
+    async fn intact_stream_acknowledges_attention_before_close() {
+        let (result, wire) = interrupt(512, &CANCEL, false).await;
+        assert_eq!(result.unwrap(), Next::Cancelled);
+        let first = u16::from_be_bytes([wire[2], wire[3]]) as usize;
+        assert_eq!(&wire[first..first + 2], &[4, 1]);
+        assert_eq!(&wire[first + 8..first + 11], &[0xfd, 0x20, 0]);
+        assert_eq!(wire.len(), first + 8 + 13);
+    }
+
+    #[tokio::test]
+    async fn cancel_timeout_is_counted_and_session_is_not_reused() {
+        // DONE_ATTN acknowledges receipt, not completion at PostgreSQL.
+        let (result, _) = interrupt(512, &CANCEL, true).await;
+        assert_eq!(result.unwrap(), Next::Cancelled);
+    }
+
+    #[tokio::test]
+    async fn malformed_control_never_receives_ack() {
+        let (result, wire) = interrupt(512, &[ATTENTION, 1, 0, 9, 0, 0, 1, 0], false).await;
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(wire.len(), u16::from_be_bytes([wire[2], wire[3]]) as usize);
+    }
+
+    // Signal only after TLS itself returned Pending on a data write.
+    // No artificial sleep and no assumption about kernel socket buffers.
+    struct ObservedWriter<W> {
+        inner: W,
+        pending: Option<tokio::sync::oneshot::Sender<()>>,
+    }
+
+    impl<W: AsyncWrite + Unpin> AsyncWrite for ObservedWriter<W> {
+        fn poll_write(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+            buf: &[u8],
+        ) -> std::task::Poll<io::Result<usize>> {
+            let result = std::pin::Pin::new(&mut self.inner).poll_write(cx, buf);
+            if result.is_pending()
+                && let Some(tx) = self.pending.take()
+            {
+                tx.send(()).unwrap();
+            }
+            result
+        }
+
+        fn poll_flush(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<io::Result<()>> {
+            std::pin::Pin::new(&mut self.inner).poll_flush(cx)
+        }
+
+        fn poll_shutdown(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<io::Result<()>> {
+            std::pin::Pin::new(&mut self.inner).poll_shutdown(cx)
+        }
+    }
+
+    fn test_tls() -> (
+        tokio_native_tls::TlsAcceptor,
+        tokio_native_tls::TlsConnector,
+    ) {
+        use tokio_native_tls::native_tls::{
+            Certificate, Identity, Protocol, TlsAcceptor, TlsConnector,
+        };
+        // Ephemeral key and trust anchor stay in memory, scoped to this test.
+        let generated = std::process::Command::new("openssl")
+            .args([
+                "req",
+                "-x509",
+                "-newkey",
+                "ec",
+                "-pkeyopt",
+                "ec_paramgen_curve:prime256v1",
+                "-nodes",
+                "-subj",
+                "/CN=localhost",
+                "-addext",
+                "subjectAltName=DNS:localhost",
+                "-days",
+                "1",
+                "-keyout",
+                "-",
+                "-out",
+                "-",
+            ])
+            .output()
+            .expect("OpenSSL is required for the TLS flow-control test");
+        assert!(generated.status.success());
+        let marker = b"-----BEGIN CERTIFICATE-----";
+        let begin = generated
+            .stdout
+            .windows(marker.len())
+            .position(|s| s == marker)
+            .unwrap();
+        let (key, pem) = generated.stdout.split_at(begin);
+        let server = TlsAcceptor::builder(Identity::from_pkcs8(pem, key).unwrap())
+            .min_protocol_version(Some(Protocol::Tlsv12))
+            .max_protocol_version(Some(Protocol::Tlsv12))
+            .build()
+            .unwrap();
+        let client = TlsConnector::builder()
+            .disable_built_in_roots(true)
+            .add_root_certificate(Certificate::from_pem(pem).unwrap())
+            .build()
+            .unwrap();
+        (server.into(), client.into())
+    }
+
+    #[tokio::test]
+    async fn tls_stalled_write_accepts_attention_and_detects_disconnect() {
+        let (server_tls, client_tls) = test_tls();
+        let mut plan = posql_compiler::compile("SELECT 1 AS [Value]", &[]).unwrap();
+        // First-row packet including a legal TDS label exceeds the 256-byte pipe.
+        plan.columns[0].name = "x".repeat(128);
+        let metrics = Metrics::default();
+        for disconnect in [false, true] {
+            let (client, server) = duplex(256);
+            let (mut client, server) = timeout(Duration::from_secs(5), async {
+                let (client, server) = tokio::join!(
+                    client_tls.connect("localhost", client),
+                    server_tls.accept(server),
+                );
+                (client.unwrap(), server.unwrap())
+            })
+            .await
+            .expect("TLS handshake stalled");
+
+            let (read, write) = tokio::io::split(server);
+            let mut input = BufReader::new(read);
+            let (signal, blocked) = tokio::sync::oneshot::channel();
+            let mut output = ObservedWriter {
+                inner: write,
+                pending: Some(signal),
+            };
+            let mut pg = PendingQuery::default();
+            let context = Context {
+                id: 3,
+                request: 4,
+                metrics: &metrics,
+            };
+            let (result, _peer) = timeout(Duration::from_secs(2), async {
+                tokio::join!(
+                    run(&mut input, &mut output, &mut pg, &plan, false, context),
+                    async {
+                        blocked.await.expect("TLS write did not stall");
+                        if disconnect {
+                            drop(client);
+                            None
+                        } else {
+                            client.write_all(&CANCEL).await.unwrap();
+                            client.flush().await.unwrap();
+                            Some(client) // Keep open without reading pending records.
+                        }
+                    }
+                )
+            })
+            .await
+            .expect("TLS writer blocked the control path");
+            assert_eq!(pg.cancellations, 1);
+            if disconnect {
+                assert!(result.is_err());
+            } else {
+                assert_eq!(result.unwrap(), Next::Close);
+            }
+        }
+    }
 }

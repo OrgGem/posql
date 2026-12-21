@@ -31,25 +31,34 @@ impl Login {
     }
 
     pub fn accepts(&self, data: &[u8]) -> bool {
+        // The fixed TDS 7.4 header precedes variable UTF-16LE fields.
+        // SQL authentication only, no user instances or password changes.
         if data.len() < 94
             || data[..4] != (data.len() as u32).to_le_bytes()
             || data[4..8] != [4, 0, 0, 0x74]
             || data[25] & 0x80 != 0
-            || data[27] & 1 != 0
+            || data[27] & 0x05 != 0
+            || data[80..82] != [0, 0]
+            || data[88..90] != [0, 0]
         {
             return false;
         }
-        let field = |index: usize| {
+        let mut next = 94;
+        let mut field = |index: usize| {
             let word = |i| u16::from_le_bytes([data[i], data[i + 1]]) as usize;
             let offset = word(index);
-            if offset < 94 {
+            let units = word(index + 2);
+            if offset < next || !(1..=128).contains(&units) {
                 return None;
             }
-            data.get(offset..offset + word(index + 2) * 2)
+            next = offset + units * 2;
+            data.get(offset..next)
         };
-        matches!(field(40),Some(u) if u==self.user)
-            && matches!(field(44),Some(p) if bool::from(p.ct_eq(&self.password)))
-            && matches!(field(68),Some(db) if db==b"S\0a\0l\0e\0s\0")
+        let (Some(user), Some(password), Some(database)) = (field(40), field(44), field(68)) else {
+            return false;
+        };
+        let credentials = user.ct_eq(&self.user) & password.ct_eq(&self.password);
+        bool::from(credentials) && database == b"S\0a\0l\0e\0s\0"
     }
 }
 
@@ -91,6 +100,41 @@ pub fn decode(kind: u8, data: &[u8]) -> Result<Request, &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sql_login_checks_authentication_and_nonoverlapping_fields() {
+        let login = Login::new("demo", "test");
+        let mut packet = vec![0u8; 94];
+        packet[4..8].copy_from_slice(&[4, 0, 0, 0x74]);
+        for (field, bytes) in [
+            (40, login.user.as_slice()),
+            (44, login.password.as_slice()),
+            (68, b"S\0a\0l\0e\0s\0"),
+        ] {
+            let offset = packet.len() as u16;
+            packet[field..field + 2].copy_from_slice(&offset.to_le_bytes());
+            packet[field + 2..field + 4].copy_from_slice(&((bytes.len() / 2) as u16).to_le_bytes());
+            packet.extend_from_slice(bytes);
+        }
+        let size = packet.len() as u32;
+        packet[..4].copy_from_slice(&size.to_le_bytes());
+        assert!(login.accepts(&packet));
+        for (index, value) in [
+            (25, 0x80),
+            (27, 1),
+            (27, 4),
+            (42, 129),
+            (44, 94),
+            (80, 1),
+            (88, 1),
+            (102, 0),
+            (110, 0),
+        ] {
+            let mut invalid = packet.clone();
+            invalid[index] = value;
+            assert!(!login.accepts(&invalid));
+        }
+    }
 
     #[test]
     fn reject_unsupported_headers_and_truncated_login() {

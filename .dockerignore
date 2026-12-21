@@ -1,0 +1,10 @@
+**
+!Cargo.toml
+!Cargo.lock
+!crates/
+!crates/posql-*/
+!crates/posql-*/Cargo.toml
+!crates/posql-*/src/
+!crates/posql-*/src/**/*.rs
+!deploy/
+!deploy/runtime-tree.sh

@@ -3,6 +3,7 @@
 
 from contextlib import contextmanager
 from pathlib import Path
+from http.client import HTTPConnection
 import os
 import secrets
 import subprocess as sp
@@ -36,8 +37,9 @@ def admin(cid, sql):
 
 
 @contextmanager
-def postgres():
-    cid = docker("run", "-d", "--pull=never", "-p", "127.0.0.1::5432",
+def postgres(*, publish_tds=False):
+    ports = ["-p", "127.0.0.1::1433"] if publish_tds else []
+    cid = docker("run", "-d", "--pull=never", "-p", "127.0.0.1::5432", *ports,
                  "-e", "POSTGRES_PASSWORD", IMAGE, POSTGRES_PASSWORD=secrets.token_hex(24))
     try:
         port = docker("port", cid, "5432/tcp").rsplit(":", 1)[1]
@@ -186,6 +188,23 @@ def rollback(cid, binary, gateway_env, client_env, cmd):
     print("PASS rollback: original -> candidate -> permission failure -> original")
 
 
+def query_counters(port):
+    connection = HTTPConnection("127.0.0.1", port, timeout=3)
+    try:
+        connection.request("GET", "/metrics")
+        response = connection.getresponse()
+        if response.status != 200:
+            raise RuntimeError("Gateway metrics unavailable")
+        samples = {}
+        for line in response.read().decode().splitlines():
+            key, _, value = line.partition(" ")
+            if key in ("posql_queries_started_total", "posql_queries_rejected_total"):
+                samples[key] = int(value)
+        return samples["posql_queries_started_total"], samples["posql_queries_rejected_total"]
+    finally:
+        connection.close()
+
+
 def smoke():
     sp.run(["cargo", "build", "--workspace", "--locked"], cwd=ROOT, check=True)
     sp.run(["dotnet", "restore", "--locked-mode", CLIENT], check=True)
@@ -194,20 +213,37 @@ def smoke():
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
         folder = Path(tmp)
         login = dict(POSQL_USER="lab", POSQL_PASSWORD=secrets.token_hex(24))
-        gateway_env = pg | login | certs(folder) | {"POSQL_PORT": "0"}
+        gateway_env = pg | login | certs(folder) | {
+            "POSQL_PORT": "0", "POSQL_MODE": "lab", "PGHOST": "127.0.0.1",
+            "POSQL_HEALTH_PORT": "0",
+        }
         with running([binary], gateway_env) as server:
             ready = server.stdout.readline().strip()
             if not ready.startswith("PoSQL listening on 127.0.0.1:"):
                 raise RuntimeError("Gateway failed to start")
+            health = server.stdout.readline().strip()
+            if not health.startswith("PoSQL health on 127.0.0.1:"):
+                raise RuntimeError("Gateway metrics failed to start")
+            health_port = int(health.rsplit(":", 1)[1])
             client_env = login | dict(POSQL_PORT=ready.rsplit(":", 1)[1],
                                       SSL_CERT_FILE=str(folder / "ca.pem"))
             cmd = ["dotnet", CLIENT / "bin/Debug/net10.0/PoSQL.Smoke.dll"]
             rollback(cid, binary, gateway_env, client_env, cmd)
+            # Only exercise the explicitly selected synthetic replay on this private fixture.
+            sp.run([*cmd, "replay", "customers-v1"], check=True, timeout=20,
+                   env=os.environ | client_env | {"POSQL_HOST": "127.0.0.1"})
             with lock_probe(cid) as probe, running(cmd, client_env) as client:
                 steps = [
+                    ("BEFORE_REJECT", None),
+                    ("AFTER_REJECT", None),
                     ("UPDATE", "UPDATE public.customers SET customer_name='Hà Nội' WHERE customer_id=2"),
                     ("CHANGE_SCHEMA", "ALTER TABLE public.customers ALTER sort_key TYPE varchar(8)"),
                     ("RESTORE_SCHEMA", "ALTER TABLE public.customers ALTER sort_key TYPE int USING sort_key::int"),
+                    ("DROP_KEY", "ALTER TABLE public.customers DROP CONSTRAINT customers_pkey"),
+                    ("RESTORE_KEY", "ALTER TABLE public.customers ADD PRIMARY KEY (customer_id)"),
+                    ("UTF16_LIMIT", "INSERT INTO public.customers VALUES (4, repeat('🌊', 25), 4)"),
+                    ("UTF16_OVER", "UPDATE public.customers SET customer_name=repeat('🌊', 26) WHERE customer_id=4"),
+                    ("UTF16_CLEAN", "DELETE FROM public.customers WHERE customer_id=4"),
                     ("LOCK", None),
                     ("BLOCKED", None),
                     ("CANCELLED", None),
@@ -238,7 +274,13 @@ def smoke():
                             raise RuntimeError("Expected one live connection after rejected logins")
                     if step == "CLEAN":
                         probe(step)
-                    if step == "STOP":
+                    if step == "BEFORE_REJECT":
+                        started, rejected = query_counters(health_port)
+                    elif step == "AFTER_REJECT":
+                        if query_counters(health_port) != (started, rejected + 8):
+                            raise RuntimeError("Unexpected executor or rejection count")
+                        print("PASS SQL-04 eight rejected statements, zero additional PG executions")
+                    elif step == "STOP":
                         docker("stop", "--time", "5", cid)
                     elif command:
                         admin(cid, command)

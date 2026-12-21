@@ -1,0 +1,90 @@
+name: PoSQL gateway
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 2 * * 0"
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PG_LAB_IMAGE: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+
+jobs:
+  verify:
+    if: github.event_name != 'schedule' || vars.POSQL_WEEKLY_LOAD == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.405'
+      - name: Validate Rust workspace
+        run: |
+          rustc --version
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace --all-targets
+          cargo test --locked --workspace --doc
+      - name: Disposable PostgreSQL and SqlClient
+        run: |
+          docker pull "$PG_LAB_IMAGE"
+          docker tag "$PG_LAB_IMAGE" postgres:17-bookworm
+          bash .agents/skills/posql-db/scripts/check.sh pg
+          python3 tests/smoke.py
+          python3 tests/g4.py
+
+  image:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.405'
+      - name: Build and check isolated image
+        run: |
+          docker build --build-arg REVISION="$GITHUB_SHA" -t posql:ci .
+          python3 deploy/check-image.py posql:ci --revision "$GITHUB_SHA"
+          docker pull "$PG_LAB_IMAGE"
+          docker tag "$PG_LAB_IMAGE" postgres:17-bookworm
+          python3 tests/g4_image.py posql:ci
+
+  load:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.405'
+      - name: Measure LOAD-01 in a separate lab
+        run: |
+          docker pull "$PG_LAB_IMAGE"
+          docker tag "$PG_LAB_IMAGE" postgres:17-bookworm
+          if [[ "$GITHUB_EVENT_NAME" == schedule || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            python3 tests/load.py --full > load.json
+          else
+            python3 tests/load.py --warmup 3 --duration 8 > load.json
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: load-${{ github.sha }}
+          path: load.json
+          retention-days: 14
+          if-no-files-found: error
