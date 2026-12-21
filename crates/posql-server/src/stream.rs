@@ -398,62 +398,121 @@ mod tests {
         (server.into(), client.into())
     }
 
+    async fn stalled_tls(
+        pg: &mut impl Backend,
+        plan: &QueryPlan,
+        metrics: &Metrics,
+        disconnect: bool,
+        before_interrupt: impl Future<Output = ()>,
+    ) {
+        let (server_tls, client_tls) = test_tls();
+        let (client, server) = duplex(256);
+        let (mut client, server) = timeout(Duration::from_secs(5), async {
+            let (client, server) = tokio::join!(
+                client_tls.connect("localhost", client),
+                server_tls.accept(server),
+            );
+            (client.unwrap(), server.unwrap())
+        })
+        .await
+        .expect("TLS handshake stalled");
+
+        let (read, write) = tokio::io::split(server);
+        let mut input = BufReader::new(read);
+        let (signal, blocked) = tokio::sync::oneshot::channel();
+        let mut output = ObservedWriter {
+            inner: write,
+            pending: Some(signal),
+        };
+        let context = Context {
+            id: 3,
+            request: 4,
+            metrics,
+        };
+        let (result, _peer) = timeout(Duration::from_secs(4), async {
+            tokio::join!(
+                run(&mut input, &mut output, pg, plan, false, context),
+                async {
+                    blocked.await.expect("TLS write did not stall");
+                    before_interrupt.await;
+                    if disconnect {
+                        drop(client);
+                        None
+                    } else {
+                        client.write_all(&CANCEL).await.unwrap();
+                        client.flush().await.unwrap();
+                        Some(client) // Keep open without reading pending records.
+                    }
+                }
+            )
+        })
+        .await
+        .expect("TLS writer blocked the control path");
+        if disconnect {
+            assert!(result.is_err());
+        } else {
+            assert_eq!(result.unwrap(), Next::Close);
+        }
+    }
+
     #[tokio::test]
     async fn tls_stalled_write_accepts_attention_and_detects_disconnect() {
-        let (server_tls, client_tls) = test_tls();
         let mut plan = posql_compiler::compile("SELECT 1 AS [Value]", &[]).unwrap();
         // First-row packet including a legal TDS label exceeds the 256-byte pipe.
         plan.columns[0].name = "x".repeat(128);
         let metrics = Metrics::default();
         for disconnect in [false, true] {
-            let (client, server) = duplex(256);
-            let (mut client, server) = timeout(Duration::from_secs(5), async {
-                let (client, server) = tokio::join!(
-                    client_tls.connect("localhost", client),
-                    server_tls.accept(server),
-                );
-                (client.unwrap(), server.unwrap())
-            })
-            .await
-            .expect("TLS handshake stalled");
-
-            let (read, write) = tokio::io::split(server);
-            let mut input = BufReader::new(read);
-            let (signal, blocked) = tokio::sync::oneshot::channel();
-            let mut output = ObservedWriter {
-                inner: write,
-                pending: Some(signal),
-            };
             let mut pg = PendingQuery::default();
-            let context = Context {
-                id: 3,
-                request: 4,
-                metrics: &metrics,
-            };
-            let (result, _peer) = timeout(Duration::from_secs(2), async {
-                tokio::join!(
-                    run(&mut input, &mut output, &mut pg, &plan, false, context),
-                    async {
-                        blocked.await.expect("TLS write did not stall");
-                        if disconnect {
-                            drop(client);
-                            None
-                        } else {
-                            client.write_all(&CANCEL).await.unwrap();
-                            client.flush().await.unwrap();
-                            Some(client) // Keep open without reading pending records.
-                        }
-                    }
-                )
+            stalled_tls(&mut pg, &plan, &metrics, disconnect, async {}).await;
+            assert_eq!(pg.cancellations, 1);
+        }
+    }
+
+    #[tokio::test]
+    #[ignore = "tests/g4.py supplies a disposable TLS database and synchronizes the lock"]
+    async fn postgres_stalled_tls() {
+        use std::env;
+
+        async fn synchronize(step: &str, expected: &str) {
+            // Let the runtime continue driving PostgreSQL, including the
+            // aborted connection task after the Session has been dropped.
+            println!("CAN-04 {step}");
+            let line = tokio::task::spawn_blocking(|| {
+                let mut signal = String::new();
+                std::io::stdin().read_line(&mut signal).unwrap();
+                signal
             })
             .await
-            .expect("TLS writer blocked the control path");
-            assert_eq!(pg.cancellations, 1);
-            if disconnect {
-                assert!(result.is_err());
-            } else {
-                assert_eq!(result.unwrap(), Next::Close);
-            }
+            .unwrap();
+            assert_eq!(line.trim(), expected);
+        }
+
+        // Never connect to a configured remote address from the lab harness.
+        let mut config = tokio_postgres::Config::new();
+        config
+            .host("127.0.0.1")
+            .port(env::var("PGPORT").unwrap().parse().unwrap())
+            .dbname("postgres")
+            .user("posql_reader")
+            .password(env::var("PGPASSWORD").unwrap())
+            .application_name("posql-stall");
+        let ca = std::fs::read(env::var("POSQL_PG_CA").unwrap()).unwrap();
+        let backend = posql_postgres::Backend::new(config, Some(&ca)).unwrap();
+        let plan = posql_compiler::compile("SELECT Id, Name FROM dbo.Customers", &[]).unwrap();
+        for disconnect in [false, true] {
+            let mut pg = Session::connect(&backend).await.unwrap();
+            let metrics = Metrics::default();
+            stalled_tls(&mut pg, &plan, &metrics, disconnect, async {
+                // The observer checks PostgreSQL is actually blocked while
+                // TLS is backpressured, then verifies a second reader.
+                synchronize("BLOCKED", "INTERRUPT").await;
+            })
+            .await;
+            drop(pg);
+            let report = metrics.render(0, 1, false);
+            assert!(report.contains("posql_cancellations_total 1\n"));
+            assert!(report.contains("posql_cancel_send_failures_total 0\n"));
+            synchronize("CLOSED", "NEXT").await;
         }
     }
 }

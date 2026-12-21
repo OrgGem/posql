@@ -5,12 +5,13 @@ from contextlib import contextmanager
 from http.client import HTTPConnection
 import os
 from pathlib import Path
+import select
 import secrets
 import subprocess as sp
 import tempfile
 import time
 
-from smoke import CLIENT, ROOT, admin, certs, docker, lab_env, lock_probe, postgres, running
+from smoke import CLIENT, ROOT, admin, certs, docker, lab_env, lock_probe, monitor, postgres, running
 
 BINARY = Path(os.getenv("CARGO_TARGET_DIR", ROOT / "target")) / "debug/posql-server"
 PROBE = ["dotnet", CLIENT / "bin/Debug/net10.0/PoSQL.Smoke.dll", "probe"]
@@ -315,6 +316,59 @@ def exercise(cid, old, new):
     connections(cid, 0)
 
 
+def stalled_tls(cid, pg, service):
+    # Last fixture in this disposable database. The read policy pauses the
+    # scan only after enough real rows have reached the bounded TLS writer.
+    admin(cid, """
+        INSERT INTO public.customers
+        SELECT i, repeat('x', 50), i FROM generate_series(4, 900) i;
+        ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY pause_scan ON public.customers FOR SELECT TO posql_reader
+            USING (CASE WHEN customer_id = 850 THEN
+                pg_advisory_xact_lock_shared(7404) IS NOT NULL ELSE true END);
+    """)
+    command = ["cargo", "test", "--locked", "--manifest-path", ROOT / "Cargo.toml",
+               "-p", "posql-server", "--bin", "posql-server",
+               "--", "--ignored", "--exact", "--nocapture", "--test-threads=1",
+               "stream::tests::postgres_stalled_tls"]
+
+    def expect(process, step):
+        deadline = time.monotonic() + 45
+        data = b""
+        while select.select([process.stdout], [], [], max(0, deadline - time.monotonic()))[0]:
+            chunk = os.read(process.stdout.fileno(), 4096)
+            if not chunk:
+                break
+            data += chunk
+            if ("CAN-04 " + step + "\n").encode() in data:
+                return
+        raise RuntimeError("CAN-04 missing synchronization step " + step)
+
+    with monitor(cid) as observer, held(service.client) as read:
+        check(observer("SELECT 1 FROM pg_advisory_lock(7404);") == "1", "cannot hold lock")
+        with running(command, pg) as process:
+            for action in ("attention", "disconnect"):
+                expect(process, "BLOCKED")
+                eventually(lambda: observer("""
+                    SELECT count(*) FROM pg_stat_activity a JOIN pg_stat_ssl s USING (pid)
+                    WHERE a.application_name='posql-stall' AND s.ssl AND a.state='active'
+                      AND a.wait_event_type='Lock' AND pg_backend_pid()=ANY(pg_blocking_pids(a.pid));
+                """) == "1", "expected a real PostgreSQL lock wait", seconds=2)
+                read()
+                start = time.monotonic()
+                send(process, "INTERRUPT")
+                expect(process, "CLOSED")
+                connections(cid, 1, seconds=2)
+                elapsed = time.monotonic() - start
+                check(elapsed < 3, "CAN-04 cancellation slower than allowed in lab")
+                read()
+                print(f"PASS CAN-04 {action} pending TLS write, PG lock wait, "
+                      f"independent reader, cleanup={elapsed:.3f}s", flush=True)
+                send(process, "NEXT")
+            check(process.wait(timeout=10) == 0, "CAN-04 Rust test failed")
+    connections(cid, 0)
+
+
 def main():
     sp.run(["cargo", "build", "--locked", "--bin", "posql-server"], cwd=ROOT, check=True)
     sp.run(["dotnet", "restore", "--locked-mode", CLIENT], check=True)
@@ -338,6 +392,7 @@ def main():
         with gateway(first, pg, original_cert, login) as old, gateway(
                 second, candidate, candidate_cert, login) as new:
             exercise(cid, old, new)
+            stalled_tls(cid, pg, old)
     print("PASS G4 isolated TLS, file secrets, log hygiene and operations checks")
 
 
