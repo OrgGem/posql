@@ -32,7 +32,7 @@ async fn measure(client: &Client, duration: Duration, record: bool, size: usize)
             let statement;
             let rows;
             let columns = if ix == 1 && size == 0 {
-                statement = client.prepare(*sql).await.unwrap();
+                statement = client.prepare(sql).await.unwrap();
                 rows = client.query(&statement, &[]).await.unwrap();
                 statement.columns()
             } else {
