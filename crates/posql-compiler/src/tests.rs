@@ -320,6 +320,148 @@ fn aliases_must_not_change_ordered_keys() {
     );
 }
 
+const FIRST: &str = "SELECT TOP (@take) Id, Name FROM dbo.Customers ORDER BY Id ASC";
+const NEXT: &str = "SELECT TOP (@take) Id, Name FROM dbo.Customers WHERE Id > @last ORDER BY Id";
+
+#[test]
+fn page_size_is_a_typed_bind_checked_on_every_request() {
+    let all = compile(CUSTOMERS, &[]).unwrap();
+    let sql = format!("{} LIMIT $1::integer", all.sql);
+    for take in [Some(16), None, Some(-1), Some(0), Some(1001), Some(1000)] {
+        let result = compile(FIRST, &[("@Take".into(), take)]);
+        if matches!(take, Some(0..=1000)) {
+            let page = result.unwrap();
+            assert_eq!(page.sql, sql);
+            assert_eq!(page.params, [take]);
+            assert_eq!(page.columns, all.columns);
+            assert!(page.reads_customers);
+            assert_eq!(page.mapping_version, all.mapping_version);
+        } else {
+            assert_eq!(result, Err(INVALID_PARAM));
+        }
+    }
+    assert!(compile(FIRST, &[]).is_err());
+    for extra in ["@TAKE", "@unused"] {
+        assert!(compile(FIRST, &[("@take".into(), Some(1)), (extra.into(), Some(2))]).is_err());
+    }
+}
+
+#[test]
+fn page_parameter_positions_follow_tsql_even_when_values_match() {
+    for (last, take) in [
+        (Some(256), Some(256)),
+        (Some(256), Some(16)),
+        (Some(i32::MIN), Some(1)),
+        (Some(i32::MAX), Some(1000)),
+        (None, Some(256)),
+    ] {
+        let plan = compile(NEXT, &[("@LAST".into(), last), ("@take".into(), take)]).unwrap();
+        assert_eq!(plan.params, [take, last]);
+        assert_eq!(
+            plan.sql,
+            "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $2::integer ORDER BY customer_id ASC NULLS FIRST LIMIT $1::integer"
+        );
+    }
+    for take in [None, Some(-1), Some(1001)] {
+        let params = [("@last".into(), Some(1)), ("@take".into(), take)];
+        assert_eq!(compile(NEXT, &params), Err(INVALID_PARAM));
+    }
+    let sql = "SELECT TOP (@take) Id FROM dbo.Customers WHERE Id > @TAKE ORDER BY Id";
+    let plan = compile(sql, &[("@take".into(), Some(2))]).unwrap();
+    assert_eq!(plan.params, [Some(2)]);
+    assert_eq!(
+        plan.sql,
+        "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC NULLS FIRST LIMIT $1::integer"
+    );
+}
+
+#[test]
+fn page_bind_precedes_projection_and_range_parameters() {
+    let sql = "SELECT TOP ( /* size */ @n ) Id AS [Mã], @lo AS Floor, @N AS Size
+               FROM [dbo].[Customers] WHERE Id < @last AND Id > @LO ORDER BY [Id] DESC";
+    let plan = compile(
+        sql,
+        &[
+            ("@last".into(), Some(9)),
+            ("@lo".into(), None),
+            ("@n".into(), Some(4)),
+        ],
+    )
+    .unwrap();
+    assert_eq!(plan.params, [Some(4), None, Some(9)]);
+    assert_eq!(
+        plan.sql,
+        "SELECT customer_id AS \"Mã\", $2::integer AS \"Floor\", $1::integer AS \"Size\" FROM ONLY public.customers WHERE customer_id < $3::integer AND customer_id > $2::integer ORDER BY customer_id DESC NULLS LAST LIMIT $1::integer"
+    );
+    assert_eq!(plan.columns[0].name, "Mã");
+    assert!(!plan.columns[0].nullable);
+    assert!(plan.columns[1].nullable);
+}
+
+#[test]
+fn page_requires_a_single_unquoted_parameter_and_unambiguous_id_order() {
+    let params = [("@take".into(), Some(1))];
+    for quantity in [
+        "@take + 1",
+        "@take + @take",
+        "(@take)",
+        "CAST(@take AS int)",
+        "[@take]",
+        "NULL",
+        "@@take",
+        "Id",
+        "@missing",
+    ] {
+        let sql = FIRST.replace("(@take)", &format!("({quantity})"));
+        assert!(compile(&sql, &params).is_err(), "{sql}");
+    }
+    for clause in ["PERCENT", "WITH TIES"] {
+        let sql = FIRST.replace("(@take)", &format!("(@take) {clause}"));
+        assert!(compile(&sql, &params).is_err(), "{sql}");
+    }
+    for tail in [
+        "",
+        "ORDER BY Name",
+        "ORDER BY SortKey",
+        "ORDER BY Id, SortKey",
+        "ORDER BY SortKey, Id",
+        "ORDER BY Id, Id",
+        "ORDER BY Id LIMIT 1",
+        "ORDER BY Id LIMIT ALL",
+        "ORDER BY Id LiMit /* no bound */ aLl",
+        "ORDER BY Id OFFSET 1 ROWS",
+        "ORDER BY Id OFFSET 0 ROWS FETCH NEXT 1 ROWS ONLY",
+        "ORDER BY Id; SELECT 1",
+    ] {
+        let sql = format!("SELECT TOP (@take) Id FROM dbo.Customers {tail}");
+        assert!(compile(&sql, &params).is_err(), "{sql}");
+    }
+    for alias in ["iD", "customer_id"] {
+        let sql = format!("SELECT TOP (@take) Name AS [{alias}] FROM dbo.Customers ORDER BY Id");
+        assert!(compile(&sql, &params).is_err(), "{sql}");
+    }
+    assert!(compile("SELECT TOP (@take) 1 AS Id ORDER BY Id", &params).is_err());
+    let quoted =
+        "SELECT TOP (@take) Id AS [LIMIT ALL] FROM dbo.Customers ORDER BY Id /* LIMIT ALL */";
+    assert_eq!(
+        compile(quoted, &params).unwrap().columns[0].name,
+        "LIMIT ALL"
+    );
+}
+
+#[test]
+fn page_bind_counts_towards_the_same_request_budget() {
+    for n in [32, 33] {
+        let params: Vec<_> = (1..=n).map(|i| (format!("@p{i}"), Some(i))).collect();
+        let columns = (2..=n)
+            .map(|i| format!("@p{i}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let sql = format!("SELECT TOP (@p1) {columns} FROM dbo.Customers ORDER BY Id");
+        assert_eq!(compile(&sql, &params).is_ok(), n == 32);
+    }
+}
+
 // Run explicitly with --release --ignored --nocapture. Keep the measurements
 // independent of PostgreSQL, the TDS encoder and tracing in the gateway.
 #[test]

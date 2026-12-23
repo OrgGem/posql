@@ -233,6 +233,26 @@ mod tests {
     }
 
     #[test]
+    fn page_rpc_preserves_reversed_names_and_values_for_the_compiler() {
+        let sql = "SELECT TOP (@take) Id, Name FROM dbo.Customers WHERE Id > @last ORDER BY Id";
+        for bound in [i32::MIN, 16, 256, i32::MAX] {
+            let mut request = PROC.to_vec();
+            request[4] = 2; // SqlClient's RPC_NOMETADATA option
+            text(&mut request, sql, None);
+            text(&mut request, "@take int, @last int", None);
+            argument(&mut request, "@last", &[INTN, 4, 4]);
+            request.extend(bound.to_le_bytes());
+            argument(&mut request, "@TAKE", &[INTN, 4, 4, 16, 0, 0, 0]);
+            let (statement, args) = decode(&request).unwrap();
+            assert_eq!(statement, sql);
+            assert_eq!(
+                args,
+                [("@last".into(), Some(bound)), ("@TAKE".into(), Some(16))]
+            );
+        }
+    }
+
+    #[test]
     fn named_procedure_and_plp_chunks() {
         let proc = "sys.sp_executesql";
         let mut request = (proc.len() as u16).to_le_bytes().to_vec();

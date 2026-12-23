@@ -1,8 +1,8 @@
-# Hợp đồng tích hợp Rust v0.4
+# Hợp đồng tích hợp Rust v0.5
 
 **Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ dữ liệu vẫn là `customers-v1`.
 
-**Đề xuất đang mở.** [CHG-004](coordination.md) và [mẫu G6](g6/workload.md) mô tả TOP tham số để bốn luồng rà soát. Hợp đồng v0.4 hiện hành chỉ nhận TOP hằng.
+**v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
 ## Hồ sơ kết nối tham chiếu
 
@@ -31,6 +31,12 @@ Không để sqlparser, token TDS hay đối tượng tokio-postgres xuất hi�
 - `posql-compiler` nhận `compile(sql, params)`, dùng MsSqlDialect của sqlparser và ánh xạ cố định customers-v1. Kết quả `QueryPlan` gồm `mapping_version`, `reads_customers`, `sql`, `params` theo vị trí bind và `columns` theo thứ tự đầu ra. `MAX_COLUMNS` trong core giới hạn cả compiler và TDS ở 32 cột. Chỉ nhận một tập con SELECT. Câu lệnh ngoài tập phải bị từ chối.
 - `posql-postgres` chạy plan qua tokio-postgres. Từ chối plan có phiên bản khác `MAPPING_VERSION`. Kiểm tra kiểu vật lý trước khi đọc dữ liệu. Khi `reads_customers` bật, executor kiểm tra cả ba cột và khóa chính dưới khóa ACCESS SHARE trong giao dịch chỉ đọc. Danh sách ánh xạ cố định ở compiler. Chưa có catalog động.
 - `posql-server` điều phối và giữ phiên. C# chỉ dùng cho chương trình thử nghiệm độc lập trong `tests/clients/dotnet`. Hình dạng JSON dưới đây mô tả ngữ nghĩa, chưa yêu cầu tuần tự hóa dữ liệu giữa các crate.
+
+### CHG-004 · Phân trang theo khóa
+
+- A chuyển tham số RPC cho B. B nhận `TOP (@take)` với một tên tham số int không NULL từ 0 đến 1.000 và duy nhất khóa Id trong ORDER BY. Số 0 trả metadata và kết quả rỗng. Không cho phép biểu thức tính cỡ, PERCENT, WITH TIES hoặc OFFSET. Giữ nhánh TOP hằng G5.
+- B đăng ký bind TOP đầu tiên, sau đó xử lý cột và WHERE. Ví dụ trang tiếp theo có `WHERE customer_id > $2::integer ORDER BY customer_id ASC NULLS FIRST LIMIT $1::integer`. Kiểm tra cả giá trị TOP mỗi lần. Ca ngoài phạm vi trả 50001 trước PG. C dùng lại statement theo phiên và bind giá trị mới, kiểm tra quyền và schema mỗi lần đọc.
+- Client chọn cỡ dương, chốt mốc Id sau khi đọc và đóng thành công cả reader. Trang rỗng kết thúc lượt. Bỏ trang dở khi gặp lỗi hoặc hủy, đóng phiên theo quy tắc bên dưới. Mỗi trang là một truy vấn riêng. [ADR 0002](decisions/0002-pagination.md) ghi giới hạn nhất quán khi dữ liệu thay đổi.
 
 ### CHG-003 · Chẩn đoán nội bộ G5
 

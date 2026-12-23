@@ -28,6 +28,13 @@ try
         ConnectTimeout = 8,
     };
 
+    if (args is ["pages", ..])
+    {
+        phase = "G6 pages";
+        await Pages.Run(settings.ConnectionString, args);
+        return 0;
+    }
+
     const string all = "SELECT [Id], [Name] FROM dbo.Customers ORDER BY [Id]";
     if (args is ["probe", "login-fail" or "cert-fail" or "capacity"])
     {
@@ -50,6 +57,11 @@ try
                 await Customers(new(all, db), (1, null), (2, "Huế"), (3, "Đà Nẵng"));
                 await CustomerRanges(db);
                 break;
+            case ["probe", "page-check" or "page-reject" or "page-fault" or "page-overflow" or "page-no-top"]:
+                phase = args[1];
+                PageChecks.Run(db, phase);
+                if (phase is "page-fault" or "page-overflow" or "page-no-top") await CheckClosed(db);
+                break;
             case ["probe", "read"]:
                 phase = "rollback read";
                 await Customers(new(all, db), (1, null), (2, "Huế"), (3, "Đà Nẵng"));
@@ -62,6 +74,10 @@ try
             case ["probe", "denied"]:
                 phase = "rollback denied";
                 await RejectQuery(new(all, db), 50002);
+                break;
+            case ["probe", "hold-pages"]:
+                phase = args[1];
+                PageChecks.Hold(db);
                 break;
             case ["probe", "hold"]:
                 phase = "hold";

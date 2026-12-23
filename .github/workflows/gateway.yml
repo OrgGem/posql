@@ -42,6 +42,7 @@ jobs:
           bash .agents/skills/posql-db/scripts/check.sh pg
           python3 tests/smoke.py
           python3 tests/g4.py
+          python3 tests/g6_pg.py
 
   image:
     if: github.event_name != 'schedule'

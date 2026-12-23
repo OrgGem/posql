@@ -508,6 +508,7 @@ mod tests {
         pg: &mut impl Backend,
         plan: &QueryPlan,
         metrics: &Metrics,
+        rpc: bool,
         disconnect: bool,
         before_interrupt: impl Future<Output = ()>,
     ) {
@@ -537,7 +538,7 @@ mod tests {
         };
         let (result, _peer) = timeout(Duration::from_secs(4), async {
             tokio::join!(
-                run(&mut input, &mut output, pg, plan, false, context),
+                run(&mut input, &mut output, pg, plan, rpc, context),
                 async {
                     blocked.await.expect("TLS write did not stall");
                     before_interrupt.await;
@@ -569,7 +570,7 @@ mod tests {
         let metrics = Metrics::default();
         for disconnect in [false, true] {
             let mut pg = PendingQuery::default();
-            stalled_tls(&mut pg, &plan, &metrics, disconnect, async {}).await;
+            stalled_tls(&mut pg, &plan, &metrics, false, disconnect, async {}).await;
             assert_eq!(pg.cancellations, 1);
         }
     }
@@ -577,12 +578,28 @@ mod tests {
     #[tokio::test]
     #[ignore = "tests/g4.py supplies a disposable TLS database and synchronizes the lock"]
     async fn postgres_stalled_tls() {
+        let plan = posql_compiler::compile("SELECT Id, Name FROM dbo.Customers", &[]).unwrap();
+        check_postgres_stall("CAN-04", plan, false).await;
+    }
+
+    #[tokio::test]
+    #[ignore = "tests/g4.py supplies an ordered scan, TLS database and synchronized lock"]
+    async fn postgres_stalled_page() {
+        let plan = posql_compiler::compile(
+            "SELECT TOP (@take) Id, Name FROM dbo.Customers WHERE Id > @last ORDER BY Id",
+            &[("@last".into(), Some(3)), ("@take".into(), Some(900))],
+        )
+        .unwrap();
+        check_postgres_stall("CAN-06", plan, true).await;
+    }
+
+    async fn check_postgres_stall(case: &str, plan: QueryPlan, rpc: bool) {
         use std::env;
 
-        async fn synchronize(step: &str, expected: &str) {
+        async fn synchronize(case: &str, step: &str, expected: &str) {
             // Let the runtime continue driving PostgreSQL, including the
             // aborted connection task after the Session has been dropped.
-            println!("CAN-04 {step}");
+            println!("{case} {step}");
             let line = tokio::task::spawn_blocking(|| {
                 let mut signal = String::new();
                 std::io::stdin().read_line(&mut signal).unwrap();
@@ -604,21 +621,21 @@ mod tests {
             .application_name("posql-stall");
         let ca = std::fs::read(env::var("POSQL_PG_CA").unwrap()).unwrap();
         let backend = posql_postgres::Backend::new(config, Some(&ca)).unwrap();
-        let plan = posql_compiler::compile("SELECT Id, Name FROM dbo.Customers", &[]).unwrap();
         for disconnect in [false, true] {
             let mut pg = Session::connect(&backend).await.unwrap();
             let metrics = Metrics::default();
-            stalled_tls(&mut pg, &plan, &metrics, disconnect, async {
+            stalled_tls(&mut pg, &plan, &metrics, rpc, disconnect, async {
                 // The observer checks PostgreSQL is actually blocked while
                 // TLS is backpressured, then verifies a second reader.
-                synchronize("BLOCKED", "INTERRUPT").await;
+                synchronize(case, "BLOCKED", "INTERRUPT").await;
             })
             .await;
             drop(pg);
             let report = metrics.render(0, 1, false);
             assert!(report.contains("posql_cancellations_total 1\n"));
             assert!(report.contains("posql_cancel_send_failures_total 0\n"));
-            synchronize("CLOSED", "NEXT").await;
+            assert!(report.contains("posql_time_to_first_row_seconds_count 1\n"));
+            synchronize(case, "CLOSED", "NEXT").await;
         }
     }
 }

@@ -12,3 +12,6 @@ tokio-postgres.workspace = true
 futures-util.workspace = true
 postgres-native-tls = "0.5"
 tokio-native-tls.workspace = true
+
+[dev-dependencies]
+posql-compiler.workspace = true

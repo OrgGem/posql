@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from http.client import HTTPConnection
 import os
 from pathlib import Path
+import re
 import select
 import secrets
 import subprocess as sp
@@ -91,8 +92,8 @@ def send(process, line):
 
 
 @contextmanager
-def held(client):
-    with running([*PROBE, "hold"], client) as process:
+def held(client, *, pages=False):
+    with running([*PROBE, "hold-pages" if pages else "hold"], client) as process:
         check(process.stdout.readline().strip() == "HELD", "client did not open")
 
         def read():
@@ -162,6 +163,14 @@ def gateway(folder, pg, tds, login, *, binary=BINARY):
     content = log.read_text()
     for key in keys:
         check(settings[key] not in content, "secret in gateway log")
+    check_gateway_log(content)
+
+
+def check_gateway_log(content):
+    # Both G5 and G6 can emit this fixed compiler diagnostic. Match the
+    # entire line so any request text before or after it still fails.
+    content = re.sub(r"^session=\d+ request=\d+ rejected=Unsupported SELECT feature$",
+                     "", content, flags=re.MULTILINE)
     for marker in ("SELECT ", "Huế", "Đà Nẵng"):
         check(marker not in content, "SQL or customer data in gateway log")
 
@@ -327,10 +336,27 @@ def stalled_tls(cid, pg, service):
             USING (CASE WHEN customer_id = 850 THEN
                 pg_advisory_xact_lock_shared(7404) IS NOT NULL ELSE true END);
     """)
+    check_stall(cid, pg, service, pages=False)
+
+    # The page variant needs an ordered scan that can send a prefix before
+    # reaching the lock at 850. A Sort would wait for all the rows first.
+    # This index and the larger fixture belong only to the cancellation test.
+    admin(cid, """
+        INSERT INTO public.customers
+        SELECT i, repeat('x', 50), i FROM generate_series(901, 25000) i;
+        CREATE INDEX customers_page ON public.customers (customer_id ASC NULLS FIRST);
+        ANALYZE public.customers;
+    """)
+    check_stall(cid, pg, service, pages=True)
+
+
+def check_stall(cid, pg, service, *, pages):
+    case = "CAN-06" if pages else "CAN-04"
+    test = "postgres_stalled_page" if pages else "postgres_stalled_tls"
     command = ["cargo", "test", "--locked", "--manifest-path", ROOT / "Cargo.toml",
                "-p", "posql-server", "--bin", "posql-server",
                "--", "--ignored", "--exact", "--nocapture", "--test-threads=1",
-               "stream::tests::postgres_stalled_tls"]
+               f"stream::tests::{test}"]
 
     def expect(process, step):
         deadline = time.monotonic() + 45
@@ -340,11 +366,11 @@ def stalled_tls(cid, pg, service):
             if not chunk:
                 break
             data += chunk
-            if ("CAN-04 " + step + "\n").encode() in data:
+            if (case + " " + step + "\n").encode() in data:
                 return
-        raise RuntimeError("CAN-04 missing synchronization step " + step)
+        raise RuntimeError(f"{case} missing synchronization step {step}")
 
-    with monitor(cid) as observer, held(service.client) as read:
+    with monitor(cid) as observer, held(service.client, pages=pages) as read:
         check(observer("SELECT 1 FROM pg_advisory_lock(7404);") == "1", "cannot hold lock")
         with running(command, pg) as process:
             for action in ("attention", "disconnect"):
@@ -360,12 +386,12 @@ def stalled_tls(cid, pg, service):
                 expect(process, "CLOSED")
                 connections(cid, 1, seconds=2)
                 elapsed = time.monotonic() - start
-                check(elapsed < 3, "CAN-04 cancellation slower than allowed in lab")
+                check(elapsed < 3, f"{case} cancellation slower than allowed in lab")
                 read()
-                print(f"PASS CAN-04 {action} pending TLS write, PG lock wait, "
+                print(f"PASS {case} {action} pending TLS write, PG lock wait, "
                       f"independent reader, cleanup={elapsed:.3f}s", flush=True)
                 send(process, "NEXT")
-            check(process.wait(timeout=10) == 0, "CAN-04 Rust test failed")
+            check(process.wait(timeout=10) == 0, f"{case} Rust test failed")
     connections(cid, 0)
 
 

@@ -303,7 +303,7 @@ mod tests {
             assert!((HEADER + 1..=PACKET).contains(&size));
             assert_eq!(wire[0], 4);
             assert_eq!(wire[1], u8::from(wire.len() == size));
-            assert_eq!(wire[6], (parts.len() + 1) as u8);
+            assert_eq!(&wire[4..8], &[0, 0, (parts.len() + 1) as u8, 0]);
             parts.push(&wire[HEADER..size]);
             wire = &wire[size..];
         }
@@ -312,6 +312,33 @@ mod tests {
 
     #[tokio::test]
     async fn customers_256_matches_fixture_bytes_and_packet_boundaries() {
+        check_page(1, 256, &[53, 4096, 3606]).await;
+    }
+
+    #[tokio::test]
+    async fn keyset_pages_match_fixture_bytes_and_packet_boundaries() {
+        // The same columns and token sequence apply to fixed and parameterized TOP.
+        // Packet sizes include the header. Only the final RPC trailer is longer.
+        check_page(1, 0, &[59]).await;
+        check_page(1, 1, &[53, 21]).await;
+        check_page(257, 256, &[77, 4096, 3838]).await;
+        check_page(2305, 197, &[79, 4096, 2401]).await;
+        check_page(
+            1,
+            1000,
+            &[53, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 2144],
+        )
+        .await;
+        check_page(
+            1001,
+            1000,
+            &[79, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 4096, 284],
+        )
+        .await;
+        check_page(2001, 501, &[79, 4096, 4096, 4096, 4096, 169]).await;
+    }
+
+    async fn check_page(first: i32, count: usize, packet_sizes: &[usize]) {
         let cols = [
             Column {
                 name: "Id".into(),
@@ -330,7 +357,7 @@ mod tests {
             let mut stats = ResponseStats::default();
             writer.profile(&mut stats);
             writer.start(&cols).await.unwrap();
-            for id in 1_i32..=256 {
+            for id in (first..).take(count) {
                 expected.push(0xd1);
                 expected.extend(id.to_le_bytes());
                 let name = match id {
@@ -347,18 +374,21 @@ mod tests {
                     expected.extend([255, 255]);
                 }
                 writer.row(&cols, &[Value::Int(id), name]).await.unwrap();
-                if id == 1 {
-                    assert_eq!(writer.stream.len(), 53);
+                if id == first {
+                    assert_eq!(writer.stream.len(), packet_sizes[0]);
                 }
             }
-            assert_eq!(expected.len(), 38 + 7680);
-            writer.finish(256).await.unwrap();
+            writer.finish(count).await.unwrap();
             expected.extend(if rpc { [0xff, 0x11] } else { [0xfd, 0x10] });
             expected.extend([0, 0xc1, 0]);
-            expected.extend(256_u64.to_le_bytes());
+            expected.extend((count as u64).to_le_bytes());
             if rpc {
                 expected.extend([0x79, 0, 0, 0, 0, 0xfe]);
                 expected.extend([0; 12]);
+            }
+            let mut sizes = packet_sizes.to_vec();
+            if rpc {
+                *sizes.last_mut().unwrap() += 18;
             }
             let parts = packets(&wire);
             assert_eq!(stats.packets, parts.len());
@@ -368,7 +398,7 @@ mod tests {
                     .iter()
                     .map(|part| part.len() + HEADER)
                     .collect::<Vec<_>>(),
-                [53, 4096, if rpc { 3624 } else { 3606 }]
+                sizes
             );
             assert_eq!(parts.concat(), expected);
         }

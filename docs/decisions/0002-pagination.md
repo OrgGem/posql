@@ -1,6 +1,6 @@
 # ADR 0002 · Phân trang theo khóa Id
 
-**23-12-2026 · Đề xuất cho G6.** B đề nghị, A/C/D cùng rà soát trong [CHG-004](../coordination.md). Hợp đồng đang dùng vẫn là [v0.4](../contracts.md).
+**23-12-2026 · Chấp nhận cho G6 trong lab.** A/B/C/D thống nhất [CHG-004](../coordination.md) trong [v0.5](../contracts.md).
 
 ## Bối cảnh
 
@@ -19,7 +19,7 @@ Mỗi kết quả bị giới hạn 1.000 hàng và 1 MiB. Một SELECT trả qu
 
 **Đối chiếu SQL phía PostgreSQL.** Ngày 23-12-2026, dùng PostgreSQL 17.12 tạm và quyền SELECT. Nạp [bảng mẫu](../g6/workload.md), dùng PREPARE cho trang đầu với một int4 và trang sau với hai int4 theo thứ tự cỡ trang rồi Id cuối. EXECUTE từng trang đến khi rỗng, đối chiếu Id và Name với danh sách tạo độc lập. Cả hai chiều trên 2.501 hàng đều đúng, lần lượt 158, 11 và 4 request với cỡ 16, 256 và 1.000. Hai chiều trên sáu khóa rời rạc gồm hai biên int32 đều đúng với cỡ 2. Tám phép thử này chỉ kiểm tra SQL tham chiếu. Phần gateway, TDS và SqlClient vẫn chờ triển khai và nghiệm thu G6.
 
-## Lựa chọn đề nghị
+## Lựa chọn cho lab
 
 Thử TOP tham số với [hai mẫu theo Id](../g6/workload.md) trên RPC. Dùng khóa cuối đã xác minh cho trang sau. Khóa có thể âm hoặc không liên tiếp. Không cộng hoặc trừ 1. Dùng SQL có tham số kiểu int4, không thay chữ trong câu lệnh. Trước khi ghép, xác minh giới hạn ở B và khả năng tái sử dụng statement ở C. Giữ nguyên vị trí kiểm tra quyền của từng request và cách đóng phiên.
 

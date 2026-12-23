@@ -525,6 +525,7 @@ name = "posql-postgres"
 version = "0.1.0"
 dependencies = [
  "futures-util",
+ "posql-compiler",
  "posql-core",
  "postgres-native-tls",
  "tokio",

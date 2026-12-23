@@ -1,6 +1,8 @@
 //! One read-only PostgreSQL connection per TDS session. Only execute plans
 //! from the PoSQL compiler. The Backend owns the transport policy.
 mod backend;
+#[cfg(test)]
+mod pagination;
 mod prepared;
 mod profile;
 

@@ -9,6 +9,7 @@ use sqlparser::{
         TableWithJoins, Top, TopQuantity, Value,
     },
     dialect::MsSqlDialect,
+    keywords::Keyword,
     parser::Parser,
     tokenizer::{Token, TokenWithSpan, Tokenizer},
 };
@@ -16,6 +17,7 @@ use sqlparser::{
 type Result<T> = std::result::Result<T, &'static str>;
 const UNSUPPORTED: &str = "Unsupported SELECT feature";
 const INVALID_PARAM: &str = "Invalid integer parameter";
+const MAX_PAGE_SIZE: i32 = 1_000;
 
 /// The physical names in this catalog are constants, never user identifiers.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -97,6 +99,11 @@ impl Scalar {
     }
 }
 
+enum Limit {
+    Constant(i32),
+    Bind(usize),
+}
+
 struct Binder<'a> {
     has_table: bool,
     inputs: &'a [(String, Option<i32>)],
@@ -121,6 +128,33 @@ impl Binder<'_> {
         }
         self.positions.push(input);
         Ok(self.positions.len())
+    }
+
+    fn top(&mut self, top: &Top) -> Result<Limit> {
+        let Top {
+            with_ties: false,
+            percent: false,
+            quantity: Some(quantity),
+        } = top
+        else {
+            return Err(UNSUPPORTED);
+        };
+        match quantity {
+            TopQuantity::Constant(n) => {
+                Ok(Limit::Constant(i32::try_from(*n).map_err(|_| UNSUPPORTED)?))
+            }
+            TopQuantity::Expr(expr @ Expr::Identifier(_)) => {
+                let pos = self.bind(expr)?;
+                // PostgreSQL treats LIMIT NULL as unbounded. Validate each
+                // request before returning a plan, even when SQL is reused.
+                let value = self.inputs[self.positions[pos - 1]].1;
+                if !matches!(value, Some(0..=MAX_PAGE_SIZE)) {
+                    return Err(INVALID_PARAM);
+                }
+                Ok(Limit::Bind(pos))
+            }
+            TopQuantity::Expr(expr) => integer(expr).map(Limit::Constant),
+        }
     }
 
     fn scalar(&mut self, expr: &Expr) -> Result<Scalar> {
@@ -301,7 +335,12 @@ fn simple_select(query: &Query) -> Result<&Select> {
     Ok(select)
 }
 
-fn order_and_limit(query: &Query, select: &Select, sql: &mut String) -> Result<()> {
+fn order_and_limit(
+    query: &Query,
+    select: &Select,
+    limit: Option<Limit>,
+    sql: &mut String,
+) -> Result<()> {
     let mut keys = Vec::new();
     if let Some(order) = &query.order_by {
         let OrderBy {
@@ -349,23 +388,15 @@ fn order_and_limit(query: &Query, select: &Select, sql: &mut String) -> Result<(
             });
         }
     }
-    if let Some(top) = &select.top {
-        let Top {
-            with_ties: false,
-            percent: false,
-            quantity: Some(n),
-        } = top
-        else {
-            return Err(UNSUPPORTED);
-        };
+    if let Some(limit) = limit {
         if !keys.contains(&Field::Id) {
             return Err("TOP requires deterministic ORDER BY Id");
         }
-        let n = match n {
-            TopQuantity::Constant(n) => i32::try_from(*n).map_err(|_| UNSUPPORTED)?,
-            TopQuantity::Expr(e) => integer(e)?,
-        };
-        sql.push_str(&format!(" LIMIT {n}"));
+        match limit {
+            Limit::Constant(n) => sql.push_str(&format!(" LIMIT {n}")),
+            Limit::Bind(pos) if keys.len() == 1 => sql.push_str(&format!(" LIMIT ${pos}::integer")),
+            Limit::Bind(_) => return Err(UNSUPPORTED),
+        }
     }
     Ok(())
 }
@@ -384,14 +415,22 @@ fn tokenize(sql: &str) -> Result<Vec<TokenWithSpan>> {
     let tokens = Tokenizer::new(&MsSqlDialect {}, sql)
         .tokenize_with_location()
         .map_err(|_| "Invalid T-SQL")?;
-    // Bound the width of a flat expression too, independent of parser depth.
-    if tokens
+    // Bound flat expressions independently of parser depth. Reject LIMIT ALL
+    // here because sqlparser 0.64 drops that clause from the AST.
+    let mut previous = Keyword::NoKeyword;
+    for (index, token) in tokens
         .iter()
         .filter(|t| !matches!(t.token, Token::Whitespace(_)))
-        .count()
-        > 256
+        .enumerate()
     {
-        return Err(UNSUPPORTED);
+        let keyword = match &token.token {
+            Token::Word(word) => word.keyword,
+            _ => Keyword::NoKeyword,
+        };
+        if index >= 256 || (previous == Keyword::LIMIT && keyword == Keyword::ALL) {
+            return Err(UNSUPPORTED);
+        }
+        previous = keyword;
     }
     Ok(tokens)
 }
@@ -414,6 +453,8 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
         inputs: params,
         positions: vec![],
     };
+    // TOP is the first expression in T-SQL, even though LIMIT is emitted last.
+    let limit = select.top.as_ref().map(|top| binder.top(top)).transpose()?;
     let mut columns = Vec::new();
     let mut sql = String::from("SELECT ");
     for item in &select.projection {
@@ -441,7 +482,7 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
         sql.push_str(" WHERE ");
         binder.predicate(expr, &mut sql)?;
     }
-    order_and_limit(query, select, &mut sql)?;
+    order_and_limit(query, select, limit, &mut sql)?;
     if binder.positions.len() != params.len() {
         return Err(INVALID_PARAM);
     }
