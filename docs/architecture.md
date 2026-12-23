@@ -1,5 +1,13 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
+## Ứng viên G5 trong lab
+
+Giữ luồng dữ liệu G4. A mã hóa Name một lần theo UTF-16, điền lại độ dài, bỏ cả hàng tạm nếu vượt giới hạn. B vẫn biên dịch và gắn tham số cho từng yêu cầu. C chuẩn bị câu kiểm tra catalog và giữ tối đa một câu SELECT bảng trên mỗi kết nối. D kiểm tra bằng cả PostgreSQL trực tiếp lẫn hai binary phục vụ cùng một client.
+
+1. Với mỗi truy vấn bảng, C mở giao dịch chỉ đọc. Gửi khóa bảng rồi gửi truy vấn catalog trên cùng kết nối trước khi đợi phản hồi. PostgreSQL thực hiện theo thứ tự.
+2. Chỉ gửi câu đọc dữ liệu khi khóa thành công, quyền và schema đều hợp lệ. So OID hiện tại, phiên bản mapping, SQL và kiểu bind trước khi dùng lại câu SELECT. Nạp giá trị mới, kiểm tra metadata kể cả khi không có hàng.
+3. Khi lỗi hay hủy, bỏ các câu đã chuẩn bị. Không lưu hàng, kết quả kiểm tra quyền hay giá trị tham số. Các giới hạn kênh, gói, hàng và phiên giữ nguyên. Xem [CHG-003](contracts.md) và [số đo riêng của C](streams/c-postgres.md).
+
 ## G4 trong lab
 
 Gateway chạy bằng binary Rust hoặc image Linux không đặc quyền. Kết nối thực được kiểm tra qua `Microsoft.Data.SqlClient → posql-server → posql-tds / posql-compiler → posql-postgres → PostgreSQL 17`. Rust tự xử lý giao thức phía server. Không có SQL Server hay mock trả sẵn dữ liệu trong luồng chạy.
@@ -127,6 +135,7 @@ posql/
 ├── Cargo.lock                          D · khóa phiên bản phụ thuộc
 ├── Dockerfile                          D · image không đặc quyền
 ├── .github/workflows/gateway.yml        D · kiểm tra CI và job tải
+├── .github/workflows/g5.yml             D · tải ba đường, chỉ chạy thủ công
 ├── deploy/                             D · cấu hình, kiểm tra image và build cục bộ
 ├── crates/
 │   ├── posql-core/                     D · hợp đồng do A/B/C cùng duyệt
@@ -137,15 +146,21 @@ posql/
 │   │   ├── src/metrics.rs              D · Prometheus
 │   │   └── src/stream.rs               A/D · hàng, hủy và kết thúc truy vấn
 │   ├── posql-tds/                      A · codec, TLS, LOGIN7 và token
+│   │   └── examples/response_bench.rs  A · đo bộ ghi với bộ nhớ và TLS
 │   ├── posql-compiler/                 B · phân tích cú pháp, kiểu, bind, sinh SQL
 │   └── posql-postgres/                 C · thực thi, kiểm tra schema, đổi kiểu
 │       ├── src/backend.rs              C · chính sách kết nối và TLS
+│       ├── src/prepared.rs             C · câu lệnh được giữ theo phiên
+│       ├── src/profile.rs              C · đồng hồ PostgreSQL
 │       └── examples/pg_load.rs         C/D · đối chứng trực tiếp
 ├── tests/
 │   ├── smoke.py                        D · điều phối lab và PostgreSQL tạm
 │   ├── g4.py                           D · TLS, hủy, sức chứa và dừng
 │   ├── g4_image.py                     D · SqlClient qua image và PG có TLS
 │   ├── load.py                         D · đo và đối chiếu hai đường truy cập
+│   ├── g5_lab.py                       D · chẩn đoán, TLS và BACK-05
+│   ├── g5_load.py                      D · đo ba đường, tiến độ và đánh giá
+│   ├── test_g5.py                      D · kiểm tra bộ đo và ngưỡng
 │   └── clients/dotnet/                 D · kiểm thử với Microsoft.Data.SqlClient
 └── docs/
     ├── status.md                       Mốc tích hợp và rủi ro liên luồng
@@ -158,6 +173,8 @@ posql/
     ├── streams/                        Một tệp công việc mỗi luồng
     ├── evidence/                       Bằng chứng từng mốc theo revision
     ├── g4/                             Đầu vào, ca nghiệm thu và kết quả G4
+    ├── g5.md                           Kế hoạch G5 của bốn luồng
+    ├── g5/                             Phép đo, nghiệm thu và kết quả G5
     ├── decisions/                      Lý do quyết định và hệ quả
     └── examples/                       Dữ liệu mẫu chạy độc lập
 ```

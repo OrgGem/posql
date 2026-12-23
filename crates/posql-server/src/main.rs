@@ -23,6 +23,9 @@ use tokio::{
     time::timeout,
 };
 
+static PROFILE: std::sync::LazyLock<bool> =
+    std::sync::LazyLock::new(|| std::env::var("POSQL_PROFILE").as_deref() == Ok("1"));
+
 struct Gateway {
     settings: Settings,
     slots: Arc<Semaphore>,
@@ -81,8 +84,18 @@ impl Gateway {
                 break;
             }
             let started = Instant::now();
-            let plan =
-                tds::decode(kind, &packet).and_then(|q| posql_compiler::compile(&q.sql, &q.params));
+            let plan = tds::decode(kind, &packet).and_then(|q| {
+                let decoded = (*PROFILE).then(Instant::now);
+                let result = posql_compiler::compile(&q.sql, &q.params);
+                if let Some(t) = decoded {
+                    eprintln!(
+                        "session={id} request={request} profile=compile decode_us={} compile_us={}",
+                        t.duration_since(started).as_micros(),
+                        t.elapsed().as_micros(),
+                    );
+                }
+                result
+            });
             match plan {
                 Err(reason) => {
                     self.metrics.queries_rejected.inc();

@@ -1,5 +1,8 @@
 use super::*;
 
+const CUSTOMERS: &str = "SELECT [Id], [Name] FROM dbo.Customers ORDER BY [Id]";
+const RANGE: &str = "SELECT Id, Name FROM dbo.Customers WHERE @lo <= Id AND Id < @hi ORDER BY Id";
+
 #[test]
 fn literal_and_label() {
     let plan = compile("SELECT 1 AS [Value];", &[]).unwrap();
@@ -115,28 +118,6 @@ fn reject_unsupported_before_execution() {
 }
 
 #[test]
-fn workload_read_preserves_explicit_and_unbounded_shapes() {
-    // Only a TOP in the input may introduce a LIMIT. Runtime budgets belong to C.
-    let all = compile("SELECT Id, Name FROM dbo.Customers ORDER BY Id", &[]).unwrap();
-    let page = compile(
-        "SELECT TOP (1000) [Id], [Name] FROM [dbo].[Customers] ORDER BY [Id]",
-        &[],
-    )
-    .unwrap();
-    assert_eq!(
-        all.sql,
-        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers ORDER BY customer_id ASC NULLS FIRST"
-    );
-    assert_eq!(page.sql, format!("{} LIMIT 1000", all.sql));
-    assert_eq!(all.columns, page.columns);
-    for plan in [all, page] {
-        assert_eq!(plan.mapping_version, "customers-v1");
-        assert!(plan.reads_customers);
-        assert!(plan.params.is_empty());
-    }
-}
-
-#[test]
 fn mapping_applies_even_to_nonprojected_fields() {
     let plan = compile(
         "SELECT 1 AS [Value] FROM dbo.Customers WHERE SortKey > @p ORDER BY Id",
@@ -160,18 +141,24 @@ fn wide_request_limits_are_checked_before_execution() {
     assert!(compile(&columns(33), &[]).is_err());
     assert!(compile(&format!("SELECT 1 AS [{}]", "a".repeat(64)), &[]).is_err());
     assert!(compile(&format!("SELECT 1 /*{}*/", "x".repeat(8192)), &[]).is_err());
+    // Five prefix tokens, 63 comparisons and 62 ANDs reach exactly 256.
+    let flat = format!(
+        "SELECT 1 AS [Value] WHERE {}",
+        vec!["1 = 1"; 63].join(" AND ")
+    );
+    assert!(compile(&flat, &[]).is_ok());
+    assert_eq!(compile(&format!("{flat};"), &[]), Err(UNSUPPORTED));
 }
 
 #[test]
 fn customer_range_binds_in_expression_order_even_for_nulls() {
-    let query = "SELECT Id, Name FROM dbo.Customers WHERE @lo <= Id AND Id < @hi ORDER BY Id";
     for (lo, hi) in [
         (Some(1), Some(3)),
         (Some(i32::MIN), Some(i32::MAX)),
         (Some(1), None),
         (None, Some(3)),
     ] {
-        let plan = compile(query, &[("@hi".into(), hi), ("@lo".into(), lo)]).unwrap();
+        let plan = compile(RANGE, &[("@hi".into(), hi), ("@lo".into(), lo)]).unwrap();
         assert_eq!(plan.params, [lo, hi]);
         assert_eq!(
             plan.sql,
@@ -184,7 +171,7 @@ fn customer_range_binds_in_expression_order_even_for_nulls() {
         assert_eq!(plan.columns[1].kind, Kind::NVarChar);
         assert!(plan.columns[1].nullable);
     }
-    assert!(compile(query, &[("@lo".into(), Some(1))]).is_err());
+    assert!(compile(RANGE, &[("@lo".into(), Some(1))]).is_err());
 }
 
 #[test]
@@ -240,4 +227,144 @@ fn invalid_range_member_rejects_whole_query() {
         assert!(compile(&query, &[]).is_err(), "{predicate}");
     }
     assert!(compile("SELECT 1 WHERE SortKey IS NULL", &[]).is_err());
+}
+
+#[test]
+fn workload_read_preserves_explicit_and_unbounded_shapes() {
+    // D changes fixture size (0/1/16/256/1000/1001), never the query.
+    // A silent LIMIT here would turn a late 50002 into apparent success.
+    let all = compile(CUSTOMERS, &[]).unwrap();
+    assert_eq!(
+        compile("SELECT Id, Name FROM dbo.Customers ORDER BY Id", &[]).unwrap(),
+        all
+    );
+    assert_eq!(
+        all.sql,
+        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers ORDER BY customer_id ASC NULLS FIRST"
+    );
+    assert_eq!(
+        all.columns,
+        [
+            Column {
+                name: "Id".into(),
+                kind: Kind::Int,
+                nullable: false
+            },
+            Column {
+                name: "Name".into(),
+                kind: Kind::NVarChar,
+                nullable: true
+            }
+        ]
+    );
+    assert_eq!(all.mapping_version, "customers-v1");
+    assert!(all.reads_customers && all.params.is_empty());
+
+    let ids = compile("SELECT [Id] FROM dbo.Customers ORDER BY [Id]", &[]).unwrap();
+    assert_eq!(
+        ids.sql,
+        "SELECT customer_id AS \"Id\" FROM ONLY public.customers ORDER BY customer_id ASC NULLS FIRST"
+    );
+    assert_eq!(ids.columns, all.columns[..1]);
+    assert!(ids.reads_customers);
+    for n in [0, 1, 16, 256, 1000, 1001] {
+        let sql = format!("SELECT TOP ({n}) [Id], [Name] FROM [dbo].[Customers] ORDER BY [Id]");
+        let mut expected = all.clone();
+        expected.sql.push_str(&format!(" LIMIT {n}"));
+        assert_eq!(compile(&sql, &[]).unwrap(), expected);
+    }
+}
+
+#[test]
+fn repeated_rpc_must_rebind_after_null_or_reordered_inputs() {
+    let sql = "SELECT @lo AS [Cận], Name FROM dbo.Customers
+               WHERE @LO <= Id AND Id < @hi ORDER BY SortKey DESC, Id";
+    let cases = [
+        [("@hi".into(), Some(2)), ("@lo".into(), Some(1))],
+        [("@lo".into(), None), ("@hi".into(), Some(3))],
+        [("@hi".into(), None), ("@lo".into(), Some(3))],
+        [("@lo".into(), Some(-1)), ("@hi".into(), Some(257))],
+    ];
+    for (params, expected) in cases.into_iter().zip([
+        [Some(1), Some(2)],
+        [None, Some(3)],
+        [Some(3), None],
+        [Some(-1), Some(257)],
+    ]) {
+        let plan = compile(sql, &params).unwrap();
+        assert_eq!(
+            plan.sql,
+            "SELECT $1::integer AS \"Cận\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY sort_key DESC NULLS LAST, customer_id ASC NULLS FIRST"
+        );
+        assert_eq!(plan.params, expected);
+        assert!(plan.columns[0].nullable);
+        assert_eq!(plan.columns[0].name, "Cận");
+        assert_eq!(plan.columns[0].kind, Kind::Int);
+    }
+    assert_eq!(compile(sql, &[("@lo".into(), Some(0))]), Err(INVALID_PARAM));
+}
+
+#[test]
+fn aliases_must_not_change_ordered_keys() {
+    for alias in ["Id", "iD", "customer_id", "SORTKEY", "sort_key"] {
+        let sql =
+            format!("SELECT TOP (16) Name AS [{alias}] FROM dbo.Customers ORDER BY SortKey, Id");
+        assert_eq!(compile(&sql, &[]), Err(UNSUPPORTED));
+    }
+    assert_eq!(
+        compile(
+            "SELECT Id AS [Id], Name AS [Name] FROM dbo.Customers ORDER BY Id",
+            &[]
+        ),
+        compile(CUSTOMERS, &[])
+    );
+}
+
+// Run explicitly with --release --ignored --nocapture. Keep the measurements
+// independent of PostgreSQL, the TDS encoder and tracing in the gateway.
+#[test]
+#[ignore = "G5 compiler diagnostics, run with --release --ignored --nocapture"]
+fn measure_compile() {
+    use std::{hint::black_box, time::Instant};
+
+    const N: usize = 20_000;
+    let binds = [("@hi".into(), Some(257)), ("@lo".into(), Some(1))];
+    for (shape, sql, params) in [
+        ("literal", "SELECT 1 AS [Value]", &[][..]),
+        ("customers", CUSTOMERS, &[][..]),
+        ("range", RANGE, &binds[..]),
+    ] {
+        let expected = compile(sql, params).unwrap();
+        for _ in 0..1000 {
+            black_box(compile(black_box(sql), params).unwrap());
+        }
+        let mut times = [(); 4].map(|()| Vec::with_capacity(N));
+        for _ in 0..N {
+            // End-to-end timing has no intermediate clock reads. The second
+            // invocation measures stages using the same private functions.
+            let start = Instant::now();
+            let full = compile(black_box(sql), black_box(params)).unwrap();
+            times[0].push(start.elapsed().as_nanos());
+            let start = Instant::now();
+            let tokens = tokenize(black_box(sql)).unwrap();
+            let tokenized = Instant::now();
+            let statements = parse(tokens).unwrap();
+            let parsed = Instant::now();
+            let split = plan(&statements, black_box(params)).unwrap();
+            let planned = Instant::now();
+            times[1].push((tokenized - start).as_nanos());
+            times[2].push((parsed - tokenized).as_nanos());
+            times[3].push((planned - parsed).as_nanos());
+            assert_eq!(full, expected);
+            assert_eq!(split, expected);
+        }
+        for (stage, mut values) in ["compile", "tokenize", "parse", "plan"]
+            .into_iter()
+            .zip(times)
+        {
+            values.sort_unstable();
+            let [p50, p95, p99] = [50, 95, 99].map(|p| values[N * p / 100 - 1]);
+            println!("B5 {shape} {stage} n={N} p50/p95/p99={p50}/{p95}/{p99} ns");
+        }
+    }
 }

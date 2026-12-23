@@ -30,6 +30,12 @@ Không để sqlparser, token TDS hay đối tượng tokio-postgres xuất hi�
 - `posql-postgres` chạy plan qua tokio-postgres. Từ chối plan có phiên bản khác `MAPPING_VERSION`. Kiểm tra kiểu vật lý trước khi đọc dữ liệu. Khi `reads_customers` bật, executor kiểm tra cả ba cột và khóa chính dưới khóa ACCESS SHARE trong giao dịch chỉ đọc. Danh sách ánh xạ cố định ở compiler. Chưa có catalog động.
 - `posql-server` điều phối và giữ phiên. C# chỉ dùng cho chương trình thử nghiệm độc lập trong `tests/clients/dotnet`. Hình dạng JSON dưới đây mô tả ngữ nghĩa, chưa yêu cầu tuần tự hóa dữ liệu giữa các crate.
 
+### CHG-003 · Chẩn đoán nội bộ G5
+
+A và D ghép `ResponseStats` trong `posql-tds` với `posql-server`. Trước đây vị trí ghi kiểu dùng `ResponseWriter<W>`. Nay dùng `ResponseWriter<'_, W>` vì writer có thể mượn bộ đếm đến khi kết thúc ghi. Cách gọi `ResponseWriter::new(output, rpc)` vẫn hợp lệ. Khi bật `POSQL_PROFILE=1`, A gắn `writer.profile(&mut stats)` trước khi ghi. C ghi khoảng thời gian theo phiên PG, không truyền kiểu của driver sang A. D chỉ ghép theo thứ tự khi có đúng một phiên và đã kiểm đủ số yêu cầu.
+
+Không đổi hợp đồng dữ liệu v0.4, SQL, `QueryPlan`, kênh, cách kết thúc hay TDS trên mạng. Đối chiếu bằng TDS-05, CAN-05, PLAN-05 và ROW-05. Tắt biến môi trường để bỏ thu số liệu. Khi quay về G4, khôi phục đồng thời các crate từ cùng SHA theo BACK-05.
+
 ### CHG-002 · Phạm vi G4 trong lab
 
 - **A → D.** Các trường `POSQL_USER` và `POSQL_PASSWORD` phải biểu diễn được trong LOGIN7, tối đa 128 đơn vị mã UTF-16 mỗi trường. Cấu hình vượt giới hạn bị từ chối trước khi mở listener.

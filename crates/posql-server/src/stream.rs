@@ -3,7 +3,7 @@
 use crate::metrics::Metrics;
 use posql_core::{QueryPlan, Value};
 use posql_postgres::Session;
-use posql_tds::ResponseWriter;
+use posql_tds::{ResponseStats, ResponseWriter};
 use std::{
     io,
     time::{Duration, Instant},
@@ -30,6 +30,13 @@ pub struct Context<'a> {
     pub id: u64,
     pub request: u64,
     pub metrics: &'a Metrics,
+}
+
+#[derive(Default)]
+struct RowTiming {
+    first: Duration,
+    total: Duration,
+    wait: Duration,
 }
 
 enum Delivery {
@@ -64,12 +71,14 @@ impl Backend for Session {
 // Dropping the future during write_all/flush leaves it empty: no code can
 // append an ACK to a partially written TDS packet or retry a TLS record.
 async fn pump(
-    slot: &mut Option<ResponseWriter<impl AsyncWrite + Unpin>>,
+    slot: &mut Option<ResponseWriter<'_, impl AsyncWrite + Unpin>>,
     pg: &mut impl Backend,
     plan: &QueryPlan,
     metrics: &Metrics,
+    timing: &mut Option<RowTiming>,
 ) -> io::Result<Delivery> {
     let start = Instant::now();
+    let mut waiting = start;
     let (send, mut rows) = mpsc::channel(ROW_WINDOW);
     let execute = pg.execute(plan, send);
     tokio::pin!(execute);
@@ -87,6 +96,9 @@ async fn pump(
                         writer.start(&plan.columns).await?;
                     }
                     writer.finish(n).await?;
+                    if let Some(t) = timing {
+                        t.total = start.elapsed();
+                    }
                     Ok(Delivery::Complete(n))
                 }
                 Err(reason) => {
@@ -98,16 +110,27 @@ async fn pump(
         tokio::select! {
             biased;
             Some(row) = rows.recv() => {
+                // Includes polling the PostgreSQL executor in this task.
+                if let Some(t) = timing {
+                    t.wait += waiting.elapsed();
+                }
                 let mut writer = slot.take().expect("writer parked between rows");
                 if !started {
                     writer.start(&plan.columns).await?;
                 }
                 writer.row(&plan.columns, &row).await?;
                 if !started {
-                    metrics.first_row(start.elapsed());
+                    let elapsed = start.elapsed();
+                    metrics.first_row(elapsed);
+                    if let Some(t) = timing {
+                        t.first = elapsed;
+                    }
                     started = true;
                 }
                 *slot = Some(writer);
+                if timing.is_some() {
+                    waiting = Instant::now();
+                }
             }
             result = &mut execute, if completed.is_none() => completed = Some(result),
         }
@@ -140,7 +163,13 @@ pub async fn run(
         metrics,
     }: Context<'_>,
 ) -> io::Result<Next> {
-    let mut writer = Some(ResponseWriter::new(output, rpc));
+    let mut timing = (*crate::PROFILE).then(RowTiming::default);
+    let mut stats = ResponseStats::default();
+    let mut response = ResponseWriter::new(output, rpc);
+    if timing.is_some() {
+        response.profile(&mut stats);
+    }
+    let mut writer = Some(response);
     let interrupt = tokio::select! {
         biased;
         // This branch stays live even when pump is stalled writing to TLS.
@@ -149,8 +178,15 @@ pub async fn run(
             Ok(_) => attention(input).await,
             Err(err) => Err(err),
         },
-        delivery = timeout(RESPONSE_TIMEOUT, pump(&mut writer, pg, plan, metrics)) => match delivery {
+        delivery = timeout(RESPONSE_TIMEOUT, pump(&mut writer, pg, plan, metrics, &mut timing)) => match delivery {
             Ok(Ok(Delivery::Complete(count))) => {
+                if let Some(t) = timing {
+                    eprintln!(
+                        "session={id} request={request} profile=tds rows={count} packets={} bytes={} first_us={} total_us={} encode_us={} write_us={} row_wait_us={}",
+                        stats.packets, stats.bytes, t.first.as_micros(), t.total.as_micros(),
+                        stats.encode.as_micros(), stats.write.as_micros(), t.wait.as_micros(),
+                    );
+                }
                 eprintln!("session={id} request={request} pg=ok rpc={rpc} rows={count}");
                 return Ok(Next::Read(count));
             }
@@ -190,6 +226,76 @@ mod tests {
     use tokio::io::{AsyncWriteExt, BufReader, duplex};
 
     const CANCEL: [u8; 8] = [ATTENTION, 1, 0, 8, 0, 0, 1, 0];
+
+    #[tokio::test]
+    async fn profiling_preserves_empty_stream_filled_window_and_late_error() {
+        struct Ids(usize);
+        impl Backend for Ids {
+            async fn execute(
+                &mut self,
+                _: &QueryPlan,
+                rows: mpsc::Sender<Vec<Value>>,
+            ) -> Result<usize, &'static str> {
+                for i in 1..=self.0 {
+                    if i > 1000 {
+                        return Err("row limit");
+                    }
+                    rows.send(vec![Value::Int(i as i32)]).await.unwrap();
+                }
+                Ok(self.0)
+            }
+
+            async fn send_cancel(&mut self) -> bool {
+                unreachable!()
+            }
+        }
+
+        let plan =
+            posql_compiler::compile("SELECT Id FROM dbo.Customers ORDER BY Id", &[]).unwrap();
+        for n in [0, 1000, 1001] {
+            let mut reference = vec![];
+            for enabled in [false, true] {
+                let mut wire = vec![];
+                let mut stats = ResponseStats::default();
+                let mut timing = enabled.then(RowTiming::default);
+                let mut writer = ResponseWriter::new(&mut wire, false);
+                if enabled {
+                    writer.profile(&mut stats);
+                }
+                let metrics = Metrics::default();
+                let delivered = pump(&mut Some(writer), &mut Ids(n), &plan, &metrics, &mut timing)
+                    .await
+                    .unwrap();
+                let first = usize::from(n > 0);
+                assert!(
+                    metrics
+                        .render(0, 1, false)
+                        .contains(&format!("posql_time_to_first_row_seconds_count {first}"))
+                );
+                if n > 1000 {
+                    assert!(matches!(delivered, Delivery::Failed("row limit")));
+                    assert!(wire.ends_with(&posql_tds::error(50002, false)));
+                } else {
+                    assert!(matches!(delivered, Delivery::Complete(rows) if rows == n));
+                    assert!(wire.ends_with(&(n as u64).to_le_bytes()));
+                }
+                if let Some(t) = timing {
+                    assert_eq!(stats.packets, if n == 0 { 1 } else { 3 });
+                    assert_eq!(stats.bytes, wire.len());
+                    assert_eq!(wire, reference);
+                    if n == 0 {
+                        assert_eq!(t.first, Duration::ZERO);
+                    }
+                    if n <= 1000 {
+                        assert!(t.total >= t.first);
+                        assert!(t.total >= t.wait + stats.write + stats.encode);
+                    }
+                } else {
+                    reference = wire;
+                }
+            }
+        }
+    }
 
     #[derive(Default)]
     struct PendingQuery {

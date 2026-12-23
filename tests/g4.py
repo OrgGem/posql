@@ -136,7 +136,7 @@ class Gateway:
 
 
 @contextmanager
-def gateway(folder, pg, tds, login):
+def gateway(folder, pg, tds, login, *, binary=BINARY):
     settings = pg | tds | login | dict(
         POSQL_MODE="staging", POSQL_PORT="0", POSQL_BIND=HOST,
         POSQL_HEALTH_PORT="0", POSQL_MAX_SESSIONS="2", POSQL_DRAIN_SECONDS="10")
@@ -150,7 +150,7 @@ def gateway(folder, pg, tds, login):
         env[key + "_FILE"] = str(file)
     log = folder / "server.log"
     with log.open("w") as stderr:
-        server = sp.Popen([BINARY], text=True, stdout=sp.PIPE, stderr=stderr,
+        server = sp.Popen([binary], text=True, stdout=sp.PIPE, stderr=stderr,
                           env=env)
         try:
             yield Gateway(server, log, login, folder / "ca.pem")

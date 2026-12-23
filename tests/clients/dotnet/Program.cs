@@ -54,6 +54,11 @@ try
                 phase = "rollback read";
                 await Customers(new(all, db), (1, null), (2, "Huế"), (3, "Đà Nẵng"));
                 break;
+            case ["probe", "read256"]:
+                phase = "BACK-05 read 256";
+                await Customers(new(all, db), Enumerable.Range(1, 256)
+                    .Select(id => (id, FixtureName(id))).ToArray());
+                break;
             case ["probe", "denied"]:
                 phase = "rollback denied";
                 await RejectQuery(new(all, db), 50002);
@@ -152,6 +157,7 @@ try
 
     await Sync("AFTER_REJECT");
     phase = "SEL-03";
+    await Customers(new(all, db), (1, null), (2, "Huế"), (3, "Đà Nẵng"));
     await Sync("UPDATE");
     await Customers(new(all, db), (1, null), (2, "Hà Nội"), (3, "Đà Nẵng"));
     phase = "multiple sessions";
@@ -181,17 +187,27 @@ try
         await Customers(new(all, fresh), (1, null), (2, "Hà Nội"), (3, "Đà Nẵng"));
     }
 
-    phase = "MAP-04 missing primary key";
-    await using (var probe = new SqlConnection(settings.ConnectionString))
+    // Prepare the same SELECT on the affected session before changing the
+    // catalog. The independent session must see the restored relation.
+    async Task WarmFailure(string change, string restore, string failure, string restored)
     {
-        await probe.OpenAsync();
-        await Sync("DROP_KEY");
-        await RejectQuery(new(all, probe), 50002);
-        await CheckClosed(probe);
+        phase = $"PLAN-05 warm before {change}";
+        await using (var probe = new SqlConnection(settings.ConnectionString))
+        {
+            await probe.OpenAsync();
+            await Customers(new(all, probe), (1, null), (2, "Hà Nội"), (3, "Đà Nẵng"));
+            phase = failure;
+            await Sync(change);
+            await RejectQuery(new(all, probe), 50002);
+            await CheckClosed(probe);
+        }
+        phase = restored;
+        await Sync(restore);
+        await Customers(new(all, db), (1, null), (2, "Hà Nội"), (3, "Đà Nẵng"));
     }
-    await Sync("RESTORE_KEY");
-    phase = "MAP-04 restored primary key";
-    await Customers(new(all, db), (1, null), (2, "Hà Nội"), (3, "Đà Nẵng"));
+    await WarmFailure("DROP_KEY", "RESTORE_KEY", "MAP-04 missing primary key", "MAP-04 restored primary key");
+    await WarmFailure("REVOKE", "GRANT", "PLAN-05 revoked SELECT", "PLAN-05 restored SELECT");
+    await WarmFailure("REPLACE", "RESTORE_TABLE", "PLAN-05 wrong empty replacement", "PLAN-05 restored table");
 
     // PostgreSQL counts code points, while nvarchar(50) counts UTF-16 units.
     const string fourth = "SELECT Id, Name FROM dbo.Customers WHERE Id > 3 ORDER BY Id";
@@ -232,13 +248,14 @@ try
         Console.WriteLine($"PASS SES-01 timeout and cleanup in {timer.ElapsedMilliseconds} ms");
     }
 
-    phase = "ERR-02";
-    await Sync("LARGE");
-    await StreamRows(db, false);
-    await using (var overflow = new SqlConnection(settings.ConnectionString))
+    foreach (bool wide in new[] { false, true })
     {
+        phase = wide ? "ERR-02" : "ROW-05";
+        await Sync(wide ? "WIDE" : "LARGE");
+        await StreamRows(db, overflow: false, wide);
+        await using var overflow = new SqlConnection(settings.ConnectionString);
         await overflow.OpenAsync();
-        await StreamRows(overflow, true);
+        await StreamRows(overflow, overflow: true, wide);
         await CheckClosed(overflow);
     }
     await Sync("CLEAN");
@@ -338,34 +355,45 @@ static async Task CheckClosed(SqlConnection connection)
     throw new InvalidDataException("failed session still accepted a query");
 }
 
-static async Task StreamRows(SqlConnection connection, bool overflow)
+static string? FixtureName(int id) => id switch
 {
-    // More than 100 KiB, crossing many TDS packets. The 1001st row triggers
-    // the gateway's row budget only after preceding rows have been sent.
-    var top = overflow ? "" : "TOP (1000)";
-    await using var command = new SqlCommand(
-        $"SELECT {top} [Id], [Name] FROM dbo.Customers WHERE [Id] > 3 ORDER BY [Id]", connection);
+    1 => null,
+    2 => "Huế",
+    3 => "Đà Nẵng",
+    _ => $"customer-{id}"
+};
+
+async Task StreamRows(SqlConnection connection, bool overflow, bool wide)
+{
+    // Both statements see exactly 1,001 rows. The wide variant also crosses
+    // many TDS packets while a deliberately slow client consumes the stream.
+    var sql = overflow ? "SELECT [Id], [Name] FROM dbo.Customers ORDER BY [Id]"
+        : "SELECT TOP (1000) [Id], [Name] FROM dbo.Customers ORDER BY [Id]";
+    await using var command = new SqlCommand(sql, connection);
     var count = 0;
     try
     {
         await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
+        CustomerSchema(reader);
         while (await reader.ReadAsync())
         {
-            var id = count + 4;
-            Check(reader.GetInt32(0) == id && reader.GetString(1) == new string('x', 44) + $"{id:D4}",
-                "stream contained a gap, retry, or incorrect value");
+            var id = count + 1;
+            var name = wide && id > 3 ? new string('x', 44) + $"{id:D4}" : FixtureName(id);
+            Check(reader.GetInt32(0) == id, "stream contained a gap or retry");
+            Check(name is null ? reader.IsDBNull(1) : reader.GetString(1) == name, "stream contained incorrect name");
             count++;
-            if (count % 25 == 1) await Task.Delay(10);
+            if (wide && count % 25 == 1) await Task.Delay(10);
         }
         Check(!await reader.NextResultAsync(), "unexpected extra result");
     }
     catch (SqlException ex) when (overflow && ex.Number == 50002 && count == 1000)
     {
-        Console.WriteLine($"PASS ERR-02 late error after {count} ordered rows");
+        Console.WriteLine($"PASS {phase} late error after {count} ordered rows");
         return;
     }
     Check(!overflow && count == 1000, "stream reported incorrect success");
-    Console.WriteLine($"PASS ERR-02 slow reader, {count} ordered rows");
+    Console.WriteLine(wide ? $"PASS ERR-02 slow reader, {count} ordered rows"
+        : $"PASS ROW-05 TOP (1000), {count} ordered rows");
 }
 
 async Task RejectLogin(SqlConnectionStringBuilder settings, string mode = "auth")
@@ -414,12 +442,17 @@ async Task Integer(SqlCommand command, string label, int expected)
     await EndResult(rows);
 }
 
+static void CustomerSchema(SqlDataReader rows)
+{
+    Check(rows.FieldCount == 2 && rows.GetName(0) == "Id" && rows.GetName(1) == "Name", "column names");
+    Check(rows.GetFieldType(0) == typeof(int) && rows.GetFieldType(1) == typeof(string), "column types");
+}
+
 async Task Customers(SqlCommand command, params (int Id, string? Name)[] expected)
 {
     await using var owned = command;
     await using var rows = await command.ExecuteReaderAsync();
-    Check(rows.FieldCount == 2 && rows.GetName(0) == "Id" && rows.GetName(1) == "Name", "column names");
-    Check(rows.GetFieldType(0) == typeof(int) && rows.GetFieldType(1) == typeof(string), "column types");
+    CustomerSchema(rows);
     foreach (var (id, name) in expected)
     {
         Check(await rows.ReadAsync() && rows.GetInt32(0) == id, "customer ID");

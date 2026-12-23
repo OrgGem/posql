@@ -10,7 +10,7 @@ use sqlparser::{
     },
     dialect::MsSqlDialect,
     parser::Parser,
-    tokenizer::{Token, Tokenizer},
+    tokenizer::{Token, TokenWithSpan, Tokenizer},
 };
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -375,8 +375,13 @@ pub fn compile(sql: &str, params: &[(String, Option<i32>)]) -> Result<QueryPlan>
     if sql.len() > 8192 || params.len() > 32 {
         return Err(UNSUPPORTED);
     }
-    let dialect = MsSqlDialect {};
-    let tokens = Tokenizer::new(&dialect, sql)
+    let tokens = tokenize(sql)?;
+    let statements = parse(tokens)?;
+    plan(&statements, params)
+}
+
+fn tokenize(sql: &str) -> Result<Vec<TokenWithSpan>> {
+    let tokens = Tokenizer::new(&MsSqlDialect {}, sql)
         .tokenize_with_location()
         .map_err(|_| "Invalid T-SQL")?;
     // Bound the width of a flat expression too, independent of parser depth.
@@ -388,12 +393,19 @@ pub fn compile(sql: &str, params: &[(String, Option<i32>)]) -> Result<QueryPlan>
     {
         return Err(UNSUPPORTED);
     }
-    let statements = Parser::new(&dialect)
+    Ok(tokens)
+}
+
+fn parse(tokens: Vec<TokenWithSpan>) -> Result<Vec<Statement>> {
+    Parser::new(&MsSqlDialect {})
         .with_recursion_limit(16)
         .with_tokens_with_locations(tokens)
         .parse_statements()
-        .map_err(|_| "Invalid T-SQL")?;
-    let [Statement::Query(query)] = statements.as_slice() else {
+        .map_err(|_| "Invalid T-SQL")
+}
+
+fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<QueryPlan> {
+    let [Statement::Query(query)] = statements else {
         return Err(UNSUPPORTED);
     };
     let select = simple_select(query)?;

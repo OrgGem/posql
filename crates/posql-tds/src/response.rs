@@ -4,6 +4,7 @@ use super::transport::{HEADER, PACKET, header};
 use bytes::BufMut;
 use posql_core::{Column, Kind, MAX_COLUMNS, Value};
 use std::io::{self, Error, ErrorKind};
+use std::time::{Duration, Instant};
 use tokio::io::{AsyncWrite, AsyncWriteExt};
 
 const COLLATION: [u8; 5] = [0x09, 0x04, 0xd0, 0, 0x34];
@@ -119,12 +120,16 @@ fn encode_row(out: &mut Vec<u8>, columns: &[Column], row: &[Value]) -> Result<()
             }
             (Kind::Int, Value::Null) if col.nullable => out.put_u8(0),
             (Kind::NVarChar, Value::Text(s)) => {
-                let size = s.encode_utf16().take(51).count() * 2;
+                let mark = out.len();
+                out.put_u16_le(0);
+                for unit in s.encode_utf16().take(51) {
+                    out.put_u16_le(unit);
+                }
+                let size = out.len() - mark - 2;
                 if size > 100 {
                     return Err("nvarchar(50) overflow");
                 }
-                out.put_u16_le(size as u16);
-                unicode(out, s);
+                out[mark..mark + 2].copy_from_slice(&(size as u16).to_le_bytes());
             }
             (Kind::NVarChar, Value::Null) if col.nullable => out.put_u16_le(0xffff),
             _ => return Err("unexpected column value"),
@@ -133,10 +138,21 @@ fn encode_row(out: &mut Vec<u8>, columns: &[Column], row: &[Value]) -> Result<()
     Ok(())
 }
 
+/// Per-response counters at the TDS boundary, before TLS framing.
+/// Each packet is passed to write_all once. TLS may split or combine writes.
+#[derive(Default)]
+pub struct ResponseStats {
+    pub packets: usize,
+    pub bytes: usize,
+    pub encode: Duration,
+    pub write: Duration,
+}
+
 /// One response per request. Buffer at most one incomplete packet and one
 /// bounded metadata or row token. On I/O error the caller must close the
 /// transport. A terminal method consumes the writer, preventing double DONE.
-pub struct ResponseWriter<W> {
+pub struct ResponseWriter<'a, W> {
+    profile: Option<&'a mut ResponseStats>,
     stream: W,
     rpc: bool,
     packet_id: u8,
@@ -151,11 +167,12 @@ enum Flush {
     End,
 }
 
-impl<W: AsyncWrite + Unpin> ResponseWriter<W> {
+impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
     pub fn new(stream: W, rpc: bool) -> Self {
         let mut buffer = Vec::with_capacity(PACKET);
         buffer.extend([0; HEADER]);
         Self {
+            profile: None,
             stream,
             rpc,
             packet_id: 1,
@@ -163,6 +180,10 @@ impl<W: AsyncWrite + Unpin> ResponseWriter<W> {
             columns: vec![],
             rows: 0,
         }
+    }
+
+    pub fn profile(&mut self, stats: &'a mut ResponseStats) {
+        self.profile = Some(stats);
     }
 
     pub async fn start(&mut self, columns: &[Column]) -> io::Result<()> {
@@ -186,11 +207,15 @@ impl<W: AsyncWrite + Unpin> ResponseWriter<W> {
                 "unexpected result schema",
             ));
         }
+        let tick = self.profile.is_some().then(Instant::now);
         let mark = self.buffer.len();
         if let Err(reason) = encode_row(&mut self.buffer, columns, row) {
             // Never leave the peer waiting for the rest of a malformed row.
             self.buffer.truncate(mark);
             return Err(Error::new(ErrorKind::InvalidData, reason));
+        }
+        if let (Some(t), Some(stats)) = (tick, self.profile.as_deref_mut()) {
+            stats.encode += t.elapsed();
         }
         self.rows += 1;
         self.flush(if self.rows == 1 {
@@ -240,11 +265,22 @@ impl<W: AsyncWrite + Unpin> ResponseWriter<W> {
             let size = self.buffer.len().min(PACKET);
             let last = matches!(mode, Flush::End) && size == self.buffer.len();
             self.buffer[..HEADER].copy_from_slice(&header(size - HEADER, self.packet_id, last));
+            let tick = self.profile.is_some().then(Instant::now);
             self.stream.write_all(&self.buffer[..size]).await?;
+            if let (Some(t), Some(stats)) = (tick, self.profile.as_deref_mut()) {
+                stats.write += t.elapsed();
+                stats.bytes += size;
+                stats.packets += 1;
+            }
             self.packet_id = self.packet_id.wrapping_add(1);
             self.buffer.drain(HEADER..size);
         }
-        self.stream.flush().await
+        let tick = self.profile.is_some().then(Instant::now);
+        self.stream.flush().await?;
+        if let (Some(t), Some(stats)) = (tick, self.profile.as_deref_mut()) {
+            stats.write += t.elapsed();
+        }
+        Ok(())
     }
 }
 
@@ -272,6 +308,99 @@ mod tests {
             wire = &wire[size..];
         }
         parts
+    }
+
+    #[tokio::test]
+    async fn customers_256_matches_fixture_bytes_and_packet_boundaries() {
+        let cols = [
+            Column {
+                name: "Id".into(),
+                kind: Kind::Int,
+                nullable: false,
+            },
+            columns()[0].clone(),
+        ];
+        for rpc in [false, true] {
+            let mut expected = vec![
+                0x81, 2, 0, 0, 0, 0, 0, 0, 0, 0x38, 2, b'I', 0, b'd', 0, 0, 0, 0, 0, 1, 0, 0xe7,
+                100, 0, 9, 4, 0xd0, 0, 0x34, 4, b'N', 0, b'a', 0, b'm', 0, b'e', 0,
+            ];
+            let mut wire = vec![];
+            let mut writer = ResponseWriter::new(&mut wire, rpc);
+            let mut stats = ResponseStats::default();
+            writer.profile(&mut stats);
+            writer.start(&cols).await.unwrap();
+            for id in 1_i32..=256 {
+                expected.push(0xd1);
+                expected.extend(id.to_le_bytes());
+                let name = match id {
+                    1 => Value::Null,
+                    2 => Value::Text("Huế".into()),
+                    3 => Value::Text("Đà Nẵng".into()),
+                    _ => Value::Text(format!("customer-{id}")),
+                };
+                if let Value::Text(s) = &name {
+                    let utf16: Vec<_> = s.encode_utf16().collect();
+                    expected.extend(((utf16.len() * 2) as u16).to_le_bytes());
+                    expected.extend(utf16.into_iter().flat_map(u16::to_le_bytes));
+                } else {
+                    expected.extend([255, 255]);
+                }
+                writer.row(&cols, &[Value::Int(id), name]).await.unwrap();
+                if id == 1 {
+                    assert_eq!(writer.stream.len(), 53);
+                }
+            }
+            assert_eq!(expected.len(), 38 + 7680);
+            writer.finish(256).await.unwrap();
+            expected.extend(if rpc { [0xff, 0x11] } else { [0xfd, 0x10] });
+            expected.extend([0, 0xc1, 0]);
+            expected.extend(256_u64.to_le_bytes());
+            if rpc {
+                expected.extend([0x79, 0, 0, 0, 0, 0xfe]);
+                expected.extend([0; 12]);
+            }
+            let parts = packets(&wire);
+            assert_eq!(stats.packets, parts.len());
+            assert_eq!(stats.bytes, wire.len());
+            assert_eq!(
+                parts
+                    .iter()
+                    .map(|part| part.len() + HEADER)
+                    .collect::<Vec<_>>(),
+                [53, 4096, if rpc { 3624 } else { 3606 }]
+            );
+            assert_eq!(parts.concat(), expected);
+        }
+    }
+
+    #[tokio::test]
+    async fn supplementary_characters_count_two_units_and_invalid_rows_are_atomic() {
+        let cols = columns();
+        let mut wire = vec![];
+        let mut writer = ResponseWriter::new(&mut wire, false);
+        writer.start(&cols).await.unwrap();
+        writer
+            .row(&cols, &[Value::Text("😀".repeat(25))])
+            .await
+            .unwrap();
+        writer.row(&cols, &[Value::Text("".into())]).await.unwrap();
+        let buffered = writer.buffer.clone();
+        for overflow in [
+            "😀".repeat(26),
+            format!("{}😀", "x".repeat(49)),
+            "a".repeat(51),
+        ] {
+            assert!(writer.row(&cols, &[Value::Text(overflow)]).await.is_err());
+            assert_eq!(writer.buffer, buffered);
+        }
+        writer.finish(2).await.unwrap();
+        let parts = packets(&wire);
+        let first = &parts[0][parts[0].len() - 103..];
+        assert_eq!(&first[..3], &[0xd1, 100, 0]);
+        assert_eq!(&first[3..], [0x3d, 0xd8, 0x00, 0xde].repeat(25));
+        assert_eq!(&parts[1][..3], &[0xd1, 0, 0]);
+        assert_eq!(&parts[1][parts[1].len() - 8..], &2_u64.to_le_bytes());
     }
 
     #[tokio::test]

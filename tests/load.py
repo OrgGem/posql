@@ -41,14 +41,18 @@ def startup(process):
 
 
 @contextmanager
-def gateway(pg, credentials, directory):
+def gateway(pg, credentials, directory, *, binary=None, profile=None):
     # Discard per-query stderr logs to avoid perturbing throughput or filling a pipe.
     env = lab_env() | pg | credentials | {
         "POSQL_PORT": "0", "POSQL_MODE": "lab", "PGHOST": "127.0.0.1",
         "POSQL_BIND": "127.0.0.1",
     }
-    with sp.Popen([RELEASE / "posql-server"], text=True, stdout=sp.PIPE,
-                  stderr=sp.DEVNULL, env=env) as server:
+    if binary is not None:
+        env["POSQL_HEALTH_PORT"] = "0"
+    if profile is not None:
+        env["POSQL_PROFILE"] = "1"
+    with sp.Popen([binary or RELEASE / "posql-server"], text=True, stdout=sp.PIPE,
+                  stderr=profile if profile is not None else sp.DEVNULL, env=env) as server:
         try:
             ready = startup(server)
             if not ready.startswith("PoSQL listening on 127.0.0.1:"):
@@ -80,14 +84,24 @@ def gateway_cpu_seconds(server):
     return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
 
 
-def percentiles(stdout, count):
-    samples = {"small": [], "large": []}
-    workers = {"small": 0, "large": 0}
-    for line in stdout.splitlines():
+def percentiles(stdout, count, kinds=("small", "large")):
+    samples = {k: [] for k in kinds}
+    workers = dict.fromkeys(kinds, 0)
+    for index, line in enumerate(stdout.splitlines()):
         kind, *us = line.split()
         if not us:
             raise ValueError("No measured queries for a worker")
-        samples[kind].extend(map(int, us))
+        values = list(map(int, us))
+        if kind != kinds[index % len(kinds)] or min(values) < 0:
+            raise ValueError("Invalid latency measurements")
+        if kind == kinds[0]:
+            pairs = len(values)
+        if len(values) != pairs:
+            raise ValueError("Unpaired samples for a worker")
+        if kind == "tail" and any(a + b != c for a, b, c in zip(
+                samples["first"][-pairs:], values, samples["large"][-pairs:])):
+            raise ValueError("Invalid first row or tail")
+        samples[kind].extend(values)
         workers[kind] += 1
     result = {}
     for kind, values in samples.items():

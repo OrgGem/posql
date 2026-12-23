@@ -1,0 +1,63 @@
+name: G5 Customers lab
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PG_LAB_IMAGE: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+  G4_REF: 753cbb18b086a13251af773b3f97837cd030e13e
+
+jobs:
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: baseline
+          ref: ${{ env.G4_REF }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.405'
+      - name: Build two immutable releases with the candidate's clients
+        run: |
+          test "$(git -C baseline rev-parse HEAD)" = "$G4_REF"
+          test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          docker pull "$PG_LAB_IMAGE"
+          docker tag "$PG_LAB_IMAGE" postgres:17-bookworm
+          (cd baseline && cargo build --release --locked --bin posql-server)
+          cd candidate
+          python3 -m unittest discover -s tests
+          cargo build --release --locked --bin posql-server --example pg_load
+          dotnet restore --locked-mode tests/clients/dotnet
+          dotnet build --no-restore tests/clients/dotnet
+          dotnet build --no-restore -c Release tests/clients/dotnet
+      - name: Verify data, rollback and same-binary noise
+        working-directory: candidate
+        run: |
+          mkdir ../reports
+          base=../baseline/target/release/posql-server
+          python3 -u tests/g5_lab.py --g4 "$base" --out ../reports/lab.json
+          python3 -u tests/g5_load.py probe --g4 "$base" --out ../reports/probe
+          python3 -u tests/g5_load.py calibrate --g4 "$base" --out ../reports/calibration
+      - name: Measure 27 paths sequentially
+        working-directory: candidate
+        run: |
+          python3 -u tests/g5_load.py full --g4 ../baseline/target/release/posql-server \
+            --out ../reports/full --calibration ../reports/calibration
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: g5-${{ github.sha }}-${{ github.run_attempt }}
+          path: reports
+          retention-days: 14
+          if-no-files-found: error

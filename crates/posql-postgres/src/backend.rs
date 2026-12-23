@@ -49,7 +49,9 @@ impl Backend {
         let mut probe = self.clone();
         probe.config.application_name("posql-probe");
         let mut session = Session::connect(&probe).await?;
-        let tx = session.checked_customers().await?;
+        let (tx, _) = session
+            .checked_customers(&mut None, &mut crate::profile::Profile::default())
+            .await?;
         let one: i32 = tx
             .query_one("SELECT 1", &[])
             .await

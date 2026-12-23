@@ -1,8 +1,13 @@
 //! One read-only PostgreSQL connection per TDS session. Only execute plans
 //! from the PoSQL compiler. The Backend owns the transport policy.
 mod backend;
+mod prepared;
+mod profile;
+
 pub use backend::Backend;
 use postgres_native_tls::MakeTlsConnector;
+use prepared::Prepared;
+use profile::Profile;
 
 use futures_util::{Stream, StreamExt, TryStreamExt, pin_mut};
 use posql_core::{Column, Kind, QueryPlan, Value};
@@ -11,7 +16,7 @@ use tokio::{
     task::JoinHandle,
     time::{Duration, timeout},
 };
-use tokio_postgres::{Client, GenericClient, NoTls, Row, Transaction, types::Type};
+use tokio_postgres::{Client, GenericClient, NoTls, Row, Statement, Transaction, types::Type};
 
 const MAX_ROWS: usize = 1_000;
 const MAX_ROW_BYTES: usize = 1 << 20;
@@ -24,6 +29,8 @@ pub struct Session {
     client: Client,
     driver: JoinHandle<()>,
     tls: Option<MakeTlsConnector>,
+    prepared: Prepared,
+    profiling: bool,
 }
 
 impl Drop for Session {
@@ -47,6 +54,8 @@ impl Session {
             client,
             driver,
             tls: backend.tls.clone(),
+            prepared: Prepared::default(),
+            profiling: std::env::var("POSQL_PROFILE").as_deref() == Ok("1"),
         };
         session
             .client
@@ -78,22 +87,46 @@ impl Session {
         plan: &QueryPlan,
         output: Sender<Vec<Value>>,
     ) -> Result<usize, &'static str> {
+        // Only restore statements on success. Any error or dropped future
+        // invalidates both, without retrying a possibly partially sent result.
+        let mut prepared = std::mem::take(&mut self.prepared);
         if plan.mapping_version != posql_core::MAPPING_VERSION {
             return Err(MISMATCH);
         }
-        if !plan.reads_customers {
-            return read_rows(&self.client, plan, &output).await;
-        }
-
-        let tx = self.checked_customers().await?;
-        let count = read_rows(&tx, plan, &output).await?;
-        tx.commit()
-            .await
-            .map_err(|_| "PostgreSQL transaction failed")?;
+        let mut profile = Profile::new(self.profiling);
+        let count = if plan.reads_customers {
+            let (tx, oid) = self
+                .checked_customers(&mut prepared.catalog, &mut profile)
+                .await?;
+            let count =
+                read_rows(&tx, plan, &output, Some(oid), &mut prepared, &mut profile).await?;
+            let start = profile.elapsed();
+            tx.commit()
+                .await
+                .map_err(|_| "PostgreSQL transaction failed")?;
+            profile.commit = profile.elapsed() - start;
+            count
+        } else {
+            read_rows(
+                &self.client,
+                plan,
+                &output,
+                None,
+                &mut prepared,
+                &mut profile,
+            )
+            .await?
+        };
+        self.prepared = prepared;
+        profile.report(count);
         Ok(count)
     }
 
-    async fn checked_customers(&mut self) -> Result<Transaction<'_>, &'static str> {
+    async fn checked_customers(
+        &mut self,
+        catalog: &mut Option<Statement>,
+        profile: &mut Profile,
+    ) -> Result<(Transaction<'_>, u32), &'static str> {
         // Even an unprojected column can change the semantics of WHERE or
         // ORDER BY. Hold the lock through execution so DDL cannot race the check.
         let tx = self
@@ -103,31 +136,53 @@ impl Session {
             .start()
             .await
             .map_err(|_| "PostgreSQL transaction failed")?;
-        tx.batch_execute("LOCK TABLE ONLY public.customers IN ACCESS SHARE MODE")
-            .await
-            .map_err(|error| match error.code() {
-                Some(&tokio_postgres::error::SqlState::QUERY_CANCELED) => {
-                    "PostgreSQL lock wait cancelled or timed out"
-                }
-                Some(&tokio_postgres::error::SqlState::INSUFFICIENT_PRIVILEGE) => {
-                    "PostgreSQL table access denied"
-                }
-                _ => "PostgreSQL table lock failed",
-            })?;
-        let valid: bool = tx
-            .query_one(CHECK_CUSTOMERS, &[&(MAX_NAME_UNITS as i32)])
-            .await
-            .map_err(|_| MISMATCH)?
-            .try_get(0)
-            .map_err(|_| MISMATCH)?;
-        if !valid {
+        profile.begin = profile.elapsed();
+        profile.catalog_hit = catalog.is_some();
+        if catalog.is_none() {
+            *catalog = Some(
+                tx.prepare_typed(CHECK_CUSTOMERS, &[Type::INT4])
+                    .await
+                    .map_err(|_| MISMATCH)?,
+            );
+        }
+        let statement = catalog.as_ref().ok_or(MISMATCH)?;
+
+        // tokio-postgres sends requests in first-poll order. Poll LOCK first
+        // and pipeline only the catalog check in this same transaction. PG runs
+        // them serially and a failed LOCK aborts the transaction. No data SELECT
+        // is submitted until BOTH results have been checked.
+        let lock_start = profile.elapsed();
+        let lock = async {
+            let result = tx
+                .batch_execute("LOCK TABLE ONLY public.customers IN ACCESS SHARE MODE")
+                .await;
+            profile.lock = profile.elapsed() - lock_start;
+            result
+        };
+        let max_units = MAX_NAME_UNITS as i32;
+        let params = [&max_units as &(dyn tokio_postgres::types::ToSql + Sync)];
+        let (locked, result) = tokio::join!(biased; lock, tx.query_one(statement, &params));
+        profile.catalog = profile.elapsed() - profile.begin - profile.lock;
+        locked.map_err(|error| match error.code() {
+            Some(&tokio_postgres::error::SqlState::QUERY_CANCELED) => {
+                "PostgreSQL lock wait cancelled or timed out"
+            }
+            Some(&tokio_postgres::error::SqlState::INSUFFICIENT_PRIVILEGE) => {
+                "PostgreSQL table access denied"
+            }
+            _ => "PostgreSQL table lock failed",
+        })?;
+        let row = result.map_err(|_| MISMATCH)?;
+        if !row.try_get::<_, bool>(0).map_err(|_| MISMATCH)? {
             return Err("PostgreSQL schema or permissions mismatch");
         }
-
-        Ok(tx)
+        let oid = row.try_get(1).map_err(|_| MISMATCH)?;
+        Ok((tx, oid))
     }
 }
 
+// Resolve the current relation every execution. A regclass literal in a
+// prepared statement could retain the old OID after a rename and replacement.
 // Column names are unique on a relation. Ignore unrelated, unmapped columns.
 const CHECK_CUSTOMERS: &str = "
     SELECT count(*) = 3
@@ -143,10 +198,11 @@ const CHECK_CUSTOMERS: &str = "
       AND NOT has_database_privilege(current_database(), 'CREATE')
       AND has_table_privilege('public.customers', 'SELECT')
       AND NOT has_table_privilege('public.customers', 'DELETE, TRUNCATE, TRIGGER')
-      AND NOT has_any_column_privilege('public.customers', 'INSERT, UPDATE, REFERENCES')
+      AND NOT has_any_column_privilege('public.customers', 'INSERT, UPDATE, REFERENCES'),
+      pg_catalog.to_regclass('public.customers')::oid
     FROM pg_catalog.pg_attribute AS a
     JOIN pg_catalog.pg_class AS t ON t.oid = a.attrelid AND t.relkind = 'r'
-    WHERE a.attrelid = 'public.customers'::regclass
+    WHERE a.attrelid = pg_catalog.to_regclass('public.customers')
       AND a.attnum > 0 AND NOT a.attisdropped
       AND (
         (a.attname = 'customer_id' AND a.atttypid = 'int4'::regtype AND a.attnotnull
@@ -166,11 +222,13 @@ async fn read_rows(
     client: &impl GenericClient,
     plan: &QueryPlan,
     output: &Sender<Vec<Value>>,
+    oid: Option<u32>,
+    prepared: &mut Prepared,
+    profile: &mut Profile,
 ) -> Result<usize, &'static str> {
-    let statement = client
-        .prepare_typed(&plan.sql, &vec![Type::INT4; plan.params.len()])
-        .await
-        .map_err(|_| "PostgreSQL prepare failed")?;
+    let start = profile.elapsed();
+    let (statement, hit) = prepared.select(client, oid, plan).await?;
+    profile.select_hit = hit;
     let actual = statement
         .columns()
         .iter()
@@ -178,35 +236,53 @@ async fn read_rows(
     if !plan.columns.iter().map(physical_type).eq(actual) {
         return Err(MISMATCH);
     }
+    let read_start = profile.elapsed();
+    profile.prepare = read_start - start;
     let stream = client
         .query_raw(&statement, plan.params.iter())
         .await
         .map_err(|_| "PostgreSQL query failed")?;
+    profile.stream_wait = profile.elapsed() - read_start;
     let mut budget = MAX_ROW_BYTES;
-    let rows = stream.map(|row| {
-        let row = row.map_err(|_| "PostgreSQL read failed")?;
+    let rows = stream.map(|row| row.map_err(|_| "PostgreSQL read failed"));
+    let count = forward_rows(rows, output, profile, |row| {
         decode_row(&row, &plan.columns, &mut budget)
-    });
-    forward_rows(rows, output).await
+    })
+    .await?;
+    profile.read = profile.elapsed() - read_start;
+    Ok(count)
 }
 
-async fn forward_rows(
-    rows: impl Stream<Item = Result<Vec<Value>, &'static str>>,
+async fn forward_rows<R>(
+    rows: impl Stream<Item = Result<R, &'static str>>,
     output: &Sender<Vec<Value>>,
+    profile: &mut Profile,
+    mut decode: impl FnMut(R) -> Result<Vec<Value>, &'static str>,
 ) -> Result<usize, &'static str> {
     pin_mut!(rows);
     let mut count = 0;
     loop {
         // Reserve before polling so a slow TDS client stops the PG reader.
+        let start = profile.elapsed();
         let slot = output.reserve().await.map_err(|_| CLOSED)?;
+        let reserved = profile.elapsed();
+        profile.channel_wait += reserved - start;
         let next = tokio::select! {
             biased;
             _ = output.closed() => return Err(CLOSED),
             row = rows.try_next() => row?,
         };
-        let Some(values) = next else {
+        let received = profile.elapsed();
+        profile.stream_wait += received - reserved;
+        let Some(row) = next else {
             return Ok(count);
         };
+        let values = decode(row)?;
+        let decoded = profile.elapsed();
+        profile.decode += decoded - received;
+        if count == 0 {
+            profile.first_row = decoded;
+        }
         if count == MAX_ROWS {
             return Err(TOO_LARGE);
         }
@@ -275,6 +351,13 @@ fn charge(budget: &mut usize, bytes: usize) -> Result<(), &'static str> {
 mod tests {
     use super::*;
 
+    async fn forward_decoded(
+        rows: impl Stream<Item = Result<Vec<Value>, &'static str>>,
+        output: &Sender<Vec<Value>>,
+    ) -> Result<usize, &'static str> {
+        forward_rows(rows, output, &mut Profile::default(), Ok).await
+    }
+
     #[test]
     fn preserves_unicode_null_and_empty_string() {
         let mut budget = 6;
@@ -315,7 +398,7 @@ mod tests {
             polled.set(n);
             Ok(vec![Value::Int(n)])
         }));
-        let send = forward_rows(rows, &tx);
+        let send = forward_decoded(rows, &tx);
         pin_mut!(send);
         assert!(futures_util::poll!(&mut send).is_pending());
         assert_eq!(polled.get(), 1);
@@ -328,7 +411,7 @@ mod tests {
     #[tokio::test]
     async fn disconnected_consumer_stops_pending_reader() {
         let (tx, rx) = tokio::sync::mpsc::channel(1);
-        let send = forward_rows(futures_util::stream::pending(), &tx);
+        let send = forward_decoded(futures_util::stream::pending(), &tx);
         pin_mut!(send);
         assert!(futures_util::poll!(&mut send).is_pending());
         drop(rx);
@@ -339,7 +422,7 @@ mod tests {
     async fn late_error_after_first_row_is_not_success() {
         let (tx, mut rx) = tokio::sync::mpsc::channel(2);
         let rows = futures_util::stream::iter([Ok(vec![Value::Int(1)]), Err(MISMATCH)]);
-        assert_eq!(forward_rows(rows, &tx).await, Err(MISMATCH));
+        assert_eq!(forward_decoded(rows, &tx).await, Err(MISMATCH));
         assert_eq!(rx.try_recv().unwrap(), vec![Value::Int(1)]);
         assert!(rx.is_empty());
     }
@@ -356,7 +439,7 @@ mod tests {
                 }
                 count
             };
-            let producer = async move { forward_rows(rows, &tx).await };
+            let producer = async move { forward_decoded(rows, &tx).await };
             assert_eq!(tokio::join!(producer, consumer), (result, MAX_ROWS));
         }
     }

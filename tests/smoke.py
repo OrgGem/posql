@@ -249,6 +249,23 @@ def smoke():
                     ("RESTORE_SCHEMA", "ALTER TABLE public.customers ALTER sort_key TYPE int USING sort_key::int"),
                     ("DROP_KEY", "ALTER TABLE public.customers DROP CONSTRAINT customers_pkey"),
                     ("RESTORE_KEY", "ALTER TABLE public.customers ADD PRIMARY KEY (customer_id)"),
+                    ("REVOKE", "REVOKE SELECT ON public.customers FROM posql_reader"),
+                    ("GRANT", "GRANT SELECT ON public.customers TO posql_reader"),
+                    ("REPLACE", """
+                        BEGIN;
+                        ALTER TABLE public.customers RENAME TO customers_saved;
+                        CREATE TABLE public.customers (
+                            customer_id integer PRIMARY KEY, customer_name varchar(50), sort_key text
+                        );
+                        GRANT SELECT ON public.customers TO posql_reader;
+                        COMMIT;
+                    """),
+                    ("RESTORE_TABLE", """
+                        BEGIN;
+                        DROP TABLE public.customers;
+                        ALTER TABLE public.customers_saved RENAME TO customers;
+                        COMMIT;
+                    """),
                     ("UTF16_LIMIT", "INSERT INTO public.customers VALUES (4, repeat('🌊', 25), 4)"),
                     ("UTF16_OVER", "UPDATE public.customers SET customer_name=repeat('🌊', 26) WHERE customer_id=4"),
                     ("UTF16_CLEAN", "DELETE FROM public.customers WHERE customer_id=4"),
@@ -259,11 +276,19 @@ def smoke():
                     ("BLOCKED", None),
                     ("TIMED_OUT", None),
                     ("LARGE", """
-                        INSERT INTO public.customers (customer_id, customer_name)
-                        SELECT n, repeat('x', 44) || lpad(n::text, 4, '0')
-                        FROM generate_series(4, 1004) AS n
+                        UPDATE public.customers SET customer_name='Huế' WHERE customer_id=2;
+                        INSERT INTO public.customers (customer_id, customer_name, sort_key)
+                        SELECT n, 'customer-' || n, n FROM generate_series(4, 1001) AS n;
                     """),
-                    ("CLEAN", "DELETE FROM public.customers WHERE customer_id > 3"),
+                    ("WIDE", """
+                        UPDATE public.customers
+                        SET customer_name=repeat('x', 44) || lpad(customer_id::text, 4, '0')
+                        WHERE customer_id > 3;
+                    """),
+                    ("CLEAN", """
+                        DELETE FROM public.customers WHERE customer_id > 3;
+                        UPDATE public.customers SET customer_name='Hà Nội' WHERE customer_id=2;
+                    """),
                     ("STOP", None),
                 ]
                 for line in client.stdout:
@@ -280,7 +305,7 @@ def smoke():
                         """)
                         if sessions != "1":
                             raise RuntimeError("Expected one live connection after rejected logins")
-                    if step == "CLEAN":
+                    if step in ("WIDE", "CLEAN"):
                         probe(step)
                     if step == "BEFORE_REJECT":
                         started, rejected = query_counters(health_port)
