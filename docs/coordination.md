@@ -1,5 +1,13 @@
 # Phối hợp giữa các luồng phát triển
 
+## Điều phối G6
+
+D giữ [lịch bốn tuần](g6.md), [mẫu chuẩn](g6/workload.md) và [ma trận G6](g6/acceptance.md). B sở hữu ngữ nghĩa câu lệnh, C đối chiếu với PG thật và A kiểm tra byte trên đường truyền. D xây kết quả mong đợi độc lập tại client. Tra cứu tiến độ ở [bảng điều phối](status.md).
+
+- Đầu tuần 1, cả bốn luồng đối chiếu hai mẫu truy vấn, trường hợp từ chối và cách lưu mốc. D ghi phiên bản đã thống nhất trước khi ghép.
+- Sau mỗi lần ghép, cập nhật mã việc, mã ca, SHA, lệnh, kết quả và việc đang chặn trong tệp luồng. Khi nhận lại từ người khác, bắt đầu từ ca chưa đạt và log tương ứng.
+- D sắp lịch riêng cho các phép đo trên cùng máy. Ghi rõ lịch sử G5, kiểm tra nhanh và bằng chứng dài G6. Không thay log đã chốt hoặc chạy phép đo khác đồng thời. Mọi kết luận giới hạn trong lab.
+
 ## Điều phối G5
 
 D giữ [lịch G5](g5.md), [quy ước đo](g5/benchmark.md) và [tiêu chí đạt](g5/acceptance.md). G4 tại `753cbb1` là mốc so sánh, [kế hoạch trên main](https://github.com/OrgGem/posql/commit/af49a02eeac48136142840b63aea912c981af86d) chốt ngưỡng và [báo cáo](g5/results.md) chốt kết quả lab. Mọi thử nghiệm G5 dùng dữ liệu tổng hợp và ghi riêng theo SHA. Giữ nguyên bằng chứng G3/G4.
@@ -27,7 +35,7 @@ D cập nhật [phiếu đầu vào](g4/inputs.md) cùng chủ ứng dụng, B, 
 | Ai đang làm gì, lần sau tiếp tục ở đâu? | [A](streams/a-tds.md), [B](streams/b-compiler.md), [C](streams/c-postgres.md), [D](streams/d-integration.md) | Từng luồng |
 | Thay đổi trường dữ liệu, kiểu và hành vi lỗi? | [contracts.md](contracts.md) và fixture chung khi có | Bên tạo soạn, bên nhận duyệt, D tích hợp |
 | Vì sao chọn phương án này? | [ADR](decisions/0001-gateway.md) trong decisions/ | Người đề xuất và người ra quyết định |
-| Tính năng nào đã được chứng minh? | [G1–G3](acceptance.md), [G4](g4/results.md) và bằng chứng theo revision | D xác nhận, người chạy cung cấp log đã lọc |
+| Tính năng nào đã được chứng minh? | [G1–G3](acceptance.md), [G4](g4/results.md), [G5](g5/results.md) và bằng chứng theo revision | D xác nhận, người chạy cung cấp log đã lọc |
 
 ## Quy tắc bàn giao
 
@@ -57,9 +65,15 @@ Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi `B2 · RPC-01 · 
 3. Ghép theo thứ tự hợp đồng và fixture → bên tạo và bên dùng → kiểm thử xuyên suốt. Dùng một thay đổi đồng bộ hoặc giữ song song hai phiên bản trong lúc chuyển. Không ghép một phiên bản làm hỏng luồng còn lại.
 4. Nếu sai kết quả hoặc sai kiểu, thu hồi quy tắc mới, quay về hợp đồng đã kiểm chứng và ghi ca hồi quy trước khi mở lại. D ghi kết quả trên bảng mốc.
 
+## CHG-004 · Đề nghị TOP tham số cho G6
+
+**Mở ngày 23-12-2026, chưa có hiệu lực.** B6.1 đề nghị theo [ADR 0002](decisions/0002-pagination.md). G5 từ chối `TOP (@take)` bằng 50001. Với [RPC hợp lệ](g6/workload.md), G6 dự kiến nhận giá trị int từ 0 đến 1.000, sinh `LIMIT $1::integer` và đánh số tham số còn lại theo lần dùng đầu. Trang sau dùng `@last` ở vị trí 2. Không đổi cú pháp TOP hằng, cấu trúc QueryPlan, kiểu trên TDS hay `customers-v1`.
+
+A duyệt TDS-06 và lỗi phiên, B duyệt PLAN-06 và REJ-06, C duyệt LIVE-06 và D duyệt PAGE-06. A/C xác nhận CAN-06, D giữ hai bài đo và đường quay lui. Nếu các bên đồng ý, D cập nhật hợp đồng v0.5 và mẫu cùng thay đổi triển khai. Cho tới lúc đó [v0.4](contracts.md) vẫn là chuẩn. Khi quay lui, client ngừng phát TOP tham số trước khi mở phiên mới trên G5 theo [BACK-06](g6/acceptance.md).
+
 ## CHG-003 · Đo thời gian trong lab
 
-A và D đã ghép bộ đếm theo từng phản hồi, tắt mặc định. [Quy ước v0.4](contracts.md) giữ nguyên kiểu dữ liệu chung. C báo thời gian PG và cờ tái sử dụng statement. B xác nhận SQL và metadata. D chỉ phân tích đồng hồ PG theo thứ tự trên **một phiên duy nhất**. Khi có nhiều phiên, dùng số liệu có thể đối chiếu tại client. Nếu thay cách phát token, đóng phiên, bind hay kiểu dữ liệu, mở CHG-004 trước khi ghép.
+A và D đã ghép bộ đếm theo từng phản hồi, tắt mặc định. [Quy ước v0.4](contracts.md) giữ nguyên kiểu dữ liệu chung. C báo thời gian PG và cờ tái sử dụng statement. B xác nhận SQL và metadata. D chỉ phân tích đồng hồ PG theo thứ tự trên **một phiên duy nhất**. Khi có nhiều phiên, dùng số liệu có thể đối chiếu tại client. Đề xuất tiếp theo về bind được ghi ở CHG-004.
 
 ## CHG-002 · G4 tích hợp trên Customers
 

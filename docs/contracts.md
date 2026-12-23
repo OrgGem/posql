@@ -2,6 +2,8 @@
 
 **Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ dữ liệu vẫn là `customers-v1`.
 
+**Đề xuất đang mở.** [CHG-004](coordination.md) và [mẫu G6](g6/workload.md) mô tả TOP tham số để bốn luồng rà soát. Hợp đồng v0.4 hiện hành chỉ nhận TOP hằng.
+
 ## Hồ sơ kết nối tham chiếu
 
 - Microsoft.Data.SqlClient 6.1.8 cho PoC. TDS 7.4, SQL Authentication, TCP 1433. Client thử nghiệm bật `Encrypt=True` và `TrustServerCertificate=False`, tắt `MultipleActiveResultSets` và `Pooling`. Dùng một kết nối tokio-postgres cho mỗi phiên, không dùng pool. Không dùng `Encrypt=Strict` vì chế độ đó cần TDS 8.0.

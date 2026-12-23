@@ -2,7 +2,9 @@
 
 **PoC Rust với Microsoft.Data.SqlClient.** Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.
 
-**G5 đạt 10/10 tiêu chí trong lab Customers.** Ở 10 phiên, p95 đọc đủ 256 hàng giảm 29,3–42,2% so với G4 đo cùng điều kiện. Ứng viên `87487c0` dùng lại câu lệnh PostgreSQL trong từng phiên, kiểm tra lại quyền và schema mỗi lần đọc, mã hóa chuỗi UTF-16 trong một lượt. Xem [kết quả và quyết định](docs/g5/results.md), [kế hoạch đã push](https://github.com/OrgGem/posql/commit/af49a02eeac48136142840b63aea912c981af86d), [cách đo](docs/g5/benchmark.md) và [bàn giao bốn luồng](docs/status.md). Staging tiếp tục để mở.
+**G6 đang ở bước lập kế hoạch.** [Bốn luồng phát triển](docs/g6.md) dự kiến thử đọc 2.501 khách hàng theo từng trang bằng `TOP (@take)` và khóa Id. Xem [mẫu truy vấn](docs/g6/workload.md), [tiêu chí nghiệm thu](docs/g6/acceptance.md) và [lý do chọn phương án](docs/decisions/0002-pagination.md). Bản G5 hiện dùng TOP hằng.
+
+**G5 đạt 10/10 tiêu chí trong lab Customers.** Ở 10 phiên, p95 đọc đủ 256 hàng giảm 29,3–42,2% so với G4 đo cùng điều kiện. Ứng viên `87487c0` dùng lại câu lệnh PostgreSQL trong từng phiên, kiểm tra lại quyền và schema mỗi lần đọc, mã hóa chuỗi UTF-16 trong một lượt. Xem [kết quả và quyết định](docs/g5/results.md), [G5 trên GitHub](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1), [cách đo](docs/g5/benchmark.md) và [bàn giao bốn luồng](docs/status.md). Staging tiếp tục để mở.
 
 **G4 đã triển khai phần kỹ thuật trong lab.** Có lọc theo khoảng với AND, kiểm tra NULL trên SortKey, TLS tới PG cho cả lệnh hủy, giới hạn phiên, kiểm tra sức khỏe, số liệu Prometheus và image Docker chạy không đặc quyền. Chưa chuyển lưu lượng thật. Xem [kết quả G4](docs/g4/results.md), [phiếu đầu vào](docs/g4/inputs.md) và [11 ca nghiệm thu staging](docs/g4/acceptance.md).
 
@@ -17,7 +19,7 @@
 | Nắm tiến độ, việc đang chặn, người cần phối hợp | [Bảng điều phối](docs/status.md) |
 | Quyết định có đầu tư hay không | [Tính khả thi và các phương án](docs/decisions/0001-gateway.md) |
 | Đọc luồng xử lý, giới hạn và cây thư mục | [Kiến trúc hệ thống](docs/architecture.md) |
-| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md), [kế hoạch G4](docs/g4.md) và [kế hoạch G5](docs/g5.md) |
+| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md), [G4](docs/g4.md), [G5](docs/g5.md) và [G6](docs/g6.md) |
 | Thay đổi dữ liệu đi qua các module | [Hợp đồng tích hợp](docs/contracts.md) |
 | Xác định thế nào là đúng | [Bộ ca và bằng chứng](docs/acceptance.md) |
 | Tiếp nhận công việc từ người hoặc phiên khác | [Quy ước phối hợp](docs/coordination.md) |

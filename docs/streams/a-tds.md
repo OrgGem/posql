@@ -16,8 +16,17 @@
 | A3 | Đạt trong lab | A2, C2 | ATTENTION, deadline, disconnect và dọn trạng thái. Báo cho D phạm vi tái sử dụng phiên đã chứng minh | SES-01, ERR-02 |
 | A4 | Đã ghép trong lab, chờ Q-01 và Q-04 | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
 | A5 | Đã ghép và kiểm tra trong lab | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
+| A6 | Sẵn sàng chuẩn bị | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao đầu G6
+
+**A6 · Sẵn sàng chuẩn bị, chưa triển khai.** Mốc `316658d` và hợp đồng v0.4. [Tiêu chí G6](../g6/acceptance.md) áp dụng cho Customers trong lab. Staging vẫn mở.
+
+1. **A6.1 · Tuần 1.** Dùng `posql-tds/src/{rpc,response}.rs` và executor giả. Nhận hai tham số int đảo thứ tự từ D. So byte SQLBatch và RPC riêng ở 0, 1, 256, 1.000 hàng. Giao B tên và kiểu đã giải mã, D số hàng, metadata, cờ DONE và EOM theo [mẫu](../g6/workload.md).
+2. **A6.2 · Tuần 2.** Ghép B6.2 qua `posql-server/src/{main,stream}.rs`. Kiểm tra 50001 không vào PG và phiên dùng tiếp được. So chuỗi RPC của trang rỗng, đủ và cuối. Thử trang thứ hai lỗi sau một số hàng, tránh DONE thành công khi executor chưa xác nhận. Chuyển tình huống cho D kiểm tra mốc client.
+3. **A6.3 · Tuần 3–4.** Phối hợp C6.3 cùng D chạy ATTENTION, mất client và ghi TLS chậm với PG chờ khóa, kể cả khi phiên khác đang đọc ngược chiều. Giao thời gian dọn, dấu vết gói đã lọc và bằng chứng phiên còn lại hoạt động. Dừng nếu có ACK vào gói dở, rò phiên hoặc vượt hạn CAN-06.
 
 ## Bàn giao G5
 

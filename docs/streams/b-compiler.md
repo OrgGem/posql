@@ -16,8 +16,17 @@
 | B3 | Đạt trong lab | B2, bộ Customers từ D | Gắn phiên bản ánh xạ cho từng plan, kiểm tra tác vụ đọc dài và ca bị từ chối. Chờ mẫu thực tế để đánh giá ứng dụng | SES-02, ERR-02, LOAD-01 |
 | B4 | Đã ghép trong lab, chờ Q-01 và Q-03 | Dữ liệu Customers, mẫu từ D và ánh xạ cùng C | Đối chiếu từng tác vụ và hành vi từ chối theo [Kế hoạch G4](../g4.md) | APP-04, SQL-04, MAP-04 |
 | B5 | Đã ghép và kiểm tra trong lab | Ánh xạ customers-v1, truy vấn chuẩn D5.1 | [Kế hoạch G5](../g5.md) · Khóa ngữ nghĩa, thử giảm chi phí compile theo số liệu | ROW-05, PLAN-05, BASE-05, TDS-05 |
+| B6 | Sẵn sàng chuẩn bị | Parser 0.64 và hợp đồng v0.4 | [Kế hoạch G6](../g6.md) · TOP int, LIMIT có kiểu và trường hợp từ chối | PLAN-06, REJ-06, PAGE-06 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao đầu G6
+
+**B6 · Sẵn sàng chuẩn bị, chưa triển khai.** Mốc `316658d` và hợp đồng v0.4. [Tiêu chí G6](../g6/acceptance.md) áp dụng cho Customers trong lab. Staging vẫn mở.
+
+1. **B6.1 · Tuần 1.** Đề nghị [CHG-004](../coordination.md) theo [ADR 0002](../decisions/0002-pagination.md). Trong `posql-compiler/src/{lib,tests}.rs`, chứng minh G5 từ chối TOP tham số. Chốt với A/C/D AST được nhận, SQL, kiểu, thứ tự bind và mẫu lỗi [PLAN-06](../g6/workload.md) trước khi mở rộng.
+2. **B6.2 · Tuần 2.** Sau khi duyệt, xử lý lượng TOP trước danh sách cột và WHERE bằng cùng Binder. Chỉ nhận một tên RPC hợp lệ trong nhánh mới, kiểm giá trị 0–1.000 trên mỗi request, sinh LIMIT từ vị trí có kiểu. Giữ kiểm tra ORDER BY, alias và nhánh TOP hằng. Giao C hai plan với tham số đảo và lặp, A các ca 50001.
+3. **B6.3 · Tuần 3–4.** Chạy `cargo test --locked -p posql-compiler --all-targets`, đối chiếu với C và D ở biên int32, khóa rời rạc, NULL, alias, SQL chứa nhiều câu và cỡ không hợp lệ sau lần gọi đúng. Xác nhận các ca G5, không thu hẹp tập SQL cũ. Nếu sai thứ tự hoặc kiểu, dừng ghép nhánh mới và giữ lại ca hồi quy.
 
 ## Bàn giao G5
 

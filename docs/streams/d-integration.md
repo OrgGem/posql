@@ -16,8 +16,17 @@
 | D3 | Đạt trong lab | A3, B3, C3 để nghiệm thu | Kiểm tra tách phiên, tải và tác vụ Customers. Chờ Q-01 để đánh giá tác vụ thật. So sánh với tokio-postgres trực tiếp, diễn tập quay lui, chốt có thí điểm hay không | G1 + G2 + G3 |
 | D4 | Đã ghép trong lab, chờ đầu vào staging | Chủ ứng dụng, vận hành và A4/B4/C4 | [Kế hoạch G4](../g4.md) · Bộ thử nghiệp vụ, CI, báo cáo staging và đề xuất quyết định | APP-04, CI-04, OPS-04, LOAD-04, BACK-04 |
 | D5 | Đã ghép và kiểm tra trong lab | G4 đã push, mẫu B5.1 và số liệu A/C | [Kế hoạch G5](../g5.md) · Bộ đo ba đường, báo tiến độ và kết luận theo SHA | BASE-05, PERF-05, TAIL-05, COST-05, BACK-05 |
+| D6 | Sẵn sàng chuẩn bị | G5 trên main, mẫu A/B/C | [Kế hoạch G6](../g6.md) · Client, bộ chấm điểm và khôi phục G5 | PAGE-06, REG-06, LOAD-06, OPS-06, BACK-06 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao đầu G6
+
+**D6 · Sẵn sàng chuẩn bị, chưa triển khai.** Mốc `316658d` và hợp đồng v0.4. [Tiêu chí G6](../g6/acceptance.md) áp dụng cho Customers trong lab. Staging vẫn mở.
+
+1. **D6.1 · Tuần 1.** Giữ [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) làm đối chứng, tách checkout và thư mục build. Đưa cho A/B/C phiên bản SqlClient, CA tạm, danh sách kỳ vọng tạo độc lập và kết quả trang hằng. Chốt CHG-004 cùng ba bên. Kiểm tra độ nhiễu bằng hai bản G5 trước khi chấm.
+2. **D6.2 · Tuần 2–3.** Thêm client trong `tests/clients/dotnet/` và bộ chạy G6 riêng. Kiểm tra mốc sau đóng reader, đổi phiên, hai chiều, trang hỏng và không tự phát lại. Viết test cho bộ chấm, in tiến độ mỗi 30 giây. Ghép hồi quy, TLS, image, ca hủy A/C và tải nhanh. Gửi một SHA sạch để cả ba luồng xác nhận.
+3. **D6.3 · Tuần 4.** Dành máy riêng cho REG-06 và LOAD-06. Dừng mẫu mới, diễn tập BACK-06 trên hai cổng. Ghi bằng chứng theo SHA, số đạt/lỗi/bỏ qua, ngưỡng, hạn chế và hành động tiếp theo vào từng luồng và [bảng chung](../status.md). Khi còn thiếu bất kỳ mã nào, giữ G5. Q-01, Q-03 và Q-04 vẫn mở.
 
 ## Bàn giao G5
 

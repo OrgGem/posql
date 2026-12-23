@@ -16,8 +16,17 @@
 | C3 | Đạt trong lab | C2, A2 | Hủy lệnh, xử lý thay đổi kiểu, client chậm và lỗi giữa luồng. Đo kết nối và bộ nhớ cùng D | SES-01, SES-02, ERR-02, LOAD-01 |
 | C4 | Đã ghép trong lab, chờ Q-03 và Q-04 | C3, Q-03, Q-04, CA và hostname staging | [Kế hoạch G4](../g4.md) · Xác minh TLS, ánh xạ, giới hạn kết nối và hủy lệnh trên staging | PG-TLS-04, MAP-04, CAP-04, CAN-04 |
 | C5 | Đã ghép và kiểm tra trong lab | SQL chính xác B5.1, dữ liệu và lịch D5.1 | [Kế hoạch G5](../g5.md) · Đo từng thao tác PG, giảm lượt chuẩn bị dư khi an toàn | PLAN-05, CAN-05, COST-05, OPS-05 |
+| C6 | Sẵn sàng chuẩn bị | SQL tham chiếu và PG tạm | [Kế hoạch G6](../g6.md) · Thực thi, phiên đã làm nóng và dọn lệnh | PLAN-06, LIVE-06, CAN-06, OPS-06 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao đầu G6
+
+**C6 · Sẵn sàng chuẩn bị, chưa triển khai.** Mốc `316658d` và hợp đồng v0.4. [Tiêu chí G6](../g6/acceptance.md) áp dụng cho Customers trong lab. Staging vẫn mở.
+
+1. **C6.1 · Tuần 1.** Dựng bảng [Customers mẫu](../g6/workload.md) riêng cho từng nhóm, nạp bằng role chuẩn bị, chạy truy vấn tham chiếu với role đọc. Thu EXPLAIN cho trang đầu, giữa và cuối, so thứ tự Id ở cỡ 256 và 1.000. Gửi B kiểu int4 và D quy trình khôi phục dữ liệu.
+2. **C6.2 · Tuần 2.** Dùng `posql-postgres/src/{lib,prepared}.rs` với plan từ B. Trên một phiên, lặp trang sau, đổi cỡ, đổi khóa rồi xen kẽ hai mẫu SQL. Kiểm tra dùng lại statement theo SQL, kiểu và định danh bảng, luôn bind giá trị mới. Thử đổi quyền, bảng, khóa và kiểu trên phiên đã làm nóng, kể cả trang rỗng. Gửi D thống kê prepare và kiểm tra LIVE-06.
+3. **C6.3 · Tuần 3–4.** Thử thay dữ liệu đã commit giữa hai trang, không giữ giao dịch qua hai request. Phối hợp A6.3 đo hủy và TLS sai, C đối chiếu phiên thực bằng `pg_stat_activity` và khóa còn lại. Giao D bằng chứng sau chạy tải và quay lui. Dừng khi sai quyền, rò kết nối hoặc đọc hàng ngoài bảng gốc.
 
 ## Bàn giao G5
 
