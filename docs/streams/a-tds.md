@@ -15,19 +15,75 @@
 | A2 | Đạt trong lab | A1, hợp đồng bind của B2 | RPC theo tên và ID, NULL, token kết thúc, lỗi bind và kiểu không hỗ trợ. Kiểm tra truy vấn tiếp theo trên cùng phiên | RPC-01, RPC-02, REJ-01, REJ-02 |
 | A3 | Đạt trong lab | A2, C2 | ATTENTION, deadline, disconnect và dọn trạng thái. Báo cho D phạm vi tái sử dụng phiên đã chứng minh | SES-01, ERR-02 |
 | A4 | Đã ghép trong lab, chờ Q-01 và Q-04 | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
-| A5 | Sẵn sàng lập mốc đo | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
+| A5 | Đã ghép và kiểm tra trong lab | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Bàn giao đầu G5
+## Bàn giao G5
 
-**23-12-2026 · A5 · Sẵn sàng · chưa triển khai.** Bắt đầu từ [G4 trên main](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e), hợp đồng v0.4 và Customers trong lab. Staging tiếp tục để mở. Dùng [phép đo chung](../g5/benchmark.md) và [tiêu chí G5](../g5/acceptance.md).
+**23-12-2026 · A5 · Đã ghép trên `87487c0`.** Phạm vi là [Customers](b-compiler.md) trong lab, hợp đồng v0.4. So với [G4](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e) tại `753cbb1`, ứng viên A sửa bộ ghi UTF-16 và bổ sung chẩn đoán tùy chọn. Xem [kết quả tích hợp](../g5/results.md) và [bằng chứng CAN-05](../evidence/g5/87487c0/lab-20261223/checks.log). Staging vẫn mở.
 
-1. **A5.1 · Tuần 1.** Tại `crates/posql-server/src/{main,stream,metrics}.rs` và `crates/posql-tds/src/response.rs`, đếm gói, byte, số lần ghi và thời gian chờ TLS. Tách mốc ghi xong hàng đầu với gửi xong DONE. G4 đã gom hàng sau vào gói. Với đúng SQLBatch Id/Name 256 hàng của D, dự tính 7.680 byte ROW + 38 byte metadata + 13 byte DONE, thành ba gói TDS gồm cả header là 53, 4.096 và 3.606 byte. Xác nhận bằng test byte. Số gói TDS không suy ra số bản ghi TLS.
-2. **A5.2 · Tuần 2.** Dùng writer trong bộ nhớ, sau đó TLS có giới hạn để tách mã hóa khỏi I/O. So từng biến thể của `encode_row`, `ResponseWriter::row` và `flush`. Thử ghi bù độ dài sau một lượt mã hóa UTF-16, hoàn tác hàng lỗi và giữ kiểm tra giới hạn 50 đơn vị mã. Đo trước khi thay cách kiểm tra cột hay sao chép bộ đệm. Giữ nguyên chuỗi byte đúng của SQLBatch và RPC.
-3. **A5.3 · Tuần 3–4.** Nếu kết quả chỉ vào chi phí điều phối, cùng C thử lấy thêm hàng đã sẵn trong cửa sổ tám hàng, tính cả hàng tạm đã rút. Không đợi đầy, vẫn gửi ngay hàng đầu. Giữ nhánh điều khiển hoạt động khi ghi bị chặn và không nối ACK vào gói dở. Thử lại hàng rỗng, qua ranh giới gói, 1.000/1.001 hàng, ATTENTION và mất kết nối.
+**CHG-003 · A và D.** [Đề nghị ghép bộ đếm nội bộ](../contracts.md#chg-003--chẩn-đoán-nội-bộ-g5) bổ sung lifetime khi khai báo tường minh kiểu writer. Giữ lời gọi tạo writer, hình dạng token và hợp đồng v0.4. D đối chiếu trên cả SQLBatch và RPC, có và không có chẩn đoán.
 
-**Giao cho C/D.** Tệp số liệu theo cỡ kết quả, vị trí chờ, test byte và bằng chứng phiên khác vẫn đọc được. Chạy `cargo test --locked -p posql-tds -p posql-server`, sau đó D chạy `python3 tests/g4.py` với PG thật. Nếu cải thiện thời gian cuối nhưng vi phạm TAIL-05 hay CAN-05, loại thay đổi.
+### A5.1 · Đo thời gian và kiểm tra byte TDS-05
+
+Chỉ đặt `POSQL_PROFILE=1` khi chẩn đoán riêng trong lab. Mặc định tắt, không lấy thêm mốc đồng hồ trong vòng lặp hàng. Dùng `session` và `request` để ghép hai dòng stderr của cùng yêu cầu. Thời gian theo µs, không ghi SQL, giá trị hay thông tin đăng nhập.
+
+| Dòng và trường | Phạm vi |
+|---|---|
+| `profile=compile decode_us compile_us` | Sau khi nhận đủ gói, đo giải mã thành công và lời gọi compiler riêng |
+| `profile=tds rows packets bytes` | Chỉ ghi sau khi gửi thành công toàn bộ kết quả. Mỗi gói tương ứng một lần `write_all`. Số byte gồm header TDS, chưa qua TLS |
+| `first_us total_us` | Từ lúc bắt đầu `pump` sau compile tới khi ghi và flush xong hàng đầu, rồi tới khi flush xong token cuối. Loại `rows=0` khỏi thống kê hàng đầu dù log ghi `first_us=0` |
+| `encode_us write_us` | Tổng thời gian mã hóa các ROW và tổng thời gian trong `write_all` cùng `flush` trên TLS, gồm cả thời gian chờ |
+| `row_wait_us` | Từ đầu hoặc sau lần chuyển hàng trước đến mỗi lần nhận hàng. Gồm thời gian chạy executor PostgreSQL cùng task. Không tính khoảng sau hàng cuối chờ COMMIT |
+
+Các khoảng chờ có thể trùng với thời gian của C. Không cộng mốc PG và TDS, không suy ra số bản ghi TLS từ số gói TDS. Chỉ số ở server khác đồng hồ SqlClient của D. Tắt chẩn đoán khi xét [hồ sơ dài](../g5/benchmark.md).
+
+[Kiểm thử bộ ghi](../../crates/posql-tds/src/response.rs) so từng byte của metadata, 256 hàng, token kết thúc và cờ EOM. SQLBatch có 38 byte metadata, 7.680 byte ROW, 13 byte DONE và 3 header 8 byte. Ba gói lần lượt 53, 4.096, 3.606 byte. RPC có DONEINPROC, RETURNSTATUS và DONEPROC, nâng gói cuối lên 3.624 byte. Cả hai gửi gói đầu ngay sau hàng đầu.
+
+### A5.2 · Thử riêng bộ ghi
+
+Giả thuyết là ghi trực tiếp từng đơn vị UTF-16 vào bộ đệm rồi điền độ dài sẽ giảm chi phí duyệt chuỗi. Thử riêng 256 hàng trong bộ nhớ trước khi thêm chẩn đoán. Ở lượt đầu, G4 mất 22.509 ns mỗi phản hồi, `flat_map` một lượt mất 24.359 ns, thêm nhánh ASCII mất 11.810 ns, vòng lặp `put_u16_le` mất 8.012 ns. Lượt đảo thứ tự có nhiễu, G4 lên 49.579 ns và vòng lặp lên 13.760 ns. Chọn vòng lặp đơn giản để kiểm tra tiếp hai chiều với TLS. Dừng sau tối đa 51 đơn vị mã, từ chối nếu vượt 50 và hoàn tác toàn bộ hàng lỗi. Giữ kiểm tra cột và cách đóng gói của G4.
+
+Bảng sau đo [ví dụ Release](../../crates/posql-tds/examples/response_bench.rs) với phiên bản cuối của A và ví dụ giống hệt trên G4. Thứ tự G4, A, A, G4. Đơn vị ns/phản hồi. Mỗi ô là trung vị bảy lần đo trung bình theo nhóm sau khi bỏ nhóm làm nóng. Với 256 hàng, mỗi nhóm gồm 972 phản hồi trong bộ nhớ hoặc 63 qua TLS 1.2 trên kênh hai chiều giới hạn 4.096 byte. Đường TLS gồm đọc và đối chiếu byte trên cùng tiến trình, bắt tay một lần trước khi đo.
+
+| Đường | Hàng | Byte TDS | G4 lần 1 | A lần 1 | A lần 2 | G4 lần 2 |
+|---|---:|---:|---:|---:|---:|---:|
+| Bộ nhớ | 0 | 59 | 287 | 155 | 150 | 151 |
+| Bộ nhớ | 1 | 74 | 271 | 184 | 178 | 170 |
+| Bộ nhớ | 16 | 473 | 1.460 | 629 | 588 | 1.311 |
+| Bộ nhớ | 256 | 7.755 | 23.726 | 7.267 | 7.096 | 22.212 |
+| Bộ nhớ | 1.000 | 30.869 | 93.635 | 27.523 | 27.673 | 93.397 |
+| TLS | 0 | 59 | 1.533 | 1.516 | 1.561 | 1.540 |
+| TLS | 1 | 74 | 3.009 | 2.876 | 2.908 | 2.726 |
+| TLS | 16 | 473 | 6.007 | 4.724 | 4.770 | 5.645 |
+| TLS | 256 | 7.755 | 39.747 | 20.286 | 18.795 | 36.056 |
+| TLS | 1.000 | 30.869 | 142.753 | 80.984 | 75.616 | 142.792 |
+
+Ở 256 hàng cả hai lượt qua TLS đều giảm 17–20 µs. Kết quả 0–1 hàng dao động. Phép đo cô lập không có PostgreSQL, TCP hay SqlClient, chưa đủ để kết luận PERF-05. Tái hiện từ thư mục gốc, dùng chứng chỉ tạm của lab. Khi chạy trên checkout G4, chép cùng tệp `examples/response_bench.rs` vào crate TDS và dùng thư mục build riêng.
+
+```sh
+cargo run --locked --release -p posql-tds --example response_bench
+PYTHONPATH=tests python3 - <<'PYBENCH'
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+from smoke import certs, lab_env
+with TemporaryDirectory() as folder:
+    root = Path(folder)
+    env = lab_env() | certs(root) | {"SSL_CERT_FILE": str(root / "ca.pem")}
+    run(["cargo", "run", "--locked", "--release", "-p", "posql-tds",
+         "--example", "response_bench", "--", "--tls"], env=env, check=True)
+PYBENCH
+```
+
+### A5.3 · Giữ đường hủy và bàn giao
+
+Chưa có bằng chứng cần đổi cách lấy hàng. Giữ cửa sổ tám hàng, giới hạn gói 4.096 byte, nhánh đọc ATTENTION hoạt động cả lúc chờ ghi và quy tắc đóng khi gói dở. [Test ở server](../../crates/posql-server/src/stream.rs) so byte giữa bật và tắt chẩn đoán với executor giả cho tập rỗng, 1.000 hàng và lỗi muộn 50002 sau 1.000 hàng. Test bộ ghi xác nhận 25 ký tự ngoài BMP hợp lệ, 26 ký tự bị từ chối, kể cả trường hợp ngắt giữa cặp surrogate sau 49 ký tự ASCII.
+
+- `cargo test --locked -p posql-tds -p posql-server --all-targets` đạt 21 test TDS và 11 test server, gồm ATTENTION và ngắt kết nối lúc ghi TLS bị chặn. Ca `postgres_stalled_tls` đã chạy trên PostgreSQL thật trong `python3 tests/g4.py`. Clippy cùng phạm vi với `-D warnings` đạt.
+- **Kết quả tích hợp.** CAN-05 đạt với 178 ms cho ATTENTION và 105 ms cho ngắt kết nối. Tại 256 hàng, 708/708 lần đo chi tiết đều ghi đúng 7.755 byte và 3 gói. [Chỉ thay A](../evidence/g5/87487c0/lab-20261223/onlyA/trials.jsonl) giảm CPU 1,6–4,8% ở ba lượt ngắn. P95 tại client dao động trong mức nhiễu, không quy mức giảm của bản ghép cho riêng bộ ghi.
+- **Khi thay bộ ghi, C/D** chạy CAN-05 với TLS hai chặng, xác nhận cả hai đường hủy dưới 3 giây và phiên thứ hai đọc được. Chạy riêng TLS sai. **B/D** đối chiếu ROW-05 và TDS-05 bằng driver, gồm 1.001 hàng với và không có TOP. **D** xét TAIL-05, OPS-05 và các tiêu chí còn lại trên bản ghép. Nếu sai byte, chậm hàng đầu quá ngưỡng hoặc hủy lỗi, dừng ứng viên và mở lại phiên mới trên G4 theo BACK-05. Không phát lại câu lệnh đang trả dở.
 
 ## Kế hoạch G4
 

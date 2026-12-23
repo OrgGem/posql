@@ -1,0 +1,112 @@
+{
+  "started_utc": "2026-12-23T06:08:51+00:00",
+  "mode": "probe",
+  "revision": "af49a02eeac48136142840b63aea912c981af86d",
+  "baseline": "753cbb18b086a13251af773b3f97837cd030e13e",
+  "sha256": {
+    "g4": "7584c2801be492f440e3b3fd0ccead480b43ebdeae30683036cf907d815cb713",
+    "g5": "7584c2801be492f440e3b3fd0ccead480b43ebdeae30683036cf907d815cb713",
+    "direct": "94ab02d907065ca6d9acb3f73052743bc7dd434e345cbbb3b7e82d5ab64611bd",
+    "client": "fa1292d51e94eaaa9ea658ee53422d56b9fd78da932c73c2d2f5f4103eb43299"
+  },
+  "kernel": "6.18.64",
+  "cpu_count": 5,
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "warmup_s": 1,
+  "duration_s": 2,
+  "schedule": [
+    {
+      "rows": 0,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 0,
+      "clients": 1,
+      "trial": 1,
+      "path": "g4"
+    },
+    {
+      "rows": 0,
+      "clients": 1,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 1,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 1,
+      "clients": 1,
+      "trial": 1,
+      "path": "g4"
+    },
+    {
+      "rows": 1,
+      "clients": 1,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 16,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 16,
+      "clients": 1,
+      "trial": 1,
+      "path": "g4"
+    },
+    {
+      "rows": 16,
+      "clients": 1,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g4"
+    },
+    {
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g5"
+    }
+  ],
+  "tls": "TDS 1.2, PostgreSQL loopback NoTls",
+  "mapping": "customers-v1"
+}

@@ -15,19 +15,56 @@
 | C2 | Đạt trong lab | C1, B0 | Bind vị trí có kiểu, tham số NULL, kiểm tra giới hạn UTF-16. So sánh schema trước khi trả metadata | RPC-01, RPC-02, ORD-01, TYPE-01, TYPE-02 |
 | C3 | Đạt trong lab | C2, A2 | Hủy lệnh, xử lý thay đổi kiểu, client chậm và lỗi giữa luồng. Đo kết nối và bộ nhớ cùng D | SES-01, SES-02, ERR-02, LOAD-01 |
 | C4 | Đã ghép trong lab, chờ Q-03 và Q-04 | C3, Q-03, Q-04, CA và hostname staging | [Kế hoạch G4](../g4.md) · Xác minh TLS, ánh xạ, giới hạn kết nối và hủy lệnh trên staging | PG-TLS-04, MAP-04, CAP-04, CAN-04 |
-| C5 | Sẵn sàng lập mốc đo | SQL chính xác B5.1, dữ liệu và lịch D5.1 | [Kế hoạch G5](../g5.md) · Đo từng thao tác PG, giảm lượt chuẩn bị dư khi an toàn | PLAN-05, CAN-05, COST-05, OPS-05 |
+| C5 | Đã ghép và kiểm tra trong lab | SQL chính xác B5.1, dữ liệu và lịch D5.1 | [Kế hoạch G5](../g5.md) · Đo từng thao tác PG, giảm lượt chuẩn bị dư khi an toàn | PLAN-05, CAN-05, COST-05, OPS-05 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Bàn giao đầu G5
+## Bàn giao G5
 
-**23-12-2026 · C5 · Sẵn sàng · chưa triển khai.** Bắt đầu từ [G4 trên main](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e), hợp đồng v0.4 và Customers trong lab. Staging tiếp tục để mở. Dùng [phép đo chung](../g5/benchmark.md) và [tiêu chí G5](../g5/acceptance.md).
+**23-12-2026 · C5 · Đã ghép trên `87487c0`.** Đã triển khai C5.1–C5.3 từ [G4](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e). Các số dưới đây dùng để chọn phương án tại PostgreSQL. D tổng hợp [nghiệm thu G5](../g5/acceptance.md) và quyết định giữ hay quay lui. Q-03, Q-04 và staging tiếp tục để mở.
 
-1. **C5.1 · Tuần 1.** Tại `crates/posql-postgres/src/lib.rs`, đo `checked_customers`, `read_rows`, `forward_rows` và `decode_name`. Ghi riêng thời gian giao dịch, khóa, catalog, chuẩn bị, chờ hàng, chuyển kiểu, chờ chỗ kênh và commit. So SQL ở `examples/pg_load.rs` với SQL của B bằng kế hoạch thực thi trên PG tạm. Thực hiện ngoài cửa sổ nghiệm thu.
-2. **C5.2 · Tuần 2.** So G4 gọi `query_one` với hai biến thể độc lập cho CHECK_CUSTOMERS. Thử `query_typed_one` với kiểu INT4, sau đó thử chuẩn bị câu catalog một lần trong phiên. Mỗi lần đọc vẫn phải mở giao dịch chỉ đọc, khóa đúng bảng bằng ONLY, thực thi lại truy vấn catalog, đối chiếu kiểu, khóa chính và quyền trước khi trả dữ liệu. Không lưu kết quả kiểm tra quyền hoặc schema.
-3. **C5.3 · Tuần 3–4.** Chỉ khi prepare SELECT còn đáng kể, thử tái dùng một Statement gần nhất trong chính kết nối PG. Khóa theo phiên bản mapping, SQL đã sinh và kiểu bind. Đặt giới hạn byte và bỏ qua lưu khi vượt. Tách giá trị bind mỗi yêu cầu, xác minh metadata kể cả tập rỗng, hủy mục khi lỗi hoặc đóng phiên. Không thay thẳng bằng luồng hàng thiếu metadata khi không có hàng. Không phát lại truy vấn. Nếu thời gian nằm ở chuyển hàng, ưu tiên thử nghiệm kênh cùng A.
+### Thay đổi và điều kiện an toàn
 
-**Giao cho B/D.** So sánh số lần prepare, chi phí theo cỡ kết quả, phiên PG và kết quả sau đổi kiểu, mất khóa, cấp dư quyền cột, thu hồi quyền, tạo lại bảng cùng tên và bảng con kế thừa. Chạy `cargo test --locked -p posql-postgres`. A/D chạy hủy, TLS, kiểm tra phiên qua `tests/g4.py` và `tests/smoke.py`. Bất kỳ sai khác quyền hoặc dữ liệu nào đều chặn ghép.
+- [Session::execute](../../crates/posql-postgres/src/lib.rs) mở giao dịch chỉ đọc cho từng lần đọc bảng. `tokio::join!(biased)` gửi `LOCK TABLE ONLY public.customers IN ACCESS SHARE MODE` trước truy vấn catalog trên cùng kết nối. PostgreSQL chạy tuần tự. Nếu khóa lỗi, giao dịch bị hủy. Chỉ gửi SELECT dữ liệu sau khi cả hai thao tác thành công và đã kiểm tra lại role, quyền, loại bảng, cột, kiểu, NULL, collation và khóa chính.
+- [Prepared](../../crates/posql-postgres/src/prepared.rs) giữ trong từng phiên một Statement catalog và tối đa một Statement SELECT bảng. Dùng `pg_catalog.to_regclass` mỗi lần thực thi catalog để tra OID hiện tại, kể cả khi đổi tên bảng cũ rồi tạo bảng mới. Khóa SELECT gồm OID, phiên bản mapping, đúng SQL đã sinh và dãy kiểu bind INT4. Không giữ SQL dài hơn 8.192 byte, giá trị bind, hàng hay kết quả kiểm tra quyền. SELECT không đọc bảng không đẩy mục bảng khỏi bộ nhớ.
+- Mỗi lần đọc dùng bind mới và đối chiếu kiểu cùng typmod của metadata kể cả tập rỗng. Giữ `ONLY`, khóa tới commit, kênh 8 hàng, giới hạn 1.000 hàng, 1 MiB và 50 đơn vị UTF-16. Gặp lỗi, hủy future đang chạy hoặc đóng phiên sẽ bỏ các Statement. Không phát lại truy vấn hoặc gửi lại hàng dở. Probe dùng cùng đường kiểm tra trên một kết nối riêng.
+
+### C5.1 · Đối chiếu và chẩn đoán
+
+Trên PostgreSQL 17.12 tạm, role đọc, sau ANALYZE, so `EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF)` của [hai câu SQL](../g5/benchmark.md). Ở 1, 16 và 256 hàng, cả hai dùng Seq Scan và Sort. Tại 256 hàng, cả hai dùng quicksort 34 kB và có 5 lần trúng bộ đệm chia sẻ. Ở 1.000 hàng, `ORDER BY customer_id` trực tiếp dùng Index Scan trên khóa chính, còn `ASC NULLS FIRST` của compiler dùng Seq Scan và Sort 63 kB. Giữ nguyên hai câu. Chênh lệch ở 1.000 hàng gồm cả kế hoạch PG.
+
+Bật `POSQL_PROFILE=1` trước khi mở phiên để [ghi thời gian](../../crates/posql-postgres/src/profile.rs) trên stderr sau mỗi lần đọc thành công, ngoài cửa sổ nghiệm thu. Mặc định tắt. Dòng `profile=pg` chỉ có số hàng, thời lượng µs và cờ `catalog_hit`, `select_hit`. `first_row_us` tính từ khi bắt đầu thực thi tới khi giải mã xong hàng đầu, bằng 0 nếu rỗng. Bỏ mẫu rỗng khi tính phân vị hàng đầu. `lock_us` tính tới lúc nhận kết quả khóa. `catalog_us` gồm chuẩn bị catalog khi cần và phần thời gian còn lại sau khi nhận khóa. Hai phản hồi có thể đến cùng đợt nên không thể dùng riêng `catalog_us` làm thời gian xử lý của PostgreSQL. `read_us` bao gồm chờ stream, giải mã, chờ kênh và chuyển hàng. Không cộng các phân vị.
+
+Đo riêng một phiên Rust Release, kênh 8 hàng với phía nhận đọc ngay, 15 lần làm nóng rồi lấy p50 của 100 lần mỗi cỡ, đơn vị µs. Có đo thời gian, chưa đi qua TDS.
+
+| Hàng | BEGIN | Khóa | Catalog | Prepare | Hàng đầu | Chờ stream | Giải mã | Chờ kênh | Đọc | COMMIT | Tổng |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 213 | 381 | 24 | 0 | 926 | 240 | 0 | 0 | 242 | 209 | 1.145 |
+| 16 | 203 | 388 | 68 | 0 | 948 | 239 | 5 | 4 | 257 | 222 | 1.179 |
+| 256 | 204 | 464 | 3 | 0 | 1.147 | 439 | 71 | 44 | 607 | 251 | 1.638 |
+| 1.000 | 204 | 436 | 1 | 0 | 1.314 | 875 | 175 | 122 | 1.304 | 256 | 2.309 |
+
+### C5.2–C5.3 · Chọn phương án
+
+Thử trực tiếp bằng tokio-postgres trên một kết nối PG loopback, từ trước BEGIN đến hết COMMIT, có kiểm tra kết quả và giải mã, chưa qua kênh hoặc TDS. Luân phiên năm biến thể trong mỗi vòng. Mỗi lượt làm nóng 15 vòng rồi đo 200 vòng tại 256 hàng. Bảng ghi từng p95 theo thứ hạng gần nhất, đơn vị µs.
+
+| Biến thể | Lượt 1 | Lượt 2 | Lượt 3 |
+|---|---:|---:|---:|
+| Cách gọi G4, `query_one` với chuỗi catalog | 2.407 | 4.503 | 2.127 |
+| Thay bằng `query_typed_one` INT4 | 2.015 | 2.261 | 1.910 |
+| Chuẩn bị catalog một lần mỗi phiên | 1.601 | 1.892 | 1.357 |
+| Như trên và tái dùng SELECT | 1.301 | 1.442 | 1.070 |
+| Như trên và gửi nối tiếp khóa, catalog không chờ lượt về | 1.116 | 1.182 | 994 |
+
+Chọn biến thể cuối cho ứng viên. Sau khi chuẩn bị catalog, p50 riêng cho prepare SELECT vẫn là 112, 171 và 146 µs. Khi dùng lại Statement, cả ba lượt đều dưới 1 µs. Thử phụ 40 vòng mỗi lượt tại 1, 16 và 1.000 hàng dao động mạnh hơn. Ví dụ tại 1 hàng, p95 lượt 3 tăng từ 1.190 lên 5.049 µs khi gửi nối tiếp. Dùng [kết quả dài ở SqlClient](../g5/results.md) cho PERF-05, TAIL-05 và COST-05. Không lấy số từ hai phép đo riêng này để chấm các mã đó.
+
+### Kiểm tra và tiếp nhận
+
+- `cargo test --locked -p posql-postgres --lib` đạt 10/10. Hai ca thêm kiểm tra khóa và giới hạn byte SQL đa byte. `cargo clippy --locked -p posql-postgres --lib --tests -- -D warnings` đạt.
+- Thử độc lập trên PG tạm với cùng một Session đã làm nóng. Đổi bind giữa Id 1–3 và NULL trả đúng dữ liệu mới. Tập rỗng sai metadata hoặc mapping bị chặn. Hai lần đọc SQL quá trần đều có `select_hit=0`. Thu hồi SELECT, cấp UPDATE riêng một cột, đổi SortKey thành bigint hoặc bỏ khóa chính đều bị chặn trước hàng đầu. Khôi phục sau từng thay đổi, lần đọc hợp lệ đầu tiên phải chuẩn bị lại cả hai Statement. Hàng chỉ nằm ở bảng con kế thừa không xuất hiện.
+- Đổi tên bảng cũ và tạo bảng mới hợp lệ cùng tên trả dữ liệu mới ngay, với `catalog_hit=1 select_hit=0`. Làm lại bằng bảng sai kiểu thì bị chặn kể cả khi lọc ra tập rỗng. Không có dòng chẩn đoán khi tắt cờ. Lần đầu chạy công cụ thử riêng phải dừng do đọc stdin đồng bộ trên cùng luồng xử lý rollback. Đã tách luồng điều khiển khỏi runtime PostgreSQL và chạy lại trọn bộ trên fixture mới.
+- **Kết quả ghép.** [Chỉ thay C](../evidence/g5/87487c0/lab-20261223/onlyC/trials.jsonl) giảm p95 đọc hết 256 hàng tại 10 phiên từ 37,4 đến 42,9% trong ba lượt ngắn. [Hồi quy](../evidence/g5/87487c0/lab-20261223/checks.log) chặn thay kiểu, mất khóa chính, thu hồi quyền và thay bảng rỗng sai kiểu trên phiên nóng. CAN-05 đạt cả hai đường hủy, kiểm tra sai CA, sai tên và tắt TLS không hạ cấp kết nối. BACK-05 dọn sạch cả hai role.
+- **B** giữ hợp đồng mapping và bind. Khi thêm kiểu, cập nhật cùng lúc phép so kiểu trong `prepared.rs`, prepare và giải mã. **A** tiếp tục thử hủy và mất kết nối khi chờ khóa hoặc nghẽn ghi. **D** đối chiếu số phiên, TLS, các lượt dài và diễn tập quay lui theo [kế hoạch đo](../g5/benchmark.md). Khi cần phục hồi, rút phiên đang chạy, mở phiên mới trên bản G4. Không chuyển Statement hay phát lại lệnh giữa các kết nối.
 
 ## Kế hoạch G4
 

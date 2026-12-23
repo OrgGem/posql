@@ -1,12 +1,14 @@
 # G5 · Nghiệm thu hiệu năng và quay lui
 
-**Chưa chạy G5.** Các ngưỡng dưới đây là đề xuất để chọn phương án trong lab Customers. D ghi phiên bản tiêu chí vào manifest trước lần đo. Nếu cần đổi ngưỡng, nêu lý do, giữ số liệu cũ và đánh giá lại cả hai bản theo cùng tiêu chí. Phần [staging G4](../g4/acceptance.md) vẫn mở.
+**Áp dụng trong lab Customers.** Phiên bản tiêu chí được chốt tại [af49a02](https://github.com/OrgGem/posql/commit/af49a02eeac48136142840b63aea912c981af86d) và ghi trong manifest trước khi đo. Nếu cần đổi ngưỡng, nêu lý do, giữ số liệu cũ và đánh giá lại cả hai bản theo cùng tiêu chí. Phần [staging G4](../g4/acceptance.md) vẫn mở.
+
+[Kết quả G5](results.md) ghi bằng chứng từng mã và giới hạn của lần đo ngày 23-12-2026.
 
 ## Cách xét từng lượt
 
 Ghép G4 và G5 theo cùng mức phiên và số lượt trong [bộ đo ba đường](benchmark.md). Với cùng chỉ số X, đặt `R = X(G5) / X(G4)`. Ví dụ p95 giảm từ 20 ms xuống 16 ms cho R = 0,80. So sánh giá trị gốc trước khi làm tròn. Chỉ số thiếu, mẫu số bằng 0, dữ liệu khác nhau hoặc chạy sai cấu hình đều khiến lượt không đủ điều kiện.
 
-| Mã | Người kiểm tra | Điều kiện đạt đề xuất |
+| Mã | Người kiểm tra | Điều kiện đạt |
 |---|---|---|
 | BASE-05 | D + B | Hai vị trí cùng chạy G4 qua phép kiểm chứng độ nhiễu. Ghi đủ 27 lần chạy dài, 3 lượt cho từng mức 1, 5, 10 phiên. Mỗi đường có ít nhất 10.000 mẫu thành công mỗi loại truy vấn trong mỗi lượt |
 | ROW-05 | B + D | Đúng tên, thứ tự, kiểu, NULL, giá trị và token kết thúc. Kiểm tra bảng 0/1/16/256/1.000 hàng, 1.001 hàng báo lỗi muộn 50002. TOP (1000) chỉ trả đúng 1.000 hàng có thứ tự. Giữ bốn biến thể APP-04 và các ca từ chối SQL-04, không thực thi câu bị chặn |

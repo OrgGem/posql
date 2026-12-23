@@ -2,11 +2,11 @@
 
 **PoC Rust với Microsoft.Data.SqlClient.** Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.
 
-**G5 đang ở bước lập kế hoạch.** Sau khi đưa [bản G4](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e) lên nhánh `main`, bốn luồng ưu tiên giảm thời gian đọc 256 hàng ở 10 phiên trong lab. Xem [lịch bốn tuần](docs/g5.md), [thiết kế phép đo](docs/g5/benchmark.md) và [tiêu chí nghiệm thu](docs/g5/acceptance.md). Staging tiếp tục để mở.
+**G5 đạt 10/10 tiêu chí trong lab Customers.** Ở 10 phiên, p95 đọc đủ 256 hàng giảm 29,3–42,2% so với G4 đo cùng điều kiện. Ứng viên `87487c0` dùng lại câu lệnh PostgreSQL trong từng phiên, kiểm tra lại quyền và schema mỗi lần đọc, mã hóa chuỗi UTF-16 trong một lượt. Xem [kết quả và quyết định](docs/g5/results.md), [kế hoạch đã push](https://github.com/OrgGem/posql/commit/af49a02eeac48136142840b63aea912c981af86d), [cách đo](docs/g5/benchmark.md) và [bàn giao bốn luồng](docs/status.md). Staging tiếp tục để mở.
 
 **G4 đã triển khai phần kỹ thuật trong lab.** Có lọc theo khoảng với AND, kiểm tra NULL trên SortKey, TLS tới PG cho cả lệnh hủy, giới hạn phiên, kiểm tra sức khỏe, số liệu Prometheus và image Docker chạy không đặc quyền. Chưa chuyển lưu lượng thật. Xem [kết quả G4](docs/g4/results.md), [phiếu đầu vào](docs/g4/inputs.md) và [11 ca nghiệm thu staging](docs/g4/acceptance.md).
 
-**Hồi quy G1–G3 đạt 17/17 ca.** 50 unit test Rust, 16 ca qua SqlClient và LOAD-01 đều đạt. Bài đo 108 phút kiểm tra 10.131.230 truy vấn ở 1, 5 và 10 phiên. Chênh lệch p95 cao nhất với truy vấn nhỏ là 2,899 ms. Xem [tiến độ và bàn giao](docs/status.md).
+**Mốc lịch sử G4 · hồi quy G1–G3 đạt 17/17 ca.** 50 unit test Rust, 16 ca qua SqlClient và LOAD-01 đều đạt. Bài đo 108 phút kiểm tra 10.131.230 truy vấn ở 1, 5 và 10 phiên. Chênh lệch p95 cao nhất với truy vấn nhỏ là 2,899 ms. Xem [tiến độ và bàn giao](docs/status.md).
 
 **Phạm vi đầu tiên** là một ứng dụng chỉ đọc, một phiên bản driver và một danh sách truy vấn có thể kiểm chứng. Chỉ tuyên bố hỗ trợ ứng dụng khi driver đọc đúng tên cột, kiểu, giá trị, lỗi và trạng thái phiên cho các ca đã chốt.
 
@@ -22,7 +22,7 @@
 | Xác định thế nào là đúng | [Bộ ca và bằng chứng](docs/acceptance.md) |
 | Tiếp nhận công việc từ người hoặc phiên khác | [Quy ước phối hợp](docs/coordination.md) |
 
-## Chạy lại G4 trong lab
+## Chạy lại hồi quy trong lab
 
 Gateway là binary Rust cho Linux. Chỉ bộ thử dùng .NET. Đã kiểm tra với Rust 1.95.0, .NET SDK 10.0.405, Microsoft.Data.SqlClient 6.1.8 và PostgreSQL 17.12. Cần Python 3.10+, OpenSSL, pkg-config, header OpenSSL, trình biên dịch C và Docker cục bộ qua socket `/var/run/docker.sock`.
 
@@ -40,6 +40,7 @@ cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --workspace --all-targets --locked
 cargo test --workspace --doc --locked
+python3 -m unittest discover -s tests
 bash .agents/skills/posql-db/scripts/check.sh pg
 python3 tests/smoke.py
 python3 tests/g4.py
@@ -54,6 +55,17 @@ Bộ thử build gateway và client theo lockfile, tạo PostgreSQL dùng một 
 
 Xem [hướng dẫn build image và CI](deploy/README.md) để chạy `deploy/check-image.py` và `tests/g4_image.py` với image vừa build. [Vận hành G4](docs/g4/operations.md) mô tả hồ sơ TLS, theo dõi và cách chạy lại tác vụ tổng hợp độc lập.
 
+## Chạy G5
+
+Dùng hai checkout và cùng một client Release theo [hướng dẫn G5](docs/g5/benchmark.md). Bộ hồi quy thêm `tests/g5_lab.py` để đo từng công đoạn, kiểm tra dữ liệu và diễn tập quay lui bằng hai binary. `tests/g5_load.py` chạy đối chứng, phân tích 1–1.000 hàng và hồ sơ dài 27 đường, tối thiểu 162 phút. Theo dõi `progress.json` và `trials.jsonl` trong thư mục đầu ra. Phiên bản G4 cố định tại `753cbb1`.
+
+Hai lệnh sau dùng riêng để đo compiler và bộ ghi trong bộ nhớ. Không chạy song song với bài đo tải.
+
+```bash
+cargo test --release --locked -p posql-compiler --lib tests::measure_compile -- --ignored --exact --nocapture
+cargo run --release --locked -p posql-tds --example response_bench
+```
+
 ## Khởi chạy thủ công trong lab
 
 Để giữ gateway chạy cho client riêng, chuẩn bị PostgreSQL cục bộ với bảng `public.customers(customer_id integer PRIMARY KEY, customer_name varchar(50) NULL, sort_key integer NULL)`. Cấp SELECT cho role riêng. Thiết lập các biến bên dưới bằng cấu hình cục bộ an toàn rồi chạy `cargo run --locked -p posql-server`. Không dùng thông tin đăng nhập production.
@@ -62,6 +74,7 @@ Xem [hướng dẫn build image và CI](deploy/README.md) để chạy `deploy/c
 |---|---|
 | `POSQL_USER`, `POSQL_PASSWORD` | Tài khoản SQL thử nghiệm tại gateway, độc lập với PG |
 | `POSQL_PFX`, `POSQL_PFX_PASSWORD` | Tệp PKCS#12 và mật khẩu. Chứng chỉ phải khớp tên/IP máy chủ và được client tin cậy |
+| `POSQL_PROFILE` | Để trống khi chạy thường. Đặt `1` chỉ khi chẩn đoán trong lab, ghi thời lượng và số đếm vào stderr |
 | `POSQL_PORT` | Mặc định 1433, địa chỉ mặc định 127.0.0.1 |
 | `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGPORT` | PG cục bộ 127.0.0.1. Cổng mặc định 5432. Chặng PG của chế độ lab dùng loopback không TLS |
 | `POSQL_MODE`, `POSQL_BIND` | Mặc định `lab` và loopback. Chỉ được mở ngoài loopback trong chế độ `staging` với TLS tới PG |

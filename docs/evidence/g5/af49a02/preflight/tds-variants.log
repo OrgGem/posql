@@ -1,0 +1,24 @@
+g4
+mode=memory rows=256 bytes=7755 reps=972 median_ns=22509 samples_ns=[22066, 22205, 22420, 22509, 23627, 23872, 23967]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=91275 samples_ns=[87441, 88081, 89025, 91275, 92127, 96308, 98017]
+single
+mode=memory rows=256 bytes=7755 reps=972 median_ns=8012 samples_ns=[7220, 7378, 7805, 8012, 8038, 8091, 16656]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=29593 samples_ns=[27754, 29022, 29266, 29593, 29995, 30109, 39539]
+iter
+mode=memory rows=256 bytes=7755 reps=972 median_ns=24359 samples_ns=[23504, 23963, 24292, 24359, 24967, 45623, 49688]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=95876 samples_ns=[89403, 92455, 93481, 95876, 96629, 153341, 160113]
+fast
+mode=memory rows=256 bytes=7755 reps=972 median_ns=11810 samples_ns=[11384, 11556, 11654, 11810, 11834, 12146, 25874]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=44466 samples_ns=[43261, 43831, 43836, 44466, 44622, 45760, 128730]
+fast
+mode=memory rows=256 bytes=7755 reps=972 median_ns=11723 samples_ns=[11211, 11562, 11686, 11723, 11770, 12281, 20474]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=44228 samples_ns=[41701, 43515, 44090, 44228, 44812, 44827, 81821]
+iter
+mode=memory rows=256 bytes=7755 reps=972 median_ns=23933 samples_ns=[22433, 23501, 23722, 23933, 24053, 25726, 40473]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=92113 samples_ns=[88663, 91261, 91928, 92113, 96013, 176847, 180448]
+single
+mode=memory rows=256 bytes=7755 reps=972 median_ns=13760 samples_ns=[6782, 11584, 13630, 13760, 14599, 15883, 32373]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=55206 samples_ns=[53988, 54524, 54872, 55206, 58506, 122808, 136422]
+g4
+mode=memory rows=256 bytes=7755 reps=972 median_ns=49579 samples_ns=[34483, 36417, 45289, 49579, 51030, 57030, 74218]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=178818 samples_ns=[156659, 164972, 177189, 178818, 180974, 202860, 218819]

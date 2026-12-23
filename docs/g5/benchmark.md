@@ -1,6 +1,40 @@
 # G5 · Thiết kế phép đo
 
-**Trạng thái đề xuất.** Luồng D sẽ mở rộng bộ chạy sau khi nhận kế hoạch. Hiện `python3 tests/load.py --full` chỉ thực hiện LOAD-01 giữa PostgreSQL trực tiếp và một gateway. Chưa có lệnh chạy ba đường hay số đo G5.
+Đã bổ sung bộ đo ba đường cho lab Customers. Giữ lệnh LOAD-01 hai đường để kiểm tra tương thích. Số liệu báo cáo theo từng lần chạy, phiên bản và cấu hình.
+
+## Cách chạy lại trên Linux
+
+Bắt đầu từ checkout sạch của ứng viên. Xem [phụ thuộc và các lệnh hồi quy](../../README.md), gồm `tests/smoke.py` và `tests/g4.py`. Dùng thư mục ngoài repo để lưu kết quả, mỗi lần chạy dùng tên mới. Ghi lại mã commit của cả hai checkout cùng SHA-256 để đối chiếu. Không đổi mã, client hoặc binary giữa các bước.
+
+```bash
+set -eu
+base=753cbb18b086a13251af773b3f97837cd030e13e
+run=$(mktemp -d)
+echo "$run"
+git worktree add --detach "$run/base" "$base"
+test "$(git -C "$run/base" rev-parse HEAD)" = "$base"
+(cd "$run/base" && CARGO_TARGET_DIR="$run/target-g4" cargo build --release --locked --bin posql-server)
+g4="$run/target-g4/release/posql-server"
+export CARGO_TARGET_DIR="$run/target-g5"
+cargo build --release --locked --bin posql-server --example pg_load
+dotnet restore --locked-mode tests/clients/dotnet
+dotnet build --no-restore tests/clients/dotnet
+dotnet build --no-restore -c Release tests/clients/dotnet
+python3 -m unittest discover -s tests
+python3 -u tests/g5_lab.py --g4 "$g4" --out "$run/lab.json"
+python3 -u tests/g5_load.py probe --g4 "$g4" --out "$run/probe"
+python3 -u tests/g5_load.py calibrate --g4 "$g4" --out "$run/calibration"
+python3 -u tests/g5_load.py diagnose --g4 "$g4" --out "$run/diagnose"
+python3 -u tests/g5_load.py full --g4 "$g4" --calibration "$run/calibration" --out "$run/full"
+```
+
+- [Bộ thử chức năng G5](../../tests/g5_lab.py) chạy 1 phiên riêng, xen kẽ truy vấn nhỏ và truy vấn bảng trong 2 giây, bỏ qua làm nóng để thấy lần chuẩn bị đầu. Đo riêng khi tắt và bật `POSQL_PROFILE=1` trên các bảng 1/16/256/1.000 hàng, rồi chỉ Id và Name dài 25 emoji tại 256 hàng. Dòng PG chỉ ghép theo thứ tự trong phiên duy nhất này. Ca BACK-05 dùng hai role, hai cổng, chứng chỉ và TLS cả hai chặng. Chỉ chạy trong PostgreSQL tạm.
+- [Bộ đo tải](../../tests/g5_load.py) dùng `probe` để xác minh 15 trường hợp, kể cả bảng rỗng. `calibrate` bắt buộc cùng binary G4 ở cả hai vị trí. Trong kết quả đối chứng, nhãn `g5` chỉ vị trí thứ hai. `variant --candidate /đường/dẫn/binary` thử 3 cặp tại 10 phiên, 256 hàng. `diagnose` đo 48 đường và `quick` thử lịch 27 đường ngắn. Chỉ `full` xét ngưỡng tải G5.
+- Bản `full` đọc lại cả 6 đường đối chứng, kiểm tra SHA của hai client và G4, cấu hình, lịch, phiên bản và checkout sạch. Kết quả tải có trường `scope`. Đối chứng thiếu hoặc sai môi trường khiến lệnh dừng. Nếu vẫn chạy sau một đối chứng nhiễu, kết quả chỉ phục vụ chẩn đoán và bắt buộc trả mã lỗi. Thay đổi cấu hình hay binary phải chạy lại loạt liên quan.
+- Mỗi tiến trình gateway được giới hạn đúng số client dự kiến. Kiểm tra `posql_max_sessions`, số phiên đang hoạt động, số lần từ chối, bắt đầu, hoàn tất và số hàng qua `/metrics` ở ranh giới cửa sổ. G4 không có bộ đếm lũy kế số lần mở và đóng. Kết hợp trần cứng với quan sát PG mỗi giây, client không dùng pooling hay retry và xác nhận dọn cả hai đầu trong 5 giây. Máy đo không gọi `/ready` trong cửa sổ tải vì probe mở kết nối riêng.
+- [Workflow G5](../../.github/workflows/g5.yml) chỉ chạy thủ công. Dùng hai thư mục build riêng và cùng runner, dừng nếu đối chứng không đạt. Job này kiểm tra dữ liệu, quay lui và tải. [Workflow thường](../../.github/workflows/gateway.yml) tiếp tục chạy hồi quy, kiểm tra image và LOAD-01. Không so số đo từ hai máy khác nhau.
+
+Đọc `progress.json` trong thư mục đang chạy, `trials.jsonl` chứa các đường đã hoàn tất. Cả hai ghi qua tệp tạm rồi đổi tên. Ctrl+C hoặc SIGTERM ghi trạng thái gián đoạn. Khi tiến trình mất đột ngột, không dùng tệp chưa có kết luận để duyệt. `result.json` lưu các tỷ số theo lượt và lý do không đạt. Kết luận giữ ứng viên cần đối chiếu thêm các ca chức năng và vận hành.
 
 ## Mốc có thể tái hiện
 
@@ -35,12 +69,12 @@ Mỗi cỡ dữ liệu dùng dãy Id từ 1 tới n. Name của ba hàng đầu 
 
 ## Trình tự chạy
 
-| Bước | Quy mô đề xuất | Mục đích |
+| Bước | Quy mô | Mục đích |
 |---|---|---|
 | Kiểm chứng đồng hồ | Cùng G4 ở cả hai vị trí, 10 phiên, 3 cặp, mỗi đường 15 giây làm nóng và 60 giây đo | Kiểm tra sai lệch do vị trí chạy và đo thời gian. Tối thiểu 7 phút 30 giây |
 | Phân tích | 1 và 10 phiên, 1/16/256/1.000 hàng, cùng kịch bản bảng, 3 cặp G4 và biến thể. Mỗi đường 5 giây làm nóng và 15 giây đo | Tối thiểu 16 phút cho một biến thể đủ ma trận. Đo nhanh để loại giả thuyết, chưa xét đạt |
 | CI nhanh | Giữ job LOAD-01 hiện tại với 3 giây làm nóng, 8 giây đo và ba lượt mỗi mức | Phát hiện lỗi sớm. Tối thiểu 198 giây hai đường, không so ngưỡng G5 bằng máy CI khác nhau |
-| Nghiệm thu dài | 1, 5, 10 phiên × 3 lượt × 3 đường × (60 + 300) giây | 27 lần chạy nối tiếp, tối thiểu 162 phút. Đề xuất job thủ công riêng có hạn 240 phút, chưa tính vào CI mỗi push |
+| Nghiệm thu dài | 1, 5, 10 phiên × 3 lượt × 3 đường × (60 + 300) giây | 27 lần chạy nối tiếp, tối thiểu 162 phút. Job thủ công riêng có hạn 240 phút, chưa tính vào CI mỗi push |
 
 Ở bước kiểm chứng, cần ít nhất 2/3 cặp có chênh lệch p95 tương đối trong ±5% và không cặp nào vượt ±10%. Nếu sai lệch lớn, kiểm tra CPU, giới hạn máy, tải nền, độ ổn định của PG và chi phí thu số liệu. Khi chưa ổn định, giữ trạng thái chưa đủ bằng chứng. Chạy đo chi tiết bật và tắt riêng để biết ảnh hưởng. Tắt các bộ thu chẩn đoán tốn chi phí khi chấm kết quả cuối.
 
@@ -59,7 +93,7 @@ Hồ sơ dài xen kẽ `SELECT 1 AS [Value]` và câu đọc 256 hàng theo đú
 | Lớp | Điểm bắt đầu và kết thúc | Chủ trì |
 |---|---|---|
 | Client | Trước tạo SqlCommand tới lần ReadAsync đầu trả hàng, sau đó tới khi đã kiểm hết hàng, NextResultAsync và đóng reader. Lưu thêm độ dài đoạn sau hàng đầu trên cùng yêu cầu | D |
-| Compiler | Từ nhận yêu cầu đã giải mã tới QueryPlan hoặc lỗi. Tách token hóa, parse, phân giải, tạo SQL trong lượt chẩn đoán | B |
+| Compiler | Từ nhận yêu cầu đã giải mã tới QueryPlan hoặc lỗi. Đo riêng token hóa và parse. Đo phân giải, gắn bind cùng sinh SQL do các thao tác xen kẽ | B |
 | PostgreSQL | BEGIN, chờ LOCK, kiểm tra catalog, prepare, có hàng đầu, giải mã, chờ chỗ trong kênh, hết stream và COMMIT | C |
 | TDS | Chờ hàng, mã hóa, số byte và gói, chờ ghi TLS, ghi xong hàng đầu và gửi token cuối | A |
 
@@ -67,7 +101,7 @@ Dùng đồng hồ đơn điệu trong từng tiến trình. Không trừ hai ph
 
 - **Độ trễ.** Ghi n, p50, p95, p99 theo phương pháp thứ hạng gần nhất trên cùng loại truy vấn, đường, số phiên và lượt. Lấy phần tử thứ `ceil(p × n)` với thứ tự bắt đầu từ 1. Không trung bình các p95. Tập rỗng không có thời gian hàng đầu.
 - **Thông lượng.** Ghi riêng số yêu cầu 256 hàng mỗi giây và số hàng mỗi giây. Mẫu số là thời gian đo thực của đường đang xét. Ghi cả số truy vấn hỗn hợp theo cửa sổ cấu hình để đối chiếu G4. Ghi riêng thời gian mở tiến trình và phiên.
-- **Tài nguyên.** Ghi RSS cao nhất của tiến trình trong mỗi lần chạy. Đo chênh CPU người dùng và hệ thống tại hai đầu cửa sổ đo, loại phần làm nóng. Chuẩn hóa theo 1.000 hàng đã đọc thành công với cùng hỗn hợp truy vấn. CPU cũ của G4 gồm làm nóng nên không dùng để xét ngưỡng mới. Quan sát phiên PG đúng role lúc bắt đầu, mỗi giây và khi dọn xong. Kiểm tra bổ sung bằng bộ đếm mở/đóng phiên ở gateway để phát hiện đỉnh ngắn.
+- **Tài nguyên.** Ghi RSS cao nhất của tiến trình trong mỗi lần chạy. Đo chênh CPU người dùng và hệ thống tại hai đầu cửa sổ đo, loại phần làm nóng. Chuẩn hóa theo 1.000 hàng đã đọc thành công với cùng hỗn hợp truy vấn. CPU cũ của G4 gồm làm nóng nên không dùng để xét ngưỡng mới. Quan sát phiên PG đúng role lúc bắt đầu, mỗi giây và khi dọn xong. Áp trần cứng đúng số client và kiểm tra số phiên cùng bộ đếm từ chối ở gateway.
 - **Tiến độ.** D xuất trạng thái mỗi 30 giây kể cả khi chưa có mẫu hoàn chỉnh. Hiển thị lượt trên 27, đường, số phiên, làm nóng hay đang đo, thời gian đã qua, giờ dự kiến và lần ghi gần nhất. Ghi JSON nguyên tử sau mỗi đường, kèm trạng thái chạy, đạt, lỗi hoặc gián đoạn. Bản thiếu đường không được coi là đạt.
 
 Lưu tại `docs/evidence/g5/<sha>/<run-id>/` sau khi chạy. Gồm `manifest.json` ghi môi trường, phiên bản, lịch và cấu hình, `trials.jsonl` ghi từng đường, `progress.json` ghi trạng thái, `checks.log` ghi hồi quy và `decision.md` ghi kết luận theo [ma trận G5](acceptance.md). Giữ riêng dấu vết lần lỗi. Không thay bằng số liệu từ lần tốt hơn. Quay lại [kế hoạch G5](../g5.md).

@@ -15,19 +15,64 @@
 | B2 | Đạt trong lab | B1, snapshot của C0 | Bind theo tên, TOP, NULLS FIRST, tham số lặp. Từ chối hint, hàm và kiểu chưa chứng minh | RPC-01, RPC-02, ORD-01, REJ-01, REJ-02, TYPE-01, TYPE-02 |
 | B3 | Đạt trong lab | B2, bộ Customers từ D | Gắn phiên bản ánh xạ cho từng plan, kiểm tra tác vụ đọc dài và ca bị từ chối. Chờ mẫu thực tế để đánh giá ứng dụng | SES-02, ERR-02, LOAD-01 |
 | B4 | Đã ghép trong lab, chờ Q-01 và Q-03 | Dữ liệu Customers, mẫu từ D và ánh xạ cùng C | Đối chiếu từng tác vụ và hành vi từ chối theo [Kế hoạch G4](../g4.md) | APP-04, SQL-04, MAP-04 |
-| B5 | Sẵn sàng lập mốc đo | Ánh xạ customers-v1, truy vấn chuẩn D5.1 | [Kế hoạch G5](../g5.md) · Khóa ngữ nghĩa, thử giảm chi phí compile theo số liệu | ROW-05, PLAN-05, BASE-05, TDS-05 |
+| B5 | Đã ghép và kiểm tra trong lab | Ánh xạ customers-v1, truy vấn chuẩn D5.1 | [Kế hoạch G5](../g5.md) · Khóa ngữ nghĩa, thử giảm chi phí compile theo số liệu | ROW-05, PLAN-05, BASE-05, TDS-05 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Bàn giao đầu G5
+## Bàn giao G5
 
-**23-12-2026 · B5 · Sẵn sàng · chưa triển khai.** Bắt đầu từ [G4 trên main](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e), hợp đồng v0.4 và Customers trong lab. Staging tiếp tục để mở. Dùng [phép đo chung](../g5/benchmark.md) và [tiêu chí G5](../g5/acceptance.md).
+**23-12-2026 · B5 · Đã ghép trên `87487c0`.** Dùng [kế hoạch G5](../g5.md), hợp đồng v0.4 và `customers-v1`. Chạy `cargo test --locked -p posql-compiler --all-targets` đạt 15/15 ca thường. Một phép đo Release chạy riêng. Định dạng và Clippy với `-D warnings` đạt. Xem [bảng kết quả G5](../g5/results.md). Staging vẫn mở.
 
-1. **B5.1 · Tuần 1.** Tại `crates/posql-compiler/src/tests.rs`, chốt plan của SELECT hằng và câu bảng Id/Name ORDER BY Id. Gửi C SQL chính xác kể cả `FROM ONLY` và `ASC NULLS FIRST`. Gửi A/D schema, hàng đầu, hàng cuối và lỗi mong đợi với 0, 1, 16, 256, 1.000 và 1.001 hàng. Kiểm tra riêng chỉ Id, Name có NULL, dấu tiếng Việt và ký tự cần hai đơn vị mã UTF-16. Chạy thử compile độc lập ở Release để biết chi phí cố định mỗi yêu cầu.
-2. **B5.2 · Tuần 2.** Nếu đo được đóng góp đáng kể, thử giảm cấp phát ở `Field::resolve`, `Scalar::sql` và phần ghép chuỗi của `compile` trong `crates/posql-compiler/src/lib.rs`. Đo từng thay đổi, giữ nguyên parser, giới hạn token và kiểm tra tên, kiểu, ánh xạ. Không tái sử dụng nguyên `QueryPlan` vì `params` chứa giá trị từng yêu cầu. Nếu compile nhỏ hơn độ nhiễu, dừng tối ưu ở B và hỗ trợ C đối chiếu plan.
-3. **B5.3 · Tuần 3–4.** Kiểm tra ràng buộc RPC đảo thứ tự, tên lặp, NULL, cận thay đổi liên tục, alias trùng tên sắp xếp, TOP và thứ tự NULL. Đổi dữ liệu bằng kết nối quản trị lab rồi đọc lại trên cùng phiên. Nếu C thử tái dùng Statement, phải kiểm chứng không lẫn dữ liệu giữa hai lần gọi hay giữa hai phiên. Đối chiếu lỗi 50001 trước executor và lỗi muộn 50002 qua client.
+### B5.1 · Dữ liệu chuẩn cho ROW-05 và TDS-05
 
-**Giao cho A/C/D.** Danh mục câu lệnh đã duyệt, đầu vào có kiểu, kết quả độc lập từ fixture, bảng so sánh plan và chi phí biên dịch. Chạy `cargo test --locked -p posql-compiler`, sau đó D chạy `python3 tests/smoke.py`. Loại mọi biến thể thay đổi SQL ngoài dự kiến, sai schema, sai thứ tự hoặc gọi executor ở ca từ chối.
+C dùng SQL sau để kiểm tra kế hoạch PostgreSQL. Truy vấn hằng trả một cột `Value int NOT NULL`. Truy vấn bảng trả lần lượt `Id int NOT NULL`, `Name nvarchar(50) NULL`. Cùng câu bảng được dùng ở mọi cỡ dữ liệu. Chỉ khi có `TOP (n)` mới nối `LIMIT n`.
+
+```sql
+SELECT 1 AS "Value"
+```
+
+```sql
+SELECT customer_id AS "Id", customer_name AS "Name" FROM ONLY public.customers ORDER BY customer_id ASC NULLS FIRST
+```
+
+| Số hàng trong bảng | Hàng đầu | Hàng cuối gửi đi | Kỳ vọng ở client |
+|---:|---|---|---|
+| 0 | Không có | Không có | Đủ hai cột và DONE |
+| 1 | (1, NULL) | (1, NULL) | 1 hàng |
+| 16 | (1, NULL) | (16, customer-16) | 16 hàng |
+| 256 | (1, NULL) | (256, customer-256) | 256 hàng |
+| 1.000 | (1, NULL) | (1000, customer-1000) | 1.000 hàng |
+| 1.001 | (1, NULL) | (1000, customer-1000) | 50002 sau 1.000 hàng, bỏ kết quả dở và đóng phiên |
+| 1.001 với TOP (1000) | (1, NULL) | (1000, customer-1000) | Thành công với đúng 1.000 hàng |
+
+A/D kiểm tra Id liên tục từ 1, hàng 2 là Huế, hàng 3 là Đà Nẵng, từ hàng 4 là `customer-<Id>`. Biến thể chỉ Id bỏ cột Name. Biến thể Unicode thay Name từ hàng 4 bằng 25 ký tự 😀, vừa đủ 50 đơn vị mã UTF-16. Thử riêng 26 ký tự, phải trả 50002 và không gửi hàng sai.
+
+### B5.2 · Chi phí biên dịch cho BASE-05
+
+Chạy ba lượt lệnh dưới đây. Mỗi lượt làm nóng 1.000 lần rồi lấy 20.000 mẫu mỗi truy vấn, một luồng, không kết nối cơ sở dữ liệu. Mỗi mẫu đo `compile` trọn vẹn, sau đó chạy lại để đo các bước và đối chiếu cả hai plan. Thời gian phân giải tên, bind và sinh SQL được đo chung trong `plan` vì các thao tác xen kẽ khi duyệt cây cú pháp. Các phân vị theo thứ hạng gần nhất, đơn vị ns.
+
+```sh
+cargo test --release --locked -p posql-compiler --lib tests::measure_compile -- --ignored --exact --nocapture
+```
+
+| Truy vấn · bước | Lượt 1 p50/p95/p99 | Lượt 2 p50/p95/p99 | Lượt 3 p50/p95/p99 |
+|---|---:|---:|---:|
+| Hằng · compile | 2554/2649/3452 | 2550/2660/5644 | 2540/2657/4787 |
+| Id, Name · compile | 5943/9796/31156 | 5974/6172/24322 | 5909/6114/23747 |
+| Id, Name · tokenize | 1790/2143/4829 | 1793/1923/2326 | 1753/1898/2273 |
+| Id, Name · parse | 3508/5956/23494 | 3535/3656/7785 | 3506/3628/7921 |
+| Id, Name · plan | 528/822/1314 | 521/578/920 | 520/580/934 |
+| Lọc theo hai cận int · compile | 10432/11109/56906 | 10374/14216/57270 | 10370/14143/63002 |
+
+**Quyết định.** Giữ cách sinh SQL hiện tại. Với câu bảng, p95 biên dịch dưới 10 µs mỗi yêu cầu và p95 phần tạo plan dưới 1 µs. Cả hai chỉ thực hiện một lần dù có bao nhiêu hàng. So với quy mô hàng chục ms khi đọc 256 hàng qua 10 phiên ở [G4](../g4/results.md), chưa có căn cứ ưu tiên giảm cấp phát ở B. Không lưu lại `QueryPlan` vì chứa giá trị từng yêu cầu. Phép đo riêng này không dùng để kết luận PERF-05.
+
+### B5.3 · Kiểm tra PLAN-05 và bàn giao A/C/D
+
+[Ca kiểm thử](../../crates/posql-compiler/src/tests.rs) khóa SQL, cột, phiên bản ánh xạ, sáu giá trị TOP, ranh giới 256 token và thứ tự NULL. RPC lặp phải lấy lại cận mới kể cả khi đảo tham số hoặc đổi sang NULL. Tên lặp dùng cùng vị trí bind. Alias che khóa sắp xếp bị từ chối.
+
+- **Đã xác nhận với D.** [Bộ đo 15 đường](../evidence/g5/87487c0/lab-20261223/probe/trials.jsonl) đọc đúng các cỡ bên trong trần. Hai bộ 1.001 hàng chuẩn và chuỗi rộng đều trả đúng 1.000 hàng có TOP và lỗi 50002 sau 1.000 hàng nếu bỏ TOP. Bốn ca APP-04 giữ đúng dữ liệu. Tám câu bị từ chối không vào executor. Kiểm tra bind lặp, NULL và thay đổi trên phiên nóng đều đạt. Xem [nhật ký](../evidence/g5/87487c0/lab-20261223/checks.log).
+- Khi đổi compiler, A/D đối chiếu 50001 trước khi gọi executor và 50002 muộn qua driver. Chạy `python3 tests/smoke.py` và các ca ROW-05, TDS-05 theo [quy ước đo](../g5/benchmark.md).
+- C/D đọc lại sau khi đổi dữ liệu, quyền hoặc schema trên phiên đã làm nóng. Kiểm tra không dùng lại giá trị giữa hai lần gọi hoặc hai phiên. Đối chiếu 256 hàng trên G4 khi diễn tập BACK-05.
 
 ## Phân loại tác vụ Customers
 

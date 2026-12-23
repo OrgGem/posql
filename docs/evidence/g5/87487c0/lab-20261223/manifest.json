@@ -1,0 +1,205 @@
+{
+  "started_utc": "2026-12-23T06:56:08+00:00",
+  "mode": "full",
+  "revision": "87487c0bfa458ddb8a25e2f6fb5bc643122c544f",
+  "baseline": "753cbb18b086a13251af773b3f97837cd030e13e",
+  "criteria": "af49a02eeac48136142840b63aea912c981af86d",
+  "sha256": {
+    "g4": "7584c2801be492f440e3b3fd0ccead480b43ebdeae30683036cf907d815cb713",
+    "g5": "15156c326b5ca1024da2f84659157b2de47284fef85a268b74567777ae629bb0",
+    "direct": "9d558a1bfe3ac6578b6368ee31e187cabccf4daaa3f14f493d7403d3d8094d63",
+    "client": "d270cf977fa39259c5bbf71201843330b96dfbad5191c1066138861f68032310"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": false,
+  "warmup_s": 60,
+  "duration_s": 300,
+  "schedule": [
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 1,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 2,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 2,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 3,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 3,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 3,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "direct"
+    }
+  ],
+  "tls": "TDS 1.2, PostgreSQL loopback NoTls",
+  "mapping": "customers-v1",
+  "max_sessions": "clients",
+  "profile": false,
+  "control": {
+    "started_utc": "2026-12-23T06:25:11+00:00",
+    "passed": true,
+    "qualifying_pairs": 2
+  }
+}

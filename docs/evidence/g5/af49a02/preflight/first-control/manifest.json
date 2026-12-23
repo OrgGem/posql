@@ -1,0 +1,72 @@
+{
+  "started_utc": "2026-12-23T06:13:16+00:00",
+  "mode": "calibrate",
+  "revision": "af49a02eeac48136142840b63aea912c981af86d",
+  "baseline": "753cbb18b086a13251af773b3f97837cd030e13e",
+  "criteria": "af49a02eeac48136142840b63aea912c981af86d",
+  "sha256": {
+    "g4": "7584c2801be492f440e3b3fd0ccead480b43ebdeae30683036cf907d815cb713",
+    "g5": "7584c2801be492f440e3b3fd0ccead480b43ebdeae30683036cf907d815cb713",
+    "direct": "baa338bb0b0c8685579931f3948d0edccb44c834c66d96e3168bf354ff8346bd",
+    "client": "ac341bbf50af1606f47031cfb7d1261096b6fbd34dd69131727480b89fcea5dc"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": true,
+  "warmup_s": 15,
+  "duration_s": 60,
+  "schedule": [
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g4"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g5"
+    }
+  ],
+  "tls": "TDS 1.2, PostgreSQL loopback NoTls",
+  "mapping": "customers-v1"
+}

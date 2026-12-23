@@ -15,19 +15,19 @@
 | D2 | Đạt trong lab | A2, B2, C2 để nghiệm thu | Chạy ma trận RPC, kiểu và lỗi. Xác minh executor không được gọi cho ca bị từ chối. Phân biệt feature đã hỗ trợ với ca từ chối đúng | G1 + G2 |
 | D3 | Đạt trong lab | A3, B3, C3 để nghiệm thu | Kiểm tra tách phiên, tải và tác vụ Customers. Chờ Q-01 để đánh giá tác vụ thật. So sánh với tokio-postgres trực tiếp, diễn tập quay lui, chốt có thí điểm hay không | G1 + G2 + G3 |
 | D4 | Đã ghép trong lab, chờ đầu vào staging | Chủ ứng dụng, vận hành và A4/B4/C4 | [Kế hoạch G4](../g4.md) · Bộ thử nghiệp vụ, CI, báo cáo staging và đề xuất quyết định | APP-04, CI-04, OPS-04, LOAD-04, BACK-04 |
-| D5 | Sẵn sàng lập mốc đo | G4 đã push, mẫu B5.1 và số liệu A/C | [Kế hoạch G5](../g5.md) · Bộ đo ba đường, báo tiến độ và kết luận theo SHA | BASE-05, PERF-05, TAIL-05, COST-05, BACK-05 |
+| D5 | Đã ghép và kiểm tra trong lab | G4 đã push, mẫu B5.1 và số liệu A/C | [Kế hoạch G5](../g5.md) · Bộ đo ba đường, báo tiến độ và kết luận theo SHA | BASE-05, PERF-05, TAIL-05, COST-05, BACK-05 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Bàn giao đầu G5
+## Bàn giao G5
 
-**23-12-2026 · D5 · Sẵn sàng · chưa triển khai.** Bắt đầu từ [G4 trên main](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e), hợp đồng v0.4 và Customers trong lab. Staging tiếp tục để mở. Dùng [phép đo chung](../g5/benchmark.md) và [tiêu chí G5](../g5/acceptance.md).
+**23-12-2026 · D5 · Ứng viên `87487c0`.** D giữ [hồ sơ G5](../g5/results.md), [hướng dẫn chạy](../g5/benchmark.md) và [ma trận nghiệm thu](../g5/acceptance.md). Chốt kế hoạch ở [af49a02](https://github.com/OrgGem/posql/commit/af49a02eeac48136142840b63aea912c981af86d) trước khi ghép. Mốc đối chứng là [G4](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e). Staging tiếp tục để mở.
 
-1. **D5.1 · Tuần 1.** Mở rộng `tests/load.py`, `tests/clients/dotnet/Load.cs` cùng C ở `crates/posql-postgres/examples/pg_load.rs`. Tách đường dẫn hai binary, giữ một client và lockfile, bỏ giả định cứng 256 hàng ở chế độ chẩn đoán. Tránh đọc `rows[0]` khi rỗng. Ghi tới hàng đầu, hết reader, thời gian đo thực, CPU, RSS, số phiên và lỗi. Thử hai vị trí cùng chạy G4, kiểm tra phép tính ở đúng ngưỡng và mô phỏng gián đoạn. Cập nhật tiến độ kèm giờ dự kiến mỗi 30 giây.
-2. **D5.2 · Tuần 2–3.** Tổ chức đo riêng từng biến thể của A/B/C, bản ghép và bản bỏ từng thay đổi. Chỉ chạy một phép đo tải trên máy tại một thời điểm. Lưu lần thất bại và dữ liệu chưa hoàn tất. Đóng băng SHA, chạy hồi quy, kiểm tra image, TLS hai chặng và CAN-04 trên PG tạm trước phép đo dài. D giữ quyền điều phối tệp chung và thay đổi hợp đồng.
-3. **D5.3 · Tuần 4.** Giữ job nhanh. Đề xuất job thủ công riêng trong `.github/workflows/gateway.yml` cho 27 lần chạy ba đường. Không tự bật đo dài mỗi push. Đối chiếu từng lượt với G4, diễn tập BACK-05, lưu bằng chứng và cập nhật `docs/status.md`. Duy trì mốc G4 nếu chưa đủ điều kiện. Giữ LOAD-04 và ba quyết định staging mở.
+1. **D5.1 · Bộ đo.** [Bộ chạy](../../tests/g5_load.py) chờ tất cả worker mở phiên, tách làm nóng khỏi đo và tách thời gian ghi kết quả. Hai client kiểm tra metadata, từng giá trị và số hàng. SqlClient ghi cả thời gian hàng đầu và phần còn lại của cùng mẫu. Có 12 test Python cho ngưỡng, số liệu thiếu hoặc sai, dừng giữa chừng, ghép cặp và cấu hình. [Đối chứng](../evidence/g5/87487c0/lab-20261223/aa02/result.json) đạt 2/3 cặp trong ±5%, tất cả trong ±10%.
+2. **D5.2 · Tích hợp.** Đã đo lần lượt bản A, C và bản ghép. B giữ thuật toán vì p95 của compiler dưới 10 µs khi đo riêng. Đã chạy [48 đường phân tích](../evidence/g5/87487c0/lab-20261223/matrix/trials.jsonl), [hồi quy](../evidence/g5/87487c0/lab-20261223/checks.log) và [image](../evidence/g5/87487c0/lab-20261223/images.log). Khi đổi giới hạn, giữ kiểm tra metadata rỗng, TOP (1000), lỗi muộn và dọn cả hai đầu. Không đưa tải nền vào cửa sổ đo.
+3. **D5.3 · Nghiệm thu.** Hoàn tất [27/27 đường](../evidence/g5/87487c0/lab-20261223/result.json), đạt 10/10 tiêu chí lab. Ở 10 phiên, p95 giảm 29,3–42,2%. P99 tăng 3,7% tại lượt cuối, cần theo dõi khi tăng tải. [Workflow thủ công](../../.github/workflows/g5.yml) có hạn 240 phút, tách khỏi CI nhanh. [Bộ lab](../../tests/g5_lab.py) gửi SIGTERM cho G5, kiểm tra từ chối phiên mới, đọc trên phiên còn lại rồi mở client mới về G4. Xác minh đủ 256 hàng sau 8,098 giây, dọn sạch sau 8,302 giây. Chỉ hai cổng loopback và hai role tạm. Không chuyển lưu lượng thật.
 
-**Giao cho A/B/C.** Manifest môi trường, nhật ký hồi quy, JSON theo lượt, bảng kết quả từng mã và quyết định giữ hoặc loại từng biến thể. Chỉ dùng dữ liệu lab. Không cấp lưu lượng ứng dụng.
+**Giao tiếp.** A nhận thống kê gói và các mốc CAN-05. B nhận kỳ vọng ROW-05, SQL-04 và APP-04. C nhận số phiên, quyền, thời gian từng bước và BACK-05. D gắn quyết định với SHA ở [bảng điều phối](../status.md). Khi thay client, compiler, executable, cấu hình hoặc công cụ đo, tạo thư mục mới và chạy lại các phần bị ảnh hưởng. D tiếp nhận Q-01, B/C tiếp nhận Q-03 và vận hành cùng D/C tiếp nhận Q-04. Không đóng 11 ca staging từ kết quả lab.
 
 ## Kế hoạch G4
 

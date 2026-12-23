@@ -2,7 +2,7 @@
 
 ## Điều phối G5
 
-D giữ [lịch G5](g5.md), [quy ước đo](g5/benchmark.md) và [tiêu chí đạt](g5/acceptance.md). G4 trên main tại `753cbb1` là mốc so sánh. Mọi thử nghiệm G5 dùng dữ liệu tổng hợp và ghi riêng theo SHA. Giữ nguyên bằng chứng G3/G4.
+D giữ [lịch G5](g5.md), [quy ước đo](g5/benchmark.md) và [tiêu chí đạt](g5/acceptance.md). G4 tại `753cbb1` là mốc so sánh, [kế hoạch trên main](https://github.com/OrgGem/posql/commit/af49a02eeac48136142840b63aea912c981af86d) chốt ngưỡng và [báo cáo](g5/results.md) chốt kết quả lab. Mọi thử nghiệm G5 dùng dữ liệu tổng hợp và ghi riêng theo SHA. Giữ nguyên bằng chứng G3/G4.
 
 - **Đầu tuần 1.** B chốt mẫu chung với D. A và C thống nhất điểm đo quanh kênh tám hàng. D chốt schema kết quả, đồng hồ, phiên bản công cụ và nơi ghi log. C và D thống nhất một người sửa `pg_load.rs` trong mỗi lượt ghép.
 - **Trước mỗi thay đổi.** Luồng phụ trách ghi giả thuyết, phần được phép thay đổi, phép đo đối chứng, tiêu chí loại và cách quay về G4 trong tệp luồng. D xếp lịch riêng cho các phép đo trên cùng máy.
@@ -57,9 +57,13 @@ Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi `B2 · RPC-01 · 
 3. Ghép theo thứ tự hợp đồng và fixture → bên tạo và bên dùng → kiểm thử xuyên suốt. Dùng một thay đổi đồng bộ hoặc giữ song song hai phiên bản trong lúc chuyển. Không ghép một phiên bản làm hỏng luồng còn lại.
 4. Nếu sai kết quả hoặc sai kiểu, thu hồi quy tắc mới, quay về hợp đồng đã kiểm chứng và ghi ca hồi quy trước khi mở lại. D ghi kết quả trên bảng mốc.
 
+## CHG-003 · Đo thời gian trong lab
+
+A và D đã ghép bộ đếm theo từng phản hồi, tắt mặc định. [Quy ước v0.4](contracts.md) giữ nguyên kiểu dữ liệu chung. C báo thời gian PG và cờ tái sử dụng statement. B xác nhận SQL và metadata. D chỉ phân tích đồng hồ PG theo thứ tự trên **một phiên duy nhất**. Khi có nhiều phiên, dùng số liệu có thể đối chiếu tại client. Nếu thay cách phát token, đóng phiên, bind hay kiểu dữ liệu, mở CHG-004 trước khi ghép.
+
 ## CHG-002 · G4 tích hợp trên Customers
 
-Hợp đồng v0.4 được ghép trong commit `aeb5921` và kiểm thử lại trên `2da85b7` sau khi giới hạn LOGIN7, tách cấu hình lab và loại bảng con kế thừa. A kết thúc phiên khi đường ghi bị chặn, C chịu trách nhiệm TLS cho cả hai kết nối, B bổ sung vị từ cho phép và D xác nhận qua SqlClient. Bộ thử `f9c76b8` bổ sung trường hợp ghi TLS chờ đồng thời với khóa PG. Xem [kết quả G4](g4/results.md). Trước khi mở thêm kiểu hoặc đổi hành vi, dùng CHG-003 và chạy lại các ca bị ảnh hưởng. Giữ nguyên Q-01, Q-03, Q-04 tới khi có xác nhận thật.
+Hợp đồng v0.4 được ghép trong commit `aeb5921` và kiểm thử lại trên `2da85b7` sau khi giới hạn LOGIN7, tách cấu hình lab và loại bảng con kế thừa. A kết thúc phiên khi đường ghi bị chặn, C chịu trách nhiệm TLS cho cả hai kết nối, B bổ sung vị từ cho phép và D xác nhận qua SqlClient. Bộ thử `f9c76b8` bổ sung trường hợp ghi TLS chờ đồng thời với khóa PG. Xem [kết quả G4](g4/results.md). Phần chẩn đoán tiếp theo đã được ghi trong CHG-003. Giữ nguyên Q-01, Q-03, Q-04 tới khi có xác nhận thật.
 
 ## CHG-001 · G3 đã tích hợp trong lab
 

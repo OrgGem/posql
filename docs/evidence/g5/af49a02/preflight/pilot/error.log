@@ -1,0 +1,20 @@
+2026-12-23T06:08:40+00:00 probe 0/15 complete setup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T06:09:39+00:00
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+2026-12-23T06:08:51+00:00 probe 0/15 complete setup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T06:09:50+00:00
+2026-12-23T06:08:51+00:00 probe 0/15 complete warmup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T06:09:50+00:00
+2026-12-23T06:08:52+00:00 probe 0/15 complete measure {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T06:09:50+00:00
+2026-12-23T06:08:55+00:00 probe 0/15 complete error {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA None
+Traceback (most recent call last):
+  File "./tests/g5_load.py", line 319, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "./tests/g5_load.py", line 306, in main
+    run(args, progress, records)
+  File "./tests/g5_load.py", line 221, in run
+    stats = measure(observer, pg, creds, folder, binaries, step, progress)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./tests/g5_load.py", line 154, in measure
+    require(sessions(observer) == count, "wrong final PG session count")
+  File "./tests/g5_load.py", line 50, in require
+    raise RuntimeError(message)
+RuntimeError: wrong final PG session count

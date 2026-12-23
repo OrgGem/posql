@@ -1,12 +1,14 @@
 # Bảng điều phối PoSQL
 
-**Đã đưa [toàn bộ G4](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e) lên nhánh `main` của GitHub ngày 23-12-2026 UTC. G5 có kế hoạch, chưa triển khai.** Tiếp tục với Customers trong lab. Staging còn mở. Chưa cấp lưu lượng thật.
+**[Kế hoạch G5](https://github.com/OrgGem/posql/commit/af49a02eeac48136142840b63aea912c981af86d) đã lên GitHub.** Bốn luồng đã ghép trên `49339e0`. Sau khi sửa cảnh báo Clippy của client đo bảng rỗng, D chạy lại trên checkout sạch `87487c0`. [Kết quả G5](g5/results.md) dùng PostgreSQL 17.12 tạm và Customers tổng hợp. Staging vẫn mở, chưa cấp lưu lượng thật.
+
+[GitHub Actions trên kế hoạch](https://github.com/OrgGem/posql/actions/runs/51262163892) đạt `verify`, `image`, `load`. Mã và test G5 được xác minh tại lab. [G4](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e) tại `753cbb1` là bản đối chứng và đích quay lui.
 
 [Kế hoạch G4 trên GitHub](https://github.com/OrgGem/posql/commit/8051fc822e52878742a4214cb65549b46969392f) nằm sau [G3](https://github.com/OrgGem/posql/commit/e462e7e4340c3d2e7aafcd88ec6d55a6b15742fa). Hai commit triển khai là `aeb5921` và `2da85b7`. Commit `f9c76b8` chỉ bổ sung kiểm thử CAN-04. Dùng [kết quả theo mã ca](g4/results.md) để tra bằng chứng, giới hạn và cách chạy lại.
 
 [GitHub Actions ngày 23-12-2026](https://github.com/OrgGem/posql/actions/runs/51260398405) xác nhận cả ba job `verify`, `image` và `load` thành công trên `753cbb1`. Job tải dùng cấu hình nhanh 3 giây làm nóng và 8 giây đo. Đã xác minh trạng thái trên GitHub. Máy cloud nhận HTTP 403 khi tải artifact và nhật ký chi tiết, nên báo cáo dùng các số đo lab riêng của ngày 21-12.
 
-Hồ sơ đo ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `customers-v1` · Microsoft.Data.SqlClient 6.1.8 · PostgreSQL 17.12.
+Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `customers-v1` · Microsoft.Data.SqlClient 6.1.8 · PostgreSQL 17.12.
 
 ## Tiến độ
 
@@ -18,22 +20,20 @@ Hồ sơ đo ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `c
 | G3 · Hủy, truyền hàng, tải | 4/4 đạt lại trong lab | SES-01, SES-02, ERR-02 và LOAD-01. [Báo cáo gốc](acceptance.md) |
 | G4 · Customers | Đã ghép A4/B4/C4/D4 | 50/50 unit test Rust, CAN-04 với PG thật, 17/17 ca G1–G3, TLS hai chặng, image, sức chứa và quay lui. [9/9 cặp đo đạt](g4/results.md), chênh lệch p95 truy vấn nhỏ cao nhất 2,899 ms |
 | G4 · Staging | Chưa nghiệm thu | 0/11 ca được ký xác nhận. [Phiếu đầu vào](g4/inputs.md) và [ma trận](g4/acceptance.md) |
-| G5 · Hiệu năng | Sẵn sàng bắt đầu | [12 việc cho bốn luồng](g5.md), [phép đo](g5/benchmark.md) và [10 tiêu chí lab](g5/acceptance.md). Chưa có kết quả G5 |
+| G5 · Hiệu năng | Đạt 10/10 tiêu chí lab | [Bản chốt](g5/results.md) đạt 57 test Rust thường, 2 ca chạy riêng, 12 test Python và 27/27 đường đo. Ở 10 phiên p95 giảm 29,3–42,2%, p99 tăng 3,7% trong một lượt. [Giữ ứng viên trong lab](evidence/g5/87487c0/lab-20261223/decision.md) |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
-## Nhận việc G5
+## Bàn giao G5
 
-**Việc đầu tiên** là đo cùng một truy vấn bảng ở nhiều cỡ kết quả. Mục tiêu đề xuất là giảm ít nhất 20% p95 đọc 256 hàng ở 10 phiên trong ít nhất hai trong ba lượt so với G4 đo cùng điều kiện. Phép đo không thay thế LOAD-04 trên staging.
-
-| Luồng | Tuần đầu | Bàn giao để bắt đầu thử nghiệm |
+| Luồng | Đã giao | Người nhận và kiểm tra tiếp |
 |---|---|---|
-| [A5.1](streams/a-tds.md) | Xác nhận số gói, byte, mốc hàng đầu và chờ ghi TLS | A gửi C và D điểm chờ theo kích thước kết quả |
-| [B5.1](streams/b-compiler.md) | Khóa fixture, SQL, bind và plan dự kiến | B gửi A/C/D kỳ vọng từng cỡ, gồm rỗng và vượt trần |
-| [C5.1](streams/c-postgres.md) | Tách giao dịch, kiểm tra catalog, prepare và đọc hàng | C gửi B/D SQL đối chiếu và phân bố thời gian |
-| [D5.1](streams/d-integration.md) | Chuẩn bị cùng một client, hai binary và đường PG trực tiếp | D kiểm tra độ nhiễu, lịch chạy, tiến độ và vị trí lưu bằng chứng |
+| [A5.1–A5.3](streams/a-tds.md) | Gói TDS, đo thời gian ghi, mã hóa UTF-16 một lần, xử lý đồng thời ghi chậm và hủy | C và D giữ test CAN-04 ở cả hai tình huống. Khi đổi kích thước gói, đối chiếu lại byte SQLBatch và RPC, hàng đầu và thời hạn dọn |
+| [B5.1–B5.3](streams/b-compiler.md) | Fixture 0–1.001 hàng, SQL, metadata, thứ tự bind, đo riêng compiler và từ chối ngoài phạm vi | A, C và D dùng cùng fixture. Trước khi mở thêm kiểu, chốt mapping theo Q-03 và bổ sung test tập rỗng, bind lặp, NULL |
+| [C5.1–C5.3](streams/c-postgres.md) | EXPLAIN, so năm cách thực thi, câu lệnh theo phiên, kiểm lại quyền và OID sau đổi bảng | A và D theo dõi chờ kênh, hủy và ngân sách kết nối. Nếu thêm ánh xạ, đối chiếu khóa statement và giới hạn theo phiên |
+| [D5.1–D5.3](streams/d-integration.md) | Bộ chạy ba đường, đối chứng, kiểm tra ngưỡng, TLS hai chặng, image, diễn tập quay lui và hồ sơ kết quả | A/B/C đọc [bằng chứng](g5/results.md). D tiếp nhận Q-01, phối hợp B/C về Q-03 và vận hành về Q-04 trước khi xét staging |
 
-Các luồng bắt đầu song song với dữ liệu mẫu. Cuối tuần đầu, D cùng A/B/C chọn điểm cần tối ưu bằng số liệu. Giữ G4 khi thiếu bằng chứng. Chưa mở CHG-003.
+Đọc [CHG-003](contracts.md) khi thay bộ ghi. Giữ nguyên tiêu chí của lần chạy. Nếu đổi binary hoặc bộ đo, làm lại đối chứng và loạt bị ảnh hưởng, lưu thư mục mới.
 
 ## Bàn giao G4
 
@@ -66,6 +66,6 @@ Các luồng bắt đầu song song với dữ liệu mẫu. Cuối tuần đầ
 
 ## Điều kiện ra khỏi lab
 
-D chỉ đề nghị thí điểm sau khi Q-01, Q-03 và Q-04 đóng, toàn bộ tác vụ bắt buộc qua kiểm tra dữ liệu và metadata, TLS đến PG được xác minh, tải đạt mục tiêu đã duyệt và quay lui được diễn tập trong staging. Thử nghiệm hiện tại chỉ đổi cấu hình giữa hai tiến trình cùng binary trên dữ liệu tạm. Xem [kế hoạch](plan.md) để đối chiếu tiêu chí từng luồng.
+D chỉ đề nghị thí điểm sau khi Q-01, Q-03 và Q-04 đóng, toàn bộ tác vụ bắt buộc qua kiểm tra dữ liệu và metadata, TLS đến PG được xác minh, tải đạt mục tiêu đã duyệt và quay lui được diễn tập trong staging. BACK-05 dùng hai binary khác nhau và hai role trên dữ liệu tạm. Hệ thống đích chưa có xác nhận phục hồi. Xem [kế hoạch](plan.md) để đối chiếu tiêu chí từng luồng.
 
 Mỗi luồng ghi thay đổi và kết quả vào mục bàn giao của mình. D cập nhật bảng này và lưu log sau mỗi lần ghép theo [quy ước phối hợp](coordination.md). Khi đóng một Q, ghi ngày và quyết định để người nhận có thể tra cứu.
