@@ -1,5 +1,11 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
+## G6 · Phân trang do client điều khiển
+
+Theo [hợp đồng v0.5](contracts.md), mỗi trang đi qua cùng đường xử lý SELECT như G5. Điểm thay đổi trong gateway là compiler. `Binder::top` kiểm tra giá trị RPC trong 0–1.000 rồi giữ vị trí trước các cột và điều kiện WHERE. Với [trang tiếp theo](g6/workload.md), client có thể gửi mốc trước cỡ trang nhưng SQL PG luôn dùng `LIMIT $1::integer` và so Id với `$2::integer`. Dùng ORDER BY Id duy nhất khi TOP là tham số.
+
+Client chọn cỡ dương và chỉ giữ Id cuối khi đã đọc trọn trang. Sau lỗi, bỏ kết quả dở. Sau trang rỗng, dừng. Có thể đổi kết nối giữa hai trang đã nhận đầy đủ. Mỗi trang kiểm tra lại quyền và schema trong giao dịch riêng. Do đó, nếu có thay đổi đã commit giữa hai lần đọc, dãy kết quả có thể khác dữ liệu tại thời điểm bắt đầu. Xem [quyết định và giới hạn](decisions/0002-pagination.md).
+
 ## Ứng viên G5 trong lab
 
 Giữ luồng dữ liệu G4. A mã hóa Name một lần theo UTF-16, điền lại độ dài, bỏ cả hàng tạm nếu vượt giới hạn. B vẫn biên dịch và gắn tham số cho từng yêu cầu. C chuẩn bị câu kiểm tra catalog và giữ tối đa một câu SELECT bảng trên mỗi kết nối. D kiểm tra bằng cả PostgreSQL trực tiếp lẫn hai binary phục vụ cùng một client.
@@ -14,7 +20,7 @@ Gateway chạy bằng binary Rust hoặc image Linux không đặc quyền. Kế
 
 Mỗi truy vấn bảng kiểm tra kiểu, nullability và khóa chính của mapping cố định trong một giao dịch chỉ đọc với khóa ACCESS SHARE. Tối đa 16 phiên TDS hoạt động, mỗi phiên giữ một kết nối PostgreSQL. Kết quả đi từ `RowStream` qua kênh 8 hàng sang `ResponseWriter`. Chặng SqlClient dùng TLS 1.2. Chặng PostgreSQL dùng loopback với `NoTls` khi chọn `lab`. Chế độ `staging` bắt buộc CA và xác minh danh tính trên cả truy vấn, probe và hủy lệnh. G4 chưa có catalog động, truy vấn hệ thống, pooling hay điều khiển transaction từ client.
 
-Hai sơ đồ mô tả cấu hình G4 dùng TLS hai chặng trên hạ tầng tạm. Dùng [hợp đồng v0.4](contracts.md) để tra kiểu dữ liệu và tín hiệu kết thúc.
+Hai sơ đồ mô tả cấu hình G4 dùng TLS hai chặng trên hạ tầng tạm. Dùng [hợp đồng hiện hành](contracts.md) để tra kiểu dữ liệu và tín hiệu kết thúc.
 
 ## Cấu trúc triển khai
 
@@ -151,6 +157,7 @@ posql/
 │   └── posql-postgres/                 C · thực thi, kiểm tra schema, đổi kiểu
 │       ├── src/backend.rs              C · chính sách kết nối và TLS
 │       ├── src/prepared.rs             C · câu lệnh được giữ theo phiên
+│       ├── src/pagination.rs           C · thử riêng trên PostgreSQL tạm
 │       ├── src/profile.rs              C · đồng hồ PostgreSQL
 │       └── examples/pg_load.rs         C/D · đối chứng trực tiếp
 ├── tests/
@@ -161,6 +168,10 @@ posql/
 │   ├── g5_lab.py                       D · chẩn đoán, TLS và BACK-05
 │   ├── g5_load.py                      D · đo ba đường, tiến độ và đánh giá
 │   ├── test_g5.py                      D · kiểm tra bộ đo và ngưỡng
+│   ├── g6_lab.py                       D · phân trang, TLS và BACK-06
+│   ├── g6_pg.py                        C · truy vấn đã chuẩn bị, EXPLAIN và quyền
+│   ├── g6_load.py                      D · bộ đo REG-06 và LOAD-06
+│   ├── test_g6.py                      D · kiểm tra kết quả và trường hợp biên
 │   └── clients/dotnet/                 D · kiểm thử với Microsoft.Data.SqlClient
 └── docs/
     ├── status.md                       Mốc tích hợp và rủi ro liên luồng
@@ -175,11 +186,13 @@ posql/
     ├── g4/                             Đầu vào, ca nghiệm thu và kết quả G4
     ├── g5.md                           Kế hoạch G5 của bốn luồng
     ├── g5/                             Phép đo, nghiệm thu và kết quả G5
+    ├── g6.md                           Kế hoạch G6 của bốn luồng
+    ├── g6/                             Mẫu phân trang, phép đo, nghiệm thu và kết quả
     ├── decisions/                      Lý do quyết định và hệ quả
     └── examples/                       Dữ liệu mẫu chạy độc lập
 ```
 
-**Quy tắc phụ thuộc.** `posql-server` ghép các module. `posql-core` sở hữu kiểu dữ liệu dùng chung, độc lập với token trên đường truyền, AST của parser và kiểu dữ liệu riêng của driver. `posql-tds`, `posql-compiler` và `posql-postgres` trao đổi qua các kiểu đó. C# chỉ dùng cho ứng dụng kiểm thử, gateway chạy bằng Rust.
+**Quy tắc phụ thuộc.** `posql-server` ghép các module. `posql-core` sở hữu kiểu dữ liệu dùng chung, độc lập với token trên đường truyền, AST của parser và kiểu dữ liệu riêng của driver. `posql-tds`, `posql-compiler` và `posql-postgres` trao đổi qua các kiểu đó. C# chỉ dùng cho ứng dụng kiểm thử, gateway chạy bằng Rust. Trong test tích hợp của C, `posql-compiler` là dev-dependency để thực thi trực tiếp SQL do B sinh.
 
 **Phạm vi PoC.** Dùng PostgreSQL tạm, cô lập và tài khoản đọc. TLS trên chặng TDS và TLS trên chặng PostgreSQL là hai quyết định riêng. Trước khi mở mạng ra ngoài môi trường thử nghiệm, kiểm chứng TLS phía PostgreSQL, giới hạn tải, hủy và khả năng truyền kết quả lớn theo [ma trận G4](g4/acceptance.md).
 

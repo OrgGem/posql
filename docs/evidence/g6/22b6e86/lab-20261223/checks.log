@@ -1,0 +1,699 @@
+Tests candidate 22b6e86a3d5fd38b75696ad086e4bab64a502e25
+Wed Dec 23 16:51:17 UTC 2026
+## HEAD (no branch)
+rustc 1.95.0 (59807616e 2026-04-14)
+10.0.405
+Format, lint and unit tests
+    Checking posql-core v0.1.0 (./crates/posql-core)
+    Checking posql-compiler v0.1.0 (./crates/posql-compiler)
+    Checking posql-postgres v0.1.0 (./crates/posql-postgres)
+    Checking posql-tds v0.1.0 (./crates/posql-tds)
+    Checking posql-server v0.1.0 (./crates/posql-server)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.61s
+   Compiling posql-core v0.1.0 (./crates/posql-core)
+   Compiling posql-compiler v0.1.0 (./crates/posql-compiler)
+   Compiling posql-postgres v0.1.0 (./crates/posql-postgres)
+   Compiling posql-tds v0.1.0 (./crates/posql-tds)
+   Compiling posql-server v0.1.0 (./crates/posql-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.69s
+     Running unittests src/lib.rs (./target/debug/deps/posql_compiler-019b67e4e86dd763)
+
+running 21 tests
+test tests::explicit_null_precedence_and_top_tie_breaker ... ok
+test tests::empty_result_predicate ... ok
+test tests::literal_and_label ... ok
+test tests::customer_range_binds_in_expression_order_even_for_nulls ... ok
+test tests::measure_compile ... ignored, G5 compiler diagnostics, run with --release --ignored --nocapture
+test tests::aliases_must_not_change_ordered_keys ... ok
+test tests::mapping_applies_even_to_nonprojected_fields ... ok
+test tests::only_quoted_aliases_cross_the_boundary ... ok
+test tests::nullable_sort_key_only_filters_when_requested ... ok
+test tests::page_bind_precedes_projection_and_range_parameters ... ok
+test tests::page_bind_counts_towards_the_same_request_budget ... ok
+test tests::invalid_range_member_rejects_whole_query ... ok
+test tests::page_size_is_a_typed_bind_checked_on_every_request ... ok
+test tests::page_parameter_positions_follow_tsql_even_when_values_match ... ok
+test tests::repeated_rpc_must_rebind_after_null_or_reordered_inputs ... ok
+test tests::reuse_bind_positions_by_name_and_preserve_input_order ... ok
+test tests::rpc_filters_null_and_returns_logical_schema ... ok
+test tests::page_requires_a_single_unquoted_parameter_and_unambiguous_id_order ... ok
+test tests::workload_read_preserves_explicit_and_unbounded_shapes ... ok
+test tests::wide_request_limits_are_checked_before_execution ... ok
+test tests::reject_unsupported_before_execution ... ok
+
+test result: ok. 20 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (./target/debug/deps/posql_core-3da7b540223b2676)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (./target/debug/deps/posql_postgres-e21cbf487f6fc666)
+
+running 11 tests
+test pagination::postgres_pages ... ignored, tests/g6_pg.py creates a disposable TLS database and changes the fixture
+test backend::tests::plaintext_requires_a_single_literal_lab_endpoint ... ok
+test prepared::tests::key_checks_relation_mapping_sql_and_bind_types_but_never_values ... ok
+test prepared::tests::key_has_a_byte_limit_even_for_multibyte_sql ... ok
+test tests::full_channel_pauses_source_until_the_consumer_reads ... ok
+test tests::disconnected_consumer_stops_pending_reader ... ok
+test tests::late_error_after_first_row_is_not_success ... ok
+test tests::preserves_unicode_null_and_empty_string ... ok
+test tests::supplementary_characters_use_two_utf16_units_each ... ok
+test backend::tests::missing_or_broken_tls_roots_never_fall_back ... ok
+test tests::row_limit_rejects_excess_instead_of_truncating ... ok
+
+test result: ok. 10 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests examples/pg_load.rs (./target/debug/examples/pg_load-fd296aa7b21dad2e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (./target/debug/deps/posql_server-d2d9877ee490b463)
+
+running 13 tests
+test config::tests::lab_never_exposes_plain_pg_to_remote_endpoints ... ok
+test config::tests::staging_needs_verified_pg_and_bounded_capacity ... ok
+test health::tests::only_routes_exact_get_requests ... ok
+test metrics::tests::histograms_include_boundaries_and_infinity ... ok
+test stream::tests::postgres_stalled_page ... ignored, tests/g4.py supplies an ordered scan, TLS database and synchronized lock
+test stream::tests::postgres_stalled_tls ... ignored, tests/g4.py supplies a disposable TLS database and synchronizes the lock
+test stream::tests::intact_stream_acknowledges_attention_before_close ... ok
+test stream::tests::malformed_control_never_receives_ack ... ok
+test stream::tests::stalled_write_attention_closes_without_appending_to_partial_packet ... ok
+test stream::tests::stalled_write_disconnect_cancels_and_releases_query ... ok
+test stream::tests::profiling_preserves_empty_stream_filled_window_and_late_error ... ok
+test stream::tests::tls_stalled_write_accepts_attention_and_detects_disconnect ... ok
+test stream::tests::cancel_timeout_is_counted_and_session_is_not_reused ... ok
+
+test result: ok. 11 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running unittests src/lib.rs (./target/debug/deps/posql_tds-64d1abc67583029d)
+
+running 23 tests
+test response::tests::error_instead_of_success_before_and_after_first_row ... ok
+test response::tests::empty_result_includes_metadata_and_correct_completion ... ok
+test response::tests::attention_always_ends_in_a_single_done_attn ... ok
+test response::tests::rejects_excess_columns_before_any_output ... ok
+test response::tests::supplementary_characters_count_two_units_and_invalid_rows_are_atomic ... ok
+test response::tests::write_failure_surfaces_before_requesting_more_rows ... ok
+test rpc::tests::malformed_plp_and_surrogates_are_rejected ... ok
+test response::tests::first_row_flushed_then_later_rows_coalesce_and_span_packets ... ok
+test rpc::tests::page_rpc_preserves_reversed_names_and_values_for_the_compiler ... ok
+test rpc::tests::named_procedure_and_plp_chunks ... ok
+test rpc::tests::sqlclient_rpc_options ... ok
+test rpc::tests::unsupported_requests_are_rejected_as_a_whole ... ok
+test rpc::tests::sqlclient_int_and_null_binds_are_matched_by_name ... ok
+test tests::configured_login_must_fit_on_the_wire ... ok
+test tests::reject_unsupported_headers_and_truncated_login ... ok
+test tests::sql_login_checks_authentication_and_nonoverlapping_fields ... ok
+test transport::tests::reject_ambiguous_prelogin_and_mars ... ok
+test transport::tests::reject_invalid_packet_sizes_and_fragmented_attention ... ok
+test transport::tests::require_encryption ... ok
+test response::tests::customers_256_matches_fixture_bytes_and_packet_boundaries ... ok
+test transport::tests::truncated_packet_is_rejected ... ok
+test transport::tests::split_response ... ok
+test response::tests::keyset_pages_match_fixture_bytes_and_packet_boundaries ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests examples/response_bench.rs (./target/debug/examples/response_bench-d9e66da5a40df4c2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+   Doc-tests posql_compiler
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests posql_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests posql_postgres
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests posql_tds
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+test_control_revalidates_inputs (test_g5.Scoring.test_control_revalidates_inputs) ... ok
+test_diagnostic_requires_complete_wire_counts (test_g5.Scoring.test_diagnostic_requires_complete_wire_counts) ... ok
+test_each_guard (test_g5.Scoring.test_each_guard) ... ok
+test_first_and_tail_are_paired_per_worker (test_g5.Scoring.test_first_and_tail_are_paired_per_worker) ... ok
+test_identical_build_control (test_g5.Scoring.test_identical_build_control) ... ok
+test_invalid_input (test_g5.Scoring.test_invalid_input) ... ok
+test_metrics_can_follow_done (test_g5.Scoring.test_metrics_can_follow_done) ... ok
+test_missing_duplicate_and_stopped (test_g5.Scoring.test_missing_duplicate_and_stopped) ... ok
+test_one_regression (test_g5.Scoring.test_one_regression) ... ok
+test_progress_interruption (test_g5.Scoring.test_progress_interruption) ... 2026-12-23T16:51:27+00:00 full 5/27 complete interrupted {'rows': 256, 'clients': 1, 'trial': 2, 'path': 'g4'} ETA None
+ok
+test_rotation (test_g5.Scoring.test_rotation) ... ok
+test_two_wins_at_boundary_required (test_g5.Scoring.test_two_wins_at_boundary_required) ... ok
+test_bad_denominator_and_nonfinite (test_g6.Scoring.test_bad_denominator_and_nonfinite) ... ok
+test_every_regression_gate (test_g6.Scoring.test_every_regression_gate) ... ok
+test_exact_log_marker (test_g6.Scoring.test_exact_log_marker) ... ok
+test_interrupted_and_mismatched_control (test_g6.Scoring.test_interrupted_and_mismatched_control) ... ok
+test_missing_duplicate_or_too_few (test_g6.Scoring.test_missing_duplicate_or_too_few) ... ok
+test_noise (test_g6.Scoring.test_noise) ... ok
+test_rates_and_whole_walk (test_g6.Scoring.test_rates_and_whole_walk) ... ok
+test_rotation_and_counts (test_g6.Scoring.test_rotation_and_counts) ... ok
+test_wrong_counts_and_session_limits (test_g6.Scoring.test_wrong_counts_and_session_limits) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.029s
+
+OK
+PASS actionlint .github/workflows/g5.yml
+PASS actionlint .github/workflows/g6.yml
+PASS actionlint .github/workflows/gateway.yml
+   Compiling posql-core v0.1.0 (./crates/posql-core)
+   Compiling posql-compiler v0.1.0 (./crates/posql-compiler)
+   Compiling posql-tds v0.1.0 (./crates/posql-tds)
+   Compiling posql-postgres v0.1.0 (./crates/posql-postgres)
+   Compiling posql-server v0.1.0 (./crates/posql-server)
+    Finished `release` profile [optimized] target(s) in 15.88s
+  Determining projects to restore...
+  Restored ./tests/clients/dotnet/PoSQL.Smoke.csproj (in 1.05 sec).
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Release/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.69
+Diagnostic B
+   Compiling posql-compiler v0.1.0 (./crates/posql-compiler)
+    Finished `release` profile [optimized] target(s) in 4.89s
+     Running unittests src/lib.rs (./target/release/deps/posql_compiler-a17fd5cd734aa9be)
+
+running 1 test
+B5 literal compile n=20000 p50/p95/p99=2567/3643/11114 ns
+B5 literal tokenize n=20000 p50/p95/p99=656/870/1356 ns
+B5 literal parse n=20000 p50/p95/p99=1508/2039/6435 ns
+B5 literal plan n=20000 p50/p95/p99=222/337/727 ns
+B5 customers compile n=20000 p50/p95/p99=5886/8027/21294 ns
+B5 customers tokenize n=20000 p50/p95/p99=1705/1984/2406 ns
+B5 customers parse n=20000 p50/p95/p99=3526/4721/7577 ns
+B5 customers plan n=20000 p50/p95/p99=517/697/975 ns
+B5 range compile n=20000 p50/p95/p99=10421/16490/39018 ns
+B5 range tokenize n=20000 p50/p95/p99=3511/4656/7900 ns
+B5 range parse n=20000 p50/p95/p99=5601/9062/25338 ns
+B5 range plan n=20000 p50/p95/p99=1114/1743/2344 ns
+test tests::measure_compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.91s
+
+Diagnostic A
+mode=memory rows=0 bytes=59 reps=250000 median_ns=164 samples_ns=[154, 154, 156, 164, 170, 172, 184]
+mode=memory rows=1 bytes=74 reps=125000 median_ns=183 samples_ns=[178, 181, 182, 183, 183, 189, 202]
+mode=memory rows=16 bytes=473 reps=14705 median_ns=653 samples_ns=[617, 618, 627, 653, 661, 669, 835]
+mode=memory rows=256 bytes=7755 reps=972 median_ns=9569 samples_ns=[7667, 8036, 9166, 9569, 10084, 10442, 10644]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=29955 samples_ns=[28948, 29244, 29566, 29955, 30112, 31142, 35479]
+mode=tls rows=0 bytes=59 reps=8224 median_ns=2422 samples_ns=[2233, 2273, 2419, 2422, 2452, 2516, 2537]
+mode=tls rows=1 bytes=74 reps=4128 median_ns=4373 samples_ns=[4013, 4087, 4153, 4373, 4480, 4853, 4965]
+mode=tls rows=16 bytes=473 reps=513 median_ns=7360 samples_ns=[6825, 7245, 7360, 7360, 7406, 7551, 7633]
+mode=tls rows=256 bytes=7755 reps=63 median_ns=29299 samples_ns=[28417, 28861, 29206, 29299, 29592, 29950, 33617]
+mode=tls rows=1000 bytes=30869 reps=40 median_ns=115914 samples_ns=[109736, 110811, 112086, 115914, 115964, 117209, 117435]
+                                                           version
+------------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+(1 row)
+
+CREATE TABLE
+BEGIN
+INSERT 0 2
+UPDATE 1
+DO
+DELETE 1
+DO
+ROLLBACK
+DO
+PASS pg
+17.12 (Debian 17.12-1.pgdg12+1)
+1
+1|<NULL>
+2|Huế
+2|Huế
+3|Đà Nẵng
+14
+1
+3|bigint
+abcdef|abc
+f
+1|<NULL>
+2|Hà Nội
+PASS pg-reference.sql
+   Compiling posql-server v0.1.0 (./crates/posql-server)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.84s
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.65
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+session=1 request=1 pg=ok rpc=false rows=3
+PASS rollback read
+session=1 request=1 pg=ok rpc=false rows=3
+PASS rollback read
+session=2 request=1 pg=error reason=PostgreSQL table access denied
+PASS rollback denied
+session=2 request=1 pg=ok rpc=false rows=3
+PASS rollback read
+PASS rollback: original -> candidate -> permission failure -> original
+session=3 request=1 pg=ok rpc=false rows=3
+PASS NET-01
+session=3 request=2 pg=ok rpc=true rows=2
+PASS APP-04 range
+session=3 request=3 pg=ok rpc=true rows=0
+PASS APP-04 NULL bound
+session=3 request=4 pg=ok rpc=true rows=1
+PASS APP-04 IS NULL
+session=3 request=5 pg=ok rpc=true rows=1
+PASS APP-04 IS NOT NULL
+PASS NET-01
+PASS NET-02 certificate
+session=6 ended kind=Other
+PASS NET-02 login
+session=7 ended kind=Other
+PASS NET-02 database
+session=4 request=1 pg=ok rpc=false rows=1
+PASS SEL-01
+session=4 request=2 pg=ok rpc=false rows=3
+PASS SEL-02
+session=4 request=3 pg=ok rpc=false rows=0
+PASS SEL-02 empty
+session=4 request=4 pg=ok rpc=false rows=1
+PASS fragmented SQLBatch
+session=4 request=5 pg=ok rpc=true rows=2
+PASS RPC-01 zero
+session=4 request=6 pg=ok rpc=true rows=2
+PASS RPC-01 one
+session=4 request=7 pg=ok rpc=true rows=0
+PASS RPC-01 null
+session=4 request=8 rejected=Invalid integer parameter
+PASS RPC-01 missing parameter
+session=4 request=9 pg=ok rpc=true rows=1
+PASS RPC-02
+session=4 request=10 pg=ok rpc=false rows=1
+PASS ORD-01
+session=4 request=11 pg=ok rpc=true rows=2
+PASS APP-04 range
+session=4 request=12 pg=ok rpc=true rows=0
+PASS APP-04 NULL bound
+session=4 request=13 pg=ok rpc=true rows=1
+PASS APP-04 IS NULL
+session=4 request=14 pg=ok rpc=true rows=1
+PASS APP-04 IS NOT NULL
+READY_FOR_BEFORE_REJECT
+session=4 request=15 rejected=Unsupported SELECT feature
+PASS SQL-04 OR
+session=4 request=16 rejected=Unsupported SELECT feature
+PASS SQL-04 write
+session=4 request=17 rejected=Unsupported SELECT feature
+PASS REJ-01 hint
+session=4 request=18 rejected=Unsupported SELECT feature
+PASS REJ-01 SELECT INTO
+session=4 request=19 rejected=Unsupported SELECT feature
+PASS REJ-01 function
+session=4 request=20 rejected=Unsupported SELECT feature
+PASS REJ-02
+session=4 request=21 rejected=Unsupported SELECT feature
+PASS TYPE-01
+session=4 request=22 rejected=Unsupported SELECT feature
+PASS TYPE-02
+READY_FOR_AFTER_REJECT
+PASS SQL-04 eight rejected statements, zero additional PG executions
+session=4 request=23 pg=ok rpc=false rows=3
+PASS SEL-03
+READY_FOR_UPDATE
+session=4 request=24 pg=ok rpc=false rows=3
+PASS SEL-03
+session=4 request=25 pg=ok rpc=false rows=1
+PASS multiple sessions
+session=8 request=1 pg=ok rpc=false rows=1
+PASS multiple sessions
+session=9 request=1 pg=ok rpc=false rows=1
+PASS SES-02 before change
+READY_FOR_CHANGE_SCHEMA
+session=9 request=2 pg=error reason=PostgreSQL schema or permissions mismatch
+PASS SES-02 MAP-04 schema changed
+READY_FOR_RESTORE_SCHEMA
+session=10 request=1 pg=ok rpc=false rows=3
+PASS SES-02 MAP-04 restored
+session=11 request=1 pg=ok rpc=false rows=3
+PASS PLAN-05 warm before DROP_KEY
+READY_FOR_DROP_KEY
+session=11 request=2 pg=error reason=PostgreSQL schema or permissions mismatch
+PASS MAP-04 missing primary key
+READY_FOR_RESTORE_KEY
+session=4 request=26 pg=ok rpc=false rows=3
+PASS MAP-04 restored primary key
+session=12 request=1 pg=ok rpc=false rows=3
+PASS PLAN-05 warm before REVOKE
+READY_FOR_REVOKE
+session=12 request=2 pg=error reason=PostgreSQL table access denied
+PASS PLAN-05 revoked SELECT
+READY_FOR_GRANT
+session=4 request=27 pg=ok rpc=false rows=3
+PASS PLAN-05 restored SELECT
+session=13 request=1 pg=ok rpc=false rows=3
+PASS PLAN-05 warm before REPLACE
+READY_FOR_REPLACE
+session=13 request=2 pg=error reason=PostgreSQL schema or permissions mismatch
+PASS PLAN-05 wrong empty replacement
+READY_FOR_RESTORE_TABLE
+session=4 request=28 pg=ok rpc=false rows=3
+PASS PLAN-05 restored table
+READY_FOR_UTF16_LIMIT
+session=4 request=29 pg=ok rpc=false rows=1
+PASS SQL-04 UTF-16 boundary
+READY_FOR_UTF16_OVER
+session=14 request=1 pg=error reason=Unexpected PostgreSQL result type
+PASS SQL-04 UTF-16 overflow
+READY_FOR_UTF16_CLEAN
+READY_FOR_LOCK
+READY_FOR_BLOCKED
+session=4 request=30 pg=ok rpc=false rows=1
+PASS SES-01 independent session
+session=15 request=1 pg_cancel_sent=true cause=attention write_pending=false
+READY_FOR_CANCELLED
+PASS SES-01 client cancellation and PG cleanup in 31 ms
+session=4 request=31 pg=ok rpc=false rows=3
+PASS SES-01 surviving reader
+READY_FOR_LOCK
+READY_FOR_BLOCKED
+session=16 request=1 pg=error reason=PostgreSQL lock wait cancelled or timed out
+PASS SES-01 statement timeout
+READY_FOR_TIMED_OUT
+PASS SES-01 timeout and cleanup in 5035 ms
+READY_FOR_LARGE
+session=4 request=32 pg=ok rpc=false rows=1000
+PASS ROW-05 TOP (1000), 1000 ordered rows
+session=17 request=1 pg=error reason=Result exceeds the PoC limit
+PASS ROW-05 late error after 1000 ordered rows
+READY_FOR_WIDE
+session=4 request=33 pg=ok rpc=false rows=1000
+PASS ERR-02 slow reader, 1000 ordered rows
+session=18 request=1 pg=error reason=Result exceeds the PoC limit
+PASS ERR-02 late error after 1000 ordered rows
+READY_FOR_CLEAN
+session=4 request=34 pg=ok rpc=false rows=3
+PASS ERR-02 cleanup
+READY_FOR_STOP
+session=4 request=35 pg=error reason=PostgreSQL prepare failed
+PASS ERR-01
+PASS PoSQL end-to-end
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.80
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS OPS-04 query and first-row duration histograms, query counters
+PASS cert-fail
+PASS rollback read
+PASS TDS-04 new TDS CA required after rotation
+PASS capacity
+PASS capacity
+PASS rollback read
+PASS rollback read
+PASS CAP-04 two instances, held PG sessions 0/1/2/3/4/3/2/1/0, capacity reusable
+PASS cancel client cancellation and PG cleanup in 55 ms
+PASS PG-TLS-04 profile=good pg_cancel_sent=true, no PG sessions left
+PASS cancel-fail client cancellation and PG cleanup in 5103 ms
+PASS login-fail
+PASS PG-TLS-04 profile=badca pg_cancel_sent=false, no PG sessions left
+PASS cancel-fail client cancellation and PG cleanup in 5152 ms
+PASS login-fail
+PASS PG-TLS-04 profile=badname pg_cancel_sent=false, no PG sessions left
+PASS cancel-fail client cancellation and PG cleanup in 5046 ms
+PASS login-fail
+PASS PG-TLS-04 profile=off pg_cancel_sent=false, no PG sessions left
+PASS rollback denied
+PASS rollback read
+PASS MAP-04 unexpected column write grant blocks readiness and customer queries
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS MAP-04 unmapped inheritance rows excluded
+PASS rollback read
+PASS login-fail
+PASS rollback read
+PASS BACK-04 original restored, PG sessions 0, elapsed=0.908s
+PASS rollback read
+PASS OPS-04 PostgreSQL login failure and recovery
+PASS capacity
+PASS OPS-04 draining, existing client served, new client refused
+PASS rollback read
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/main.rs (./target/debug/deps/posql_server-d2d9877ee490b463)
+session=3 request=4 pg_cancel_sent=true cause=attention write_pending=true
+PASS CAN-04 attention pending TLS write, PG lock wait, independent reader, cleanup=0.146s
+session=3 request=4 pg_cancel_sent=true cause=disconnect write_pending=true
+PASS CAN-04 disconnect pending TLS write, PG lock wait, independent reader, cleanup=0.103s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/main.rs (./target/debug/deps/posql_server-d2d9877ee490b463)
+session=3 request=4 pg_cancel_sent=true cause=attention write_pending=true
+PASS CAN-06 attention pending TLS write, PG lock wait, independent reader, cleanup=0.109s
+session=3 request=4 pg_cancel_sent=true cause=disconnect write_pending=true
+PASS CAN-06 disconnect pending TLS write, PG lock wait, independent reader, cleanup=0.105s
+PASS G4 isolated TLS, file secrets, log hygiene and operations checks
+Diagnostic, rollback and fixture sweep
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS diagnostic names 1 profile=0 n=935
+PASS diagnostic names 1 profile=1 n=1045
+PASS diagnostic names 16 profile=0 n=919
+PASS diagnostic names 16 profile=1 n=964
+PASS diagnostic names 256 profile=0 n=789
+PASS diagnostic names 256 profile=1 n=695
+PASS diagnostic names 1000 profile=0 n=524
+PASS diagnostic names 1000 profile=1 n=426
+PASS diagnostic id 256 profile=0 n=765
+PASS diagnostic id 256 profile=1 n=661
+PASS diagnostic unicode 256 profile=0 n=654
+PASS diagnostic unicode 256 profile=1 n=500
+PASS BACK-05 read 256
+PASS capacity
+PASS BACK-05 read 256
+PASS BACK-05 read 256 via G4 in 8277.5 ms, clean in 8502.6 ms
+2026-12-23T16:54:40+00:00 probe 0/15 complete setup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:39+00:00
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+2026-12-23T16:54:48+00:00 probe 0/15 complete setup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:47+00:00
+2026-12-23T16:54:49+00:00 probe 0/15 complete warmup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:48+00:00
+2026-12-23T16:54:50+00:00 probe 0/15 complete measure {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:48+00:00
+2026-12-23T16:54:52+00:00 probe 0/15 complete saving {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:48+00:00
+direct 1 clients n=3085 p95=0.529 ms
+2026-12-23T16:54:52+00:00 probe 1/15 complete setup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:47+00:00
+2026-12-23T16:54:52+00:00 probe 1/15 complete warmup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:47+00:00
+2026-12-23T16:54:53+00:00 probe 1/15 complete measure {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:47+00:00
+2026-12-23T16:54:55+00:00 probe 1/15 complete saving {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:47+00:00
+g4 1 clients n=623 p95=3.706 ms
+2026-12-23T16:54:55+00:00 probe 2/15 complete setup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:46+00:00
+2026-12-23T16:54:55+00:00 probe 2/15 complete warmup {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:46+00:00
+2026-12-23T16:54:56+00:00 probe 2/15 complete measure {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:46+00:00
+2026-12-23T16:54:58+00:00 probe 2/15 complete saving {'rows': 0, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:46+00:00
+g5 1 clients n=1115 p95=1.693 ms
+2026-12-23T16:54:58+00:00 probe 3/15 complete setup {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:45+00:00
+2026-12-23T16:54:59+00:00 probe 3/15 complete warmup {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:46+00:00
+2026-12-23T16:55:00+00:00 probe 3/15 complete measure {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:46+00:00
+2026-12-23T16:55:02+00:00 probe 3/15 complete saving {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:46+00:00
+direct 1 clients n=3035 p95=0.540 ms
+2026-12-23T16:55:02+00:00 probe 4/15 complete setup {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:45+00:00
+2026-12-23T16:55:02+00:00 probe 4/15 complete warmup {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:45+00:00
+2026-12-23T16:55:03+00:00 probe 4/15 complete measure {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:45+00:00
+2026-12-23T16:55:05+00:00 probe 4/15 complete saving {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:45+00:00
+g4 1 clients n=630 p95=3.379 ms
+2026-12-23T16:55:05+00:00 probe 5/15 complete setup {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:44+00:00
+2026-12-23T16:55:05+00:00 probe 5/15 complete warmup {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:44+00:00
+2026-12-23T16:55:06+00:00 probe 5/15 complete measure {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:44+00:00
+2026-12-23T16:55:08+00:00 probe 5/15 complete saving {'rows': 1, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:44+00:00
+g5 1 clients n=1064 p95=1.733 ms
+2026-12-23T16:55:08+00:00 probe 6/15 complete setup {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:43+00:00
+2026-12-23T16:55:09+00:00 probe 6/15 complete warmup {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:44+00:00
+2026-12-23T16:55:10+00:00 probe 6/15 complete measure {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:44+00:00
+2026-12-23T16:55:12+00:00 probe 6/15 complete saving {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:44+00:00
+direct 1 clients n=3240 p95=0.490 ms
+2026-12-23T16:55:12+00:00 probe 7/15 complete setup {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:43+00:00
+2026-12-23T16:55:12+00:00 probe 7/15 complete warmup {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:43+00:00
+2026-12-23T16:55:13+00:00 probe 7/15 complete measure {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:43+00:00
+2026-12-23T16:55:15+00:00 probe 7/15 complete saving {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:43+00:00
+g4 1 clients n=581 p95=3.689 ms
+2026-12-23T16:55:15+00:00 probe 8/15 complete setup {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:42+00:00
+2026-12-23T16:55:15+00:00 probe 8/15 complete warmup {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:42+00:00
+2026-12-23T16:55:16+00:00 probe 8/15 complete measure {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:42+00:00
+2026-12-23T16:55:18+00:00 probe 8/15 complete saving {'rows': 16, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:42+00:00
+g5 1 clients n=987 p95=1.950 ms
+2026-12-23T16:55:18+00:00 probe 9/15 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:41+00:00
+2026-12-23T16:55:18+00:00 probe 9/15 complete warmup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:41+00:00
+2026-12-23T16:55:19+00:00 probe 9/15 complete measure {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:41+00:00
+2026-12-23T16:55:21+00:00 probe 9/15 complete saving {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:41+00:00
+direct 1 clients n=2224 p95=0.778 ms
+2026-12-23T16:55:22+00:00 probe 10/15 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:41+00:00
+2026-12-23T16:55:22+00:00 probe 10/15 complete warmup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:41+00:00
+2026-12-23T16:55:23+00:00 probe 10/15 complete measure {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:41+00:00
+2026-12-23T16:55:25+00:00 probe 10/15 complete saving {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:41+00:00
+g4 1 clients n=525 p95=4.217 ms
+2026-12-23T16:55:25+00:00 probe 11/15 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:40+00:00
+2026-12-23T16:55:25+00:00 probe 11/15 complete warmup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:40+00:00
+2026-12-23T16:55:26+00:00 probe 11/15 complete measure {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:40+00:00
+2026-12-23T16:55:28+00:00 probe 11/15 complete saving {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:40+00:00
+g5 1 clients n=791 p95=2.691 ms
+2026-12-23T16:55:28+00:00 probe 12/15 complete setup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:39+00:00
+2026-12-23T16:55:28+00:00 probe 12/15 complete warmup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:39+00:00
+2026-12-23T16:55:29+00:00 probe 12/15 complete measure {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:39+00:00
+2026-12-23T16:55:31+00:00 probe 12/15 complete saving {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:55:39+00:00
+direct 1 clients n=1565 p95=1.218 ms
+2026-12-23T16:55:31+00:00 probe 13/15 complete setup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:38+00:00
+2026-12-23T16:55:32+00:00 probe 13/15 complete warmup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:39+00:00
+2026-12-23T16:55:33+00:00 probe 13/15 complete measure {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:39+00:00
+2026-12-23T16:55:35+00:00 probe 13/15 complete saving {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g4'} ETA 2026-12-23T16:55:39+00:00
+g4 1 clients n=382 p95=6.413 ms
+2026-12-23T16:55:35+00:00 probe 14/15 complete setup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:38+00:00
+2026-12-23T16:55:35+00:00 probe 14/15 complete warmup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:38+00:00
+2026-12-23T16:55:36+00:00 probe 14/15 complete measure {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:38+00:00
+2026-12-23T16:55:38+00:00 probe 14/15 complete saving {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:55:38+00:00
+g5 1 clients n=496 p95=4.910 ms
+2026-12-23T16:55:39+00:00 probe 15/15 complete passed {} ETA None
+{"mode": "probe", "comparisons": [{"rows": 0, "clients": 1, "trial": 1, "p95": 0.4568267674042094, "p99": 0.5187128366561735, "rate": 1.7896342301599764, "rss": 0.9981195938322678, "small_delta_ms": 0.475}, {"rows": 1, "clients": 1, "trial": 1, "p95": 0.5128736312518497, "p99": 0.531873161163779, "rate": 1.6884957536150995, "rss": 1.0315229775921002, "first": 0.4725791287997493, "small_delta_ms": 0.45}, {"rows": 16, "clients": 1, "trial": 1, "p95": 0.528598536188669, "p99": 0.3705362546907154, "rate": 1.6989259225808782, "rss": 1.0162361623616236, "first": 0.5099104859335039, "small_delta_ms": 0.601}, {"rows": 256, "clients": 1, "trial": 1, "p95": 0.638131373013991, "p99": 0.6058758314855875, "rate": 1.5095644500409744, "rss": 1.0102189781021897, "first": 0.5908109774899785, "small_delta_ms": 0.496}, {"rows": 1000, "clients": 1, "trial": 1, "p95": 0.765632309371589, "p99": 0.7072869493618773, "rate": 1.3002160651435888, "rss": 1.002176278563656, "first": 0.5600608210846427, "small_delta_ms": 0.667}], "violations": [], "passed": true, "qualifying_pairs": null, "scope": "probe"}
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (./target/debug/deps/posql_postgres-e21cbf487f6fc666)
+PASS PLAN-06 prepared statement reuse, eviction, 6 EXPLAINs
+PASS LIVE-06 commits, OID replacement, 7 empty-page failures, TLS cleanup
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS pages baseline
+PASS pages literal
+PASS PAGE-06 1 both directions, 2502 requests each
+PASS PAGE-06 16 both directions, 158 requests each
+PASS PAGE-06 255 both directions, 11 requests each
+PASS PAGE-06 256 both directions, 11 requests each
+PASS PAGE-06 257 both directions, 11 requests each
+PASS PAGE-06 1000 both directions, 4 requests each
+PASS pages matrix
+PASS page-check
+PASS REJ-06 22 rejected, same session usable
+PASS page-reject
+PASS REJ-06 rejected=22 only two controls executed
+PASS page-fault
+PASS pages boundary
+PASS pages boundary
+PASS pages boundary
+PASS pages boundary
+PASS page-overflow
+PASS page-no-top
+PASS pages sparse
+PASS LIVE-06 independent commits observed through SqlClient
+PASS BACK-05 read 256
+PASS BACK-05 read 256
+PASS pages literal
+PASS BACK-06 {'refused_ms': 1.1656029964797199, 'restored_ms': 357.8189129984821, 'drained_ms': 373.85015600011684, 'pages': 11, 'rows': 2501, 'sessions_after': 0}
+2026-12-23T16:56:20+00:00 probe 0/4 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:56:35+00:00
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+2026-12-23T16:56:27+00:00 probe 0/4 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:56:42+00:00
+2026-12-23T16:56:28+00:00 probe 0/4 complete warmup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:56:43+00:00
+2026-12-23T16:56:29+00:00 probe 0/4 complete measure {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:56:43+00:00
+2026-12-23T16:56:31+00:00 probe 0/4 complete saving {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:56:43+00:00
+1/4 g5 n=82 p95=29.127 ms
+2026-12-23T16:56:31+00:00 probe 1/4 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:56:42+00:00
+2026-12-23T16:56:31+00:00 probe 1/4 complete warmup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:56:42+00:00
+2026-12-23T16:56:32+00:00 probe 1/4 complete measure {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:56:42+00:00
+2026-12-23T16:56:34+00:00 probe 1/4 complete saving {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:56:42+00:00
+2/4 g6 n=79 p95=34.44 ms
+2026-12-23T16:56:34+00:00 probe 2/4 complete setup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:56:41+00:00
+2026-12-23T16:56:34+00:00 probe 2/4 complete warmup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:56:41+00:00
+2026-12-23T16:56:35+00:00 probe 2/4 complete measure {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:56:41+00:00
+2026-12-23T16:56:37+00:00 probe 2/4 complete saving {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:56:41+00:00
+3/4 g6 n=155 p95=16.175 ms
+2026-12-23T16:56:37+00:00 probe 3/4 complete setup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:56:40+00:00
+2026-12-23T16:56:38+00:00 probe 3/4 complete warmup {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:56:41+00:00
+2026-12-23T16:56:39+00:00 probe 3/4 complete measure {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:56:41+00:00
+2026-12-23T16:56:41+00:00 probe 3/4 complete saving {'rows': 1000, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:56:41+00:00
+4/4 g5 n=157 p95=16.295 ms
+2026-12-23T16:56:41+00:00 probe 4/4 complete passed {} ETA None
+{"mode": "probe", "comparisons": [{"rows": 256, "clients": 1, "trial": 1, "p95": 1.1824080749819754, "p99": 1.1801883649798612, "rate": 0.9613753528047454, "rss": 0.9745337159253945, "cpu": 1.0511136035891682}, {"rows": 1000, "clients": 1, "trial": 1, "p95": 0.992635777845965, "p99": 1.1290839205637413, "rate": 0.985186021681021, "rss": 0.9917769038255273, "cpu": 1.0308307165286896}], "violations": [], "passed": true, "stable_pairs": null}
+2026-12-23T16:56:41+00:00 quick 0/9 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:25+00:00
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+2026-12-23T16:56:49+00:00 quick 0/9 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:33+00:00
+2026-12-23T16:56:49+00:00 quick 0/9 complete warmup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:33+00:00
+2026-12-23T16:56:50+00:00 quick 0/9 complete measure {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:33+00:00
+2026-12-23T16:56:53+00:00 quick 0/9 complete saving {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:33+00:00
+1/9 direct n=3619 p95=0.705 ms
+2026-12-23T16:56:53+00:00 quick 1/9 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:32+00:00
+2026-12-23T16:56:54+00:00 quick 1/9 complete warmup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:33+00:00
+2026-12-23T16:56:55+00:00 quick 1/9 complete measure {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:33+00:00
+2026-12-23T16:56:58+00:00 quick 1/9 complete saving {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:33+00:00
+2/9 g5 n=1263 p95=2.177 ms
+2026-12-23T16:56:58+00:00 quick 2/9 complete setup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:32+00:00
+2026-12-23T16:56:58+00:00 quick 2/9 complete warmup {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:32+00:00
+2026-12-23T16:56:59+00:00 quick 2/9 complete measure {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:32+00:00
+2026-12-23T16:57:02+00:00 quick 2/9 complete saving {'rows': 256, 'clients': 1, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:32+00:00
+3/9 g6 n=1269 p95=2.269 ms
+2026-12-23T16:57:02+00:00 quick 3/9 complete setup {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:31+00:00
+2026-12-23T16:57:02+00:00 quick 3/9 complete warmup {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:31+00:00
+2026-12-23T16:57:03+00:00 quick 3/9 complete measure {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:31+00:00
+2026-12-23T16:57:06+00:00 quick 3/9 complete saving {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:31+00:00
+4/9 direct n=8422 p95=1.446 ms
+2026-12-23T16:57:06+00:00 quick 4/9 complete setup {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:30+00:00
+2026-12-23T16:57:06+00:00 quick 4/9 complete warmup {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:30+00:00
+2026-12-23T16:57:08+00:00 quick 4/9 complete measure {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:31+00:00
+2026-12-23T16:57:11+00:00 quick 4/9 complete saving {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:31+00:00
+5/9 g5 n=2878 p95=5.427 ms
+2026-12-23T16:57:11+00:00 quick 5/9 complete setup {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:30+00:00
+2026-12-23T16:57:11+00:00 quick 5/9 complete warmup {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:30+00:00
+2026-12-23T16:57:12+00:00 quick 5/9 complete measure {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:30+00:00
+2026-12-23T16:57:15+00:00 quick 5/9 complete saving {'rows': 256, 'clients': 5, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:30+00:00
+6/9 g6 n=3006 p95=5.154 ms
+2026-12-23T16:57:15+00:00 quick 6/9 complete setup {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:29+00:00
+2026-12-23T16:57:15+00:00 quick 6/9 complete warmup {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:29+00:00
+2026-12-23T16:57:16+00:00 quick 6/9 complete measure {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:29+00:00
+2026-12-23T16:57:19+00:00 quick 6/9 complete saving {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'direct'} ETA 2026-12-23T16:57:29+00:00
+7/9 direct n=12065 p95=2.056 ms
+2026-12-23T16:57:19+00:00 quick 7/9 complete setup {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:28+00:00
+2026-12-23T16:57:19+00:00 quick 7/9 complete warmup {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:28+00:00
+2026-12-23T16:57:20+00:00 quick 7/9 complete measure {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:28+00:00
+2026-12-23T16:57:23+00:00 quick 7/9 complete saving {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'g5'} ETA 2026-12-23T16:57:28+00:00
+8/9 g5 n=3731 p95=8.687 ms
+2026-12-23T16:57:24+00:00 quick 8/9 complete setup {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:28+00:00
+2026-12-23T16:57:24+00:00 quick 8/9 complete warmup {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:28+00:00
+2026-12-23T16:57:25+00:00 quick 8/9 complete measure {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:28+00:00
+2026-12-23T16:57:28+00:00 quick 8/9 complete saving {'rows': 256, 'clients': 10, 'trial': 1, 'path': 'g6'} ETA 2026-12-23T16:57:28+00:00
+9/9 g6 n=3991 p95=7.93 ms
+2026-12-23T16:57:28+00:00 quick 9/9 complete passed {} ETA None
+{"mode": "quick", "comparisons": [{"rows": 256, "clients": 1, "trial": 1, "p95": 1.0422599908130454, "p99": 1.4540229885057472, "rate": 1.0014419197631734, "rss": 0.9978102189781022, "cpu": 0.9289204097714732, "first": 1.0459770114942528, "small_delta_ms": 0.456}, {"rows": 256, "clients": 5, "trial": 1, "p95": 0.9496959646213378, "p99": 0.8334630350194553, "rate": 1.0453185482972867, "rss": 1.0052447552447552, "cpu": 0.9652661889336083, "first": 0.9302896416298478, "small_delta_ms": 1.478}, {"rows": 256, "clients": 10, "trial": 1, "p95": 0.9128582940025325, "p99": 0.9572441124914259, "rate": 1.0695009962951851, "rss": 0.9930670188180918, "cpu": 0.9106164796718542, "first": 0.9264296754250386, "small_delta_ms": 2.606}], "violations": [], "passed": true, "stable_pairs": null}
+7584c2801be492f440e3b3fd0ccead480b43ebdeae30683036cf907d815cb713  /workspace/scratch/g5run/target-g4/release/posql-server
+739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969  ./target/release/posql-server
+8d3c1caecd73fed723cb0b7d2df2b3b8fe65a8381ca538c30f679f7cf443c413  ./target/release/examples/pg_load
+bd3b527d0258ad5e6c24b383d8ddf8b288d4c4afc30bb33112b8d078e2ec666a  tests/clients/dotnet/bin/Release/net10.0/PoSQL.Smoke.dll
+Wed Dec 23 16:57:28 UTC 2026
+PASS regression

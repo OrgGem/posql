@@ -2,7 +2,7 @@
 
 **PoC Rust với Microsoft.Data.SqlClient.** Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.
 
-**G6 đang ở bước lập kế hoạch.** [Bốn luồng phát triển](docs/g6.md) dự kiến thử đọc 2.501 khách hàng theo từng trang bằng `TOP (@take)` và khóa Id. Xem [mẫu truy vấn](docs/g6/workload.md), [tiêu chí nghiệm thu](docs/g6/acceptance.md) và [lý do chọn phương án](docs/decisions/0002-pagination.md). Bản G5 hiện dùng TOP hằng.
+**G6 đạt 10/10 tiêu chí trong lab Customers.** Ứng viên `22b6e86` hỗ trợ đọc 2.501 khách hàng theo từng trang bằng `TOP (@take)` và khóa Id. [Báo cáo nghiệm thu G6](docs/g6/results.md) ghi kết quả và quyết định giữ hay loại ứng viên. Xem [mẫu truy vấn](docs/g6/workload.md), [tiêu chí nghiệm thu](docs/g6/acceptance.md) và [lý do chọn phương án](docs/decisions/0002-pagination.md). Bản G5 hiện dùng TOP hằng.
 
 **G5 đạt 10/10 tiêu chí trong lab Customers.** Ở 10 phiên, p95 đọc đủ 256 hàng giảm 29,3–42,2% so với G4 đo cùng điều kiện. Ứng viên `87487c0` dùng lại câu lệnh PostgreSQL trong từng phiên, kiểm tra lại quyền và schema mỗi lần đọc, mã hóa chuỗi UTF-16 trong một lượt. Xem [kết quả và quyết định](docs/g5/results.md), [G5 trên GitHub](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1), [cách đo](docs/g5/benchmark.md) và [bàn giao bốn luồng](docs/status.md). Staging tiếp tục để mở.
 
@@ -46,6 +46,7 @@ python3 -m unittest discover -s tests
 bash .agents/skills/posql-db/scripts/check.sh pg
 python3 tests/smoke.py
 python3 tests/g4.py
+python3 tests/g6_pg.py
 python3 tests/load.py > /tmp/posql-load.json
 ```
 
@@ -53,9 +54,13 @@ Bộ thử build gateway và client theo lockfile, tạo PostgreSQL dùng một 
 
 `load.py` chạy LOAD-01 trên Linux bằng bản Release, xen kẽ truy vấn 1 và 256 hàng ở 1, 5 và 10 phiên. Kết quả JSON ghi ra stdout, tiến độ và `PASS LOAD-01` ghi ra stderr. Chạy riêng khi máy ít tải. Xem [hồ sơ G3 và SQL tham chiếu](docs/acceptance.md) hoặc [kết quả đo G4](docs/g4/results.md). Không cần SQL Server. Không lưu chứng chỉ hay mật khẩu trong repo.
 
-`tests/g4.py` tạo PostgreSQL có TLS và hai gateway trên loopback. Bộ thử thay chứng chỉ, kiểm tra quyền, giới hạn phiên, hủy lệnh, ngừng nhận kết nối và quay lui. Chỉ dùng PostgreSQL tạm do script tự tạo. Ca Rust `postgres_stalled_tls` cần PG có khóa đồng bộ nên Cargo đánh dấu `ignored` trong lượt unit test. Script `tests/g4.py` tự chạy riêng ca này, kiểm tra cả ATTENTION và ngắt kết nối. Cần thấy hai dòng `PASS CAN-04` và dòng `PASS G4` cuối cùng. `tests/load.py --full` đo 3 lượt tại mỗi mức tải, cần ít nhất 108 phút. Chặng PG trong bài tải G3 dùng lab cục bộ.
+`tests/g4.py` tạo PostgreSQL có TLS và hai gateway trên loopback. Bộ thử thay chứng chỉ, kiểm tra quyền, giới hạn phiên, hủy lệnh, ngừng nhận kết nối và quay lui. Chỉ dùng PostgreSQL tạm do script tự tạo. Ca Rust `postgres_stalled_tls` cần PG có khóa đồng bộ nên Cargo đánh dấu `ignored` trong lượt unit test. Script `tests/g4.py` tự chạy riêng ca này, kiểm tra cả ATTENTION và ngắt kết nối. Từ G6, script gọi thêm `postgres_stalled_page`. Cần thấy hai dòng `PASS CAN-04`, hai dòng `PASS CAN-06` và dòng `PASS G4` cuối cùng. `tests/g6_pg.py` chạy ca riêng `pagination::postgres_pages` trên PostgreSQL tạm có TLS. `tests/load.py --full` đo 3 lượt tại mỗi mức tải, cần ít nhất 108 phút. Chặng PG trong bài tải G3 dùng lab cục bộ.
 
 Xem [hướng dẫn build image và CI](deploy/README.md) để chạy `deploy/check-image.py` và `tests/g4_image.py` với image vừa build. [Vận hành G4](docs/g4/operations.md) mô tả hồ sơ TLS, theo dõi và cách chạy lại tác vụ tổng hợp độc lập.
+
+## Chạy G6
+
+Làm theo [hướng dẫn tái hiện](docs/g6/benchmark.md) để ghim G5 và G6 ở hai checkout. Từ [kế hoạch](docs/g6.md), tra cứu [bàn giao từng luồng](docs/status.md). `tests/g6_lab.py` kiểm tra phân trang, quyền, thay đổi dữ liệu, lỗi giữa trang và quay lui. `tests/g6_load.py` có hai phép đo dài, gồm 27 đường trên truy vấn G5 và 24 đường trên lượt duyệt 2.501 hàng. Chạy lần lượt sau khi hai vị trí đo cùng G5 đạt độ ổn định. Không dùng kết quả CI nhanh thay thế.
 
 ## Chạy G5
 

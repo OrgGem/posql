@@ -35,7 +35,7 @@ D cập nhật [phiếu đầu vào](g4/inputs.md) cùng chủ ứng dụng, B, 
 | Ai đang làm gì, lần sau tiếp tục ở đâu? | [A](streams/a-tds.md), [B](streams/b-compiler.md), [C](streams/c-postgres.md), [D](streams/d-integration.md) | Từng luồng |
 | Thay đổi trường dữ liệu, kiểu và hành vi lỗi? | [contracts.md](contracts.md) và fixture chung khi có | Bên tạo soạn, bên nhận duyệt, D tích hợp |
 | Vì sao chọn phương án này? | [ADR](decisions/0001-gateway.md) trong decisions/ | Người đề xuất và người ra quyết định |
-| Tính năng nào đã được chứng minh? | [G1–G3](acceptance.md), [G4](g4/results.md), [G5](g5/results.md) và bằng chứng theo revision | D xác nhận, người chạy cung cấp log đã lọc |
+| Tính năng nào đã được chứng minh? | [G1–G3](acceptance.md), [G4](g4/results.md), [G5](g5/results.md), [G6](g6/results.md) và bằng chứng theo revision | D xác nhận, người chạy cung cấp log đã lọc |
 
 ## Quy tắc bàn giao
 
@@ -65,11 +65,11 @@ Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi `B2 · RPC-01 · 
 3. Ghép theo thứ tự hợp đồng và fixture → bên tạo và bên dùng → kiểm thử xuyên suốt. Dùng một thay đổi đồng bộ hoặc giữ song song hai phiên bản trong lúc chuyển. Không ghép một phiên bản làm hỏng luồng còn lại.
 4. Nếu sai kết quả hoặc sai kiểu, thu hồi quy tắc mới, quay về hợp đồng đã kiểm chứng và ghi ca hồi quy trước khi mở lại. D ghi kết quả trên bảng mốc.
 
-## CHG-004 · Đề nghị TOP tham số cho G6
+## CHG-004 · TOP tham số đã ghép cho G6
 
-**Mở ngày 23-12-2026, chưa có hiệu lực.** B6.1 đề nghị theo [ADR 0002](decisions/0002-pagination.md). G5 từ chối `TOP (@take)` bằng 50001. Với [RPC hợp lệ](g6/workload.md), G6 dự kiến nhận giá trị int từ 0 đến 1.000, sinh `LIMIT $1::integer` và đánh số tham số còn lại theo lần dùng đầu. Trang sau dùng `@last` ở vị trí 2. Không đổi cú pháp TOP hằng, cấu trúc QueryPlan, kiểu trên TDS hay `customers-v1`.
+**Đã ghép ngày 23-12-2026 tại `22b6e86`.** B6.1 triển khai theo [ADR 0002](decisions/0002-pagination.md). G5 từ chối `TOP (@take)` bằng 50001. Với [RPC hợp lệ](g6/workload.md), G6 nhận giá trị int từ 0 đến 1.000, sinh `LIMIT $1::integer` và đánh số tham số còn lại theo lần dùng đầu. Trang sau dùng `@last` ở vị trí 2. Không đổi cú pháp TOP hằng, cấu trúc QueryPlan, kiểu trên TDS hay `customers-v1`.
 
-A duyệt TDS-06 và lỗi phiên, B duyệt PLAN-06 và REJ-06, C duyệt LIVE-06 và D duyệt PAGE-06. A/C xác nhận CAN-06, D giữ hai bài đo và đường quay lui. Nếu các bên đồng ý, D cập nhật hợp đồng v0.5 và mẫu cùng thay đổi triển khai. Cho tới lúc đó [v0.4](contracts.md) vẫn là chuẩn. Khi quay lui, client ngừng phát TOP tham số trước khi mở phiên mới trên G5 theo [BACK-06](g6/acceptance.md).
+A duyệt TDS-06 và lỗi phiên, B duyệt PLAN-06 và REJ-06, C duyệt LIVE-06 và D duyệt PAGE-06. A/C xác nhận CAN-06, D giữ hai bài đo và đường quay lui. D đã cập nhật [hợp đồng v0.5](contracts.md) và mẫu cùng thay đổi triển khai. V0.4 vẫn dùng cho G5. Khi quay lui, client ngừng phát TOP tham số trước khi mở phiên mới trên G5 theo [BACK-06](g6/acceptance.md).
 
 ## CHG-003 · Đo thời gian trong lab
 

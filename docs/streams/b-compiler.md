@@ -16,17 +16,45 @@
 | B3 | Đạt trong lab | B2, bộ Customers từ D | Gắn phiên bản ánh xạ cho từng plan, kiểm tra tác vụ đọc dài và ca bị từ chối. Chờ mẫu thực tế để đánh giá ứng dụng | SES-02, ERR-02, LOAD-01 |
 | B4 | Đã ghép trong lab, chờ Q-01 và Q-03 | Dữ liệu Customers, mẫu từ D và ánh xạ cùng C | Đối chiếu từng tác vụ và hành vi từ chối theo [Kế hoạch G4](../g4.md) | APP-04, SQL-04, MAP-04 |
 | B5 | Đã ghép và kiểm tra trong lab | Ánh xạ customers-v1, truy vấn chuẩn D5.1 | [Kế hoạch G5](../g5.md) · Khóa ngữ nghĩa, thử giảm chi phí compile theo số liệu | ROW-05, PLAN-05, BASE-05, TDS-05 |
-| B6 | Sẵn sàng chuẩn bị | Parser 0.64 và hợp đồng v0.4 | [Kế hoạch G6](../g6.md) · TOP int, LIMIT có kiểu và trường hợp từ chối | PLAN-06, REJ-06, PAGE-06 |
+| B6 | Đã nghiệm thu trong lab | Parser 0.64 và CHG-004 | [Kế hoạch G6](../g6.md) · TOP int, LIMIT có kiểu và trường hợp từ chối | PLAN-06, REJ-06, PAGE-06 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Bàn giao đầu G6
+## Bàn giao G6
 
-**B6 · Sẵn sàng chuẩn bị, chưa triển khai.** Mốc `316658d` và hợp đồng v0.4. [Tiêu chí G6](../g6/acceptance.md) áp dụng cho Customers trong lab. Staging vẫn mở.
+**Bản ghép `22b6e86` · hợp đồng v0.5.** Đối chiếu [kết quả từ checkout sạch](../g6/results.md) và [lệnh tái hiện](../g6/benchmark.md). Các số đo riêng dưới đây dùng để kiểm tra từng thành phần.
 
-1. **B6.1 · Tuần 1.** Đề nghị [CHG-004](../coordination.md) theo [ADR 0002](../decisions/0002-pagination.md). Trong `posql-compiler/src/{lib,tests}.rs`, chứng minh G5 từ chối TOP tham số. Chốt với A/C/D AST được nhận, SQL, kiểu, thứ tự bind và mẫu lỗi [PLAN-06](../g6/workload.md) trước khi mở rộng.
-2. **B6.2 · Tuần 2.** Sau khi duyệt, xử lý lượng TOP trước danh sách cột và WHERE bằng cùng Binder. Chỉ nhận một tên RPC hợp lệ trong nhánh mới, kiểm giá trị 0–1.000 trên mỗi request, sinh LIMIT từ vị trí có kiểu. Giữ kiểm tra ORDER BY, alias và nhánh TOP hằng. Giao C hai plan với tham số đảo và lặp, A các ca 50001.
-3. **B6.3 · Tuần 3–4.** Chạy `cargo test --locked -p posql-compiler --all-targets`, đối chiếu với C và D ở biên int32, khóa rời rạc, NULL, alias, SQL chứa nhiều câu và cỡ không hợp lệ sau lần gọi đúng. Xác nhận các ca G5, không thu hẹp tập SQL cũ. Nếu sai thứ tự hoặc kiểu, dừng ghép nhánh mới và giữ lại ca hồi quy.
+**23-12-2026 · B6 · Đã ghép trong lab.** B đã kiểm tra riêng `posql-compiler` theo [kế hoạch G6](../g6.md) tại `14f35f4`, mốc G5 là `316658d`. [CHG-004](../coordination.md) giữ nguyên `QueryPlan` và `customers-v1`. Staging vẫn mở.
+
+### B6.1 · Cú pháp và mẫu đối chiếu
+
+Trước khi sửa compiler, chạy các ca `page_` mới trên mã G5. Cả bốn ca cần TOP tham số đều thất bại, ca từ chối đạt. Parser tạo một Identifier cho `TOP (@take)`. Compiler chỉ nhận tên tham số RPC không trích dẫn, có khai báo và giá trị int trong 0–1.000, trên Customers với một khóa sắp xếp Id. Giữ ASC mặc định, ASC tường minh và DESC. Xem [mẫu chuẩn](../g6/workload.md) và [ADR 0002](../decisions/0002-pagination.md).
+
+### B6.2 · PLAN-06 và REJ-06
+
+Trong `crates/posql-compiler/src/lib.rs`, `Binder::top` đăng ký tham số trước danh sách cột và WHERE. Giá trị được kiểm tra lại mỗi request. PostgreSQL coi LIMIT NULL là bỏ giới hạn nên NULL ở TOP phải bị chặn. NULL trong điều kiện so sánh vẫn đi theo quy tắc G5.
+
+| Mẫu chuyển C và D | Vị trí theo lần dùng đầu | Kỳ vọng |
+|---|---|---|
+| Trang đầu, TOP tham số | `$1` là cỡ trang | `LIMIT $1::integer`. Cỡ 0 giữ metadata |
+| Trang sau, RPC gửi mốc trước cỡ | `$1` là cỡ, `$2` là mốc | `WHERE customer_id > $2::integer ORDER BY customer_id ASC NULLS FIRST LIMIT $1::integer` |
+| `TOP (@take)` và `WHERE Id > @TAKE` | Một vị trí cho cả hai | Dùng `$1::integer` ở cả WHERE và LIMIT |
+| TOP hằng hoặc thiếu TOP | Vị trí cũ của G5 | Giữ TOP hằng 0, 1.000, 1.001 và thứ tự nhiều khóa có Id. Không thêm giới hạn ngầm |
+
+`sqlparser` 0.64 làm mất mệnh đề `LIMIT ALL` khi tạo AST. Đã tái hiện và chặn cặp từ khóa trong bước đếm token, kể cả khi có chú thích ở giữa. Alias `[LIMIT ALL]` và chú thích chứa hai từ này vẫn dùng được. B trả lỗi cho A trước executor nếu sai dạng TOP, cỡ trang, tham số, alias che Id hoặc thứ tự.
+
+### B6.3 · Kiểm tra và bàn giao
+
+Chạy từ gốc repo với Rust 1.95.0. Đạt 20/20 unit test thường, gồm năm ca mới. Định dạng và Clippy đạt. Không có doc test trong crate. D đã chạy riêng `measure_compile` ở Release và xác nhận [22 trường hợp từ chối](../evidence/g6/22b6e86/lab-20261223/lab.json) trên SHA ghép.
+
+```sh
+cargo fmt -p posql-compiler --check
+cargo test --locked -p posql-compiler --all-targets
+cargo clippy --locked -p posql-compiler --all-targets -- -D warnings
+cargo test --locked -p posql-compiler --doc
+```
+
+A đối chiếu 50001 và phiên sau lỗi. C xác nhận SQL trên PG thật, đổi giá trị ở cùng statement, kiểm tra quyền và schema cho trang rỗng. D xác nhận [PAGE-06, PLAN-06, REJ-06](../g6/acceptance.md) trên SHA ghép, gồm hai chiều, biên int32, tham số gửi đảo và lỗi sau lần gọi thành công. Khi quay lui, ngừng phát TOP tham số trước khi kết nối G5.
 
 ## Bàn giao G5
 

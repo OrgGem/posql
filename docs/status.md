@@ -2,7 +2,7 @@
 
 **[G5 đã lên main tại 316658d](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1).** [GitHub Actions ngày 23-12-2026](https://github.com/OrgGem/posql/actions/runs/51380052244) đạt cả ba job `verify`, `image`, `load`. Job tải khi push là LOAD-01 nhanh, làm nóng 3 giây và đo 8 giây. [Phép đo G5 dài](g5/results.md) có hồ sơ lab riêng trên `87487c0`. Phần mã, test và workflow của hai SHA trùng nhau.
 
-**[Kế hoạch G6](g6.md) đã soạn, chưa triển khai.** Đề xuất duyệt Customers theo Id, kiểm chứng đủ 2.501 hàng và đo lại độ trễ p99. [Mẫu chuẩn](g6/workload.md) và [10 tiêu chí đề xuất](g6/acceptance.md) dành cho lab. Staging vẫn mở. Q-01, Q-03 và Q-04 chưa có xác nhận.
+**[Kế hoạch G6 trên main](https://github.com/OrgGem/posql/commit/14f35f40ef40eead74587e075cf4c401c0c87ccc) và [kết quả CI](https://github.com/OrgGem/posql/actions/runs/51385082488).** Ba job `verify`, `image` và `load` đều đạt trên `14f35f4`. Commit này chứa kế hoạch. Mã G6 ghép tại `22b6e86`, kiểm thử trong lab từ checkout sạch riêng. [Báo cáo G6](g6/results.md) tách riêng kết quả của ứng viên và kết quả CI của kế hoạch. Staging vẫn mở. Q-01, Q-03 và Q-04 chưa có xác nhận.
 
 ## Các lần ghép trước
 
@@ -27,20 +27,22 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G4 · Customers | Đã ghép A4/B4/C4/D4 | 50/50 unit test Rust, CAN-04 với PG thật, 17/17 ca G1–G3, TLS hai chặng, image, sức chứa và quay lui. [9/9 cặp đo đạt](g4/results.md), chênh lệch p95 truy vấn nhỏ cao nhất 2,899 ms |
 | G4 · Staging | Chưa nghiệm thu | 0/11 ca được ký xác nhận. [Phiếu đầu vào](g4/inputs.md) và [ma trận](g4/acceptance.md) |
 | G5 · Hiệu năng | Đạt 10/10 tiêu chí lab | [Bản chốt](g5/results.md) đạt 57 test Rust thường, 2 ca chạy riêng, 12 test Python và 27/27 đường đo. Ở 10 phiên p95 giảm 29,3–42,2%, p99 tăng 3,7% trong một lượt. [Giữ ứng viên trong lab](evidence/g5/87487c0/lab-20261223/decision.md) |
-| G6 · Phân trang | Kế hoạch, chưa chạy | [12 đầu việc](g6.md) · [ADR 0002](decisions/0002-pagination.md) và [CHG-004](coordination.md) chờ rà soát. Chưa chấm tiêu chí G6 |
+| G6 · Phân trang | Đạt 10/10 tiêu chí lab | [12 đầu việc](g6.md) · [ADR 0002](decisions/0002-pagination.md), [CHG-004](coordination.md) và [bản chốt](g6/results.md). Ứng viên `22b6e86`, đích quay lui G5 `316658d` |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
-## Bàn giao đầu G6
+## Bàn giao G6
 
-| Luồng | Việc đầu tiên | Người nhận và điểm cần chốt |
+**Quyết định ngày 23-12-2026 UTC.** Giữ `22b6e86` trong lab theo [hồ sơ G6](evidence/g6/22b6e86/lab-20261223/decision.md). 64 test Rust thường, 4 ca chạy riêng, 21 test Python, 27/27 đường REG-06 và 24/24 đường LOAD-06 đều đạt. Ở 10 phiên, p95 duyệt 2.501 hàng theo trang 1.000 là 35,262–36,112 ms. Giữ quyền dừng và quay lui G5 khi cần.
+
+| Luồng | Đã giao trên `22b6e86` | Người nhận và việc tiếp theo |
 |---|---|---|
-| [A6.1–A6.3 · TDS](streams/a-tds.md) | Kiểm tra trang rỗng, đầy, cuối và lỗi giữa trang bằng executor giả | B nhận tham số RPC. C và D nhận kịch bản kiểm tra hủy, gói dở và phiên còn hoạt động |
-| [B6.1–B6.3 · Compiler](streams/b-compiler.md) | Chốt TOP tham số, giới hạn và thứ tự bind trước khi đổi compiler | A nhận lỗi 50001, C nhận SQL có kiểu, D nhận ca hợp lệ và từ chối |
-| [C6.1–C6.3 · PostgreSQL](streams/c-postgres.md) | Chuẩn bị Customers và plan đối chiếu, thử đổi giá trị trên cùng phiên | B xác nhận kiểu, A nhận điều kiện hủy, D nhận thống kê statement và dọn phiên |
-| [D6.1–D6.3 · Tích hợp](streams/d-integration.md) | Ghim G5, dựng client và tạo dữ liệu mong đợi độc lập | A/B/C nhận mẫu, lịch ghép và SHA. D giữ phép đo, quay lui và kết luận lab |
+| [A6.1–A6.3 · TDS](streams/a-tds.md) | Khớp byte SQLBatch và RPC, xử lý trang dở và hủy khi có khóa PG | D giữ kiểm tra EOM, ACK, mốc cuối đã xác nhận. C đối chiếu trạng thái PG khi thay truy vấn hoặc cách ghi |
+| [B6.1–B6.3 · Compiler](streams/b-compiler.md) | TOP int tham số 0–1.000, LIMIT có kiểu, từ chối trước executor | A giữ phân biệt 50001 và 50002. C xác minh SQL và kiểu bind. B chờ Q-03 trước khi đổi mapping |
+| [C6.1–C6.3 · PostgreSQL](streams/c-postgres.md) | Kiểm tra quyền dù trang rỗng, statement theo phiên, dữ liệu mới giữa hai trang, 6 EXPLAIN | D đo chi phí từng trang và cả lượt. B/C cần xem lại kế hoạch thực thi khi thay khóa hoặc thứ tự |
+| [D6.1–D6.3 · Tích hợp](streams/d-integration.md) | Client kiểm chứng hai chiều, mốc sau đóng reader, bộ đo, CI thủ công và diễn tập quay lui | A/B/C đối chiếu [kết quả từng mã](g6/results.md). D giữ liên hệ chủ ứng dụng và vận hành cho Q-01, Q-03 và Q-04 |
 
-Bốn luồng có thể chuẩn bị song song với hợp đồng v0.4. Đối chiếu CHG-004 trước khi mở rộng ngữ nghĩa TOP. D cập nhật trạng thái theo mã việc khi bắt đầu triển khai.
+Xem [mẫu dữ liệu và truy vấn](g6/workload.md), [quy trình chạy lại](g6/benchmark.md) và [tiêu chí](g6/acceptance.md). Không dùng kết quả trên máy lab để đóng [11 ca staging](g4/acceptance.md).
 
 ## Bàn giao G5
 

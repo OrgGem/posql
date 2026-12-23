@@ -1,6 +1,6 @@
 # G6 · Mẫu phân trang và dữ liệu mong đợi
 
-**Đề xuất CHG-004.** Các ví dụ là đầu vào và kỳ vọng cho [kế hoạch G6](../g6.md). Trên G5, chỉ dùng TOP hằng để đối chiếu. Giữ một câu SELECT trên mỗi request, database Sales, `customers-v1`, SqlClient 6.1.8, TLS và `Pooling=false`.
+**CHG-004 đã ghép.** Các ví dụ là đầu vào và kỳ vọng cho [kế hoạch G6](../g6.md). Đối chiếu [báo cáo theo mã ca](results.md). Trên G5, chỉ dùng TOP hằng để đối chiếu. Giữ một câu SELECT trên mỗi request, database Sales, `customers-v1`, SqlClient 6.1.8, TLS và `Pooling=false`.
 
 ## Hai mẫu RPC
 
@@ -21,7 +21,7 @@ Với chiều giảm dần, dùng `ORDER BY Id DESC` ở cả hai mẫu và `Id 
 
 ### PLAN-06 · Đầu ra compiler
 
-SQL PG đề xuất cho trang sau theo chiều tăng, kể cả khi RPC gửi `@last` trước `@take`.
+SQL PG cho trang sau theo chiều tăng, kể cả khi RPC gửi `@last` trước `@take`.
 
 ```sql
 SELECT customer_id AS "Id", customer_name AS "Name"
@@ -71,7 +71,7 @@ Trên bảng riêng có Id `[1, 3, 5, 7]`, đọc trang tăng cỡ 2 nhận `[1,
 ## REJ-06 · Phạm vi từ chối
 
 - Chỉ nhận giá trị RPC `int` trong 0–1.000 cho TOP. Từ chối NULL, số âm, 1.001, sai kiểu, thiếu, thừa, trùng khai báo hoặc tham số SQLBatch không có bind. Kiểm tra lại giá trị mỗi request, cả sau khi chạy thành công cùng câu SQL.
-- Từ chối `TOP (@take+1)`, CAST, tên trích dẫn, PERCENT, WITH TIES, TOP tham số không có thứ tự, sắp theo Name, SortKey hoặc nhiều khóa, alias che Id, OFFSET/FETCH, nhiều statement và câu ngoài phạm vi G5. Giữ trần 8.192 byte SQL, 256 token hữu ích, độ sâu 16 và 32 tham số hiệu lực.
+- Từ chối `TOP (@take+1)`, CAST, tên trích dẫn, PERCENT, WITH TIES, TOP tham số không có thứ tự, sắp theo Name, SortKey hoặc nhiều khóa, alias che Id, LIMIT ALL, OFFSET/FETCH, nhiều statement và câu ngoài phạm vi G5. Giữ trần 8.192 byte SQL, 256 token hữu ích, độ sâu 16 và 32 tham số hiệu lực.
 - Với câu và RPC giải mã được nhưng ngoài phạm vi, trả 50001 trước executor. Dùng bộ đếm và executor giả kiểm tra không thực thi. Thử ngay một câu hợp lệ trên cùng phiên. Tách lỗi khung TDS khỏi ca từ chối SQL.
 - Giữ hành vi G5 của TOP hằng, kể cả 0 và 1.001. Trên bảng 1.001 hàng, `TOP (1000)` thành công, `TOP (1001)` và câu không TOP gặp giới hạn khi đọc hàng 1.001, trả 50002 và đóng phiên. Không tự cắt kết quả và báo thành công.
 

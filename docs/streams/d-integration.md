@@ -16,17 +16,34 @@
 | D3 | Đạt trong lab | A3, B3, C3 để nghiệm thu | Kiểm tra tách phiên, tải và tác vụ Customers. Chờ Q-01 để đánh giá tác vụ thật. So sánh với tokio-postgres trực tiếp, diễn tập quay lui, chốt có thí điểm hay không | G1 + G2 + G3 |
 | D4 | Đã ghép trong lab, chờ đầu vào staging | Chủ ứng dụng, vận hành và A4/B4/C4 | [Kế hoạch G4](../g4.md) · Bộ thử nghiệp vụ, CI, báo cáo staging và đề xuất quyết định | APP-04, CI-04, OPS-04, LOAD-04, BACK-04 |
 | D5 | Đã ghép và kiểm tra trong lab | G4 đã push, mẫu B5.1 và số liệu A/C | [Kế hoạch G5](../g5.md) · Bộ đo ba đường, báo tiến độ và kết luận theo SHA | BASE-05, PERF-05, TAIL-05, COST-05, BACK-05 |
-| D6 | Sẵn sàng chuẩn bị | G5 trên main, mẫu A/B/C | [Kế hoạch G6](../g6.md) · Client, bộ chấm điểm và khôi phục G5 | PAGE-06, REG-06, LOAD-06, OPS-06, BACK-06 |
+| D6 | Đã nghiệm thu trong lab | G5 trên main, mẫu A/B/C | [Kế hoạch G6](../g6.md) · Client, bộ chấm điểm và khôi phục G5 | PAGE-06, REG-06, LOAD-06, OPS-06, BACK-06 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Bàn giao đầu G6
+## Bàn giao G6
 
-**D6 · Sẵn sàng chuẩn bị, chưa triển khai.** Mốc `316658d` và hợp đồng v0.4. [Tiêu chí G6](../g6/acceptance.md) áp dụng cho Customers trong lab. Staging vẫn mở.
+**23-12-2026 · D6 · Đã ghép trong lab trên `22b6e86`.** [Kế hoạch trên main](https://github.com/OrgGem/posql/commit/14f35f40ef40eead74587e075cf4c401c0c87ccc) và [CI của kế hoạch](https://github.com/OrgGem/posql/actions/runs/51385082488) tách biệt với [bản kiểm thử trong lab](../g6/results.md). D dùng G5 `316658d` làm đối chứng, v0.5 cho G6, mapping `customers-v1` chung. Staging vẫn mở.
 
-1. **D6.1 · Tuần 1.** Giữ [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) làm đối chứng, tách checkout và thư mục build. Đưa cho A/B/C phiên bản SqlClient, CA tạm, danh sách kỳ vọng tạo độc lập và kết quả trang hằng. Chốt CHG-004 cùng ba bên. Kiểm tra độ nhiễu bằng hai bản G5 trước khi chấm.
-2. **D6.2 · Tuần 2–3.** Thêm client trong `tests/clients/dotnet/` và bộ chạy G6 riêng. Kiểm tra mốc sau đóng reader, đổi phiên, hai chiều, trang hỏng và không tự phát lại. Viết test cho bộ chấm, in tiến độ mỗi 30 giây. Ghép hồi quy, TLS, image, ca hủy A/C và tải nhanh. Gửi một SHA sạch để cả ba luồng xác nhận.
-3. **D6.3 · Tuần 4.** Dành máy riêng cho REG-06 và LOAD-06. Dừng mẫu mới, diễn tập BACK-06 trên hai cổng. Ghi bằng chứng theo SHA, số đạt/lỗi/bỏ qua, ngưỡng, hạn chế và hành động tiếp theo vào từng luồng và [bảng chung](../status.md). Khi còn thiếu bất kỳ mã nào, giữ G5. Q-01, Q-03 và Q-04 vẫn mở.
+### D6.1 · Khóa mẫu và bản đối chứng
+
+Dựng G5 và ứng viên trong hai checkout riêng. [Client](../../tests/clients/dotnet/Pages.cs) tạo kỳ vọng từ dãy số và ba tên chuẩn trước khi truy vấn. Mỗi trang kiểm tra tên, kiểu, nullability, chiều dài, từng cặp Id/Name, số hàng và kết quả thừa. Chỉ thay mốc sau khi đóng reader thành công. G5 phải từ chối TOP tham số rồi đọc lại TOP hằng ngay trên phiên đó. A và B giữ [mẫu chuẩn](../g6/workload.md), C xác minh SQL có kiểu.
+
+### D6.2 · Ghép client và kiểm thử
+
+- [Bộ tích hợp](../../tests/g6_lab.py) kiểm tra phân trang cả hai chiều, thay cỡ giữa chừng, kết nối lại sau trang đầu, hai client độc lập và cập nhật có commit giữa hai trang. Chạy cả khóa rời rạc, hai biên int32 và trang cuối vừa đầy.
+- [Bộ kiểm lỗi](../../tests/clients/dotnet/PageChecks.cs) cùng bộ đếm gateway xác nhận 22 câu bị từ chối, chỉ hai câu đối chứng tạo ba hàng. Kiểm tra không tiến mốc khi trang thứ hai có lỗi, đóng kết nối sau 50002. A kiểm tra byte và hủy cùng C.
+- [Bộ đo G6](../../tests/g6_load.py) dùng phép đo từng đường G5 cho REG-06 và client riêng cho LOAD-06. [Unit test](../../tests/test_g6.py) kiểm tra đủ lượt, số hàng, mã phiên bản, độ trễ, phiên PG, ngưỡng chính xác và báo cáo dở dang. So thông lượng theo số mẫu và thời lượng đo, tránh làm tròn hai tốc độ trước khi so sánh.
+- [Workflow thủ công](../../.github/workflows/g6.yml) chạy khi chọn revision có mã G6. Workflow push vẫn dùng kiểm tra tải nhanh. Không chạy hai phép đo dài đồng thời trên cùng máy.
+
+### D6.3 · Nghiệm thu và quay lui
+
+**Kết quả.** [Đã chốt 10/10 mã trong lab](../evidence/g6/22b6e86/lab-20261223/decision.md). REG-06 đạt 9/9 cặp sau 162,6 phút. LOAD-06 đạt 12/12 cặp trong 30,4 phút với 240.963 lượt duyệt qua hai bản. Trên SHA ghép, G5 đọc lại đủ 256 hàng sau 357,8 ms và G6 dọn xong sau 373,9 ms. Đã xác nhận mã băm và chấm lại từ dữ liệu từng lượt.
+
+[Hướng dẫn chạy](../g6/benchmark.md) ghi cách tái hiện, lịch, thời gian dự kiến và ý nghĩa từng tệp. So mã băm gateway giữa lượt chức năng và hai bài tải. Client chức năng dùng Debug, client đo dùng Release. Giữ cả kết quả không đạt. Khi đổi binary cần hồ sơ mới.
+
+**BACK-06.** Dừng phát TOP tham số, rút phiên G6 bằng SIGTERM, kiểm tra readiness 503, từ chối kết nối mới và cho phiên cũ đọc nốt. Tạo client G5 mới, đối chiếu 256 hàng, đo riêng thời gian phục hồi và dọn G6. Dùng TOP hằng trên G5 để duyệt độc lập 2.501 hàng đến trang rỗng. Kiểm tra số phiên và khóa về 0. Không phát lại lệnh dở.
+
+**Người nhận.** A theo dõi p99 và thời gian hàng đầu. B giữ tập truy vấn chấp nhận và lỗi trước PG. C xác nhận quyền, thứ tự và ngân sách phiên. D đối chiếu [ma trận](../g6/acceptance.md) với [kết quả](../g6/results.md) trước khi đề nghị mốc lab tiếp theo. Q-01, Q-03 và Q-04 cần đầu vào của chủ ứng dụng và vận hành.
 
 ## Bàn giao G5
 

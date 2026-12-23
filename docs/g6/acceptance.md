@@ -1,6 +1,6 @@
 # G6 · Tiêu chí nghiệm thu trong lab
 
-**Chưa chạy G6.** Mười mã dưới đây là đề xuất cho [kế hoạch bốn luồng](../g6.md). D chốt phiên bản tiêu chí cùng A/B/C trước khi triển khai. Mốc G5 là [316658d](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1). Giữ [ma trận staging](../g4/acceptance.md) riêng ở 0/11.
+**Tiêu chí đã khóa tại [14f35f4](https://github.com/OrgGem/posql/commit/14f35f40ef40eead74587e075cf4c401c0c87ccc).** Mười mã dưới đây áp dụng cho [kế hoạch bốn luồng](../g6.md). Xem [kết quả từng mã](results.md) và [cách chạy lại](benchmark.md). Mốc G5 là [316658d](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1). Giữ [ma trận staging](../g4/acceptance.md) riêng ở 0/11.
 
 ## Điều kiện đạt trên cùng một SHA ứng viên
 
@@ -35,7 +35,7 @@
 
 Chạy lại [hồi quy hiện hành](../../README.md) gồm fmt, Clippy, Rust, doc test, ca chạy riêng, Python, SqlClient với PG thật, hai tình huống CAN-04, G4, bộ chức năng G5 và [image](../../deploy/README.md). Ghi kết quả từng nhóm và ca bỏ qua. Chạy bộ mới trên checkout sạch. CI nhanh chỉ phát hiện lỗi sớm. Tách phép đo dài khỏi mỗi push.
 
-D dự kiến tạo `tests/g6_lab.py`, `tests/g6_load.py`, `tests/test_g6.py` và workflow thủ công cho G6. Giữ nguyên `tests/g5_load.py`, `tests/g5_lab.py` và `g5.yml` với mốc G4 của chúng. Kiểm tra bộ chấm mới tại biên, thiếu hoặc trùng đường, sai phiên bản, ít mẫu, sai số hàng, mẫu số 0, vượt p99 và bị gián đoạn. Bộ đếm cho lượt duyệt dùng tổng số trang kể cả rỗng, tách khỏi quy tắc hai câu mỗi cặp của G5.
+D đã tạo `tests/g6_lab.py`, `tests/g6_load.py`, `tests/test_g6.py` và workflow thủ công cho G6. Giữ nguyên `tests/g5_load.py`, `tests/g5_lab.py` và `g5.yml` với mốc G4 của chúng. Kiểm tra bộ chấm mới tại biên, thiếu hoặc trùng đường, sai phiên bản, ít mẫu, sai số hàng, mẫu số 0, vượt p99 và bị gián đoạn. Bộ đếm cho lượt duyệt dùng tổng số trang kể cả rỗng, tách khỏi quy tắc hai câu mỗi cặp của G5.
 
 Lưu riêng `docs/evidence/g6/<sha>/<run-id>/` với manifest, mã băm binary, phiên bản công cụ, lệnh tái hiện, ca theo mã, `progress.json`, `trials.jsonl`, `result.json` và quyết định. Ghi nguyên tử mỗi 30 giây gồm bài, đường hiện tại/tổng số, số phiên, giai đoạn, thời gian đã chạy và dự kiến còn lại. Không lưu bí mật, SQL thô, giá trị bind hoặc LOGIN7 vào log.
 

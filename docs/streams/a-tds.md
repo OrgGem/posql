@@ -16,17 +16,53 @@
 | A3 | Đạt trong lab | A2, C2 | ATTENTION, deadline, disconnect và dọn trạng thái. Báo cho D phạm vi tái sử dụng phiên đã chứng minh | SES-01, ERR-02 |
 | A4 | Đã ghép trong lab, chờ Q-01 và Q-04 | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
 | A5 | Đã ghép và kiểm tra trong lab | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
-| A6 | Sẵn sàng chuẩn bị | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
+| A6 | Đã nghiệm thu trong lab | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Bàn giao đầu G6
+## Bàn giao G6
 
-**A6 · Sẵn sàng chuẩn bị, chưa triển khai.** Mốc `316658d` và hợp đồng v0.4. [Tiêu chí G6](../g6/acceptance.md) áp dụng cho Customers trong lab. Staging vẫn mở.
+**Bản ghép `22b6e86` · hợp đồng v0.5.** Đối chiếu [kết quả từ checkout sạch](../g6/results.md) và [lệnh tái hiện](../g6/benchmark.md). Các số đo riêng dưới đây dùng để kiểm tra từng thành phần.
 
-1. **A6.1 · Tuần 1.** Dùng `posql-tds/src/{rpc,response}.rs` và executor giả. Nhận hai tham số int đảo thứ tự từ D. So byte SQLBatch và RPC riêng ở 0, 1, 256, 1.000 hàng. Giao B tên và kiểu đã giải mã, D số hàng, metadata, cờ DONE và EOM theo [mẫu](../g6/workload.md).
-2. **A6.2 · Tuần 2.** Ghép B6.2 qua `posql-server/src/{main,stream}.rs`. Kiểm tra 50001 không vào PG và phiên dùng tiếp được. So chuỗi RPC của trang rỗng, đủ và cuối. Thử trang thứ hai lỗi sau một số hàng, tránh DONE thành công khi executor chưa xác nhận. Chuyển tình huống cho D kiểm tra mốc client.
-3. **A6.3 · Tuần 3–4.** Phối hợp C6.3 cùng D chạy ATTENTION, mất client và ghi TLS chậm với PG chờ khóa, kể cả khi phiên khác đang đọc ngược chiều. Giao thời gian dọn, dấu vết gói đã lọc và bằng chứng phiên còn lại hoạt động. Dừng nếu có ACK vào gói dở, rò phiên hoặc vượt hạn CAN-06.
+**23-12-2026 · A6 · Đã ghép trong lab.** A đã kiểm tra riêng giao thức, các ca qua SqlClient và hủy PG theo [kế hoạch G6](../g6.md) tại `14f35f4`. [CHG-004](../coordination.md) mở rộng cách bind TOP ở compiler. Bộ ghi, phần giải mã TDS và vòng đời phiên vẫn dùng mã G5. Staging tiếp tục để mở.
+
+### A6.1 · TDS-06 và PLAN-06
+
+`crates/posql-tds/src/rpc.rs` kiểm tra vị trí và giá trị tham số trên đường truyền với cờ RPC_NOMETADATA, khai báo `@take, @last`, gửi `@last, @TAKE` và hai biên int32. A giao B đúng tên và giá trị, B quyết định thứ tự bind PG. Không lưu mốc ở gateway.
+
+`crates/posql-tds/src/response.rs` đối chiếu từng byte theo [dữ liệu chuẩn](../g6/workload.md), từ header, thứ tự gói, EOM, metadata, từng ROW đến token cuối. SQLBatch kết thúc bằng DONE. RPC dùng DONEINPROC có số hàng, RETURNSTATUS bằng 0 rồi DONEPROC. Qua hai test `fixture_bytes_and_packet_boundaries` trên cả G6 và bản G5 `316658d` khi dùng chung phần kiểm thử mới. Bảng tính cả header TDS, trước lớp TLS.
+
+| Id | Số hàng | Số gói | SQLBatch (byte) | RPC (byte) |
+|---|---:|---:|---:|---:|
+| Rỗng | 0 | 1 | 59 | 77 |
+| 1 | 1 | 2 | 74 | 92 |
+| 1–256 | 256 | 3 | 7.755 | 7.773 |
+| 257–512 | 256 | 3 | 8.011 | 8.029 |
+| 2.305–2.501 | 197 | 3 | 6.576 | 6.594 |
+| 1–1.000 | 1.000 | 9 | 30.869 | 30.887 |
+| 1.001–2.000 | 1.000 | 10 | 33.131 | 33.149 |
+| 2.001–2.501 | 501 | 6 | 16.632 | 16.650 |
+
+### A6.2 · Từ chối và lỗi giữa trang
+
+[PageChecks.cs](../../tests/clients/dotnet/PageChecks.cs) và [bộ chạy của D](../../tests/g6_lab.py) đã thử trên PostgreSQL 17.12 tạm và SqlClient 6.1.8. Trang rỗng giữ đủ Id và Name. TOP 0, cỡ 1.000, tham số đảo, lặp khác hoa thường, khoảng có cận NULL và giá trị thay đổi trên một phiên đều trả đúng.
+
+- **REJ-06** thử 22 yêu cầu bị từ chối, gồm `LIMIT ALL` và sai giá trị sau lần gọi hợp lệ. Cả 22 trả 50001. Hai câu đối chứng trước và sau trên cùng phiên tạo đúng hai lần thực thi và ba hàng. Bộ kiểm tra log chỉ bỏ qua nguyên dòng chẩn đoán cố định `Unsupported SELECT feature` kèm hai mã số phiên và yêu cầu.
+- **CAN-06** thử lỗi UTF-16 ở Id 4. Trang đầu ghi nhận mốc 2. Trang sau chỉ đọc được Id 3 rồi nhận 50002. Client giữ mốc 2 và bỏ trang dở. Với 1.001 hàng, SQLBatch không TOP và TOP hằng 1.001 trả 50002 sau đúng 1.000 hàng. D xác minh cả ba kết nối đều đóng.
+
+### A6.3 · Kiểm tra hủy và bàn giao
+
+[tests/g4.py](../../tests/g4.py) gọi hai ca Rust chạy riêng trên PG có TLS. Giữ CAN-04 và thêm `stream::tests::postgres_stalled_page` cho CAN-06. Lượt mới dùng TOP 900 sau Id 3, chờ khóa tại Id 850 trong lúc ghi TLS đã bị chặn sau hàng đầu. Phiên SqlClient khác đọc trang giảm dần Id 3 và 2 trước và sau khi hủy. Trường hợp ghi dở phải đóng kết nối và không nối thêm ACK. Quan sát trực tiếp phiên và khóa trong PG.
+
+Bảng 900 hàng ban đầu khiến PG sắp xếp toàn bộ trước khi trả hàng. Chỉ ở ca hủy này, dùng 25.000 hàng và chỉ mục `customer_id ASC NULLS FIRST` để có Index Scan. Không dùng chỉ mục đó trong phép đo tốc độ. Lượt thử riêng đạt 0,132 giây với ATTENTION và 0,205 giây với ngắt kết nối. Trên [SHA ghép](../evidence/g6/22b6e86/lab-20261223/checks.log), hai thời gian tương ứng là 0,109 và 0,105 giây. D xác nhận các trường hợp TLS sai riêng theo [tiêu chí](../g6/acceptance.md).
+
+```sh
+cargo test --locked -p posql-tds -p posql-server --all-targets
+cargo clippy --locked -p posql-tds -p posql-server --all-targets -- -D warnings
+python3 tests/g4.py
+```
+
+Đã đạt 23 test TDS và 11 test thường của server. Clippy đạt. C đối chiếu phiên, khóa và hủy trong PG. D giữ bộ thử `g6_lab.py`, ghi lại các thời gian trên bản ghép và theo dõi p99 cùng A. Nếu thay cách gửi gói, chạy lại bảng byte, kiểm tra 50001 và 50002, rồi xác nhận hủy trước khi đo tải. Khi quay lui, dừng mẫu TOP tham số ở client và mở phiên mới trên G5.
 
 ## Bàn giao G5
 

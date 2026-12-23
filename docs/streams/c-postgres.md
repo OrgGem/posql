@@ -16,17 +16,52 @@
 | C3 | Đạt trong lab | C2, A2 | Hủy lệnh, xử lý thay đổi kiểu, client chậm và lỗi giữa luồng. Đo kết nối và bộ nhớ cùng D | SES-01, SES-02, ERR-02, LOAD-01 |
 | C4 | Đã ghép trong lab, chờ Q-03 và Q-04 | C3, Q-03, Q-04, CA và hostname staging | [Kế hoạch G4](../g4.md) · Xác minh TLS, ánh xạ, giới hạn kết nối và hủy lệnh trên staging | PG-TLS-04, MAP-04, CAP-04, CAN-04 |
 | C5 | Đã ghép và kiểm tra trong lab | SQL chính xác B5.1, dữ liệu và lịch D5.1 | [Kế hoạch G5](../g5.md) · Đo từng thao tác PG, giảm lượt chuẩn bị dư khi an toàn | PLAN-05, CAN-05, COST-05, OPS-05 |
-| C6 | Sẵn sàng chuẩn bị | SQL tham chiếu và PG tạm | [Kế hoạch G6](../g6.md) · Thực thi, phiên đã làm nóng và dọn lệnh | PLAN-06, LIVE-06, CAN-06, OPS-06 |
+| C6 | Đã nghiệm thu trong lab | SQL từ B6, PG tạm và TLS | [Kế hoạch G6](../g6.md) · Thực thi, phiên đã làm nóng và dọn lệnh | PLAN-06, LIVE-06, CAN-06, OPS-06 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Bàn giao đầu G6
+## Bàn giao G6
 
-**C6 · Sẵn sàng chuẩn bị, chưa triển khai.** Mốc `316658d` và hợp đồng v0.4. [Tiêu chí G6](../g6/acceptance.md) áp dụng cho Customers trong lab. Staging vẫn mở.
+**Bản ghép `22b6e86` · hợp đồng v0.5.** Đối chiếu [kết quả từ checkout sạch](../g6/results.md) và [lệnh tái hiện](../g6/benchmark.md). Các số đo riêng dưới đây dùng để kiểm tra từng thành phần.
 
-1. **C6.1 · Tuần 1.** Dựng bảng [Customers mẫu](../g6/workload.md) riêng cho từng nhóm, nạp bằng role chuẩn bị, chạy truy vấn tham chiếu với role đọc. Thu EXPLAIN cho trang đầu, giữa và cuối, so thứ tự Id ở cỡ 256 và 1.000. Gửi B kiểu int4 và D quy trình khôi phục dữ liệu.
-2. **C6.2 · Tuần 2.** Dùng `posql-postgres/src/{lib,prepared}.rs` với plan từ B. Trên một phiên, lặp trang sau, đổi cỡ, đổi khóa rồi xen kẽ hai mẫu SQL. Kiểm tra dùng lại statement theo SQL, kiểu và định danh bảng, luôn bind giá trị mới. Thử đổi quyền, bảng, khóa và kiểu trên phiên đã làm nóng, kể cả trang rỗng. Gửi D thống kê prepare và kiểm tra LIVE-06.
-3. **C6.3 · Tuần 3–4.** Thử thay dữ liệu đã commit giữa hai trang, không giữ giao dịch qua hai request. Phối hợp A6.3 đo hủy và TLS sai, C đối chiếu phiên thực bằng `pg_stat_activity` và khóa còn lại. Giao D bằng chứng sau chạy tải và quay lui. Dừng khi sai quyền, rò kết nối hoặc đọc hàng ngoài bảng gốc.
+**23-12-2026 · C6 · Đã ghép trong lab.** Đã kiểm tra riêng [PLAN-06 và LIVE-06](../g6/acceptance.md) trên PostgreSQL 17.12 tạm với TLS, theo [kế hoạch G6](../g6.md) tại `14f35f4`. [CHG-004](../coordination.md) dùng lại cách thực thi của G5 `316658d`. Thay đổi của C nằm trong bộ thử. Phần chạy thật vẫn có một kết nối PG mỗi phiên, mỗi trang một giao dịch chỉ đọc, kênh tám hàng, kiểm tra quyền và ánh xạ mỗi lần đọc. Staging vẫn mở.
+
+### C6.1 · SQL từ B và kế hoạch thực thi
+
+[Ca Rust](../../crates/posql-postgres/src/pagination.rs) dùng trực tiếp compiler để lập plan cho [trang đầu và trang sau](../g6/workload.md). Khi client gửi mốc trước cỡ, LIMIT vẫn nhận `$1::integer` và vị từ Id nhận `$2::integer`. Giá trị NULL trong điều kiện WHERE và cỡ 0 cho trang rỗng. Thêm một hàng có Id trùng trong bảng con để xác nhận chỉ đọc bảng gốc.
+
+[Bộ chạy PG](../../tests/g6_pg.py) dựng mới bảng 2.501 hàng theo mẫu, chạy ANALYZE, sau đó đọc bằng role `posql_reader`. Dùng EXPLAIN ANALYZE với BUFFERS, TIMING OFF trên chính statement đã kiểm tra trong phiên. Bảng bên dưới ghi lần chạy riêng trong lab. D đối chiếu lại cả sáu trường hợp trên [SHA ghép](../evidence/g6/22b6e86/lab-20261223/lab.json). Cả sáu trường hợp có Limit và Sort, số khối đọc từ ngoài bộ đệm chia sẻ bằng 0. Đây là chẩn đoán riêng, không tính vào độ trễ REG-06 hoặc LOAD-06.
+
+| Cỡ | Vị trí | Hàng thực trả | Cách đọc | Cách sắp xếp | KiB sắp xếp | Lượt trúng bộ đệm |
+|---:|---|---:|---|---|---:|---:|
+| 256 | Đầu | 256 | Seq Scan | top-N heapsort | 39 | 16 |
+| 256 | Giữa | 256 | Seq Scan | top-N heapsort | 43 | 16 |
+| 256 | Cuối | 197 | Index Scan | quicksort | 38 | 4 |
+| 1.000 | Đầu | 1.000 | Seq Scan | top-N heapsort | 116 | 16 |
+| 1.000 | Giữa | 1.000 | Seq Scan | quicksort | 154 | 16 |
+| 1.000 | Cuối | 501 | Index Scan | quicksort | 60 | 7 |
+
+### C6.2 · Tái sử dụng statement và kiểm tra lại quyền
+
+- Đối chiếu tên và kiểu trong `pg_prepared_statements` trên từng kết nối. Đổi cỡ, mốc hoặc giá trị NULL trên cùng SQL dùng lại statement và trả đúng dữ liệu mới. Hai phiên đọc bộ tham số riêng. Khi đổi dạng SQL hoặc thay bảng hợp lệ cùng tên nhưng khác OID, PG nhận statement mới.
+- Dùng bốn phiên mới lần lượt thử TOP hằng và TOP tham số tại cỡ 256 và 1.000. Mỗi phiên duyệt hai lần đến trang rỗng, đúng bốn lần chuẩn bị SELECT bảng và một lần chuẩn bị truy vấn catalog. Mỗi lượt phải chuyển từ mẫu trang đầu sang mẫu có WHERE, các trang sau cùng mẫu chỉ đổi giá trị. Hai dạng TOP trong phép thử này cùng dùng compiler G6. D so sánh hai binary G5/G6 riêng trong LOAD-06.
+- Bảy ca kiểm tra trên phiên đã đọc được trang có dữ liệu. Trước khi yêu cầu trang cuối rỗng, lần lượt đổi phiên bản mapping, đổi kiểu metadata dự kiến, thu hồi SELECT, cấp dư UPDATE trên một cột, đổi kiểu SortKey, bỏ khóa chính và thay bằng bảng sai độ dài Name. Cả bảy đều trả lỗi, không chuyển hàng. Mỗi ca dùng phiên mới và bộ thử khôi phục thay đổi PG trước ca kế tiếp.
+
+### C6.3 · Dữ liệu thay đổi và dọn phiên
+
+Sau khi nhận Id 1 và 3, kết nối tạo dữ liệu commit thêm 2 và 4, đổi tên 5 và xóa 7. Kết quả tiếp theo chỉ có 4 và 5 với tên mới, rồi trang rỗng. Kiểm tra bằng `pg_stat_activity`, `pg_stat_ssl` và `pg_locks` trước thao tác thay đổi của chủ dữ liệu. Phiên đọc dùng TLS và không còn giao dịch hay khóa giữa các trang. Khi kết thúc có 0 phiên đọc.
+
+Tái hiện từ gốc repo với image PG cục bộ theo [README](../../README.md). Đạt 10/10 unit test thường, fmt và Clippy. Không có doc test trong crate. Ca `pagination::postgres_pages` đánh dấu chạy riêng đã đạt qua Python.
+
+```sh
+cargo fmt -p posql-postgres --check
+cargo clippy --locked -p posql-postgres --all-targets -- -D warnings
+cargo test --locked -p posql-postgres --all-targets
+cargo test --locked -p posql-postgres --doc
+python3 tests/g6_pg.py
+```
+
+**Bàn giao.** B giữ thứ tự bind và chặn NULL ở TOP trước PG. A cùng D chạy CAN-04 và CAN-06 khi đường ghi TLS bị chặn, đối chiếu hủy với mất kết nối và phiên còn lại. D gọi `g6_pg.run()` qua bộ thử G6, lưu trường `pg` của hồ sơ lab trên SHA ghép. D xác nhận phiên và khóa về 0 sau tải và quay lui trước khi kết luận. Giữ Q-03 và Q-04 mở.
 
 ## Bàn giao G5
 
