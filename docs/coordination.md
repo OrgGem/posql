@@ -1,5 +1,14 @@
 # Phối hợp giữa các luồng phát triển
 
+## Điều phối G5
+
+D giữ [lịch G5](g5.md), [quy ước đo](g5/benchmark.md) và [tiêu chí đạt](g5/acceptance.md). G4 trên main tại `753cbb1` là mốc so sánh. Mọi thử nghiệm G5 dùng dữ liệu tổng hợp và ghi riêng theo SHA. Giữ nguyên bằng chứng G3/G4.
+
+- **Đầu tuần 1.** B chốt mẫu chung với D. A và C thống nhất điểm đo quanh kênh tám hàng. D chốt schema kết quả, đồng hồ, phiên bản công cụ và nơi ghi log. C và D thống nhất một người sửa `pg_load.rs` trong mỗi lượt ghép.
+- **Trước mỗi thay đổi.** Luồng phụ trách ghi giả thuyết, phần được phép thay đổi, phép đo đối chứng, tiêu chí loại và cách quay về G4 trong tệp luồng. D xếp lịch riêng cho các phép đo trên cùng máy.
+- **Cuối mỗi tuần.** Đối chiếu từng mã việc với dữ liệu, cập nhật [bảng điều phối](status.md) và bàn giao cho tuần tiếp. Khi có lỗi quyền, sai dữ liệu, mất TLS hoặc hủy không an toàn, dừng biến thể và ghi ngay mã ca cho bên nhận.
+- **Khi chốt.** D ghi quyết định giữ hoặc loại theo từng SHA. A xác nhận token và hủy, B xác nhận kết quả, C xác nhận quyền và phiên PG. G5 không đóng Q-01, Q-03, Q-04 và không cấp lưu lượng staging.
+
 ## Điều phối G4
 
 D cập nhật [phiếu đầu vào](g4/inputs.md) cùng chủ ứng dụng, B, C và vận hành. [Lịch G4](g4.md) phân công 12 đầu việc. Duy trì mã ca G3 trong [bằng chứng gốc](acceptance.md). Kết quả mới ghi theo [ma trận G4](g4/acceptance.md) và thư mục riêng cho mỗi revision. Không thay log G3 khi thử bản mới.
@@ -65,4 +74,4 @@ D lưu bằng chứng theo [mã ca](acceptance.md). Khi bàn giao, chuyển cùn
 - Mã ca, lệnh chạy, revision, môi trường, số đạt/lỗi/bỏ qua/chưa chạy và lý do.
 - Rủi ro còn lại, cách quay lui, liên kết bàn giao và việc người tiếp theo cần làm.
 
-Đã thêm workflow CI cho bản G4 cục bộ. Chưa có kết quả từ GitHub Actions. Xem [quy trình CI](../deploy/README.md).
+Bản G4 đã được push. Xem [GitHub Actions cho G4](https://github.com/OrgGem/posql/actions/runs/51260398405). Xem [quy trình CI](../deploy/README.md).

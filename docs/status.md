@@ -1,10 +1,12 @@
 # Bảng điều phối PoSQL
 
-**Bốn luồng G4 đã ghép trên Customers. Phần staging còn mở.** Chưa cấp lưu lượng cho ứng dụng thật.
+**Đã đưa [toàn bộ G4](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e) lên nhánh `main` của GitHub ngày 23-12-2026 UTC. G5 có kế hoạch, chưa triển khai.** Tiếp tục với Customers trong lab. Staging còn mở. Chưa cấp lưu lượng thật.
 
-[Kế hoạch G4 trên GitHub](https://github.com/OrgGem/posql/commit/8051fc822e52878742a4214cb65549b46969392f) nằm sau [G3](https://github.com/OrgGem/posql/commit/e462e7e4340c3d2e7aafcd88ec6d55a6b15742fa). Hai commit triển khai cục bộ là `aeb5921` và `2da85b7`. Commit `f9c76b8` chỉ bổ sung kiểm thử CAN-04. Dùng [kết quả theo mã ca](g4/results.md) để tra bằng chứng, giới hạn và cách chạy lại.
+[Kế hoạch G4 trên GitHub](https://github.com/OrgGem/posql/commit/8051fc822e52878742a4214cb65549b46969392f) nằm sau [G3](https://github.com/OrgGem/posql/commit/e462e7e4340c3d2e7aafcd88ec6d55a6b15742fa). Hai commit triển khai là `aeb5921` và `2da85b7`. Commit `f9c76b8` chỉ bổ sung kiểm thử CAN-04. Dùng [kết quả theo mã ca](g4/results.md) để tra bằng chứng, giới hạn và cách chạy lại.
 
-Ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `customers-v1` · Microsoft.Data.SqlClient 6.1.8 · PostgreSQL 17.12.
+[GitHub Actions ngày 23-12-2026](https://github.com/OrgGem/posql/actions/runs/51260398405) xác nhận cả ba job `verify`, `image` và `load` thành công trên `753cbb1`. Job tải dùng cấu hình nhanh 3 giây làm nóng và 8 giây đo. Đã xác minh trạng thái trên GitHub. Máy cloud nhận HTTP 403 khi tải artifact và nhật ký chi tiết, nên báo cáo dùng các số đo lab riêng của ngày 21-12.
+
+Hồ sơ đo ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `customers-v1` · Microsoft.Data.SqlClient 6.1.8 · PostgreSQL 17.12.
 
 ## Tiến độ
 
@@ -16,8 +18,22 @@ Ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `customers-v1` 
 | G3 · Hủy, truyền hàng, tải | 4/4 đạt lại trong lab | SES-01, SES-02, ERR-02 và LOAD-01. [Báo cáo gốc](acceptance.md) |
 | G4 · Customers | Đã ghép A4/B4/C4/D4 | 50/50 unit test Rust, CAN-04 với PG thật, 17/17 ca G1–G3, TLS hai chặng, image, sức chứa và quay lui. [9/9 cặp đo đạt](g4/results.md), chênh lệch p95 truy vấn nhỏ cao nhất 2,899 ms |
 | G4 · Staging | Chưa nghiệm thu | 0/11 ca được ký xác nhận. [Phiếu đầu vào](g4/inputs.md) và [ma trận](g4/acceptance.md) |
+| G5 · Hiệu năng | Sẵn sàng bắt đầu | [12 việc cho bốn luồng](g5.md), [phép đo](g5/benchmark.md) và [10 tiêu chí lab](g5/acceptance.md). Chưa có kết quả G5 |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
+
+## Nhận việc G5
+
+**Việc đầu tiên** là đo cùng một truy vấn bảng ở nhiều cỡ kết quả. Mục tiêu đề xuất là giảm ít nhất 20% p95 đọc 256 hàng ở 10 phiên trong ít nhất hai trong ba lượt so với G4 đo cùng điều kiện. Phép đo không thay thế LOAD-04 trên staging.
+
+| Luồng | Tuần đầu | Bàn giao để bắt đầu thử nghiệm |
+|---|---|---|
+| [A5.1](streams/a-tds.md) | Xác nhận số gói, byte, mốc hàng đầu và chờ ghi TLS | A gửi C và D điểm chờ theo kích thước kết quả |
+| [B5.1](streams/b-compiler.md) | Khóa fixture, SQL, bind và plan dự kiến | B gửi A/C/D kỳ vọng từng cỡ, gồm rỗng và vượt trần |
+| [C5.1](streams/c-postgres.md) | Tách giao dịch, kiểm tra catalog, prepare và đọc hàng | C gửi B/D SQL đối chiếu và phân bố thời gian |
+| [D5.1](streams/d-integration.md) | Chuẩn bị cùng một client, hai binary và đường PG trực tiếp | D kiểm tra độ nhiễu, lịch chạy, tiến độ và vị trí lưu bằng chứng |
+
+Các luồng bắt đầu song song với dữ liệu mẫu. Cuối tuần đầu, D cùng A/B/C chọn điểm cần tối ưu bằng số liệu. Giữ G4 khi thiếu bằng chứng. Chưa mở CHG-003.
 
 ## Bàn giao G4
 
@@ -26,7 +42,7 @@ Ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `customers-v1` 
 | [A4 · TDS và phiên](streams/a-tds.md) | Giới hạn LOGIN7, xử lý hủy và mất kết nối khi ghi TLS chờ, dừng nhận phiên bằng SIGTERM | A4.1 nhận driver Q-01 từ D. A4.3 cùng C đo hủy trong lúc có tải và đường ghi bị chặn với PG thật |
 | [B4 · Compiler](streams/b-compiler.md) | AND, lọc theo khoảng với hai bind, SortKey IS NULL và IS NOT NULL, từ chối ngoài phạm vi | B4.1 lấy kỳ vọng độc lập từ D. B4.2 chốt kiểu với C, B4.3 so từng bước với tác vụ thật |
 | [C4 · PostgreSQL](streams/c-postgres.md) | Xác minh TLS cho đọc, probe và hủy. Giới hạn bảng gốc, kiểm tra quyền, khóa và kiểu. Chạy hai instance | C4.1 chốt Q-03 và Q-04. C4.3 đo chi phí catalog, độ mới dữ liệu và ngân sách với tải đích |
-| [D4 · Tích hợp và vận hành](streams/d-integration.md) | Client replay, CI cục bộ, image không đặc quyền, Prometheus và kịch bản quay lui | D4.1 nhận Q-01. D4.2 đối chiếu CI và chính sách image. D4.3 đo LOAD-04 và diễn tập BACK-04 với vận hành |
+| [D4 · Tích hợp và vận hành](streams/d-integration.md) | Client replay, workflow CI, image không đặc quyền, Prometheus và kịch bản quay lui | D4.1 nhận Q-01. D4.2 đối chiếu CI và chính sách image. D4.3 đo LOAD-04 và diễn tập BACK-04 với vận hành |
 
 [12 đầu việc](g4.md) có cùng mã trong bốn tệp bàn giao. Mỗi luồng lấy `2da85b7` làm bản mã đối chiếu và `f9c76b8` làm mốc bộ thử. Đọc [CHG-002](coordination.md) trước khi sửa giao diện. D giữ trách nhiệm chạy lại bộ tích hợp và lưu kết quả theo revision. Các ca staging còn lại không yêu cầu mở mạng hay cấp thông tin đăng nhập cho lab.
 

@@ -15,8 +15,19 @@
 | A2 | Đạt trong lab | A1, hợp đồng bind của B2 | RPC theo tên và ID, NULL, token kết thúc, lỗi bind và kiểu không hỗ trợ. Kiểm tra truy vấn tiếp theo trên cùng phiên | RPC-01, RPC-02, REJ-01, REJ-02 |
 | A3 | Đạt trong lab | A2, C2 | ATTENTION, deadline, disconnect và dọn trạng thái. Báo cho D phạm vi tái sử dụng phiên đã chứng minh | SES-01, ERR-02 |
 | A4 | Đã ghép trong lab, chờ Q-01 và Q-04 | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
+| A5 | Sẵn sàng lập mốc đo | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao đầu G5
+
+**23-12-2026 · A5 · Sẵn sàng · chưa triển khai.** Bắt đầu từ [G4 trên main](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e), hợp đồng v0.4 và Customers trong lab. Staging tiếp tục để mở. Dùng [phép đo chung](../g5/benchmark.md) và [tiêu chí G5](../g5/acceptance.md).
+
+1. **A5.1 · Tuần 1.** Tại `crates/posql-server/src/{main,stream,metrics}.rs` và `crates/posql-tds/src/response.rs`, đếm gói, byte, số lần ghi và thời gian chờ TLS. Tách mốc ghi xong hàng đầu với gửi xong DONE. G4 đã gom hàng sau vào gói. Với đúng SQLBatch Id/Name 256 hàng của D, dự tính 7.680 byte ROW + 38 byte metadata + 13 byte DONE, thành ba gói TDS gồm cả header là 53, 4.096 và 3.606 byte. Xác nhận bằng test byte. Số gói TDS không suy ra số bản ghi TLS.
+2. **A5.2 · Tuần 2.** Dùng writer trong bộ nhớ, sau đó TLS có giới hạn để tách mã hóa khỏi I/O. So từng biến thể của `encode_row`, `ResponseWriter::row` và `flush`. Thử ghi bù độ dài sau một lượt mã hóa UTF-16, hoàn tác hàng lỗi và giữ kiểm tra giới hạn 50 đơn vị mã. Đo trước khi thay cách kiểm tra cột hay sao chép bộ đệm. Giữ nguyên chuỗi byte đúng của SQLBatch và RPC.
+3. **A5.3 · Tuần 3–4.** Nếu kết quả chỉ vào chi phí điều phối, cùng C thử lấy thêm hàng đã sẵn trong cửa sổ tám hàng, tính cả hàng tạm đã rút. Không đợi đầy, vẫn gửi ngay hàng đầu. Giữ nhánh điều khiển hoạt động khi ghi bị chặn và không nối ACK vào gói dở. Thử lại hàng rỗng, qua ranh giới gói, 1.000/1.001 hàng, ATTENTION và mất kết nối.
+
+**Giao cho C/D.** Tệp số liệu theo cỡ kết quả, vị trí chờ, test byte và bằng chứng phiên khác vẫn đọc được. Chạy `cargo test --locked -p posql-tds -p posql-server`, sau đó D chạy `python3 tests/g4.py` với PG thật. Nếu cải thiện thời gian cuối nhưng vi phạm TAIL-05 hay CAN-05, loại thay đổi.
 
 ## Kế hoạch G4
 
@@ -26,7 +37,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 2. **A4.2 · Tuần 2–3 · CAN-04.** Theo hồ sơ A4.1, kiểm tra giới hạn gói, xác thực và quyền chỉ đọc trong `crates/posql-tds/`. Phối hợp C hủy lệnh PG qua TLS tại `crates/posql-server/src/stream.rs` khi client ngừng đọc. Phải dừng lệnh đúng hạn, gửi ACK khi an toàn hoặc đóng phiên nếu ghi dở, giữ phiên khác độc lập và tránh lộ bí mật trong log.
 3. **A4.3 · Tuần 4–6 · OPS-04.** Sau CAN-04, áp dụng ngân sách kết nối và thời hạn đã duyệt ở `crates/posql-server/src/main.rs`. Diễn tập trên staging việc từ chối phiên vượt trần, dừng nhận phiên mới và giải phóng phiên cũ đúng hạn. Giao D log đã lọc, số phiên và thời gian đo để ghi nhận trong `docs/evidence/g4/`. Nếu rò dữ liệu, còn lệnh PG quá hạn hoặc vượt trần, dừng thử và khôi phục cấu hình trước đó.
 
-## Bàn giao mới nhất
+## Bàn giao G4
 
 **21-12-2026 · A4 · 2da85b7 · v0.4 · Customers.** `posql-tds` kiểm tra PRELOGIN có TLS, tắt MARS, giới hạn gói 4.096 byte và kiểm tra vị trí, độ dài các trường đăng nhập. `crates/posql-server/src/stream.rs` theo dõi kênh điều khiển suốt 10 giây tối đa của lần truyền kết quả, kể cả khi ghi TLS bị chặn.
 

@@ -2,6 +2,8 @@
 
 **PoC Rust với Microsoft.Data.SqlClient.** Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.
 
+**G5 đang ở bước lập kế hoạch.** Sau khi đưa [bản G4](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e) lên nhánh `main`, bốn luồng ưu tiên giảm thời gian đọc 256 hàng ở 10 phiên trong lab. Xem [lịch bốn tuần](docs/g5.md), [thiết kế phép đo](docs/g5/benchmark.md) và [tiêu chí nghiệm thu](docs/g5/acceptance.md). Staging tiếp tục để mở.
+
 **G4 đã triển khai phần kỹ thuật trong lab.** Có lọc theo khoảng với AND, kiểm tra NULL trên SortKey, TLS tới PG cho cả lệnh hủy, giới hạn phiên, kiểm tra sức khỏe, số liệu Prometheus và image Docker chạy không đặc quyền. Chưa chuyển lưu lượng thật. Xem [kết quả G4](docs/g4/results.md), [phiếu đầu vào](docs/g4/inputs.md) và [11 ca nghiệm thu staging](docs/g4/acceptance.md).
 
 **Hồi quy G1–G3 đạt 17/17 ca.** 50 unit test Rust, 16 ca qua SqlClient và LOAD-01 đều đạt. Bài đo 108 phút kiểm tra 10.131.230 truy vấn ở 1, 5 và 10 phiên. Chênh lệch p95 cao nhất với truy vấn nhỏ là 2,899 ms. Xem [tiến độ và bàn giao](docs/status.md).
@@ -15,7 +17,7 @@
 | Nắm tiến độ, việc đang chặn, người cần phối hợp | [Bảng điều phối](docs/status.md) |
 | Quyết định có đầu tư hay không | [Tính khả thi và các phương án](docs/decisions/0001-gateway.md) |
 | Đọc luồng xử lý, giới hạn và cây thư mục | [Kiến trúc hệ thống](docs/architecture.md) |
-| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md) và [kế hoạch G4](docs/g4.md) |
+| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md), [kế hoạch G4](docs/g4.md) và [kế hoạch G5](docs/g5.md) |
 | Thay đổi dữ liệu đi qua các module | [Hợp đồng tích hợp](docs/contracts.md) |
 | Xác định thế nào là đúng | [Bộ ca và bằng chứng](docs/acceptance.md) |
 | Tiếp nhận công việc từ người hoặc phiên khác | [Quy ước phối hợp](docs/coordination.md) |

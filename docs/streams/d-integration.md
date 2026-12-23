@@ -15,8 +15,19 @@
 | D2 | Đạt trong lab | A2, B2, C2 để nghiệm thu | Chạy ma trận RPC, kiểu và lỗi. Xác minh executor không được gọi cho ca bị từ chối. Phân biệt feature đã hỗ trợ với ca từ chối đúng | G1 + G2 |
 | D3 | Đạt trong lab | A3, B3, C3 để nghiệm thu | Kiểm tra tách phiên, tải và tác vụ Customers. Chờ Q-01 để đánh giá tác vụ thật. So sánh với tokio-postgres trực tiếp, diễn tập quay lui, chốt có thí điểm hay không | G1 + G2 + G3 |
 | D4 | Đã ghép trong lab, chờ đầu vào staging | Chủ ứng dụng, vận hành và A4/B4/C4 | [Kế hoạch G4](../g4.md) · Bộ thử nghiệp vụ, CI, báo cáo staging và đề xuất quyết định | APP-04, CI-04, OPS-04, LOAD-04, BACK-04 |
+| D5 | Sẵn sàng lập mốc đo | G4 đã push, mẫu B5.1 và số liệu A/C | [Kế hoạch G5](../g5.md) · Bộ đo ba đường, báo tiến độ và kết luận theo SHA | BASE-05, PERF-05, TAIL-05, COST-05, BACK-05 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao đầu G5
+
+**23-12-2026 · D5 · Sẵn sàng · chưa triển khai.** Bắt đầu từ [G4 trên main](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e), hợp đồng v0.4 và Customers trong lab. Staging tiếp tục để mở. Dùng [phép đo chung](../g5/benchmark.md) và [tiêu chí G5](../g5/acceptance.md).
+
+1. **D5.1 · Tuần 1.** Mở rộng `tests/load.py`, `tests/clients/dotnet/Load.cs` cùng C ở `crates/posql-postgres/examples/pg_load.rs`. Tách đường dẫn hai binary, giữ một client và lockfile, bỏ giả định cứng 256 hàng ở chế độ chẩn đoán. Tránh đọc `rows[0]` khi rỗng. Ghi tới hàng đầu, hết reader, thời gian đo thực, CPU, RSS, số phiên và lỗi. Thử hai vị trí cùng chạy G4, kiểm tra phép tính ở đúng ngưỡng và mô phỏng gián đoạn. Cập nhật tiến độ kèm giờ dự kiến mỗi 30 giây.
+2. **D5.2 · Tuần 2–3.** Tổ chức đo riêng từng biến thể của A/B/C, bản ghép và bản bỏ từng thay đổi. Chỉ chạy một phép đo tải trên máy tại một thời điểm. Lưu lần thất bại và dữ liệu chưa hoàn tất. Đóng băng SHA, chạy hồi quy, kiểm tra image, TLS hai chặng và CAN-04 trên PG tạm trước phép đo dài. D giữ quyền điều phối tệp chung và thay đổi hợp đồng.
+3. **D5.3 · Tuần 4.** Giữ job nhanh. Đề xuất job thủ công riêng trong `.github/workflows/gateway.yml` cho 27 lần chạy ba đường. Không tự bật đo dài mỗi push. Đối chiếu từng lượt với G4, diễn tập BACK-05, lưu bằng chứng và cập nhật `docs/status.md`. Duy trì mốc G4 nếu chưa đủ điều kiện. Giữ LOAD-04 và ba quyết định staging mở.
+
+**Giao cho A/B/C.** Manifest môi trường, nhật ký hồi quy, JSON theo lượt, bảng kết quả từng mã và quyết định giữ hoặc loại từng biến thể. Chỉ dùng dữ liệu lab. Không cấp lưu lượng ứng dụng.
 
 ## Kế hoạch G4
 
@@ -24,12 +35,12 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 2. **D4.2 · Tuần 2–3 · CI-04, OPS-04.** Dùng lockfile và bộ thử D4.1 để tạo CI trong `.github/workflows/`. Đóng gói gateway bằng container, phối hợp A/C kiểm tra trạng thái sẵn sàng khi PG ngắt và phục hồi. Yêu cầu chạy lại thành công từ checkout sạch, lưu mã phiên bản image, log CI và số liệu độ trễ, lỗi, phiên đang mở đã loại bí mật.
 3. **D4.3 · Tuần 4–6 · LOAD-04, BACK-04.** Sau khi ghép A4/B4/C4 và chốt Q-03, chạy toàn bộ ca bắt buộc trên staging, đo theo Q-04 và diễn tập khôi phục bản cũ. `python3 tests/load.py --full` chỉ đo trong lab. Lưu báo cáo, CSV hoặc JSON, thời gian quay lui và kết quả đọc lại vào `docs/evidence/g4/`. Chỉ đề xuất thí điểm nếu mọi ca đạt và không còn phiên thừa. Chưa triển khai cho client thật.
 
-## Bàn giao mới nhất
+## Bàn giao G4
 
 **21-12-2026 · D4 · 2da85b7 · v0.4 · Customers.** Đã ghép A4/B4/C4 và chạy từ checkout sạch. Xem [báo cáo theo từng mã ca](../g4/results.md) và các tệp trong `docs/evidence/g4/2da85b7/`. Bản bổ sung kiểm thử `f9c76b8` có thư mục riêng. Khi nhận việc, cần chạy cả `tests/g4.py` để ca Rust phụ thuộc PostgreSQL có đủ fixture. Chỉ dùng dữ liệu lab theo quyết định giữ mở staging.
 
 1. **D4.1 · Hồ sơ client.** `tests/clients/dotnet/Program.cs` có chế độ `replay customers-v1` chỉ đọc. [Bốn biến thể bắt buộc của lab](../g4/workload.md) đã chạy với cả binary và image. B đối chiếu bind, dữ liệu, metadata và lỗi. Không trỏ các script điều khiển lab tới máy phục vụ.
-2. **D4.2 · CI và vận hành.** [Cách build và kiểm tra image](../../deploy/README.md) và [quy trình vận hành](../g4/operations.md) bao gồm tệp bí mật, TLS, kiểm tra sức khỏe, số liệu và SIGTERM. Workflow `.github/workflows/gateway.yml` đã qua actionlint. Các lệnh đã chạy cục bộ. Chưa có run GitHub Actions hay bản phát hành trên registry.
+2. **D4.2 · CI và vận hành.** [Cách build và kiểm tra image](../../deploy/README.md) và [quy trình vận hành](../g4/operations.md) bao gồm tệp bí mật, TLS, kiểm tra sức khỏe, số liệu và SIGTERM. Workflow `.github/workflows/gateway.yml` đã qua actionlint. Các lệnh đã chạy cục bộ. Sau khi push, tra [GitHub Actions cho G4](https://github.com/OrgGem/posql/actions/runs/51260398405). Chưa phát hành image lên registry.
 3. **D4.3 · Tải và quay lui.** LOAD-01 đã đo đủ 108 phút, chênh lệch p95 của truy vấn nhỏ tối đa 2,899 ms, đỉnh RSS 12.768 KiB và 0 phiên thừa sau 18 lượt. Dùng `load.json` của `2da85b7` khi đối chiếu. LOAD-04 dành cho staging. BACK-04 đổi đường đọc giữa hai cấu hình cùng binary khi role của bản mới mất quyền đăng nhập. Đọc lại thành công sau 3,312 giây ở `2da85b7` và 1,563 giây ở `f9c76b8` kể từ lúc phát hiện lỗi, số phiên PG về 0 ở cả hai lần.
 4. **Nhận tiếp.** D lấy [Q-01](../g4/inputs.md) từ chủ ứng dụng, Q-03 từ B/C và Q-04 từ C cùng vận hành. Khi mở staging, bổ sung bộ chạy có kết quả chuẩn độc lập, ghi lại digest phát hành, kiểm tra từng ca của [ma trận G4](../g4/acceptance.md), so sánh với đường ứng dụng cũ và diễn tập phục hồi khác phiên bản. Cập nhật [bảng điều phối](../status.md) sau mỗi lần ghép.
 

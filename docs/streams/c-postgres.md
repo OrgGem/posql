@@ -15,8 +15,19 @@
 | C2 | Đạt trong lab | C1, B0 | Bind vị trí có kiểu, tham số NULL, kiểm tra giới hạn UTF-16. So sánh schema trước khi trả metadata | RPC-01, RPC-02, ORD-01, TYPE-01, TYPE-02 |
 | C3 | Đạt trong lab | C2, A2 | Hủy lệnh, xử lý thay đổi kiểu, client chậm và lỗi giữa luồng. Đo kết nối và bộ nhớ cùng D | SES-01, SES-02, ERR-02, LOAD-01 |
 | C4 | Đã ghép trong lab, chờ Q-03 và Q-04 | C3, Q-03, Q-04, CA và hostname staging | [Kế hoạch G4](../g4.md) · Xác minh TLS, ánh xạ, giới hạn kết nối và hủy lệnh trên staging | PG-TLS-04, MAP-04, CAP-04, CAN-04 |
+| C5 | Sẵn sàng lập mốc đo | SQL chính xác B5.1, dữ liệu và lịch D5.1 | [Kế hoạch G5](../g5.md) · Đo từng thao tác PG, giảm lượt chuẩn bị dư khi an toàn | PLAN-05, CAN-05, COST-05, OPS-05 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao đầu G5
+
+**23-12-2026 · C5 · Sẵn sàng · chưa triển khai.** Bắt đầu từ [G4 trên main](https://github.com/OrgGem/posql/commit/753cbb18b086a13251af773b3f97837cd030e13e), hợp đồng v0.4 và Customers trong lab. Staging tiếp tục để mở. Dùng [phép đo chung](../g5/benchmark.md) và [tiêu chí G5](../g5/acceptance.md).
+
+1. **C5.1 · Tuần 1.** Tại `crates/posql-postgres/src/lib.rs`, đo `checked_customers`, `read_rows`, `forward_rows` và `decode_name`. Ghi riêng thời gian giao dịch, khóa, catalog, chuẩn bị, chờ hàng, chuyển kiểu, chờ chỗ kênh và commit. So SQL ở `examples/pg_load.rs` với SQL của B bằng kế hoạch thực thi trên PG tạm. Thực hiện ngoài cửa sổ nghiệm thu.
+2. **C5.2 · Tuần 2.** So G4 gọi `query_one` với hai biến thể độc lập cho CHECK_CUSTOMERS. Thử `query_typed_one` với kiểu INT4, sau đó thử chuẩn bị câu catalog một lần trong phiên. Mỗi lần đọc vẫn phải mở giao dịch chỉ đọc, khóa đúng bảng bằng ONLY, thực thi lại truy vấn catalog, đối chiếu kiểu, khóa chính và quyền trước khi trả dữ liệu. Không lưu kết quả kiểm tra quyền hoặc schema.
+3. **C5.3 · Tuần 3–4.** Chỉ khi prepare SELECT còn đáng kể, thử tái dùng một Statement gần nhất trong chính kết nối PG. Khóa theo phiên bản mapping, SQL đã sinh và kiểu bind. Đặt giới hạn byte và bỏ qua lưu khi vượt. Tách giá trị bind mỗi yêu cầu, xác minh metadata kể cả tập rỗng, hủy mục khi lỗi hoặc đóng phiên. Không thay thẳng bằng luồng hàng thiếu metadata khi không có hàng. Không phát lại truy vấn. Nếu thời gian nằm ở chuyển hàng, ưu tiên thử nghiệm kênh cùng A.
+
+**Giao cho B/D.** So sánh số lần prepare, chi phí theo cỡ kết quả, phiên PG và kết quả sau đổi kiểu, mất khóa, cấp dư quyền cột, thu hồi quyền, tạo lại bảng cùng tên và bảng con kế thừa. Chạy `cargo test --locked -p posql-postgres`. A/D chạy hủy, TLS, kiểm tra phiên qua `tests/g4.py` và `tests/smoke.py`. Bất kỳ sai khác quyền hoặc dữ liệu nào đều chặn ghép.
 
 ## Kế hoạch G4
 
@@ -26,7 +37,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 2. **C4.2 · Tuần 2–3.** Tại `crates/posql-postgres/src/lib.rs`, phối hợp A áp dụng TLS cho cả truy vấn và yêu cầu hủy. PG-TLS-04 phải từ chối sai hostname hoặc CA trên cả hai đường. MAP-04 phải phát hiện lệch schema trước khi trả hàng. Cùng D kiểm tra CAP-04 từ chối phiên vượt trần và giải phóng chỗ sau khi đóng.
 3. **C4.3 · Tuần 4–6.** Cùng D xây bộ chạy riêng cho staging, tham chiếu `crates/posql-postgres/examples/pg_load.rs` để đo PG trực tiếp. Chỉ chạy `tests/smoke.py` với PG tạm trong lab. CAN-04 phải hủy đúng truy vấn khi chờ khóa, giữ phiên khác hoạt động và không để truy vấn mồ côi. Bàn giao cho D số phiên trước và sau tải, p95, kết quả bốn ca cùng log đã lọc theo revision.
 
-## Bàn giao mới nhất
+## Bàn giao G4
 
 **21-12-2026 · C4 · 2da85b7 · v0.4 · Customers.** `crates/posql-postgres/src/backend.rs` cấu hình chung TLS 1.2 trở lên cho kết nối đọc, kiểm tra sẵn sàng và hủy. Khi có CA, chỉ tin các chứng chỉ gốc trong PEM đã cấp, kiểm tra tên máy và dừng khi PostgreSQL từ chối TLS. Cấu hình lab thiếu CA chỉ dùng một địa chỉ `127.0.0.1`. `Session::cancel()` thay cho việc lấy token trực tiếp. Gửi yêu cầu hủy thành công chưa xác nhận lệnh đã dừng. A phải đóng phiên và D đối chiếu hoạt động PG.
 
