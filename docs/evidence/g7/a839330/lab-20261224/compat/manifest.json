@@ -1,0 +1,91 @@
+{
+  "started_utc": "2026-12-24T13:25:18+00:00",
+  "mode": "compat",
+  "revision": "a83933099b04533c0b5454f909581b015a07ba4f",
+  "baseline": "22b6e86a3d5fd38b75696ad086e4bab64a502e25",
+  "criteria": "7e0c527edb626ce1980fdfceba5b42456d813642",
+  "sha256": {
+    "g6": "739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969",
+    "g7": "9e28d7c64c0536616af68eba987e48d3aab9bf30bf204648bbaa212391274f40",
+    "direct": "582e302e821e4d7baa26d589dede7fe60a0811db6f4f4cf03683f548862b8008",
+    "client": "4b8e5ea408d898661fca32d558ec0b8a2541984f5c530377321f71c21ea9ed07"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": false,
+  "warmup_s": 15,
+  "duration_s": 60,
+  "schedule": [
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g6"
+    },
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g7"
+    },
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g6"
+    },
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g6"
+    },
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g7"
+    }
+  ],
+  "tls": "TDS TLS and verified PostgreSQL TLS on loopback",
+  "fixture": "L",
+  "mapping": {
+    "g6": "customers-v1",
+    "g6_a": "customers-v1",
+    "g6_b": "customers-v1",
+    "g7": "sales-v2",
+    "direct": "independent PostgreSQL"
+  },
+  "profile": false,
+  "max_sessions": "clients",
+  "control": {
+    "started_utc": "2026-12-24T13:17:29+00:00",
+    "stable_pairs": 2
+  }
+}

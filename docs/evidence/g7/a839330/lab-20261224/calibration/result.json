@@ -1,0 +1,36 @@
+{
+  "mode": "calibrate",
+  "scored": true,
+  "comparisons": [
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "p95": 0.9785002687466406,
+      "delta_ms": -1.72,
+      "rate": 1.0025440373118266
+    },
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "p95": 1.0621423369056289,
+      "delta_ms": 4.778,
+      "rate": 0.9815896607345381
+    },
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "p95": 1.0216657719150242,
+      "delta_ms": 1.695,
+      "rate": 0.9972719539298296
+    }
+  ],
+  "violations": [],
+  "passed": true,
+  "stable_pairs": 2
+}

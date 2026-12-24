@@ -37,15 +37,13 @@
     "CAN-07": true,
     "OPS-07": true,
     "REG-07": false,
-    "LOAD-07": null,
+    "LOAD-07": true,
     "BACK-07": true
   },
   "passed": false,
   "lab_reference": "22b6e86a3d5fd38b75696ad086e4bab64a502e25",
   "staging_accepted": 0,
-  "complete": false,
   "scored_schedule_paths": 93,
-  "completed_schedule_paths": 57,
   "extra_calibration_paths": 0,
   "series": {
     "legacy/calibration": {
@@ -54,6 +52,14 @@
       "passed": true,
       "start": "2026-12-24T09:56:32+00:00",
       "end": "2026-12-24T10:04:07+00:00",
+      "violations": []
+    },
+    "calibration": {
+      "mode": "calibrate",
+      "paths": 6,
+      "passed": true,
+      "start": "2026-12-24T13:17:29+00:00",
+      "end": "2026-12-24T13:25:03+00:00",
       "violations": []
     },
     "legacy/reg": {
@@ -74,6 +80,22 @@
         "LOAD-06 p95 rows=256 clients=1 trial=1",
         "LOAD-06 rate rows=256 clients=1 trial=1"
       ]
+    },
+    "compat": {
+      "mode": "compat",
+      "paths": 6,
+      "passed": true,
+      "start": "2026-12-24T13:25:18+00:00",
+      "end": "2026-12-24T13:32:52+00:00",
+      "violations": []
+    },
+    "sales": {
+      "mode": "sales",
+      "paths": 24,
+      "passed": true,
+      "start": "2026-12-24T13:33:04+00:00",
+      "end": "2026-12-24T14:03:14+00:00",
+      "violations": []
     },
     "probe": {
       "mode": "probe",
