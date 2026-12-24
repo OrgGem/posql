@@ -82,6 +82,8 @@ C đã kiểm 16 unit test và hai ca PostgreSQL thực. Tiếp tục đối chi
 
 [forward_rows](../../crates/posql-postgres/src/lib.rs) giữ ngay các chỗ trống hiện có. Khi đầy chỉ chờ một chỗ, chuyển từng hàng ngay khi giải mã. Tắt chẩn đoán thì bỏ tính thời gian từng hàng. Hai ca mới kiểm kênh đầy tám chỗ chỉ nhả một, và nguồn có một hàng rồi chờ, hủy giữa chừng phải trả đủ chỗ. Duy trì kiểm lỗi muộn, giới hạn bộ nhớ, từng quyền và cả hai OID.
 
+**[Kết quả trên `f31d5a7`](../g7/results.md).** Đạt 16 test thường và hai ca PG riêng. Cỡ 256 có 62 lượt, chuẩn bị 186 lần và dùng lại 558 lần. Cỡ 1.000 có 125 lượt, chuẩn bị 375 lần và dùng lại 250 lần. Không thay đổi số ô cache. K1, J1 và J2 dùng cùng nguồn trong phép đo đơn hàng.
+
 ## Bàn giao G6
 
 **Bản ghép `22b6e86` · hợp đồng v0.5.** Đối chiếu [kết quả từ checkout sạch](../g6/results.md) và [lệnh tái hiện](../g6/benchmark.md). Các số đo riêng dưới đây dùng để kiểm tra từng thành phần.

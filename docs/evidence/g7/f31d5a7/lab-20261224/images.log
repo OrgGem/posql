@@ -1,0 +1,64 @@
+Image checks f31d5a7104647da5bb353f3414889f4907f4f028
+Thu Dec 24 14:15:19 UTC 2026
+Image ID sha256:12a9174054e67b58eba20328b417134469556f68fcfb8bdae42be4a31aee16e6 revision=f31d5a7104647da5bb353f3414889f4907f4f028 bytes=22118425 user=65532:65532
+PASS CI-04 image policy, missing CA, read-only startup and SIGTERM
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.60
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS CI-04 SqlClient -> gateway image -> PostgreSQL TLS, image=sha256:12a9174054e67b58eba20328b417134469556f68fcfb8bdae42be4a31aee16e6
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.86
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS sales small
+PASS OPS-07 SqlClient -> gateway image -> PostgreSQL TLS, image=sha256:12a9174054e67b58eba20328b417134469556f68fcfb8bdae42be4a31aee16e6
+Image ID sha256:44162cfc62c90fe9b811d6fecfcb15140aa5e723d8e1a505f84ce3ad272bd786 revision=local bytes=22131401 user=65532:65532
+PASS CI-04 image policy, missing CA, read-only startup and SIGTERM
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.83
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS CI-04 SqlClient -> gateway image -> PostgreSQL TLS, image=sha256:44162cfc62c90fe9b811d6fecfcb15140aa5e723d8e1a505f84ce3ad272bd786
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.59
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS sales small
+PASS OPS-07 SqlClient -> gateway image -> PostgreSQL TLS, image=sha256:44162cfc62c90fe9b811d6fecfcb15140aa5e723d8e1a505f84ce3ad272bd786
+Thu Dec 24 14:16:47 UTC 2026
+PASS images

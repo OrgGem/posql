@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**24-12-2026 · [G7](g7/results.md) · Đang kiểm tra `f31d5a7` trong lab.** Nền phát triển `595b5f3`, kế hoạch `7e0c527`, ghép mã `1bb2b9a`, [lần đo đầu](g7/results-519a6cc.md) trên `519a6cc`, tối ưu và đo lại trên `f31d5a7`. Hợp đồng v0.6 giữ Customers mặc định. Bật `sales-v2` riêng cho bộ S/J/K. Hồ sơ này dùng lab cục bộ, tách khỏi [CI cũ](https://github.com/OrgGem/posql/actions/runs/51482929821). Staging mở ở 0/11.
+**24-12-2026 · [G7](g7/results.md) · Đạt 12/12 tiêu chí lab trên `f31d5a7`.** Nền phát triển `595b5f3`, kế hoạch `7e0c527`, ghép mã `1bb2b9a`, [lần đo đầu](g7/results-519a6cc.md) trên `519a6cc`, tối ưu và đo lại trên `f31d5a7`. Hợp đồng v0.6 giữ Customers mặc định. Bật `sales-v2` riêng cho bộ S/J/K. Hồ sơ này dùng lab cục bộ, tách khỏi [CI cũ](https://github.com/OrgGem/posql/actions/runs/51482929821). Staging mở ở 0/11.
 
 **[G5 đã lên main tại 316658d](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1).** [GitHub Actions ngày 23-12-2026](https://github.com/OrgGem/posql/actions/runs/51380052244) đạt cả ba job `verify`, `image`, `load`. Job tải khi push là LOAD-01 nhanh, làm nóng 3 giây và đo 8 giây. [Phép đo G5 dài](g5/results.md) có hồ sơ lab riêng trên `87487c0`. Phần mã, test và workflow của hai SHA trùng nhau.
 
@@ -30,18 +30,20 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G4 · Staging | Chưa nghiệm thu | 0/11 ca được ký xác nhận. [Phiếu đầu vào](g4/inputs.md) và [ma trận](g4/acceptance.md) |
 | G5 · Hiệu năng | Đạt 10/10 tiêu chí lab | [Bản chốt](g5/results.md) đạt 57 test Rust thường, 2 ca chạy riêng, 12 test Python và 27/27 đường đo. Ở 10 phiên p95 giảm 29,3–42,2%, p99 tăng 3,7% trong một lượt. [Giữ ứng viên trong lab](evidence/g5/87487c0/lab-20261223/decision.md) |
 | G6 · Phân trang | Đạt 10/10 tiêu chí lab | [12 đầu việc](g6.md) · [ADR 0002](decisions/0002-pagination.md), [CHG-004](coordination.md) và [bản chốt](g6/results.md). Ứng viên `22b6e86`, đích quay lui G5 `316658d` |
-| G7 · Phiên và đơn hàng | Đang kiểm tra `f31d5a7` trong lab | [16 đầu việc](g7.md), [CHG-005](coordination.md), [ADR 0003](decisions/0003-sales.md), [ma trận](g7/acceptance.md). Dùng PG tạm |
+| G7 · Phiên và đơn hàng | Đạt 12/12 tiêu chí lab trên `f31d5a7` | [16 đầu việc](g7.md), [CHG-005](coordination.md), [ADR 0003](decisions/0003-sales.md), [ma trận](g7/acceptance.md). Dùng PG tạm |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Bàn giao G7
+
+**G7 là mốc lab mới. Giữ G6 `22b6e86` để quay lui.** Đã chạy đủ 93 đường. [Hồ sơ theo SHA](evidence/g7/f31d5a7/lab-20261224/manifest.json) ghi từng nhóm và số lượt hiệu chuẩn. [Vòng tối ưu đầu](g7/results-a839330.md) còn một cặp vi phạm.
 
 | Chủ trì | Đã giao trên `f31d5a7` | Điểm cần giữ khi thay đổi |
 |---|---|---|
 | [A7.1–A7.4](streams/a-tds.md) | DONE, BITN và nhóm tối đa tám hàng, giữ gửi ngay hàng đầu | Kiểm byte cả hai trạng thái NOCOUNT, giữ phiên độc lập, đóng khi gói dở |
 | [B7.1–B7.4](streams/b-compiler.md) | Phân loại S, sinh SQL vào một bộ đệm, 32 vị trí bind và 24 ca từ chối | Giữ TOP trước WHERE và mốc OrderId. Mẫu mới phải kèm kiểm thử âm tính |
 | [C7.1–C7.4](streams/c-postgres.md) | Gộp BEGIN và LOCK, giữ kiểm hai OID, quyền và rollback trước khi dùng lại phiên | Không lưu kết luận về quyền. Đổi OID hoặc nguồn phải kiểm lại cache |
-| [D7.1–D7.4](streams/d-integration.md) | Chẩn đoán riêng, [93 đường đo và diễn tập G6](g7/results.md) | Giữ G6 tới khi chấm xong bản mới. |
+| [D7.1–D7.4](streams/d-integration.md) | Chẩn đoán riêng, [93 đường đo và diễn tập G6](g7/results.md) | G7 là mốc lab mới. Giữ G6 `22b6e86` để quay lui. |
 
 **Còn mở.** Q-01, Q-03 và Q-04 cần dữ liệu ứng dụng đã ẩn thông tin, quyền và schema thực, cùng ngân sách vận hành có xác nhận. [Ma trận staging](g4/acceptance.md) giữ nguyên 0/11. Bài đối chiếu MSSQL Rust local nằm ngoài repo và CI.
 

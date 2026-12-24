@@ -78,6 +78,8 @@ B giữ 28 test compiler. Ghi nhận riêng thời gian biên dịch. Chưa đ�
 
 B giữ bản compiler đã qua 28 ca và 24 mẫu từ chối. Trên [vòng trước](../g7/results-a839330.md), thời gian đến hàng đầu và trang rỗng cùng tăng ở một lượt. Không có số đo theo công đoạn trong cửa sổ đó. Tiếp tục đo thời gian phân loại khi tái hiện, giữ quy tắc TOP trước WHERE.
 
+**[Kết quả trên `f31d5a7`](../g7/results.md).** Đạt 28 test compiler thường, 24 ca từ chối trong SqlClient và phép đo Release riêng. Dùng thử nghiệm SQL tách biệt để đánh giá kế hoạch thực thi. Mã đã chấm giữ nguyên cách sinh ORDER BY.
+
 ## Bàn giao G6
 
 **Bản ghép `22b6e86` · hợp đồng v0.5.** Đối chiếu [kết quả từ checkout sạch](../g6/results.md) và [lệnh tái hiện](../g6/benchmark.md). Các số đo riêng dưới đây dùng để kiểm tra từng thành phần.

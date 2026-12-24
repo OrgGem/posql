@@ -75,6 +75,15 @@ D đã kiểm tra cả ATTENTION và ngắt kết nối ở hai trạng thái NO
 
 [Bộ ghi](../../crates/posql-tds/src/response.rs) mượn metadata từ QueryPlan trong suốt phản hồi. Nếu lát cắt cột khác địa chỉ hoặc độ dài, vẫn so sánh đầy đủ trước khi ghi. API nhận bản sao vẫn dùng được. Độ dài tên tính theo đơn vị UTF-16, kiểm biên 128 và 130. Dự phòng 128 byte trong bộ đệm để hàng ngắn đi qua biên gói mà không cần cấp phát lại. Kích thước gói gửi trên mạng vẫn là 4.096 byte. Kiểm hàng đầu, thứ tự, khả năng dừng và dọn kết nối ở cả hai chế độ NOCOUNT.
 
+**[Kết quả trên `f31d5a7`](../g7/results.md).** Đã kiểm 31 ca TDS, 15 ca server và ba ca ghi dở riêng. Tám ca CAN-07 dọn trong 105,203–181,950 ms với CA đúng. Tỷ lệ p95 thời gian đến hàng đầu so với G5 cao nhất là 85,84% trên chín bộ 256 hàng. Bảng ghi thời gian dọn theo ms trong tám ca CAN-07 dùng đúng CA.
+
+| NOCOUNT | Tín hiệu | Chờ khóa Orders | Ghi TLS bị chặn |
+|---|---|---:|---:|
+| OFF | ATTENTION | 130,575 | 130,548 |
+| OFF | Ngắt client | 119,930 | 125,355 |
+| ON | ATTENTION | 181,950 | 127,572 |
+| ON | Ngắt client | 113,932 | 105,203 |
+
 ## Bàn giao G6
 
 **Bản ghép `22b6e86` · hợp đồng v0.5.** Đối chiếu [kết quả từ checkout sạch](../g6/results.md) và [lệnh tái hiện](../g6/benchmark.md). Các số đo riêng dưới đây dùng để kiểm tra từng thành phần.
