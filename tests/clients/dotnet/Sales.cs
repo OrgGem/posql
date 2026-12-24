@@ -88,6 +88,8 @@ internal static class Sales
                 r.GetDataTypeName(i) == (i == 2 ? "nvarchar" : i == 4 ? "bit" : "int"), "JOIN metadata");
         }
         Check(cols[2].ColumnSize == 50, "JOIN Name width");
+        Check(cols[0].ColumnSize == 4 && cols[1].ColumnSize == 4 && cols[3].ColumnSize == 4 &&
+            cols[4].ColumnSize == 1, "JOIN integer and bit width");
     }
 
     // Checkpoint only escapes after the entire reader has closed without error.
@@ -166,6 +168,7 @@ internal static class Sales
     private static async Task RejectMatrix(SqlConnection db)
     {
         await NoCount(db, true);
+        await Barrier("NOCOUNT_ON");
         await Page(db, Small, 0, 2);
         int n = 0;
         foreach (string sql in new[] { "SET NOCOUNT MAYBE", On + "; SELECT 1", "SELECT DB_NAME(1)",

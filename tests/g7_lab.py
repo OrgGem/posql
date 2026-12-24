@@ -64,7 +64,21 @@ def functional(cid, service):
     g7_pg.fixture(cid)
     service.get("/ready")
     sessions = checked(cid, service, "sessions", (8, 5, 1, 0, 9))
-    rejected = checked(cid, service, "reject", (1, 2, 24, 0, 4))
+    # S3 is setup, outside the exact R01–R24 counter window.
+    initial = counters(service)
+    before = None
+
+    def after_set():
+        nonlocal before
+        eventually(lambda: counters(service)[0] == initial[0] + 1, "SET not counted")
+        before = counters(service)
+        check(before[1:] == initial[1:], "SET executed a data query")
+
+    mutate(service, "reject", "NOCOUNT_ON", after_set)
+    connections(cid, 0)
+    rejected = tuple(x - y for x, y in zip(counters(service), before))
+    check(rejected == (0, 2, 24, 0, 4), f"REJ-07 unexpected counters {rejected}")
+    print("PASS REJ-07 after S3, local=0, data=2, rejected=24, failed=0, rows=4")
     client(service, "small")
     # Different commits between two statements on one authenticated session.
     mutate(service, "change", "CHANGE", lambda: admin(cid, """
