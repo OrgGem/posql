@@ -1,0 +1,217 @@
+{
+  "started_utc": "2026-12-24T06:54:45+00:00",
+  "mode": "sales",
+  "revision": "519a6ccbce3e625506e9ee5c65553840c6f17b3b",
+  "baseline": "22b6e86a3d5fd38b75696ad086e4bab64a502e25",
+  "criteria": "7e0c527edb626ce1980fdfceba5b42456d813642",
+  "sha256": {
+    "g6": "739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969",
+    "g7": "62b748f8e9768b35d282e5b7b59bed7bffbaeebe26214e37bc5f1541a678845b",
+    "direct": "582e302e821e4d7baa26d589dede7fe60a0811db6f4f4cf03683f548862b8008",
+    "client": "9087deb194d3b217be0a704a7c7d576af3e929ccd7e237116e552941315c84a0"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": false,
+  "warmup_s": 15,
+  "duration_s": 60,
+  "schedule": [
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 2,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 3,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 3,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 2,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 3,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 3,
+      "path": "direct"
+    }
+  ],
+  "tls": "TDS TLS and verified PostgreSQL TLS on loopback",
+  "fixture": "L",
+  "mapping": {
+    "g6": "customers-v1",
+    "g6_a": "customers-v1",
+    "g6_b": "customers-v1",
+    "g7": "sales-v2",
+    "direct": "independent PostgreSQL"
+  },
+  "profile": false,
+  "max_sessions": "clients",
+  "control": {
+    "started_utc": "2026-12-24T06:39:15+00:00",
+    "stable_pairs": 3
+  }
+}

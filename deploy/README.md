@@ -11,6 +11,7 @@ rev=$(git rev-parse HEAD)
 docker build --build-arg REVISION="$rev" -t "posql:$rev" .
 python3 deploy/check-image.py "posql:$rev" --revision "$rev"
 python3 tests/g4_image.py "posql:$rev"
+python3 tests/g4_image.py "posql:$rev" --sales
 ```
 
 Nếu mạng build dùng CA nội bộ, truyền bundle CA công khai qua BuildKit. Ví dụ trên máy cloud dùng `docker build --secret id=cargo_ca,src=/etc/ssl/certs/ca-certificates.crt -t posql:local .`. Cargo vẫn xác minh TLS. Bundle chỉ được gắn tạm trong bước build. Chứng chỉ PostgreSQL được cấp riêng khi chạy.
@@ -40,3 +41,7 @@ python3 deploy/check-image.py posql:local
 `.github/workflows/gateway.yml` chỉ yêu cầu quyền đọc mã. Khi mở PR hoặc push lên main, CI kiểm tra Rust, client .NET, PostgreSQL tạm, các ca G4 trong lab, ảnh và một job đo LOAD-01 riêng. Job tải lưu `load.json` 14 ngày. Driver dùng .NET SDK 10.0.405, PostgreSQL 17 được ghim theo digest. Cập nhật các digest cùng đợt rà soát phụ thuộc.
 
 Chạy thủ công workflow để đo `--full` hoặc đặt biến repo `POSQL_WEEKLY_LOAD=true` để bật đo hằng tuần vào 02:23 UTC Chủ nhật. Mỗi lần đo dài cần ít nhất 108 phút, chưa tính build. Lịch mặc định không khởi chạy các job nếu chưa bật biến. CI không phát hành ảnh, không dùng bí mật staging và không tải SQL Server. Job image xác minh cấu hình, khởi động, đọc dữ liệu qua SqlClient và TLS tới PG. Việc duyệt bản phát hành theo chính sách nội bộ và đo LOAD-04 trên staging còn chờ vận hành.
+
+## Kiểm tra riêng G7
+
+`tests/g4_image.py` giữ cấu hình mặc định và chỉ cần Customers. Khi dùng `--sales`, script thêm [dữ liệu F](../docs/g7/workload.md) vào PostgreSQL tạm, bật `POSQL_SQL_PROFILE=sales-v2` cho image rồi kiểm đếm và phân trang qua SqlClient. Kiểm tra cả hai biến thể trên cùng image. Không cần thay đổi image hay tệp mật khẩu. Để rút bản G7, dừng lệnh S/J/K ở client và làm theo [BACK-07](../docs/g7/acceptance.md).

@@ -1,6 +1,6 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
-**[Kế hoạch G7 · Đọc đơn hàng qua hai bảng](docs/g7.md).** Đề xuất 16 đầu việc trong 5 tuần cho 4 luồng. [Mẫu truy vấn](docs/g7/workload.md) gồm lệnh phiên, INNER JOIN, COUNT, ISNULL và kiểu bit. [12 tiêu chí](docs/g7/acceptance.md) chưa nghiệm thu. Gateway hiện tại vẫn dùng phạm vi G6. Staging giữ mở ở 0/11.
+**[G7 · Phiên và đơn hàng](docs/g7/results.md) · Đạt 10/12 tiêu chí lab, giữ G6.** Hai tiêu chí còn thiếu là REG-07 và LOAD-07. Ở cấu hình mặc định `customers-v1`, ứng dụng giữ phạm vi G6. Bật `POSQL_SQL_PROFILE=sales-v2` trên gateway thử riêng để dùng [lệnh phiên, INNER JOIN, COUNT, ISNULL và bit](docs/g7/workload.md). Staging tiếp tục mở ở 0/11.
 
 **PoC Rust với Microsoft.Data.SqlClient.** Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.
 
@@ -49,6 +49,8 @@ bash .agents/skills/posql-db/scripts/check.sh pg
 python3 tests/smoke.py
 python3 tests/g4.py
 python3 tests/g6_pg.py
+python3 tests/g7_pg.py
+python3 tests/g7_lab.py --quick
 python3 tests/load.py > /tmp/posql-load.json
 ```
 
@@ -59,6 +61,12 @@ Bộ thử build gateway và client theo lockfile, tạo PostgreSQL dùng một 
 `tests/g4.py` tạo PostgreSQL có TLS và hai gateway trên loopback. Bộ thử thay chứng chỉ, kiểm tra quyền, giới hạn phiên, hủy lệnh, ngừng nhận kết nối và quay lui. Chỉ dùng PostgreSQL tạm do script tự tạo. Ca Rust `postgres_stalled_tls` cần PG có khóa đồng bộ nên Cargo đánh dấu `ignored` trong lượt unit test. Script `tests/g4.py` tự chạy riêng ca này, kiểm tra cả ATTENTION và ngắt kết nối. Từ G6, script gọi thêm `postgres_stalled_page`. Cần thấy hai dòng `PASS CAN-04`, hai dòng `PASS CAN-06` và dòng `PASS G4` cuối cùng. `tests/g6_pg.py` chạy ca riêng `pagination::postgres_pages` trên PostgreSQL tạm có TLS. `tests/load.py --full` đo 3 lượt tại mỗi mức tải, cần ít nhất 108 phút. Chặng PG trong bài tải G3 dùng lab cục bộ.
 
 Xem [hướng dẫn build image và CI](deploy/README.md) để chạy `deploy/check-image.py` và `tests/g4_image.py` với image vừa build. [Vận hành G4](docs/g4/operations.md) mô tả hồ sơ TLS, theo dõi và cách chạy lại tác vụ tổng hợp độc lập.
+
+## Chạy G7
+
+`tests/g7_lab.py --quick` dùng gateway và SqlClient Debug đã build bởi `tests/g4.py`. Script khởi tạo PostgreSQL tạm, kiểm tra cấu hình mặc định trước khi tạo Orders, sau đó dùng `sales-v2` để thử [mẫu S/J/K](docs/g7/workload.md) và 24 ca từ chối. `tests/g7_pg.py` kiểm riêng quyền, thay bảng, kiểu và EXPLAIN.
+
+[Bộ đầy đủ](docs/g7/benchmark.md) có thêm kiểm tra hủy, quay lui G6 và đo tải nối tiếp. Chỉ giữ ứng viên khi đạt đủ [12 tiêu chí](docs/g7/acceptance.md). Xem [bàn giao bốn luồng](docs/status.md) và [kết quả](docs/g7/results.md). Chưa kết nối hệ thống staging.
 
 ## Chạy G6
 
@@ -86,6 +94,7 @@ cargo run --release --locked -p posql-tds --example response_bench
 | `POSQL_PROFILE` | Để trống khi chạy thường. Đặt `1` chỉ khi chẩn đoán trong lab, ghi thời lượng và số đếm vào stderr |
 | `POSQL_PORT` | Mặc định 1433, địa chỉ mặc định 127.0.0.1 |
 | `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGPORT` | PG cục bộ 127.0.0.1. Cổng mặc định 5432. Chặng PG của chế độ lab dùng loopback không TLS |
+| `POSQL_SQL_PROFILE` | Mặc định `customers-v1`. Chọn `sales-v2` để bật các mẫu G7 và kiểm cả [hai bảng](docs/g7/workload.md) khi gọi `/ready`. Giá trị rỗng hoặc lạ chặn khởi động |
 | `POSQL_MODE`, `POSQL_BIND` | Mặc định `lab` và loopback. Chỉ được mở ngoài loopback trong chế độ `staging` với TLS tới PG |
 | `PGHOST`, `POSQL_PG_CA` | Bắt buộc ở chế độ staging. Tên hoặc IP phải khớp chứng chỉ, tệp PEM chứa CA tin cậy |
 | `POSQL_MAX_SESSIONS`, `POSQL_DRAIN_SECONDS` | 1–16 phiên và 1–300 giây chờ khi dừng. Mặc định 16 và 10 |
@@ -102,7 +111,8 @@ WHERE [Id] > @minId ORDER BY [Id] ASC;
 
 ## Giới hạn của bản thử
 
-- Chỉ một SELECT trên mapping cố định hoặc biểu thức số nguyên. SQLBatch và RPC `sp_executesql` với tham số int, gồm NULL. Xem [bộ truy vấn Customers](docs/g4/workload.md) cho ví dụ AND và SortKey IS NULL. Không hỗ trợ ghi, lệnh SET, MARS, pooling, transaction do client điều khiển, DDL, stored procedure nghiệp vụ, hàm tùy ý, COUNT hay ISNULL.
+- Mỗi yêu cầu chứa một lệnh thuộc tập cho phép. SQLBatch và RPC `sp_executesql` nhận truy vấn đọc với tham số int, gồm NULL. [Customers](docs/g4/workload.md) hỗ trợ khoảng và kiểm tra NULL. Riêng `sales-v2` nhận `@@VERSION`, `DB_NAME()`, `SET NOCOUNT ON|OFF` qua SQLBatch và [mẫu JOIN cố định](docs/g7/workload.md) với COUNT hoặc ISNULL trên đúng cột đã định.
+- Chưa hỗ trợ ghi, DDL, JOIN tùy ý, SET khác, MARS, pooling, transaction do client điều khiển hay stored procedure nghiệp vụ. Mỗi trang là một giao dịch đọc riêng. Kết quả đếm có thể khác số đơn đọc được nếu dữ liệu thay đổi giữa các yêu cầu.
 - Tối đa 16 phiên, một kết nối PG mỗi phiên, tối đa 8 KiB văn bản SQL UTF-8, 256 token ngoài khoảng trắng, 32 tham số và 32 cột. PostgreSQL có timeout 5 giây mỗi statement. Gateway truyền từng hàng qua kênh tối đa 8 hàng, gói TDS tối đa 4.096 byte. Ngân sách cộng dồn cho mỗi kết quả là 1.000 hàng và 1 MiB dữ liệu hàng ước tính.
 - Khi hủy lệnh hoặc có lỗi backend, bỏ mọi hàng đã nhận của lệnh đó và kết nối lại. Chỉ dùng kết quả sau khi đọc đến hết và xác nhận thành công. Luồng khác vẫn chạy độc lập.
 - Đã thử hủy khi chờ khóa PostgreSQL, đọc chậm và đo tải trên dữ liệu tổng hợp. Chưa đối chiếu với SQL Server, chưa kiểm thử ứng dụng thật hay chứng minh SLA. Xem [bảng điều phối](docs/status.md) khi tiếp quản.

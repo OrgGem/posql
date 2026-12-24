@@ -1,6 +1,6 @@
 # G7 · Ma trận nghiệm thu trong lab
 
-**0/12 mã được nghiệm thu.** Đây là điều kiện dự kiến cho [G7](../g7.md). Khóa tiêu chí trước khi viết mã. Ghi bằng chứng theo đúng SHA, cấu hình và [mẫu S/J/K, bộ F/L](workload.md). Phân biệt thử nghiệm độc lập với thử nghiệm qua gateway. [11 ca staging](../g4/acceptance.md) vẫn mở.
+**Đạt 10/12 tiêu chí lab, giữ G6.** [Kết quả và bằng chứng theo mã](results.md) áp dụng cho `519a6cc`. Điều kiện dưới đây đã khóa tại `7e0c527` trước khi ghép. Dùng cùng [mẫu S/J/K, bộ F/L](workload.md). [11 ca staging](../g4/acceptance.md) vẫn mở.
 
 ## 12 mã quyết định
 

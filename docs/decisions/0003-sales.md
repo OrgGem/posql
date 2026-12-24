@@ -1,6 +1,6 @@
 # ADR 0003 · Tách lệnh phiên và truy vấn hai bảng
 
-**24-12-2026 · Đề xuất cho [G7](../g7.md), chờ duyệt CHG-005.** Giữ hồ sơ Customers mặc định. Mở hồ sơ `sales-v2` có giới hạn trong lab, chạy trên cùng kiến trúc Rust, không yêu cầu cài extension trên PostgreSQL.
+**24-12-2026 · Đã áp dụng CHG-005 cho [G7](../g7.md) trong lab tại `519a6cc`.** Giữ hồ sơ Customers mặc định. Mở hồ sơ `sales-v2` có giới hạn trong lab, chạy trên cùng kiến trúc Rust, không yêu cầu cài extension trên PostgreSQL.
 
 ## Vấn đề
 
@@ -24,7 +24,7 @@ Compiler G6 trả về một QueryPlan cho mọi câu được nhận. Cờ `rea
 
 ## Kiểm tra tính khả thi trước khi triển khai
 
-Ngày 24-12-2026 UTC, thử độc lập trên bộ công cụ của `595b5f3` với [các mẫu](../g7/workload.md). Đây là kết quả kiểm tra thiết kế. Chưa có mã G7 hay phiên TDS G7 để nghiệm thu.
+Ngày 24-12-2026 UTC, thử độc lập trên bộ công cụ của `595b5f3` với [các mẫu](../g7/workload.md). Đây là kết quả kiểm tra thiết kế. Phép thử này có trước khi ghép gateway. Xem [kết quả trên ứng viên](../g7/results.md) để đánh giá tích hợp.
 
 - Rust với `sqlparser` 0.64.0, MsSqlDialect và giới hạn đệ quy 16 phân tích được 11 câu đơn gồm J1, J2, J1 hằng, K1, K2, hai SET và bốn dạng SELECT nhận diện. J2 có nút Inner, CompoundIdentifier và Function. SET NOCOUNT tạo SetSessionParam. Việc parse được không quyết định một câu có hợp lệ với gateway hay không.
 - PostgreSQL 17.12 tạm, `SET ROLE posql_reader`, giao dịch READ ONLY và khóa ACCESS SHARE trên ONLY từng bảng. PREPARE và EXECUTE câu tham chiếu trả bốn trang F, đúng mốc NULL, TOP 0 và số đếm 5, 3, 0, 0. Sau thay đổi F, hai khóa kế tiếp là 21, 25 với tên vừa cập nhật. Bộ L khớp 2.501 hàng ở cả hai cỡ, 11 và 4 yêu cầu đọc trang. Kiểm tra riêng ép 2.147.483.647 thành int4 thành công và 2.147.483.648 báo lỗi vượt phạm vi.
@@ -32,4 +32,4 @@ Ngày 24-12-2026 UTC, thử độc lập trên bộ công cụ của `595b5f3` v
 
 ## Hệ quả và điều kiện xem lại
 
-D cần cập nhật đồng bộ các crate khi thêm kiểu bit và nguồn mới. C chỉ giữ một SELECT bảng trong phiên, vì vậy lượt K1 → J1 → J2 có thể thay statement nhiều lần. Đo chi phí bằng chẩn đoán riêng trước khi cân nhắc thêm cache. Nếu ứng dụng cần SET khác, giao dịch xuyên trang, COUNT_BIG hay schema không cố định, mở thay đổi hợp đồng riêng với mẫu đã ẩn dữ liệu. Khi quay lui, ngừng phát các lệnh G7 và dùng lại client G6 theo [BACK-07](../g7/acceptance.md).
+D đã cập nhật đồng bộ năm crate khi thêm kiểu bit và nguồn mới. C chỉ giữ một SELECT bảng trong phiên, vì vậy lượt K1 → J1 → J2 có thể thay statement nhiều lần. Đo chi phí bằng chẩn đoán riêng trước khi cân nhắc thêm cache. Nếu ứng dụng cần SET khác, giao dịch xuyên trang, COUNT_BIG hay schema không cố định, mở thay đổi hợp đồng riêng với mẫu đã ẩn dữ liệu. Khi quay lui, ngừng phát các lệnh G7 và dùng lại client G6 theo [BACK-07](../g7/acceptance.md).

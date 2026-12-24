@@ -2,9 +2,9 @@
 
 **Phụ trách** `crates/posql-compiler` và các ca kiểm thử của crate. Người nhận việc ghi tên và mã việc ở mục bàn giao.
 
-**Đầu vào** Dùng ánh xạ cố định `customers-v1` trong hợp đồng, request mẫu RPC-01 và cây cú pháp của `sqlparser` 0.64 với `MsSqlDialect`.
+**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số int. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`.
 
-**Đầu ra** Giao QueryPlan và thứ tự bind cho C, schema logic và mã lỗi cho A, fixture mong đợi cho D.
+**Đầu ra** B trả `Command` cho A. C nhận `QueryPlan` gồm nguồn, phiên bản ánh xạ, SQL PostgreSQL, tham số theo thứ tự sử dụng và kiểu cột. D nhận các mẫu đối chiếu và danh sách ca từ chối.
 
 ## Hàng đợi
 
@@ -17,29 +17,57 @@
 | B4 | Đã ghép trong lab, chờ Q-01 và Q-03 | Dữ liệu Customers, mẫu từ D và ánh xạ cùng C | Đối chiếu từng tác vụ và hành vi từ chối theo [Kế hoạch G4](../g4.md) | APP-04, SQL-04, MAP-04 |
 | B5 | Đã ghép và kiểm tra trong lab | Ánh xạ customers-v1, truy vấn chuẩn D5.1 | [Kế hoạch G5](../g5.md) · Khóa ngữ nghĩa, thử giảm chi phí compile theo số liệu | ROW-05, PLAN-05, BASE-05, TDS-05 |
 | B6 | Đã nghiệm thu trong lab | Parser 0.64 và CHG-004 | [Kế hoạch G6](../g6.md) · TOP int, LIMIT có kiểu và trường hợp từ chối | PLAN-06, REJ-06, PAGE-06 |
-| B7 | Đề xuất, chưa triển khai | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
+| B7 | Đã ghép và kiểm tra compiler tại `519a6cc` | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Kế hoạch và bàn giao G7
+## Bàn giao G7
 
-**Đầu vào chung.** [CHG-005](../coordination.md), [dự thảo v0.6](../contracts.md), [mẫu S/J/K và bộ F/L](../g7/workload.md), [tiêu chí G7](../g7/acceptance.md). Bắt đầu từ `595b5f3`. Chưa ghi đạt khi chỉ có kết quả thử độc lập.
+**B7 · Bản ghép `519a6cc`.** Theo [kế hoạch G7](../g7.md) tại `7e0c527`, [CHG-005](../coordination.md) và [hợp đồng v0.6](../contracts.md). Xem [mẫu S/J/K và dữ liệu F/L](../g7/workload.md), [ma trận nghiệm thu](../g7/acceptance.md) và [kết quả G7](../g7/results.md). D ghi kết quả REG-07 và LOAD-07 trong báo cáo chung. Staging vẫn mở, 0/11 ca được nghiệm thu.
 
-### B7.1 · Tuần 1 · Chốt cú pháp
+### B7.1 · Phân loại trước khi lập kế hoạch
 
-Bắt đầu tại `crates/posql-compiler/src/{lib,tests}.rs`. Lưu cấu trúc AST cho mẫu hợp lệ và 24 biến thể âm tính. Kiểm tra token trước khi parser có thể loại bỏ chi tiết, kể cả LIMIT ALL. Chốt với A bốn lệnh phiên, với C tên vật lý, nullable, kiểu kết quả, với D mã lỗi. Giao cặp đầu vào và plan mong đợi cho J1/J2/K1/K2.
+Tại [lib.rs](../../crates/posql-compiler/src/lib.rs), A gọi `classify(profile, rpc, sql, params)`. Hồ sơ mặc định gọi lại `compile(sql, params)`. Cả hai hồ sơ giữ đường đọc cũ với `Source::NoTable` hoặc `Source::Customers` và ánh xạ `customers-v1`. SQLBatch có tham số bị từ chối. Giới hạn chung là 8.192 byte SQL, 32 tham số, 256 token ngoài khoảng trắng và chú thích, độ sâu parser 16.
 
-### B7.2 · Tuần 2 · Phân loại và phân giải tên
+Với `sales-v2`, B khớp toàn bộ chuỗi token của S1–S4 trước khi phân tích AST. Chỉ nhận SQLBatch đơn, cho phép khoảng trắng và tối đa một dấu chấm phẩy cuối câu. Từ chối chú thích, lệnh ghép và RPC cho nhóm S. `SELECT @@VERSION` và `SELECT DB_NAME()` có thể bỏ nhãn hoặc dùng đúng `AS [Version]` và `AS [DatabaseName]` tương ứng. B trả `Command::Session` với cờ `named` hoặc `SetNoCount(bool)`. A tạo kết quả tại chỗ, giữ cờ NOCOUNT riêng cho từng phiên và không gọi C.
 
-Giữ API compile cũ ở đường mặc định. Thêm điểm phân loại nhận hồ sơ, loại gói, SQL và bind. Chỉ trả lệnh phiên cho SQLBatch khớp toàn bộ. Không dùng kiểm tra tiền tố. Phân biệt Id của c và o qua bí danh, chỉ giải quyết tên từ từ điển cố định. Từ chối bí danh trùng, tên mơ hồ, bảng thứ ba, JOIN sai loại hoặc sai khóa. A nhận lệnh có kiểu, C nhận nguồn và phiên bản đúng cặp.
+### B7.2 · Khóa phạm vi JOIN và biểu thức
 
-### B7.3 · Tuần 3 · Sinh SQL và metadata
+[sales.rs](../../crates/posql-compiler/src/sales.rs) chỉ nhận `dbo.Customers AS c INNER JOIN dbo.Orders AS o ON c.Id = o.CustomerId` với đúng các cột của J hoặc K. Tên bảng, cột và bí danh có thể đặt trong ngoặc vuông, so sánh không phân biệt hoa thường ASCII. Phải chỉ rõ bí danh bảng cho từng cột nguồn. B kiểm tra `AS` trước khi parser chuẩn hóa bí danh ngầm hoặc dạng `alias = expr`, chặn `LIMIT ALL` trước khi parser bỏ mệnh đề này. AST phải khớp cả đối số và các thuộc tính của hàm. Không nhận DISTINCT, FILTER, OVER, tên hàm có schema hay cột bổ sung.
 
-Chỉ chấp nhận đúng projection J, phép `ISNULL(c.SortKey, 0)`, hoặc một biểu thức `COUNT(*) AS Total` của K. Đối chiếu đầy đủ các trường Function, từ chối bổ nghĩa, DISTINCT, cửa sổ, FILTER và tên hàm có schema. Chuyển sang COALESCE int, count ép int4 và ONLY mỗi bảng. Khóa thứ tự bind và kiểu int4 kể cả NULL, kiểm tra TOP mỗi lần. Không ghép chuỗi từ giá trị bind hoặc biểu diễn AST vào SQL. C nhận SQL tĩnh để so và kiểm EXPLAIN, D nhận nhãn cột.
+A chuyển `QueryPlan` trong `Command::Query` cho C với `Source::CustomersOrders` và ánh xạ `sales-v2`. SQL sinh từ các đoạn cố định, dùng `ONLY public.customers AS c` và `ONLY public.orders AS o` với khóa `c.customer_id = o.customer_id`. Các giá trị RPC được truyền riêng. C kiểm tra quyền, kiểu và OID hai bảng cả khi TOP bằng 0 hoặc kết quả rỗng.
 
-### B7.4 · Tuần 4–5 · Phủ định và tương thích
+### B7.3 · Thứ tự bind và kiểu trả về
 
-Chạy lại `cargo test --locked -p posql-compiler` rồi cùng D kiểm 24 ca qua biên giao thức. Thử TOP 0, 1, 1.000, sai biên, đảo tên bind, sai kiểu, dấu ngoặc vuông, trường thừa và thứ tự cột khác. Không sửa kỳ vọng TYPE-01, TYPE-02 hoặc REJ-06. Giao A/D danh sách mã lỗi ổn định, C bảng kiểm kiểu bind và nguồn theo SHA. Bất kỳ mẫu bị cấm nào đến executor phải chặn nghiệm thu.
+| Mẫu | Tham số PostgreSQL theo vị trí | Kết quả trên bộ F |
+|---|---|---|
+| J1 | `@take` ở `$1::integer`, TOP hằng không cần bind | TOP 2 trả đơn 10, 20 |
+| J2 | `@take` ở `$1::integer`, `@after` ở `$2::integer` kể cả khi khai báo đảo. Với TOP hằng chỉ còn `@after` ở `$1::integer` | TOP 2 sau 20 trả 25, 40. Sau 60 hoặc NULL trả trang rỗng |
+| K1 | SQLBatch không tham số | Một hàng với Total bằng 5 |
+| K2 | `@after` ở `$1::integer` | Sau 20, 60 hoặc NULL lần lượt trả 3, 0 hoặc 0 |
+
+J kiểm tra TOP int từ 0 đến 1.000 trên từng yêu cầu, từ chối TOP NULL. Khóa phân trang là `o.Id ASC`, tương ứng `o.order_id ASC NULLS FIRST`, để giữ cả hai đơn 20 và 25 của cùng khách. Thứ tự cột luôn là OrderId int, CustomerId int, Name nvarchar(50), RankKey int và Paid bit. Chỉ Name và Paid cho phép NULL. `ISNULL(c.SortKey, 0)` sinh `COALESCE(c.sort_key, 0)`. TOP 0 vẫn trả đủ metadata.
+
+K chỉ nhận `COUNT(*) AS Total` trên cùng phép nối, không kèm TOP, GROUP BY hoặc ORDER BY. PostgreSQL trả `count(*)::integer`. Total có metadata int nullable và luôn có giá trị khi thành công. Tràn int4 đi theo lỗi thực thi 50002 và đóng phiên.
+
+### B7.4 · Kiểm thử và việc chuyển tiếp
+
+Tại `519a6cc`, 26 kiểm thử compiler đạt, gồm 6 ca mới trong [sales/tests.rs](../../crates/posql-compiler/src/sales/tests.rs). Các ca này kiểm tra lệnh phiên, nhãn, thứ tự bind, metadata, tương thích hai hồ sơ, toàn bộ 24 biến thể REJ-07 và các mẫu vượt phạm vi. Giữ kỳ vọng cũ TYPE-01, TYPE-02 và REJ-06. Một phép đo `measure_compile` được bỏ qua trong lượt thông thường và đã chạy riêng ở Release. Phép đo này chỉ bao phủ các mẫu G5.
+
+Chạy từ thư mục gốc để tái hiện kiểm tra B và toàn workspace.
+
+```sh
+cargo test --locked -p posql-compiler
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace --all-targets
+cargo test --workspace --doc --locked
+cargo test --release --locked -p posql-compiler --lib tests::measure_compile -- --ignored --exact --nocapture
+```
+
+A và D đối chiếu 24 yêu cầu bị từ chối qua TDS với lỗi 50001, số lần gọi executor bằng 0, cờ NOCOUNT giữ nguyên và phiên vẫn đọc được. C và D đối chiếu từng trang và số đếm với SQL PostgreSQL viết độc lập. Trước khi mở rộng sang ứng dụng thật cần mẫu đã ẩn dữ liệu và ánh xạ theo Q-01, Q-03. Phạm vi hiện tại chưa bao gồm JOIN tùy ý, LEFT JOIN, ISNULL trên chuỗi, COUNT_BIG hay tham số bit.
+
+**Bàn giao hiệu năng.** Giữ mẫu G6 và S/J/K làm đối chứng. Khi đo tiếp, tách thời gian phân loại và biên dịch khỏi phần đọc PG, đối chiếu G6 và G7 cùng RPC trước khi cân nhắc thay đổi compiler. Cả ba cặp cùng RPC đã đạt.
 
 ## Bàn giao G6
 

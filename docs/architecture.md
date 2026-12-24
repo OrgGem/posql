@@ -1,8 +1,8 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
-## G7 · Đề xuất hai đường xử lý
+## G7 · Hai đường xử lý
 
-[ADR 0003](decisions/0003-sales.md) giữ một tiến trình Rust, một kết nối PostgreSQL cho mỗi phiên đăng nhập và năm crate hiện có. Luồng dưới đây là thiết kế cho [G7](g7.md), chưa có trong bản hiện hành.
+[ADR 0003](decisions/0003-sales.md) giữ một tiến trình Rust, một kết nối PostgreSQL cho mỗi phiên đăng nhập và năm crate hiện có. Ứng viên `519a6cc` triển khai [G7](g7.md) theo sơ đồ dưới đây.
 
 ```text
 SqlClient 6.1.8 → A · TLS, LOGIN7, SQLBatch hoặc RPC
@@ -17,9 +17,11 @@ SqlClient 6.1.8 → A · TLS, LOGIN7, SQLBatch hoặc RPC
                        D · Client so dữ liệu, metadata và trạng thái phiên
 ```
 
-Lệnh phiên và dữ liệu đều đi qua xác thực và giới hạn khung. D là luồng kiểm thử bên ngoài gateway. B sở hữu quy tắc phân loại. A sở hữu trạng thái từng phiên và gửi phản hồi. C kiểm tra từng bảng trước khi thực thi. [Hợp đồng dự thảo](contracts.md) nêu cách xử lý OID, kiểu bit và lỗi. Readiness của tiến trình sales-v2 kiểm cả hai bảng, còn tiến trình mặc định không phụ thuộc Orders.
+Lệnh phiên và dữ liệu đều đi qua xác thực và giới hạn khung. D là luồng kiểm thử bên ngoài gateway. B sở hữu quy tắc phân loại. A sở hữu trạng thái từng phiên và gửi phản hồi. C kiểm tra từng bảng trước khi thực thi. [Hợp đồng v0.6](contracts.md) nêu cách xử lý OID, kiểu bit và lỗi. Readiness của tiến trình sales-v2 kiểm cả hai bảng, còn tiến trình mặc định không phụ thuộc Orders.
 
-**Tệp dự kiến khi triển khai.** Giữ core và phần ghép server trong workspace hiện tại. B có thể tách mẫu JOIN trong `crates/posql-compiler/src`. C thêm kiểm thử hai bảng trong `crates/posql-postgres/src` và `tests/g7_pg.py`. D thêm `Sales.cs` ở client .NET, runner chức năng và tải, bộ chấm Python và workflow G7. [Quy tắc giữ tệp](coordination.md) phân định phần server giữa A và D.
+**Cấu hình khởi động.** `POSQL_SQL_PROFILE` chọn `customers-v1` khi thiếu biến. Giá trị `sales-v2` bật thêm S/J/K và bắt buộc hai bảng khi kiểm tra readiness. Giá trị rỗng hoặc không nhận diện chặn khởi động. Biến này độc lập với `POSQL_MODE` điều khiển TLS và `POSQL_PROFILE` bật đo thời gian. Không có lệnh TDS đổi hồ sơ.
+
+**Trạng thái.** A giữ NOCOUNT trong vòng lặp của kết nối đã xác thực. B trả `Command::Session` hoặc `Command::Query`. C chỉ nhận nhánh thứ hai. Với `Source::CustomersOrders`, C khóa Customers rồi Orders, kiểm lại quyền và định danh của cả hai. Mỗi trang là một giao dịch đọc riêng. Client giữ OrderId cuối sau khi đóng reader thành công. Mẫu đếm K và các trang J có thể thấy các lần commit khác nhau. Xem [mẫu và giới hạn](g7/workload.md) và [quy tắc giữ tệp](coordination.md).
 
 ## G6 · Phân trang do client điều khiển
 
@@ -163,6 +165,8 @@ posql/
 ├── Dockerfile                          D · image không đặc quyền
 ├── .github/workflows/gateway.yml        D · kiểm tra CI và job tải
 ├── .github/workflows/g5.yml             D · tải ba đường, chỉ chạy thủ công
+├── .github/workflows/g6.yml             D · đối chứng G5 và phân trang
+├── .github/workflows/g7.yml             D · 93 đường đo thủ công
 ├── deploy/                             D · cấu hình, kiểm tra image và build cục bộ
 ├── crates/
 │   ├── posql-core/                     D · hợp đồng do A/B/C cùng duyệt
@@ -175,11 +179,14 @@ posql/
 │   ├── posql-tds/                      A · codec, TLS, LOGIN7 và token
 │   │   └── examples/response_bench.rs  A · đo bộ ghi với bộ nhớ và TLS
 │   ├── posql-compiler/                 B · phân tích cú pháp, kiểu, bind, sinh SQL
+│   │   └── src/sales.rs               B · lệnh phiên, JOIN và COUNT
 │   └── posql-postgres/                 C · thực thi, kiểm tra schema, đổi kiểu
 │       ├── src/backend.rs              C · chính sách kết nối và TLS
 │       ├── src/prepared.rs             C · câu lệnh được giữ theo phiên
 │       ├── src/pagination.rs           C · thử riêng trên PostgreSQL tạm
 │       ├── src/profile.rs              C · đồng hồ PostgreSQL
+│       ├── src/sales.rs                C · kiểm thử hai bảng và quyền
+│       ├── examples/sales_load.rs      C · đọc trực tiếp qua TLS
 │       └── examples/pg_load.rs         C/D · đối chứng trực tiếp
 ├── tests/
 │   ├── smoke.py                        D · điều phối lab và PostgreSQL tạm
@@ -193,6 +200,11 @@ posql/
 │   ├── g6_pg.py                        C · truy vấn đã chuẩn bị, EXPLAIN và quyền
 │   ├── g6_load.py                      D · bộ đo REG-06 và LOAD-06
 │   ├── test_g6.py                      D · kiểm tra kết quả và trường hợp biên
+│   ├── g7_pg.py                        C · dữ liệu F/L, quyền, OID và EXPLAIN
+│   ├── g7_stall.py                     A/C · đồng bộ hủy khi ghi dở
+│   ├── g7_lab.py                       D · ngữ nghĩa, TLS và quay lui G6
+│   ├── g7_load.py                      D · đo cùng RPC và LOAD-07
+│   ├── test_g7.py                      D · kiểm thử bộ chấm điểm
 │   └── clients/dotnet/                 D · kiểm thử với Microsoft.Data.SqlClient
 └── docs/
     ├── status.md                       Mốc tích hợp và rủi ro liên luồng
@@ -209,8 +221,8 @@ posql/
     ├── g5/                             Phép đo, nghiệm thu và kết quả G5
     ├── g6.md                           Kế hoạch G6 của bốn luồng
     ├── g6/                             Mẫu phân trang, phép đo, nghiệm thu và kết quả
-    ├── g7.md                           Lịch dự kiến và phạm vi G7
-    ├── g7/                             Mẫu hai bảng, tiêu chí và thiết kế phép đo
+    ├── g7.md                           Lịch ghép và phạm vi G7
+    ├── g7/                             Mẫu, tiêu chí, phép đo và kết quả G7
     ├── decisions/                      Lý do quyết định và hệ quả
     └── examples/                       Dữ liệu mẫu chạy độc lập
 ```

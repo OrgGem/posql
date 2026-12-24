@@ -1,16 +1,16 @@
-# Hợp đồng tích hợp Rust v0.5
+# Hợp đồng tích hợp Rust v0.6
 
-**Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ dữ liệu vẫn là `customers-v1`.
+**Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ mặc định là `customers-v1`.
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
-## Dự thảo v0.6 · CHG-005
+## v0.6 · CHG-005
 
-**Chưa thay thế v0.5.** [G7](g7.md) sẽ mở hồ sơ `sales-v2` cho các [mẫu S/J/K](g7/workload.md). Giữ nguyên [quy tắc thay đổi](coordination.md). D giữ kiểu core, A/B/C cùng duyệt trước khi ghép. Tên kiểu dưới đây là đề xuất cho Rust.
+**Đã ghép tại `519a6cc`.** [G7](g7.md) mở hồ sơ `sales-v2` cho các [mẫu S/J/K](g7/workload.md). Hành vi mặc định giữ v0.5. Khi nâng phiên bản, build lại cả năm crate do các kiểu tại [posql-core](../crates/posql-core/src/lib.rs) đã đổi. D giữ kiểu core theo [quy tắc thay đổi](coordination.md).
 
 ### Phân loại và quyền sở hữu
 
-| Giao diện | Thay đổi đề nghị | Bất biến |
+| Giao diện | Thay đổi đã ghép | Bất biến |
 |---|---|---|
 | D → A/B/C | `SqlProfile` gồm CustomersV1 mặc định và SalesV2, chọn bằng `POSQL_SQL_PROFILE` khi khởi động | Không đổi theo lệnh client. Không dùng lại biến đo thời gian `POSQL_PROFILE` |
 | A → B | Gửi hồ sơ, SQLBatch/RPC, SQL và tham số đã giải mã | Giữ giới hạn byte, 256 token có nghĩa và độ sâu parser 16. Một yêu cầu, một câu lệnh |
@@ -34,13 +34,13 @@ Lệnh S không tạo QueryPlan. Kiểm tra readiness dùng đúng role và TLS 
 
 ### Trạng thái và lỗi TDS
 
-| Trường hợp | Hành vi cần kiểm chứng |
+| Trường hợp | Hành vi G7 |
 |---|---|
 | Đăng nhập thành công | NOCOUNT mặc định OFF. Giữ TLS, một kết nối PG một phiên, không MARS. Đóng phiên thì hủy trạng thái |
 | S1, S2 | Một COLMETADATA, một ROW, một DONE theo cờ hiện tại. SQLBatch đơn, không gọi executor |
 | S3, S4 | Cập nhật cờ chỉ sau khi kiểm tra toàn câu. Một DONE không COUNT, số hàng 0, không cột, không result set |
 | NOCOUNT OFF | Phản hồi SELECT cũ khớp byte G6. SQLBatch dùng DONE với COUNT. RPC dùng DONEINPROC với MORE và COUNT, RETURNSTATUS 0, DONEPROC |
-| NOCOUNT ON | Theo phạm vi PoSQL, giữ chuỗi token kết thúc và MORE, bỏ cờ COUNT, trường số hàng bằng 0. Không bỏ dữ liệu, không thay kiểm tra số hàng nội bộ. Đây là hành vi cần thử với client, không cam kết mọi trường hợp procedure trên SQL Server |
+| NOCOUNT ON | Theo phạm vi PoSQL, giữ chuỗi token kết thúc và MORE, bỏ cờ COUNT, trường số hàng bằng 0. Không bỏ dữ liệu, không thay kiểm tra số hàng nội bộ. Đã thử với SqlClient trong lab. Phạm vi không bao gồm procedure nghiệp vụ |
 | Ngoài tập cho phép | Yêu cầu có khung hợp lệ nhưng câu hoặc bind sai trả 50001, không liên hệ PG, không đổi NOCOUNT. Khung hỏng, đăng nhập sai và ATTENTION theo chính sách hiện có |
 | Lỗi PG hoặc vượt giới hạn | 50002 và đóng phiên khi còn gửi được lỗi an toàn. Nếu đang dở gói thì đóng, không báo thành công. Hủy theo CAN-07, tuyệt đối không chốt trang dở |
 
@@ -70,10 +70,10 @@ Không để sqlparser, token TDS hay đối tượng tokio-postgres xuất hi�
 
 ## Phạm vi hiện thực PoC trong Cargo workspace
 
-- `posql-core` chứa mô hình có kiểu nhỏ nhất. `Column` gồm tên, `Kind::Int` hoặc `Kind::NVarChar` và cờ nullable. `Value` chứa `Int(i32)`, `Text(String)` hoặc `Null`. Độ dài logic Name là 50 đơn vị mã UTF-16.
+- `posql-core` chứa mô hình có kiểu nhỏ nhất. `Column` gồm tên, `Kind::Int`, `Kind::NVarChar` hoặc `Kind::Bit` và cờ nullable. `Value` chứa `Int(i32)`, `Text(String)`, `Bit(bool)` hoặc `Null`. Độ dài logic Name là 50 đơn vị mã UTF-16.
 - `posql-tds` nhận một SQLBatch hoặc RPC đơn, chuyển đến `posql-server` phần SQL và các cặp tên, giá trị int có thể NULL. Lời gọi RPC chỉ nhận sp_executesql có khai báo int khớp tham số.
-- `posql-compiler` nhận `compile(sql, params)`, dùng MsSqlDialect của sqlparser và ánh xạ cố định customers-v1. Kết quả `QueryPlan` gồm `mapping_version`, `reads_customers`, `sql`, `params` theo vị trí bind và `columns` theo thứ tự đầu ra. `MAX_COLUMNS` trong core giới hạn cả compiler và TDS ở 32 cột. Chỉ nhận một tập con SELECT. Câu lệnh ngoài tập phải bị từ chối.
-- `posql-postgres` chạy plan qua tokio-postgres. Từ chối plan có phiên bản khác `MAPPING_VERSION`. Kiểm tra kiểu vật lý trước khi đọc dữ liệu. Khi `reads_customers` bật, executor kiểm tra cả ba cột và khóa chính dưới khóa ACCESS SHARE trong giao dịch chỉ đọc. Danh sách ánh xạ cố định ở compiler. Chưa có catalog động.
+- `posql-compiler` dùng `classify(profile, rpc, sql, params)` để trả Command. `compile(sql, params)` vẫn giữ tập truy vấn Customers. QueryPlan gồm `mapping_version`, `source`, `sql`, `params` theo vị trí bind và `columns` theo thứ tự đầu ra. `MAX_COLUMNS` giới hạn cả compiler và TDS ở 32 cột.
+- `posql-postgres` chạy plan qua tokio-postgres. Từ chối nguồn, cấu hình và phiên bản không khớp bảng v0.6. Kiểm kiểu vật lý kể cả khi không có hàng. Với truy vấn bảng, kiểm các cột được ánh xạ và khóa chính dưới khóa ACCESS SHARE trong giao dịch chỉ đọc. Danh sách ánh xạ cố định ở compiler.
 - `posql-server` điều phối và giữ phiên. C# chỉ dùng cho chương trình thử nghiệm độc lập trong `tests/clients/dotnet`. Hình dạng JSON dưới đây mô tả ngữ nghĩa, chưa yêu cầu tuần tự hóa dữ liệu giữa các crate.
 
 ### CHG-004 · Phân trang theo khóa

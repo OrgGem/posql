@@ -17,29 +17,54 @@
 | A4 | Đã ghép trong lab, chờ Q-01 và Q-04 | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
 | A5 | Đã ghép và kiểm tra trong lab | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
 | A6 | Đã nghiệm thu trong lab | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
-| A7 | Đề xuất, chưa triển khai | D7.1, lệnh S của B, metadata của C | [G7](../g7.md) · Lệnh phiên, bit, hủy an toàn | SES-07, TYPE-07, CAN-07, OPS-07 |
+| A7 | Đã ghép tại `519a6cc` | D7.1, lệnh S của B, metadata của C | [G7](../g7/results.md) · Trạng thái riêng từng phiên, BITN, hủy khi chờ khóa và ghi TLS | COMPAT-07, SES-07, TYPE-07, CAN-07, OPS-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
-## Kế hoạch và bàn giao G7
+## Bàn giao G7
 
-**Đầu vào chung.** [CHG-005](../coordination.md), [dự thảo v0.6](../contracts.md), [mẫu S/J/K và bộ F/L](../g7/workload.md), [tiêu chí G7](../g7/acceptance.md). Bắt đầu từ `595b5f3`. Chưa ghi đạt khi chỉ có kết quả thử độc lập.
+**24-12-2026 · Ứng viên `519a6cc`.** A đã ghép [CHG-005](../coordination.md) theo [hợp đồng v0.6](../contracts.md) và [mẫu S/J/K](../g7/workload.md). Trên SHA này, 28 test thường của `posql-tds` và 14 test thường của `posql-server` đều đạt. Ba ca hủy cần PostgreSQL tạm và chạy riêng. D tổng hợp thời gian dọn phiên, kết quả SqlClient, tải và quyết định giữ hay loại trong [báo cáo G7](../g7/results.md). Staging vẫn mở.
 
-### A7.1 · Tuần 1 · Chốt phản hồi
+### A7.1 · Giữ tương thích với G6
 
-Bắt đầu tại `crates/posql-tds/src/{transport,rpc,response}.rs`. Lưu byte chuẩn của G6 cho SQLBatch và RPC, gồm trang rỗng. Từ mẫu của B và cột giả lập của C, viết kỳ vọng cho S1–S4, J, K, có và không có DONE_COUNT. Giao D bản đối chiếu token và B các chuỗi được phép. Giữ hồi quy khung PRELOGIN 0x12 và tên đối số RPC ở `595b5f3`.
+[Transport](../../crates/posql-tds/src/transport.rs) giữ gói PRELOGIN `0x12` khi bắt tay TLS. [RPC](../../crates/posql-tds/src/rpc.rs) vẫn nhận các tên điều khiển của `sp_executesql` theo `595b5f3`. Tham số dữ liệu giữ dấu `@` và phải khớp khai báo int. Hai test `fixture_bytes_and_packet_boundaries` giữ byte chuẩn của Customers khi NOCOUNT tắt, kể cả trang rỗng. Mọi gói tối đa 4.096 byte, chỉ gói cuối có EOM.
 
-### A7.2 · Tuần 2 · Cách ly trạng thái
+### A7.2 · Tách trạng thái phiên khỏi executor
 
-Sau khi D và B chốt kiểu lệnh, sửa `crates/posql-server/src/main.rs` trong `Gateway::serve`. Chỉ nhận lệnh sau LOGIN7 và kết nối PG thành công. Tạo trạng thái riêng cho mỗi phiên. Lệnh S kết thúc tại gateway, không mở giao dịch, không đổi bộ đếm truy vấn PG. Xử lý trọn yêu cầu trước khi đổi cờ. Dùng giới hạn ghi hiện có. Giao D kết quả hai phiên X/Y và phiên Z, chứng minh 50001 không đổi cờ.
+[Gateway](../../crates/posql-server/src/main.rs) chỉ mở vòng xử lý sau LOGIN7 và kết nối PG thành công. Mỗi kết nối bắt đầu với NOCOUNT tắt. B phân loại toàn bộ lệnh theo hồ sơ. Chỉ `sales-v2` nhận bốn mẫu S qua SQLBatch. S1 và S2 trả một giá trị `nvarchar(50) NOT NULL`, tên cột rỗng nếu bỏ bí danh. S3 và S4 trả một DONE, không có cột hay hàng. Gateway chỉ đổi cờ sau khi ghi thành công, với hạn ghi 10 giây.
 
-### A7.3 · Tuần 3 · Mã hóa giá trị và kết thúc
+Test trên luồng TDS trong bộ nhớ dùng executor giả để đếm chính xác lượt gọi. Hai phiên X và Y tách biệt. SET lặp không đảo cờ, lỗi 50001 giữ nguyên trạng thái, kết nối mới Z trở về OFF. Cả kịch bản có 8 lệnh phiên thành công, 1 yêu cầu bị từ chối, 5 lần gọi executor và 9 hàng dữ liệu. Chỉ 5 lần thực thi đi vào biểu đồ thời gian truy vấn. [Client SqlClient](../../tests/clients/dotnet/Sales.cs) kiểm độc lập cùng các bộ đếm trên PG thật.
 
-Chuyển cờ qua `stream.rs` đến ResponseWriter. Dùng BITN nullable cho Paid, kiểm tra độ dài và byte của cả ba giá trị. Kiểm hàng vượt ranh giới gói, COUNT bằng 0 vẫn là một hàng, trạng thái MORE và đúng một EOM. Duy trì kiểm tra số hàng thực khi tắt DONE_COUNT. Giao B/C sai khác theo cột, D nhận byte, metadata, lỗi và kết quả SqlClient.
+### A7.3 · Kiểu và token kết thúc
 
-### A7.4 · Tuần 4–5 · Hủy và xác minh
+[Bộ ghi](../../crates/posql-tds/src/response.rs) kiểm từng byte của trang J có 0, 3 và 1.000 hàng trên cả SQLBatch và RPC. Cột Paid dùng BITN `68 01`. Trên ROW, `00` là NULL, `01 00` là false và `01 01` là true. K trả một hàng INTN ngay cả khi Total bằng 0. Test mô phỏng lỗi tràn số từ executor xác minh mã 50002 và đóng phiên.
 
-C dựng chờ khóa Orders, D giữ kết nối thứ hai. Thử cả ATTENTION và ngắt client, ở cờ ON và OFF. Tái hiện lỗi sau hàng đầu, kiểm tra không phát ACK giữa gói và không tăng mốc. Đối chiếu CAN-04/06/07, TLS sai và đường ghi chậm. Bàn giao D các mốc thời gian, trạng thái ghi, số hàng trước lỗi và kết quả trên SHA cuối. Lỗi cách ly cờ hoặc TDS khiến client hiểu trang dở là hoàn tất phải dừng ghép.
+| SELECT | NOCOUNT OFF | NOCOUNT ON |
+|---|---|---|
+| SQLBatch | DONE với COUNT và số hàng thực | DONE bỏ COUNT, số hàng 0 |
+| RPC | DONEINPROC với MORE, COUNT và số hàng thực | DONEINPROC chỉ có MORE, số hàng 0 |
+
+Hai nhánh RPC đều gửi tiếp RETURNSTATUS bằng 0 và DONEPROC khi thành công. Trong cả hai chế độ, số hàng từ executor phải khớp số ROW thực đã mã hóa. Lỗi hoặc hủy không được báo hoàn tất trang.
+
+### A7.4 · Hủy khi chờ khóa và khi ngừng đọc
+
+- [Bộ thử chức năng](../../tests/g7_lab.py) xác nhận phiên đã khóa Customers và đang chờ Orders. Thử ATTENTION và ngắt client ở cả hai trạng thái NOCOUNT. Kiểm riêng CA sai trên kết nối hủy. Hạn dọn dưới 3 giây với TLS hợp lệ, tối đa 7 giây khi xác minh CA thất bại.
+- [Bộ thử ghi chậm](../../tests/g7_stall.py) dùng biến thể L có 25.000 đơn, chỉ mục riêng và điểm chờ ở đơn 850. [Test Rust](../../crates/posql-server/src/stream.rs) đọc trọn gói chứa hàng đầu rồi ngừng đọc. [Bộ đồng bộ](../../tests/g4.py) chỉ cho gửi tín hiệu khi TLS thực sự chờ ghi và PG đang chờ khóa trong lúc giữ khóa đọc cả hai bảng. Bốn tình huống kết hợp ATTENTION hoặc ngắt client với NOCOUNT ON hoặc OFF. Phiên khác vẫn đọc được Customers. Kết thúc thử nghiệm, bộ chạy khôi phục L trước khi đo tải.
+- A đóng kết nối khi đang ghi dở gói, tránh chèn ACK. C kiểm tra giải phóng khóa và phiên. D chỉ lưu OrderId khi reader đóng thành công, bỏ cả trang nếu có lỗi sau hàng đầu.
+
+### Cách kiểm tra lại
+
+Từ checkout ứng viên, chuẩn bị [môi trường lab](../../README.md), binary Release G7 và client Debug. Đặt `g6` trỏ tới binary Release từ `22b6e86` và `run` tới thư mục kết quả mới. Chạy trước các bài đo tải.
+
+```bash
+cargo test --locked -p posql-tds -p posql-server --all-targets
+python3 -u tests/g4.py
+python3 -u tests/g7_lab.py --g6 "$g6" --out "$run/g7.json"
+```
+
+`tests/g4.py` gọi `postgres_stalled_tls` và `postgres_stalled_page`. Bản đầy đủ của `tests/g7_lab.py` gọi `postgres_stalled_join` và ghi thời gian vào `stall_ms`. Chế độ `--quick` bỏ qua phần hủy và quay lui.
+
+**Bàn giao hiệu năng.** Cùng D đo thời điểm có hàng đầu và thời gian ghi TLS ở 10 phiên, trang 1.000. Giữ kiểm tra hủy cả khi đang chờ Orders và khi ghi dở. Chưa thể gán độ trễ cao cho riêng tầng TDS.
 
 ## Bàn giao G6
 

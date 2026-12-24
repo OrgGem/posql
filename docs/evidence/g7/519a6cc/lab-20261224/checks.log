@@ -1,0 +1,635 @@
+Tests candidate 519a6ccbce3e625506e9ee5c65553840c6f17b3b
+Thu Dec 24 02:22:37 UTC 2026
+## work
+rustc 1.95.0 (59807616e 2026-04-14)
+10.0.405
+Format, lint and unit tests
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (target/debug/deps/posql_compiler-019b67e4e86dd763)
+
+running 27 tests
+test sales::tests::both_profiles_preserve_legacy_plans_and_rejections ... ok
+test sales::tests::canonical_names_and_exact_count_metadata ... ok
+test sales::tests::session_requires_exact_unparameterized_batch_and_preserves_labels ... ok
+test tests::aliases_must_not_change_ordered_keys ... ok
+test tests::customer_range_binds_in_expression_order_even_for_nulls ... ok
+test tests::empty_result_predicate ... ok
+test tests::explicit_null_precedence_and_top_tie_breaker ... ok
+test tests::invalid_range_member_rejects_whole_query ... ok
+test sales::tests::rej_07_complete_matrix ... ok
+test tests::literal_and_label ... ok
+test tests::measure_compile ... ignored, G5 compiler diagnostics, run with --release --ignored --nocapture
+test tests::mapping_applies_even_to_nonprojected_fields ... ok
+test tests::only_quoted_aliases_cross_the_boundary ... ok
+test tests::nullable_sort_key_only_filters_when_requested ... ok
+test tests::page_bind_counts_towards_the_same_request_budget ... ok
+test tests::page_bind_precedes_projection_and_range_parameters ... ok
+test tests::page_parameter_positions_follow_tsql_even_when_values_match ... ok
+test tests::page_size_is_a_typed_bind_checked_on_every_request ... ok
+test tests::page_requires_a_single_unquoted_parameter_and_unambiguous_id_order ... ok
+test tests::repeated_rpc_must_rebind_after_null_or_reordered_inputs ... ok
+test tests::reuse_bind_positions_by_name_and_preserve_input_order ... ok
+test tests::rpc_filters_null_and_returns_logical_schema ... ok
+test tests::reject_unsupported_before_execution ... ok
+test tests::workload_read_preserves_explicit_and_unbounded_shapes ... ok
+test tests::wide_request_limits_are_checked_before_execution ... ok
+test sales::tests::only_verified_shapes_and_parameters_reach_sales_plans ... ok
+test sales::tests::page_schema_and_bind_positions_match_j1_j2 ... ok
+
+test result: ok. 26 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/debug/deps/posql_core-3da7b540223b2676)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/posql_postgres-e21cbf487f6fc666)
+
+running 14 tests
+test pagination::postgres_pages ... ignored, tests/g6_pg.py creates a disposable TLS database and changes the fixture
+test backend::tests::plaintext_requires_a_single_literal_lab_endpoint ... ok
+test prepared::tests::key_checks_both_oids_in_order_and_source ... ok
+test sales::postgres_sales ... ignored, tests/g7_pg.py creates disposable PostgreSQL tables and changes them between reads
+test prepared::tests::key_has_a_byte_limit_even_for_multibyte_sql ... ok
+test prepared::tests::key_checks_relation_mapping_sql_and_bind_types_but_never_values ... ok
+test tests::full_channel_pauses_source_until_the_consumer_reads ... ok
+test tests::disconnected_consumer_stops_pending_reader ... ok
+test tests::late_error_after_first_row_is_not_success ... ok
+test tests::preserves_unicode_null_and_empty_string ... ok
+test tests::source_and_mapping_must_match_the_session_profile ... ok
+test tests::supplementary_characters_use_two_utf16_units_each ... ok
+test backend::tests::missing_or_broken_tls_roots_never_fall_back ... ok
+test tests::row_limit_rejects_excess_instead_of_truncating ... ok
+
+test result: ok. 12 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests examples/pg_load.rs (target/debug/examples/pg_load-fd296aa7b21dad2e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/sales_load.rs (target/debug/examples/sales_load-41e42a5211d1264a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/posql_server-d2d9877ee490b463)
+
+running 17 tests
+test config::tests::lab_never_exposes_plain_pg_to_remote_endpoints ... ok
+test config::tests::new_sql_surface_requires_explicit_opt_in ... ok
+test config::tests::staging_needs_verified_pg_and_bounded_capacity ... ok
+test health::tests::only_routes_exact_get_requests ... ok
+test metrics::tests::histograms_include_boundaries_and_infinity ... ok
+test stream::tests::postgres_stalled_join ... ignored, tests/g7_stall.py supplies Orders with a synchronized lock and a TLS database
+test stream::tests::postgres_stalled_page ... ignored, tests/g4.py supplies an ordered scan, TLS database and synchronized lock
+test stream::tests::postgres_stalled_tls ... ignored, tests/g4.py supplies a disposable TLS database and synchronizes the lock
+test stream::tests::intact_stream_acknowledges_attention_before_close ... ok
+test stream::tests::malformed_control_never_receives_ack ... ok
+test stream::tests::stalled_write_attention_closes_without_appending_to_partial_packet ... ok
+test stream::tests::stalled_write_disconnect_cancels_and_releases_query ... ok
+test tests::nocount_is_per_connection_and_session_commands_never_execute_on_pg ... ok
+test stream::tests::profiling_preserves_empty_stream_filled_window_and_late_error ... ok
+test tests::simulated_count_overflow_fails_the_request_and_closes_the_connection ... ok
+test stream::tests::tls_stalled_write_accepts_attention_and_detects_disconnect ... ok
+test stream::tests::cancel_timeout_is_counted_and_session_is_not_reused ... ok
+
+test result: ok. 14 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+     Running unittests src/lib.rs (target/debug/deps/posql_tds-64d1abc67583029d)
+
+running 28 tests
+test response::tests::empty_result_includes_metadata_and_correct_completion ... ok
+test response::tests::attention_always_ends_in_a_single_done_attn ... ok
+test response::tests::count_result_always_reports_one_row_unless_suppressed ... ok
+test response::tests::error_instead_of_success_before_and_after_first_row ... ok
+test response::tests::nocount_still_checks_rows_and_rejects_invalid_bitn_values_atomically ... ok
+test response::tests::rejects_excess_columns_before_any_output ... ok
+test response::tests::first_row_flushed_then_later_rows_coalesce_and_span_packets ... ok
+test response::tests::supplementary_characters_count_two_units_and_invalid_rows_are_atomic ... ok
+test response::tests::write_failure_surfaces_before_requesting_more_rows ... ok
+test rpc::tests::malformed_plp_and_surrogates_are_rejected ... ok
+test response::tests::customers_256_matches_fixture_bytes_and_packet_boundaries ... ok
+test rpc::tests::optional_at_is_limited_to_sp_executesql_control_names ... ok
+test rpc::tests::page_rpc_preserves_reversed_names_and_values_for_the_compiler ... ok
+test rpc::tests::named_procedure_and_plp_chunks ... ok
+test rpc::tests::sqlclient_rpc_options ... ok
+test rpc::tests::sqlclient_int_and_null_binds_are_matched_by_name ... ok
+test rpc::tests::unsupported_requests_are_rejected_as_a_whole ... ok
+test tests::configured_login_must_fit_on_the_wire ... ok
+test tests::reject_unsupported_headers_and_truncated_login ... ok
+test tests::sql_login_checks_authentication_and_nonoverlapping_fields ... ok
+test transport::tests::reject_ambiguous_prelogin_and_mars ... ok
+test transport::tests::only_tls_handshake_records_use_prelogin_framing ... ok
+test transport::tests::require_encryption ... ok
+test transport::tests::reject_invalid_packet_sizes_and_fragmented_attention ... ok
+test transport::tests::truncated_packet_is_rejected ... ok
+test transport::tests::split_response ... ok
+test response::tests::sales_pages_preserve_metadata_and_bitn_across_packets_and_nocount ... ok
+test response::tests::keyset_pages_match_fixture_bytes_and_packet_boundaries ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests examples/response_bench.rs (target/debug/examples/response_bench-d9e66da5a40df4c2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+   Doc-tests posql_compiler
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests posql_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests posql_postgres
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests posql_tds
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+test_control_revalidates_inputs (test_g5.Scoring.test_control_revalidates_inputs) ... ok
+test_diagnostic_requires_complete_wire_counts (test_g5.Scoring.test_diagnostic_requires_complete_wire_counts) ... ok
+test_each_guard (test_g5.Scoring.test_each_guard) ... ok
+test_first_and_tail_are_paired_per_worker (test_g5.Scoring.test_first_and_tail_are_paired_per_worker) ... ok
+test_identical_build_control (test_g5.Scoring.test_identical_build_control) ... ok
+test_invalid_input (test_g5.Scoring.test_invalid_input) ... ok
+test_metrics_can_follow_done (test_g5.Scoring.test_metrics_can_follow_done) ... ok
+test_missing_duplicate_and_stopped (test_g5.Scoring.test_missing_duplicate_and_stopped) ... ok
+test_one_regression (test_g5.Scoring.test_one_regression) ... ok
+test_progress_interruption (test_g5.Scoring.test_progress_interruption) ... 2026-12-24T02:22:39+00:00 full 5/27 complete interrupted {'rows': 256, 'clients': 1, 'trial': 2, 'path': 'g4'} ETA None
+ok
+test_rotation (test_g5.Scoring.test_rotation) ... ok
+test_two_wins_at_boundary_required (test_g5.Scoring.test_two_wins_at_boundary_required) ... ok
+test_bad_denominator_and_nonfinite (test_g6.Scoring.test_bad_denominator_and_nonfinite) ... ok
+test_every_regression_gate (test_g6.Scoring.test_every_regression_gate) ... ok
+test_exact_log_marker (test_g6.Scoring.test_exact_log_marker) ... ok
+test_interrupted_and_mismatched_control (test_g6.Scoring.test_interrupted_and_mismatched_control) ... ok
+test_missing_duplicate_or_too_few (test_g6.Scoring.test_missing_duplicate_or_too_few) ... ok
+test_noise (test_g6.Scoring.test_noise) ... ok
+test_rates_and_whole_walk (test_g6.Scoring.test_rates_and_whole_walk) ... ok
+test_rotation_and_counts (test_g6.Scoring.test_rotation_and_counts) ... ok
+test_wrong_counts_and_session_limits (test_g6.Scoring.test_wrong_counts_and_session_limits) ... ok
+test_calibration_per_pair_and_stability (test_g7.G7Scoring.test_calibration_per_pair_and_stability) ... ok
+test_compat_latency_and_throughput_boundaries (test_g7.G7Scoring.test_compat_latency_and_throughput_boundaries) ... ok
+test_control_requires_clean_matching_complete_calibration (test_g7.G7Scoring.test_control_requires_clean_matching_complete_calibration) ... ok
+test_exact_sales_latency_budget (test_g7.G7Scoring.test_exact_sales_latency_budget) ... ok
+test_incomplete_duplicate_reordered_and_short_trials (test_g7.G7Scoring.test_incomplete_duplicate_reordered_and_short_trials) ... ok
+test_invalid_measurements_and_denominators (test_g7.G7Scoring.test_invalid_measurements_and_denominators) ... ok
+test_missing_series_wrong_counts_and_cleanup (test_g7.G7Scoring.test_missing_series_wrong_counts_and_cleanup) ... ok
+test_order_windows_and_complete_schedule (test_g7.G7Scoring.test_order_windows_and_complete_schedule) ... ok
+test_walk_shape_and_requests_include_k1_and_empty_page (test_g7.G7Scoring.test_walk_shape_and_requests_include_k1_and_empty_page) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.039s
+
+OK
+PASS actionlint .github/workflows/g5.yml
+PASS actionlint .github/workflows/g6.yml
+PASS actionlint .github/workflows/g7.yml
+PASS actionlint .github/workflows/gateway.yml
+    Finished `release` profile [optimized] target(s) in 0.06s
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.49
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Release/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.71
+Diagnostic B
+    Finished `release` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (target/release/deps/posql_compiler-a17fd5cd734aa9be)
+
+running 1 test
+B5 literal compile n=20000 p50/p95/p99=2579/2690/5160 ns
+B5 literal tokenize n=20000 p50/p95/p99=651/741/906 ns
+B5 literal parse n=20000 p50/p95/p99=1529/1602/3017 ns
+B5 literal plan n=20000 p50/p95/p99=212/250/293 ns
+B5 customers compile n=20000 p50/p95/p99=5896/6131/29933 ns
+B5 customers tokenize n=20000 p50/p95/p99=1731/1886/2506 ns
+B5 customers parse n=20000 p50/p95/p99=3496/3629/8732 ns
+B5 customers plan n=20000 p50/p95/p99=518/570/987 ns
+B5 range compile n=20000 p50/p95/p99=10221/10723/57654 ns
+B5 range tokenize n=20000 p50/p95/p99=3450/3675/5984 ns
+B5 range parse n=20000 p50/p95/p99=5508/5807/24956 ns
+B5 range plan n=20000 p50/p95/p99=1067/1159/1871 ns
+test tests::measure_compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.89s
+
+Diagnostic A
+mode=memory rows=0 bytes=59 reps=250000 median_ns=163 samples_ns=[156, 158, 162, 163, 164, 169, 184]
+mode=memory rows=1 bytes=74 reps=125000 median_ns=190 samples_ns=[179, 181, 182, 190, 194, 214, 223]
+mode=memory rows=16 bytes=473 reps=14705 median_ns=602 samples_ns=[591, 595, 600, 602, 625, 650, 689]
+mode=memory rows=256 bytes=7755 reps=972 median_ns=7314 samples_ns=[6806, 7111, 7282, 7314, 7482, 7835, 11575]
+mode=memory rows=1000 bytes=30869 reps=249 median_ns=28774 samples_ns=[27093, 27757, 27790, 28774, 30201, 30605, 30895]
+mode=tls rows=0 bytes=59 reps=8224 median_ns=1477 samples_ns=[1459, 1466, 1477, 1477, 1484, 1543, 1585]
+mode=tls rows=1 bytes=74 reps=4128 median_ns=3556 samples_ns=[2605, 2922, 3236, 3556, 3988, 5134, 7842]
+mode=tls rows=16 bytes=473 reps=513 median_ns=4630 samples_ns=[4609, 4613, 4619, 4630, 4639, 5223, 5973]
+mode=tls rows=256 bytes=7755 reps=63 median_ns=19469 samples_ns=[17937, 18783, 19150, 19469, 19709, 20606, 20611]
+mode=tls rows=1000 bytes=30869 reps=40 median_ns=77423 samples_ns=[69722, 70598, 72215, 77423, 79906, 80040, 82402]
+                                                           version
+------------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+(1 row)
+
+CREATE TABLE
+BEGIN
+INSERT 0 2
+UPDATE 1
+DO
+DELETE 1
+DO
+ROLLBACK
+DO
+PASS pg
+[reference output omitted]
+PASS pg-reference.sql
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.52
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS rollback read
+PASS rollback read
+PASS rollback denied
+PASS rollback read
+PASS rollback: original -> candidate -> permission failure -> original
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS NET-01
+PASS NET-02 certificate
+PASS NET-02 login
+PASS NET-02 database
+PASS SEL-01
+PASS SEL-02
+PASS SEL-02 empty
+PASS fragmented SQLBatch
+PASS RPC-01 zero
+PASS RPC-01 one
+PASS RPC-01 null
+PASS RPC-01 missing parameter
+PASS RPC-02
+PASS ORD-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+READY_FOR_BEFORE_REJECT
+PASS SQL-04 OR
+PASS SQL-04 write
+PASS REJ-01 hint
+PASS REJ-01 into
+PASS REJ-01 function
+PASS REJ-02
+PASS TYPE-01
+PASS TYPE-02
+READY_FOR_AFTER_REJECT
+PASS SQL-04 eight rejected statements, zero additional PG executions
+PASS SEL-03
+READY_FOR_UPDATE
+PASS SEL-03
+PASS multiple sessions
+PASS multiple sessions
+PASS SES-02 before change
+READY_FOR_CHANGE_SCHEMA
+PASS SES-02 MAP-04 schema changed
+READY_FOR_RESTORE_SCHEMA
+PASS SES-02 MAP-04 restored
+PASS PLAN-05 warm before DROP_KEY
+READY_FOR_DROP_KEY
+PASS MAP-04 missing primary key
+READY_FOR_RESTORE_KEY
+PASS MAP-04 restored primary key
+PASS PLAN-05 warm before REVOKE
+READY_FOR_REVOKE
+PASS PLAN-05 revoked SELECT
+READY_FOR_GRANT
+PASS PLAN-05 restored SELECT
+PASS PLAN-05 warm before REPLACE
+READY_FOR_REPLACE
+PASS PLAN-05 wrong empty replacement
+READY_FOR_RESTORE_TABLE
+PASS PLAN-05 restored table
+READY_FOR_UTF16_LIMIT
+PASS SQL-04 UTF-16 boundary
+READY_FOR_UTF16_OVER
+PASS SQL-04 UTF-16 overflow
+READY_FOR_UTF16_CLEAN
+READY_FOR_LOCK
+READY_FOR_BLOCKED
+PASS SES-01 independent session
+READY_FOR_CANCELLED
+PASS SES-01 client cancellation and PG cleanup in 32 ms
+PASS SES-01 surviving reader
+READY_FOR_LOCK
+READY_FOR_BLOCKED
+PASS SES-01 statement timeout
+READY_FOR_TIMED_OUT
+PASS SES-01 timeout and cleanup in 5035 ms
+READY_FOR_LARGE
+PASS ROW-05 TOP (1000), 1000 ordered rows
+PASS ROW-05 late error after 1000 ordered rows
+READY_FOR_WIDE
+PASS ERR-02 slow reader, 1000 ordered rows
+PASS ERR-02 late error after 1000 ordered rows
+READY_FOR_CLEAN
+PASS ERR-02 cleanup
+READY_FOR_STOP
+PASS ERR-01
+PASS PoSQL end-to-end
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PoSQL.Smoke -> ./tests/clients/dotnet/bin/Debug/net10.0/PoSQL.Smoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.57
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS OPS-04 query and first-row duration histograms, query counters
+PASS cert-fail
+PASS rollback read
+PASS TDS-04 new TDS CA required after rotation
+PASS capacity
+PASS capacity
+PASS rollback read
+PASS rollback read
+PASS CAP-04 two instances, held PG sessions 0/1/2/3/4/3/2/1/0, capacity reusable
+PASS cancel client cancellation and PG cleanup in 58 ms
+PASS PG-TLS-04 profile=good pg_cancel_sent=true, no PG sessions left
+PASS cancel-fail client cancellation and PG cleanup in 5044 ms
+PASS login-fail
+PASS PG-TLS-04 profile=badca pg_cancel_sent=false, no PG sessions left
+PASS cancel-fail client cancellation and PG cleanup in 5073 ms
+PASS login-fail
+PASS PG-TLS-04 profile=badname pg_cancel_sent=false, no PG sessions left
+PASS cancel-fail client cancellation and PG cleanup in 5171 ms
+PASS login-fail
+PASS PG-TLS-04 profile=off pg_cancel_sent=false, no PG sessions left
+PASS rollback denied
+PASS rollback read
+PASS MAP-04 unexpected column write grant blocks readiness and customer queries
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS MAP-04 unmapped inheritance rows excluded
+PASS rollback read
+PASS login-fail
+PASS rollback read
+PASS BACK-04 original restored, PG sessions 0, elapsed=0.890s
+PASS rollback read
+PASS OPS-04 PostgreSQL login failure and recovery
+PASS capacity
+PASS OPS-04 draining, existing client served, new client refused
+PASS rollback read
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/main.rs (target/debug/deps/posql_server-d2d9877ee490b463)
+PASS CAN-04 attention pending TLS write, PG lock wait, independent reader, cleanup=0.119s
+PASS CAN-04 disconnect pending TLS write, PG lock wait, independent reader, cleanup=0.165s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/main.rs (target/debug/deps/posql_server-d2d9877ee490b463)
+PASS CAN-06 attention pending TLS write, PG lock wait, independent reader, cleanup=0.126s
+PASS CAN-06 disconnect pending TLS write, PG lock wait, independent reader, cleanup=0.109s
+PASS G4 isolated TLS, file secrets, log hygiene and operations checks
+Diagnostic, rollback and fixture sweep
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS diagnostic names 1 profile=0 n=1093
+PASS diagnostic names 1 profile=1 n=998
+PASS diagnostic names 16 profile=0 n=1010
+PASS diagnostic names 16 profile=1 n=1011
+PASS diagnostic names 256 profile=0 n=797
+PASS diagnostic names 256 profile=1 n=733
+PASS diagnostic names 1000 profile=0 n=514
+PASS diagnostic names 1000 profile=1 n=437
+PASS diagnostic id 256 profile=0 n=933
+PASS diagnostic id 256 profile=1 n=755
+PASS diagnostic unicode 256 profile=0 n=649
+PASS diagnostic unicode 256 profile=1 n=698
+PASS BACK-05 read 256
+PASS capacity
+PASS BACK-05 read 256
+PASS BACK-05 read 256 via G4 in 8278.9 ms, clean in 8504.1 ms
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+direct 1 clients n=3525 p95=0.395 ms
+g4 1 clients n=682 p95=2.680 ms
+g5 1 clients n=1272 p95=1.355 ms
+direct 1 clients n=3366 p95=0.410 ms
+g4 1 clients n=782 p95=2.665 ms
+g5 1 clients n=1263 p95=1.419 ms
+direct 1 clients n=3725 p95=0.392 ms
+g4 1 clients n=735 p95=2.638 ms
+g5 1 clients n=1136 p95=1.675 ms
+direct 1 clients n=2643 p95=0.593 ms
+g4 1 clients n=595 p95=3.457 ms
+g5 1 clients n=894 p95=2.126 ms
+direct 1 clients n=1639 p95=1.007 ms
+g4 1 clients n=401 p95=5.777 ms
+g5 1 clients n=588 p95=3.654 ms
+2026-12-24T02:26:00+00:00 probe 15/15 complete passed {} ETA None
+[see result.json]
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (target/debug/deps/posql_postgres-e21cbf487f6fc666)
+PASS PLAN-06 prepared statement reuse, eviction, 6 EXPLAINs
+PASS LIVE-06 commits, OID replacement, 7 empty-page failures, TLS cleanup
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS pages baseline
+PASS pages literal
+PASS PAGE-06 1 both directions, 2502 requests each
+PASS PAGE-06 16 both directions, 158 requests each
+PASS PAGE-06 255 both directions, 11 requests each
+PASS PAGE-06 256 both directions, 11 requests each
+PASS PAGE-06 257 both directions, 11 requests each
+PASS PAGE-06 1000 both directions, 4 requests each
+PASS pages matrix
+PASS page-check
+PASS REJ-06 22 rejected, same session usable
+PASS page-reject
+PASS REJ-06 rejected=22 only two controls executed
+PASS page-fault
+PASS pages boundary
+PASS pages boundary
+PASS pages boundary
+PASS pages boundary
+PASS page-overflow
+PASS page-no-top
+PASS pages sparse
+PASS LIVE-06 independent commits observed through SqlClient
+PASS BACK-05 read 256
+PASS BACK-05 read 256
+PASS pages literal
+PASS BACK-06 {'refused_ms': 0.9221729997079819, 'restored_ms': 410.56369700527284, 'drained_ms': 427.489745998173, 'pages': 11, 'rows': 2501, 'sessions_after': 0}
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+1/4 g5 n=85 p95=26.429 ms
+2/4 g6 n=81 p95=28.419 ms
+3/4 g6 n=164 p95=15.509 ms
+4/4 g5 n=174 p95=13.717 ms
+2026-12-24T02:26:53+00:00 probe 4/4 complete passed {} ETA None
+[see result.json]
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+1/9 direct n=4157 p95=0.57 ms
+2/9 g5 n=1377 p95=2.087 ms
+3/9 g6 n=1389 p95=1.985 ms
+4/9 direct n=8487 p95=1.449 ms
+5/9 g5 n=3013 p95=4.993 ms
+6/9 g6 n=3165 p95=4.723 ms
+7/9 direct n=12460 p95=1.953 ms
+8/9 g5 n=4099 p95=7.936 ms
+9/9 g6 n=3772 p95=8.56 ms
+2026-12-24T02:27:40+00:00 quick 9/9 complete passed {} ETA None
+[see result.json]
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS sales legacy
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS sales legacy
+PASS COMPAT-07 implicit/explicit customers-v1, no Orders, unknown profile refused
+PASS sales sessions
+PASS REJ-07 after S3, local=0, data=2, rejected=24, failed=0, rows=4
+PASS sales small
+PASS sales unicode
+PASS sales partial
+PASS sales sparse
+PASS sales boundary
+PASS sales boundary
+PASS sales boundary
+PASS sales boundary
+PASS sales large
+PASS page-check
+PASS REJ-06 22 rejected, same session usable
+PASS page-reject
+PASS SES-07 JOIN-07 TYPE-07 REJ-07 LIVE-07 session changes, ordered JOIN and zero-row guards
+PASS capacity
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/deps/posql_postgres-e21cbf487f6fc666)
+PASS MAP-07 both table OIDs, ACLs, type, nullability, PK, readiness and ONLY
+PASS LIVE-07 session isolation, statement reuse, eviction and 7 EXPLAINs
+PASS TYPE-07 bool, NULL, byte budget and independent PG int4 overflow
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS sales legacy
+PASS NET-01
+PASS APP-04 range
+PASS APP-04 NULL bound
+PASS APP-04 IS NULL
+PASS APP-04 IS NOT NULL
+PASS sales legacy
+PASS COMPAT-07 implicit/explicit customers-v1, no Orders, unknown profile refused
+PASS sales sessions
+PASS REJ-07 after S3, local=0, data=2, rejected=24, failed=0, rows=4
+PASS sales small
+PASS sales unicode
+PASS sales partial
+PASS sales sparse
+PASS sales boundary
+PASS sales boundary
+PASS sales boundary
+PASS sales boundary
+PASS sales large
+PASS page-check
+PASS REJ-06 22 rejected, same session usable
+PASS page-reject
+PASS SES-07 JOIN-07 TYPE-07 REJ-07 LIVE-07 session changes, ordered JOIN and zero-row guards
+PASS capacity
+PASS CAN-07 Orders lock, attention, NOCOUNT=False, bad_ca=False, 0.122s
+PASS CAN-07 Orders lock, disconnect, NOCOUNT=False, bad_ca=False, 0.110s
+PASS CAN-07 Orders lock, attention, NOCOUNT=True, bad_ca=False, 0.115s
+PASS CAN-07 Orders lock, disconnect, NOCOUNT=True, bad_ca=False, 0.167s
+PASS login-fail
+PASS CAN-07 Orders lock, attention, NOCOUNT=False, bad_ca=True, 5.183s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/main.rs (target/debug/deps/posql_server-d2d9877ee490b463)
+PASS CAN-07 attention NOCOUNT=OFF pending TLS write, PG lock wait, independent reader, cleanup=0.098s
+PASS CAN-07 disconnect NOCOUNT=OFF pending TLS write, PG lock wait, independent reader, cleanup=0.103s
+PASS CAN-07 attention NOCOUNT=ON pending TLS write, PG lock wait, independent reader, cleanup=0.129s
+PASS CAN-07 disconnect NOCOUNT=ON pending TLS write, PG lock wait, independent reader, cleanup=0.100s
+PASS BACK-05 read 256
+PASS BACK-05 read 256
+PASS pages restore
+PASS sales legacy
+PASS BACK-07 {'refused_ms': 1.0987829882651567, 'restored_ms': 408.9607409987366, 'drained_ms': 425.19003299821634, 'pages': 11, 'rows': 2501, 'rejected': 11, 'sessions_after': 0, 'locks_after': 0}
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+1/2 g7 n=47 p95=71.325 ms
+2/2 g7 n=116 p95=20.232 ms
+2026-12-24T02:29:05+00:00 probe 2/2 complete passed {} ETA None
+[see result.json]
+PG 17.12 (Debian 17.12-1.pgdg12+1)
+1/10 g6 n=239 p95=109.889 ms
+2/10 g7 n=237 p95=112.664 ms
+3/10 direct n=175 p95=12.949 ms
+4/10 g7 n=59 p95=37.485 ms
+5/10 g7 n=114 p95=332.949 ms
+6/10 direct n=401 p95=118.0 ms
+7/10 direct n=365 p95=6.116 ms
+8/10 g7 n=118 p95=20.766 ms
+9/10 g7 n=275 p95=108.429 ms
+10/10 direct n=1070 p95=25.547 ms
+2026-12-24T02:29:48+00:00 quick 10/10 complete passed {} ETA None
+[see result.json]
+15156c326b5ca1024da2f84659157b2de47284fef85a268b74567777ae629bb0  lab/g5
+739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969  lab/g6
+582e302e821e4d7baa26d589dede7fe60a0811db6f4f4cf03683f548862b8008  ./target/release/examples/sales_load
+7584c2801be492f440e3b3fd0ccead480b43ebdeae30683036cf907d815cb713  G4/release/posql-server
+62b748f8e9768b35d282e5b7b59bed7bffbaeebe26214e37bc5f1541a678845b  ./target/release/posql-server
+8d3c1caecd73fed723cb0b7d2df2b3b8fe65a8381ca538c30f679f7cf443c413  ./target/release/examples/pg_load
+9087deb194d3b217be0a704a7c7d576af3e929ccd7e237116e552941315c84a0  tests/clients/dotnet/bin/Release/net10.0/PoSQL.Smoke.dll
+Thu Dec 24 02:29:48 UTC 2026
+PASS regression

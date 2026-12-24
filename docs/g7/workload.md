@@ -1,10 +1,10 @@
 # G7 · Mẫu truy vấn và kết quả mong đợi
 
-**Đặc tả đề xuất cho lab.** [Kế hoạch](../g7.md) dùng một client Microsoft.Data.SqlClient 6.1.8, database `Sales`, SQL Authentication, TDS 7.4, TLS xác minh chứng chỉ, `Pooling=false` và MARS tắt. Các ví dụ dự kiến chạy trên `POSQL_SQL_PROFILE=sales-v2`. Với cấu hình mặc định, toàn bộ lệnh mới phải bị từ chối như G6. Mỗi khối T-SQL là một yêu cầu riêng.
+**Đặc tả kiểm thử trong lab tại `519a6cc`.** [Kế hoạch](../g7.md) dùng một client Microsoft.Data.SqlClient 6.1.8, database `Sales`, SQL Authentication, TDS 7.4, TLS xác minh chứng chỉ, `Pooling=false` và MARS tắt. Các ví dụ chạy trên `POSQL_SQL_PROFILE=sales-v2`. Với cấu hình mặc định, toàn bộ lệnh mới phải bị từ chối như G6. Mỗi khối T-SQL là một yêu cầu riêng.
 
 ## S · Câu lệnh phiên
 
-D gửi tường minh từng lệnh sau qua SQLBatch. Ghi riêng những lệnh thực sự do driver tự gửi nếu có. Không suy diễn chuỗi này là hành vi mặc định của mọi driver.
+D gửi tường minh từng lệnh sau qua SQLBatch trong [Sales.cs](../../tests/clients/dotnet/Sales.cs). Ghi riêng những lệnh thực sự do driver tự gửi nếu có. Không suy diễn chuỗi này là hành vi mặc định của mọi driver.
 
 | Mẫu | T-SQL | Kỳ vọng |
 |---|---|---|
@@ -19,7 +19,7 @@ S1 và S2 có thể bỏ cả cụm AS, tên cột khi đó là chuỗi rỗng. 
 
 ## F · Dữ liệu nhỏ
 
-C chuẩn bị bảng trong **PostgreSQL 17 tạm** qua kết nối quản trị riêng. D giữ danh sách kỳ vọng độc lập trong client. Giữ nguyên schema [Customers của G6](../g6/workload.md), thêm hàng 4. Các cột Id của hai bảng là khóa chính đơn. Không cần ràng buộc khóa ngoại trong lab để thử cả đơn chưa có khách hàng.
+C dùng [g7_pg.py](../../tests/g7_pg.py) chuẩn bị bảng trong **PostgreSQL 17 tạm** qua kết nối quản trị riêng. D giữ danh sách kỳ vọng độc lập trong client. Giữ nguyên schema [Customers của G6](../g6/workload.md), thêm hàng 4. Các cột Id của hai bảng là khóa chính đơn. Không cần ràng buộc khóa ngoại trong lab để thử cả đơn chưa có khách hàng.
 
 | dbo.Customers.Id | Name | SortKey |
 |---:|---|---:|
