@@ -28,6 +28,13 @@ try
         ConnectTimeout = 8,
     };
 
+    if (args is ["g8", ..])
+    {
+        phase = "G8";
+        await G8.Run(settings.ConnectionString, args);
+        return 0;
+    }
+
     if (args is ["sales", _, ..])
     {
         phase = "G7 sales " + args[1];
@@ -43,7 +50,7 @@ try
     }
 
     const string all = "SELECT [Id], [Name] FROM dbo.Customers ORDER BY [Id]";
-    if (args is ["probe", "login-fail" or "cert-fail" or "capacity"])
+    if (args is ["probe", "login-fail" or "cert-fail" or "capacity" or "session-full" or "auth"])
     {
         phase = args[1];
         await RejectLogin(settings, args[1]);
@@ -435,7 +442,7 @@ async Task RejectLogin(SqlConnectionStringBuilder settings, string mode = "auth"
     catch (SqlException ex) when (mode switch
     {
         "cert-fail" => ex.GetBaseException() is System.Security.Authentication.AuthenticationException,
-        "login-fail" => ex.Number == 50002,
+        "login-fail" or "session-full" => ex.Number == 50002,
         "capacity" => ex.Number == 50002 || (ex.Class >= 20 && ex.Number != -2 &&
             ex.GetBaseException() is not System.Security.Authentication.AuthenticationException),
         _ => ex.Number == 18456

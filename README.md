@@ -53,6 +53,7 @@ python3 tests/g4.py
 python3 tests/g6_pg.py
 python3 tests/g7_pg.py
 python3 tests/g7_lab.py --quick
+python3 tests/g8_lab.py --quick
 python3 tests/load.py > /tmp/posql-load.json
 ```
 
@@ -63,6 +64,10 @@ Bộ thử build gateway và client theo lockfile, tạo PostgreSQL dùng một 
 `tests/g4.py` tạo PostgreSQL có TLS và hai gateway trên loopback. Bộ thử thay chứng chỉ, kiểm tra quyền, giới hạn phiên, hủy lệnh, ngừng nhận kết nối và quay lui. Chỉ dùng PostgreSQL tạm do script tự tạo. Ca Rust `postgres_stalled_tls` cần PG có khóa đồng bộ nên Cargo đánh dấu `ignored` trong lượt unit test. Script `tests/g4.py` tự chạy riêng ca này, kiểm tra cả ATTENTION và ngắt kết nối. Từ G6, script gọi thêm `postgres_stalled_page`. Cần thấy hai dòng `PASS CAN-04`, hai dòng `PASS CAN-06` và dòng `PASS G4` cuối cùng. `tests/g6_pg.py` chạy ca riêng `pagination::postgres_pages` trên PostgreSQL tạm có TLS. `tests/load.py --full` đo 3 lượt tại mỗi mức tải, cần ít nhất 108 phút. Chặng PG trong bài tải G3 dùng lab cục bộ.
 
 Xem [hướng dẫn build image và CI](deploy/README.md) để chạy `deploy/check-image.py` và `tests/g4_image.py` với image vừa build. [Vận hành G4](docs/g4/operations.md) mô tả hồ sơ TLS, theo dõi và cách chạy lại tác vụ tổng hợp độc lập.
+
+## Chạy G8
+
+`tests/g8_lab.py --quick` kiểm tra nhận kết nối, sức chứa và SortKey qua hai hồ sơ trong lab. [Hướng dẫn G8](docs/g8/benchmark.md) tách kiểm thử nhanh khỏi so sánh 207 đường. [Bộ một triệu đơn](docs/g8/plans.md) cần checkout G7 riêng và PG 17.12 tạm. Giữ nguyên địa chỉ loopback, tách CA và role của lab khỏi mọi hệ thống phục vụ người dùng.
 
 ## Chạy G7
 
@@ -100,6 +105,9 @@ cargo run --release --locked -p posql-tds --example response_bench
 | `POSQL_MODE`, `POSQL_BIND` | Mặc định `lab` và loopback. Chỉ được mở ngoài loopback trong chế độ `staging` với TLS tới PG |
 | `PGHOST`, `POSQL_PG_CA` | Bắt buộc ở chế độ staging. Tên hoặc IP phải khớp chứng chỉ, tệp PEM chứa CA tin cậy |
 | `POSQL_MAX_SESSIONS`, `POSQL_DRAIN_SECONDS` | 1–16 phiên và 1–300 giây chờ khi dừng. Mặc định 16 và 10 |
+| `POSQL_MAX_PREAUTH`, `POSQL_MAX_PREAUTH_PER_IP` | Mặc định 32 kết nối đang bắt tay và tối đa 16 mỗi IP. [Miền cấu hình](docs/g8/admission.md) |
+| `POSQL_PRELOGIN_SECONDS` | Mặc định 3 giây cho PRELOGIN, trong tổng 10 giây đến hết LOGINACK |
+| `POSQL_LOGIN_FAILURE_LIMIT`, `POSQL_LOGIN_COOLDOWN_SECONDS` | Mặc định 5 lỗi xác thực trong cửa sổ 60 giây thì tạm dừng nhận IP đó 30 giây |
 | `POSQL_HEALTH_PORT` | Không đặt thì tắt. Nếu bật, chỉ nghe HTTP trên loopback, phục vụ `/live`, `/ready` và `/metrics` |
 
 Có thể dùng hậu tố `_FILE` cho ba biến mật khẩu để đọc từ tệp. Chỉ chọn một cách cấp cho mỗi biến.

@@ -5,6 +5,8 @@ use posql_core::Command;
 use std::{env, fs, path::Path};
 use tokio_postgres::{Config, SimpleQueryMessage, error::SqlState};
 
+mod plans;
+
 const JOIN: &str = "FROM dbo.Customers AS c INNER JOIN dbo.Orders AS o ON c.Id = o.CustomerId";
 const PAGE: &str = "SELECT TOP (@take) o.Id AS OrderId, c.Id AS CustomerId, c.Name AS Name,
                     ISNULL(c.SortKey,0) AS RankKey, o.Paid AS Paid";
@@ -83,33 +85,7 @@ async fn explain(pg: &mut Session, label: &str, query: QueryPlan, expected: usiz
         assert!(rows[0] == [Value::Int(2501)]);
     }
     let name = prepared_name(pg, &query.sql).await;
-    let args = if query.params.is_empty() {
-        String::new()
-    } else {
-        let values = query
-            .params
-            .iter()
-            .map(|p| p.unwrap().to_string())
-            .collect::<Vec<_>>();
-        format!("({})", values.join(","))
-    };
-    // The server quotes the statement name. Only fixture integers are inlined.
-    let result = pg
-        .client
-        .simple_query(&format!(
-            "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, FORMAT JSON) EXECUTE {name}{args}"
-        ))
-        .await
-        .expect("explain sales");
-    let SimpleQueryMessage::Row(row) = &result[1] else {
-        panic!("missing EXPLAIN row")
-    };
-    let root = env::var("POSQL_G7_EXPLAIN").unwrap();
-    fs::write(
-        Path::new(&root).join(format!("{label}.json")),
-        row.get(0).unwrap(),
-    )
-    .unwrap();
+    plans::explain_prepared(pg, label, &query, &name).await;
 }
 
 async fn reuse(pg: &mut Session, backend: &Backend) {
@@ -262,16 +238,7 @@ async fn rollback(pg: &mut Session, backend: &Backend) {
 #[tokio::test]
 #[ignore = "tests/g7_pg.py creates disposable PostgreSQL tables and changes them between reads"]
 async fn postgres_sales() {
-    let mut config = Config::new();
-    config
-        .host("127.0.0.1")
-        .port(env::var("PGPORT").unwrap().parse().unwrap())
-        .dbname("postgres")
-        .user("posql_reader")
-        .password(env::var("PGPASSWORD").unwrap())
-        .application_name("posql-sales");
-    let ca = fs::read(env::var("POSQL_PG_CA").unwrap()).unwrap();
-    let default = Backend::new(config, Some(&ca)).unwrap();
+    let default = plans::tls_backend();
     let backend = default.clone().with_sql_profile(SqlProfile::SalesV2);
     backend.probe().await.unwrap();
     let mut legacy = Session::connect(&default).await.unwrap();
@@ -326,6 +293,12 @@ async fn postgres_sales() {
         "orders_nullable",
         "customers_collation",
         "orders_missing",
+        "customers_unique",
+        "customers_composite",
+        "customers_id_nullable",
+        "orders_unique",
+        "orders_composite",
+        "orders_id_nullable",
     ] {
         let mut pg = Session::connect(&backend).await.unwrap();
         checked(&mut pg, &j, 2).await;
@@ -334,6 +307,7 @@ async fn postgres_sales() {
         // aggregate independently, neither may bypass an invalid mapping.
         rejected(&mut pg, &next(2, Some(2501))).await;
         rejected(&mut pg, &first(0)).await;
+        rejected(&mut pg, &j).await;
         rejected(&mut pg, &count()).await;
         assert!(backend.probe().await.is_err());
         if step.starts_with("orders_") {
@@ -344,9 +318,45 @@ async fn postgres_sales() {
                 1,
             )
             .await;
+        } else {
+            assert!(default.probe().await.is_err());
+            rejected(
+                &mut pg,
+                &plan("SELECT TOP (2) Id FROM dbo.Customers ORDER BY Id DESC", &[]),
+            )
+            .await;
         }
         drop(pg);
         change("restore").await;
         backend.probe().await.unwrap();
+    }
+
+    change("nullable_sort").await;
+    for backend in [&default, &backend] {
+        check_sort_key(backend).await;
+    }
+}
+
+// Both nullable ties and non-null ties use Id as the independent tiebreaker.
+async fn check_sort_key(backend: &Backend) {
+    let mut pg = Session::connect(backend).await.unwrap();
+    let keys = [None, Some(2), Some(2), Some(-1), None, Some(0)];
+    for (order, ids) in [
+        ("SortKey ASC, Id DESC", [5, 1, 4, 6, 3, 2]),
+        ("SortKey DESC, Id ASC", [2, 3, 6, 4, 1, 5]),
+    ] {
+        for (top, size) in [("", 6), ("TOP (3) ", 3)] {
+            let sql = format!("SELECT {top}Id, SortKey FROM dbo.Customers ORDER BY {order}");
+            let Command::Query(query) =
+                posql_compiler::classify(backend.sql_profile, false, &sql, &[]).unwrap()
+            else {
+                panic!("expected an ordered SELECT")
+            };
+            let rows = checked(&mut pg, &query, size).await;
+            for (row, id) in rows.iter().zip(ids) {
+                let sort_key = keys[id as usize - 1].map_or(Value::Null, Value::Int);
+                assert!(row.as_slice() == [Value::Int(id), sort_key]);
+            }
+        }
     }
 }

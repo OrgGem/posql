@@ -1,0 +1,165 @@
+name: G8 admission and ordering lab
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PG_LAB_IMAGE: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+  G5_REF: 316658d64fc55ce024c7e118ed583d2226f46cd1
+  G6_REF: 22b6e86a3d5fd38b75696ad086e4bab64a502e25
+  G7_REF: f31d5a7104647da5bb353f3414889f4907f4f028
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: g5
+          ref: ${{ env.G5_REF }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: g6
+          ref: ${{ env.G6_REF }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: g7
+          ref: ${{ env.G7_REF }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.405'
+      - name: Build and test the four pinned revisions
+        run: |
+          test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C g5 rev-parse HEAD)" = "$G5_REF"
+          test "$(git -C g6 rev-parse HEAD)" = "$G6_REF"
+          test "$(git -C g7 rev-parse HEAD)" = "$G7_REF"
+          docker pull "$PG_LAB_IMAGE"
+          docker tag "$PG_LAB_IMAGE" postgres:17-bookworm
+          for rev in g5 g6 g7; do
+            (cd "$rev" && cargo build --release --locked --bin posql-server)
+          done
+          cd candidate
+          python3 -m unittest discover -s tests
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace --all-targets
+          cargo test --locked --workspace --doc
+          cargo build --release --locked --bin posql-server --example pg_load --example sales_load
+          dotnet restore --locked-mode tests/clients/dotnet
+          dotnet build --no-restore tests/clients/dotnet
+          dotnet build --no-restore -c Release tests/clients/dotnet
+          test -z "$(git status --porcelain)"
+      - name: PostgreSQL plans, SqlClient, recovery and quick measurements
+        working-directory: candidate
+        run: |
+          mkdir -p ../reports/plans
+          g5=../g5/target/release/posql-server
+          g6=../g6/target/release/posql-server
+          g7=../g7/target/release/posql-server
+          python3 tests/smoke.py
+          python3 tests/g4.py
+          python3 tests/g6_lab.py --g5 "$g5" --out ../reports/g6.json
+          python3 tests/g7_lab.py --g6 "$g6" --out ../reports/g7.json
+          python3 tests/g6_pg.py --out ../reports/plans/customers.json
+          python3 tests/g7_pg.py --out ../reports/plans/sales-l.json
+          python3 tests/g7_pg.py --million --baseline ../g7 --out ../reports/plans
+          python3 tests/g8_lab.py --g7 "$g7" --out ../reports/functional
+          python3 tests/g6_load.py probe --g5 "$g5" --out ../reports/probe6
+          python3 tests/g7_load.py probe --g6 "$g6" --out ../reports/probe7
+          python3 tests/g8_load.py quick --g7 "$g7" --out ../reports/quick
+      - name: Seal the tested binaries
+        run: |
+          sha256sum g{5,6,7}/target/release/posql-server candidate/target/release/posql-server \
+            candidate/target/release/examples/{pg_load,sales_load} \
+            candidate/tests/clients/dotnet/bin/Release/net10.0/PoSQL.Smoke.dll > reports/release.sha256
+          tar -czf release.tar.gz reports/release.sha256 g{5,6,7}/target/release/posql-server \
+            candidate/target/release/posql-server candidate/target/release/examples/{pg_load,sales_load} \
+            candidate/tests/clients/dotnet/bin/Release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: binaries-${{ github.sha }}-${{ github.run_id }}
+          overwrite: true
+          path: release.tar.gz
+          retention-days: 2
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: functional-${{ github.sha }}-${{ github.run_attempt }}
+          path: reports
+          if-no-files-found: warn
+
+  measure:
+    needs: build
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        series: [legacy, perf]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.405'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: binaries-${{ github.sha }}-${{ github.run_id }}
+      - name: Reuse verified Release binaries
+        run: |
+          tar -xzf release.tar.gz
+          sha256sum -c reports/release.sha256
+          test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          docker pull "$PG_LAB_IMAGE"
+          docker tag "$PG_LAB_IMAGE" postgres:17-bookworm
+      - name: REG-08 and LOAD-08
+        if: matrix.series == 'legacy'
+        working-directory: candidate
+        run: |
+          g5=../g5/target/release/posql-server
+          g6=../g6/target/release/posql-server
+          root=../reports
+          failures=0
+          python3 -u tests/g6_load.py calibrate --g5 "$g5" --out "$root/legacy/calibration"
+          for mode in reg pages; do
+            python3 -u tests/g6_load.py "$mode" --g5 "$g5" --out "$root/legacy/$mode" \
+              --calibration "$root/legacy/calibration" || failures=1
+          done
+          python3 -u tests/g7_load.py calibrate --g6 "$g6" --out "$root/calibration"
+          for mode in compat sales; do
+            python3 -u tests/g7_load.py "$mode" --g6 "$g6" --out "$root/$mode" \
+              --calibration "$root/calibration" || failures=1
+          done
+          exit "$failures"
+      - name: PERF-08
+        if: matrix.series == 'perf'
+        working-directory: candidate
+        run: python3 -u tests/g8_load.py perf --g7 ../g7/target/release/posql-server --out ../reports/perf
+      - name: Verify final hashes
+        if: always()
+        run: sha256sum -c reports/release.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: ${{ matrix.series }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: reports
+          retention-days: 14
+          if-no-files-found: error

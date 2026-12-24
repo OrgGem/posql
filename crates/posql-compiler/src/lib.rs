@@ -436,9 +436,13 @@ fn order_and_limit(
             sql.push_str(if index == 0 { " ORDER BY " } else { ", " });
             *seen = true;
             sql.push_str(key.physical());
-            sql.push_str(match &term.options.sort {
-                None | Some(OrderBySort::Asc) => " ASC NULLS FIRST",
-                Some(OrderBySort::Desc) => " DESC NULLS LAST",
+            // The executor verifies a NOT NULL primary key on every read.
+            // Only SortKey needs T-SQL's non-default NULL ordering in PG.
+            sql.push_str(match (key, &term.options.sort) {
+                (Field::Id, None | Some(OrderBySort::Asc)) => " ASC",
+                (Field::Id, Some(OrderBySort::Desc)) => " DESC",
+                (Field::SortKey, None | Some(OrderBySort::Asc)) => " ASC NULLS FIRST",
+                (Field::SortKey, Some(OrderBySort::Desc)) => " DESC NULLS LAST",
                 _ => return Err(UNSUPPORTED),
             });
         }

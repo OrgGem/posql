@@ -17,7 +17,7 @@ const JOIN: &str = "FROM ONLY public.customers AS c INNER JOIN ONLY public.order
     ON c.customer_id = o.customer_id";
 const COLUMNS: &str = r#"SELECT o.order_id AS "OrderId", c.customer_id AS "CustomerId",
     c.customer_name AS "Name", COALESCE(c.sort_key, 0) AS "RankKey", o.is_paid AS "Paid""#;
-const ORDER: &str = "ORDER BY o.order_id ASC NULLS FIRST LIMIT $1::integer";
+const ORDER: &str = "ORDER BY o.order_id ASC LIMIT $1::integer";
 
 fn settings() -> Result<(Config, MakeTlsConnector)> {
     let get = |key| env::var(key).map_err(|_| "missing lab setting");

@@ -1,8 +1,8 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
-## G8 · Kiến trúc đề xuất
+## G8 · Tách chỗ bắt tay và chỗ phiên
 
-[ADR 0004](decisions/0004-g8.md) giữ năm crate và hai hồ sơ SQL của G7. Hai thay đổi nằm ở vòng đời kết nối và SQL gửi xuống PG. [Hợp đồng v0.7](contracts.md) đang ở bước đề xuất.
+[ADR 0004](decisions/0004-g8.md) giữ năm crate và hai hồ sơ SQL của G7. Hai thay đổi nằm ở vòng đời kết nối và SQL gửi xuống PG. [Hợp đồng v0.7](contracts.md) áp dụng cho bản ghép G8.
 
 ```text
 SqlClient → TCP → A giữ chỗ bắt tay P và hạn mức IP
@@ -23,7 +23,7 @@ HTTP nội bộ → /ready kiểm P, S và trạng thái dừng → probe PG ri�
 
 [A](g8/admission.md) giữ tối đa P + S tác vụ kết nối đang xử lý. Hạn PRELOGIN nằm trong hạn đăng nhập tổng. Giữ S cho đến hết vòng đời phiên. [B](g8/order-by.md) chỉ thay đổi cách ghi ORDER BY cho khóa chính đơn. [C](g8/plans.md) xác minh lại khóa chính khi đang giữ ACCESS SHARE ở từng trang. Khi ánh xạ sai, không thực thi SELECT dữ liệu. Tất cả giới hạn phản hồi, cách hủy và kênh hàng của G7 giữ nguyên.
 
-**Vị trí dự kiến khi triển khai.** A thêm `crates/posql-server/src/admission.rs`, cập nhật cấu hình, bắt tay, health và metrics. B sửa `crates/posql-compiler/src/{lib,sales}.rs`. C giữ kiểm tra ở `posql-postgres`, đồng bộ `examples/sales_load.rs`, mở rộng bộ thử PG. D thêm công cụ G8 dưới `tests/` và workflow thủ công trong `.github/workflows/`. [Thứ tự ghép](coordination.md) quy định người sửa tệp chung.
+**Vị trí triển khai.** A thêm `crates/posql-server/src/admission.rs`, cập nhật cấu hình, bắt tay, health và metrics. B sửa `crates/posql-compiler/src/{lib,sales}.rs`. C giữ kiểm tra ở `posql-postgres`, đồng bộ `examples/sales_load.rs`, mở rộng bộ thử PG. D thêm công cụ G8 dưới `tests/` và workflow thủ công trong `.github/workflows/`. [Thứ tự ghép](coordination.md) quy định người sửa tệp chung.
 
 ## G7 · Hai đường xử lý
 

@@ -11,21 +11,21 @@ internal static class Sales
         "ISNULL(c.SortKey, 0) AS RankKey, o.Paid AS Paid";
     private const string ById = " ORDER BY o.Id ASC";
     private const string After = " WHERE o.Id > @after";
-    private const string First = "SELECT TOP (@take)" + Fields + From + ById;
-    private const string Next = "SELECT TOP (@take)" + Fields + From + After + ById;
+    internal const string First = "SELECT TOP (@take)" + Fields + From + ById;
+    internal const string Next = "SELECT TOP (@take)" + Fields + From + After + ById;
     internal const string CountSql = "SELECT COUNT(*) AS Total" + From;
     private const string Version = "SELECT @@VERSION AS [Version]";
     private const string Database = "SELECT DB_NAME() AS [DatabaseName]";
     private const string On = "SET NOCOUNT ON";
     private const string Off = "SET NOCOUNT OFF";
 
-    private record Order(int Id, int Customer, string? Name, int Rank, bool? Paid);
+    internal record Order(int Id, int Customer, string? Name, int Rank, bool? Paid);
     private static readonly Order[] Small = [
         new(10, 1, null, 0, true), new(20, 2, "Huế", 2, false), new(25, 2, "Huế", 2, null),
         new(40, 3, "Đà Nẵng", 1, true), new(60, 1, null, 0, null)
     ];
 
-    private static Order[] Large(int n) => Enumerable.Range(1, n).Select(i =>
+    internal static Order[] Large(int n, int first = 1) => Enumerable.Range(first, n).Select(i =>
     {
         int customer = (i + 1) / 2;
         return new Order(i, customer,
@@ -76,7 +76,7 @@ internal static class Sales
               !await r.NextResultAsync(), "COUNT data");
     }
 
-    private static void Schema(SqlDataReader r)
+    internal static void Schema(SqlDataReader r)
     {
         var cols = r.GetColumnSchema();
         Check(cols.Count == 5, "JOIN width");
@@ -247,6 +247,8 @@ internal static class Sales
                 await Count(db, 0, true, 60);
                 await Count(db, 0, true, null);
                 break;
+            case ["sales", "first256"]: await Page(db, Large(2501), 0, 256); break;
+            case ["sales", "restore"]: await Walk(db, Large(2501), 256); break;
             case ["sales", "large"]:
                 foreach (int take in new[] { 256, 1000 }) await Walk(db, Large(2501), take);
                 break;

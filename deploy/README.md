@@ -28,6 +28,14 @@ python3 deploy/check-image.py posql:local
 
 `check-image.py` cần Python 3.10+, OpenSSL và tệp `tests/smoke.py`. Script kiểm tra người dùng, cổng, entrypoint, biến môi trường và nhãn revision nếu yêu cầu. Tạo chứng chỉ và các tệp mật khẩu tạm, chạy với `--network none --read-only --cap-drop ALL --security-opt no-new-privileges`. Xác nhận thiếu CA của PG bị từ chối, có CA thì mở được listener, SIGTERM dừng sạch. Dùng `tests/g4_image.py` với Docker, .NET SDK 10, OpenSSL và image PostgreSQL cục bộ để chạy [Customers](../docs/g4/workload.md) qua image. Script kiểm tra cả chặng TDS và trạng thái TLS của phiên PG bằng `pg_stat_ssl`. Bộ `tests/g4.py` kiểm tra đường hủy, thay chứng chỉ, quyền và lỗi xác minh trên binary riêng.
 
+## G8 · Giới hạn tiếp nhận trong lab
+
+Mỗi tiến trình giới hạn riêng số kết nối đang bắt tay và số phiên sau xác thực. Đọc [bảng tham số và số liệu](../docs/g8/admission.md) trước khi thay cấu hình. Với mặc định, dự trù tối đa 32 kết nối bắt tay và 16 phiên, cộng phần listener, HTTP giám sát, socket vừa nhận, kết nối PG của từng phiên, một probe riêng và đường hủy. Đặt `POSQL_MAX_PREAUTH_PER_IP` theo số client dùng chung địa chỉ. Nhiều client sau NAT chịu chung thời gian tạm dừng khi sai đăng nhập. Không dùng các giá trị lab để thay ngưỡng cần duyệt ở Q-04.
+
+- `/ready` trả 503 khi đang rút phiên, khi một trong hai ngân sách toàn cục đầy hoặc khi probe PG không thành công. Hết chỗ riêng của một IP vẫn cho phép kiểm tra sẵn sàng chung.
+- `posql_sessions_active` đếm từ lúc xác thực hợp lệ và được cấp chỗ, gồm cả bước kết nối PG. Dùng thêm `posql_preauth_active`. Kiểm riêng số lần từ chối theo nguyên nhân và số lần hết hạn. Hai số đếm không dùng chung đơn vị với số tác vụ song song trong PG.
+- Khi quay lại G7, khôi phục cả binary, cấu hình và cách đọc số liệu cũ. Làm theo [BACK-08](../docs/g8/acceptance.md) trên loopback. Không tự phát lại trang chưa đóng xong.
+
 ## Trước khi thử trên staging
 
 1. Vận hành điền [phiếu đầu vào](../docs/g4/inputs.md) và thay các giá trị mẫu trong `deploy/staging.env.example` ngoài Git. Đặt trần phiên theo ngân sách đã duyệt, tính thêm truy vấn readiness, kết nối hủy và thời gian chạy song song hai bản.

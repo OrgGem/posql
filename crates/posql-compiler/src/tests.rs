@@ -41,7 +41,7 @@ fn rpc_filters_null_and_returns_logical_schema() {
     let plan = compile(sql, &[("@minId".into(), None)]).unwrap();
     assert_eq!(
         plan.sql,
-        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC NULLS FIRST LIMIT 2"
+        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC LIMIT 2"
     );
     assert_eq!(plan.params, vec![None]);
     assert_eq!(plan.columns[1].kind, Kind::NVarChar);
@@ -71,8 +71,84 @@ fn explicit_null_precedence_and_top_tie_breaker() {
     .unwrap();
     assert!(
         plan.sql
-            .ends_with("ORDER BY sort_key ASC NULLS FIRST, customer_id DESC NULLS LAST LIMIT 1")
+            .ends_with("ORDER BY sort_key ASC NULLS FIRST, customer_id DESC LIMIT 1")
     );
+}
+
+#[test]
+fn null_order_is_per_key_and_never_rewrites_aliases() {
+    for (order, expected) in [
+        ("", ""),
+        (" ORDER BY Id", " ORDER BY customer_id ASC"),
+        (" ORDER BY [id] DESC", " ORDER BY customer_id DESC"),
+        (" ORDER BY SortKey", " ORDER BY sort_key ASC NULLS FIRST"),
+        (
+            " ORDER BY SortKey DESC",
+            " ORDER BY sort_key DESC NULLS LAST",
+        ),
+        (
+            " ORDER BY Id DESC, SortKey ASC",
+            " ORDER BY customer_id DESC, sort_key ASC NULLS FIRST",
+        ),
+        (
+            " ORDER BY SortKey DESC, Id ASC",
+            " ORDER BY sort_key DESC NULLS LAST, customer_id ASC",
+        ),
+    ] {
+        let sql = format!(
+            "SELECT Id AS [NULLS FIRST], SortKey AS [NULLS LAST] FROM dbo.Customers \
+             WHERE SortKey IS NOT NULL{order}"
+        );
+        let plan = compile(&sql, &[]).unwrap();
+        assert_eq!(
+            plan.sql,
+            format!(
+                "SELECT customer_id AS \"NULLS FIRST\", sort_key AS \"NULLS LAST\" \
+                 FROM ONLY public.customers WHERE sort_key IS NOT NULL{expected}"
+            )
+        );
+        assert_eq!(plan.source, Source::Customers);
+        assert_eq!(plan.mapping_version, posql_core::MAPPING_VERSION);
+        assert!(plan.params.is_empty());
+        assert_eq!(plan.columns.len(), 2);
+        for (column, (name, nullable)) in plan
+            .columns
+            .iter()
+            .zip([("NULLS FIRST", false), ("NULLS LAST", true)])
+        {
+            assert_eq!(column.name, name);
+            assert_eq!(column.kind, Kind::Int);
+            assert_eq!(column.nullable, nullable);
+        }
+        for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
+            assert_eq!(
+                classify(profile, false, &sql, &[]),
+                Ok(Command::Query(plan.clone()))
+            );
+        }
+    }
+}
+
+#[test]
+fn neither_profile_accepts_unsupported_order_terms() {
+    for term in [
+        "Id ASC NULLS FIRST",
+        "Id DESC NULLS LAST",
+        "SortKey NULLS FIRST",
+        "SortKey DESC NULLS LAST",
+        "Id, [ID] DESC",
+        "SortKey, sortkey",
+        "Name",
+        "Id + 1",
+    ] {
+        let sql = format!("SELECT Id FROM dbo.Customers ORDER BY {term}");
+        for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
+            assert!(
+                classify(profile, false, &sql, &[]).is_err(),
+                "{profile:?} accepted {sql}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -140,7 +216,7 @@ fn mapping_applies_even_to_nonprojected_fields() {
     assert_eq!(plan.mapping_version, "customers-v1");
     assert_eq!(
         plan.sql,
-        "SELECT 1 AS \"Value\" FROM ONLY public.customers WHERE sort_key > $1::integer ORDER BY customer_id ASC NULLS FIRST"
+        "SELECT 1 AS \"Value\" FROM ONLY public.customers WHERE sort_key > $1::integer ORDER BY customer_id ASC"
     );
 }
 
@@ -174,7 +250,7 @@ fn customer_range_binds_in_expression_order_even_for_nulls() {
         assert_eq!(plan.params, [lo, hi]);
         assert_eq!(
             plan.sql,
-            "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY customer_id ASC NULLS FIRST"
+            "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY customer_id ASC"
         );
         assert_eq!(plan.mapping_version, "customers-v1");
         assert_eq!(plan.source, Source::Customers);
@@ -194,7 +270,7 @@ fn nullable_sort_key_only_filters_when_requested() {
         assert_eq!(
             plan.sql,
             format!(
-                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE sort_key {test} ORDER BY customer_id ASC NULLS FIRST"
+                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE sort_key {test} ORDER BY customer_id ASC"
             )
         );
         // Comments and brackets must not change binding or create extra predicates.
@@ -212,7 +288,7 @@ fn nullable_sort_key_only_filters_when_requested() {
         assert_eq!(
             plan.sql,
             format!(
-                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id <= $1::integer AND sort_key {test} ORDER BY customer_id ASC NULLS FIRST"
+                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id <= $1::integer AND sort_key {test} ORDER BY customer_id ASC"
             )
         );
     }
@@ -252,7 +328,7 @@ fn workload_read_preserves_explicit_and_unbounded_shapes() {
     );
     assert_eq!(
         all.sql,
-        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers ORDER BY customer_id ASC NULLS FIRST"
+        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers ORDER BY customer_id ASC"
     );
     assert_eq!(
         all.columns,
@@ -276,7 +352,7 @@ fn workload_read_preserves_explicit_and_unbounded_shapes() {
     let ids = compile("SELECT [Id] FROM dbo.Customers ORDER BY [Id]", &[]).unwrap();
     assert_eq!(
         ids.sql,
-        "SELECT customer_id AS \"Id\" FROM ONLY public.customers ORDER BY customer_id ASC NULLS FIRST"
+        "SELECT customer_id AS \"Id\" FROM ONLY public.customers ORDER BY customer_id ASC"
     );
     assert_eq!(ids.columns, all.columns[..1]);
     assert_eq!(ids.source, Source::Customers);
@@ -307,7 +383,7 @@ fn repeated_rpc_must_rebind_after_null_or_reordered_inputs() {
         let plan = compile(sql, &params).unwrap();
         assert_eq!(
             plan.sql,
-            "SELECT $1::integer AS \"Cận\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY sort_key DESC NULLS LAST, customer_id ASC NULLS FIRST"
+            "SELECT $1::integer AS \"Cận\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY sort_key DESC NULLS LAST, customer_id ASC"
         );
         assert_eq!(plan.params, expected);
         assert!(plan.columns[0].nullable);
@@ -368,12 +444,19 @@ fn page_parameter_positions_follow_tsql_even_when_values_match() {
         (Some(i32::MAX), Some(1000)),
         (None, Some(256)),
     ] {
-        let plan = compile(NEXT, &[("@LAST".into(), last), ("@take".into(), take)]).unwrap();
+        let inputs = [("@LAST".into(), last), ("@take".into(), take)];
+        let plan = compile(NEXT, &inputs).unwrap();
         assert_eq!(plan.params, [take, last]);
         assert_eq!(
             plan.sql,
-            "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $2::integer ORDER BY customer_id ASC NULLS FIRST LIMIT $1::integer"
+            "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $2::integer ORDER BY customer_id ASC LIMIT $1::integer"
         );
+        for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
+            assert_eq!(
+                classify(profile, true, NEXT, &inputs),
+                Ok(Command::Query(plan.clone()))
+            );
+        }
     }
     for take in [None, Some(-1), Some(1001)] {
         let params = [("@last".into(), Some(1)), ("@take".into(), take)];
@@ -384,7 +467,7 @@ fn page_parameter_positions_follow_tsql_even_when_values_match() {
     assert_eq!(plan.params, [Some(2)]);
     assert_eq!(
         plan.sql,
-        "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC NULLS FIRST LIMIT $1::integer"
+        "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC LIMIT $1::integer"
     );
 }
 
@@ -404,7 +487,7 @@ fn page_bind_precedes_projection_and_range_parameters() {
     assert_eq!(plan.params, [Some(4), None, Some(9)]);
     assert_eq!(
         plan.sql,
-        "SELECT customer_id AS \"Mã\", $2::integer AS \"Floor\", $1::integer AS \"Size\" FROM ONLY public.customers WHERE customer_id < $3::integer AND customer_id > $2::integer ORDER BY customer_id DESC NULLS LAST LIMIT $1::integer"
+        "SELECT customer_id AS \"Mã\", $2::integer AS \"Floor\", $1::integer AS \"Size\" FROM ONLY public.customers WHERE customer_id < $3::integer AND customer_id > $2::integer ORDER BY customer_id DESC LIMIT $1::integer"
     );
     assert_eq!(plan.columns[0].name, "Mã");
     assert!(!plan.columns[0].nullable);
@@ -490,7 +573,7 @@ fn all_rpc_slots_can_be_bound_in_reverse_order_and_reused() {
     let plan = compile(&sql, &params).unwrap();
     assert_eq!(plan.params, (1..=32).map(Some).collect::<Vec<_>>());
     assert!(plan.sql.ends_with(
-        "$32::integer, $1::integer FROM ONLY public.customers WHERE customer_id > $32::integer ORDER BY customer_id ASC NULLS FIRST LIMIT $1::integer"
+        "$32::integer, $1::integer FROM ONLY public.customers WHERE customer_id > $32::integer ORDER BY customer_id ASC LIMIT $1::integer"
     ));
     params[0].1 = None;
     assert_eq!(compile(&sql, &params).unwrap().params[31], None);

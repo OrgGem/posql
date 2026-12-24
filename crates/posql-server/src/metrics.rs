@@ -1,4 +1,5 @@
 //! Fixed-cardinality process metrics. No identifiers, query text or client data.
+use crate::admission::Snapshot;
 use std::{
     fmt::Write,
     sync::atomic::{AtomicU64, Ordering::Relaxed},
@@ -60,6 +61,12 @@ impl Histogram {
 
 #[derive(Default)]
 pub struct Metrics {
+    pub preauth_rejected: Counter,
+    pub peer_limit_rejected: Counter,
+    pub cooldown_rejected: Counter,
+    pub peer_evictions: Counter,
+    pub prelogin_timeouts: Counter,
+    pub login_timeouts: Counter,
     pub sessions_rejected: Counter,
     pub login_failures: Counter,
     pub session_commands: Counter,
@@ -89,12 +96,25 @@ impl Metrics {
         }
     }
 
-    pub fn render(&self, active: usize, max: usize, draining: bool) -> String {
-        let mut out = format!(
-            "posql_sessions_active {active}\nposql_max_sessions {max}\nposql_draining {}\n",
-            u8::from(draining)
-        );
+    pub fn render(&self, state: Snapshot) -> String {
+        let mut out = String::new();
+        for (name, value) in [
+            ("sessions_active", state.sessions),
+            ("max_sessions", state.max_sessions),
+            ("draining", usize::from(state.draining)),
+            ("preauth_active", state.preauth),
+            ("max_preauth", state.max_preauth),
+            ("peer_entries", state.peer_entries),
+        ] {
+            writeln!(out, "posql_{name} {value}").unwrap();
+        }
         for (key, counter) in [
+            ("preauth_rejected", &self.preauth_rejected),
+            ("peer_limit_rejected", &self.peer_limit_rejected),
+            ("cooldown_rejected", &self.cooldown_rejected),
+            ("peer_evictions", &self.peer_evictions),
+            ("prelogin_timeouts", &self.prelogin_timeouts),
+            ("login_timeouts", &self.login_timeouts),
             ("sessions_rejected", &self.sessions_rejected),
             ("login_failures", &self.login_failures),
             ("session_commands", &self.session_commands),
@@ -129,7 +149,12 @@ mod tests {
         metrics.finished(Duration::from_secs(11));
         metrics.cancellation(false);
         metrics.cancellation(true);
-        let text = metrics.render(1, 2, true);
+        let text = metrics.render(Snapshot {
+            sessions: 1,
+            max_sessions: 2,
+            draining: true,
+            ..Snapshot::default()
+        });
         for line in [
             "posql_query_duration_seconds_bucket{le=\"0.0005\"} 1",
             "posql_query_duration_seconds_bucket{le=\"0.001\"} 2",

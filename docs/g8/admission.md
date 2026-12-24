@@ -1,6 +1,6 @@
 # G8 · Giới hạn kết nối trước đăng nhập
 
-**Đề xuất CHG-006 cho v0.7, chưa triển khai.** [Rà soát G7](../g7/review.md) xác nhận [vòng nhận TCP](../../crates/posql-server/src/main.rs) ở `f31d5a7` giữ một chỗ trong `POSQL_MAX_SESSIONS` ngay từ khi nhận socket. PostgreSQL chỉ mở sau xác thực. G8 tách chi phí bắt tay khỏi số phiên được phép dùng PostgreSQL. Các giá trị dưới đây dành cho lab. [G8](../g8.md) và [ma trận nghiệm thu](acceptance.md) quy định cách xét bản ghép.
+**CHG-006 · Đã triển khai v0.7 trong lab.** [Rà soát G7](../g7/review.md) xác nhận [vòng nhận TCP](../../crates/posql-server/src/main.rs) ở `f31d5a7` giữ một chỗ trong `POSQL_MAX_SESSIONS` ngay từ khi nhận socket. PostgreSQL chỉ mở sau xác thực. G8 tách chi phí bắt tay khỏi số phiên được phép dùng PostgreSQL. Các giá trị dưới đây dành cho lab. [G8](../g8.md) và [ma trận nghiệm thu](acceptance.md) quy định cách xét bản ghép.
 
 ## ADM-08 · Hai giới hạn trên mỗi tiến trình
 
@@ -29,7 +29,7 @@ Gọi P là trần trước xác thực, S là trần phiên, I là trần trư�
 
 18456 giữ state 1, class 14. 50002 giữ state 1, class 16. Dùng [phản hồi lỗi hiện hành](../../crates/posql-tds/src/response.rs) với `rpc=false` trong đăng nhập. Không gửi LOGINACK cùng lỗi. Ghi dở, mất đồng bộ hoặc hết hạn thì đóng, không gửi nối thêm token. Không xét S trước khi xác thực, kể cả khi S đã đầy.
 
-**Cách giữ giới hạn.** A dự kiến thêm `admission.rs` trong `posql-server`. Dùng một vùng trạng thái chung cho các phép kiểm, đổi chỗ, bắt đầu dừng và lấy số liệu tức thời. Chỉ khóa khi cập nhật bộ đếm và bảng IP, thả khóa trước mọi I/O hoặc `.await`. Mỗi tác vụ sở hữu một đối tượng tự trả chỗ khi bị hủy hoặc thoát (`Drop`). Sau khi chuyển thành công, đối tượng chỉ còn giữ S. Kiểm cả nhánh lỗi tạo luồng, hết hạn, mất kết nối, hủy tác vụ và dừng cưỡng bức. Thu kết quả từng tác vụ trong `JoinSet` như hiện tại.
+**Cách giữ giới hạn.** A thêm [admission.rs](../../crates/posql-server/src/admission.rs) trong `posql-server`. Dùng một vùng trạng thái chung cho các phép kiểm, đổi chỗ, bắt đầu dừng và lấy số liệu tức thời. Chỉ khóa khi cập nhật bộ đếm và bảng IP, thả khóa trước mọi I/O hoặc `.await`. Mỗi tác vụ sở hữu một đối tượng tự trả chỗ khi bị hủy hoặc thoát (`Drop`). Sau khi chuyển thành công, đối tượng chỉ còn giữ S. Kiểm cả nhánh lỗi tạo luồng, hết hạn, mất kết nối, hủy tác vụ và dừng cưỡng bức. Thu kết quả từng tác vụ trong `JoinSet` như hiện tại.
 
 Tại mọi lần đổi trạng thái, số chỗ P bằng tổng lượt IP đang giữ, mỗi IP tối đa I và số chỗ S tối đa trần đã cấu hình. Tối đa P + S kết nối TDS đang được xử lý, mặc định 48, cộng tối đa một socket vừa nhận đang xét trong vòng lặp. Dự toán riêng hàng đợi TCP của hệ điều hành, bộ nhớ TLS, listener, HTTP nội bộ, tối đa S kết nối PG phục vụ phiên, một probe PG và dự phòng hủy theo [Q-04](../g4/inputs.md). C đo sự kết thúc thực ở PG vì `Session::drop` yêu cầu dừng tác vụ nền và PG có thể ghi nhận muộn hơn.
 

@@ -16,12 +16,50 @@ use tokio_postgres::Config;
 pub struct Settings {
     pub listen: SocketAddrV4,
     pub health_port: Option<u16>,
-    pub max_sessions: usize,
-    pub drain: Duration,
+    pub limits: Limits,
     pub auth: Login,
     pub tls: TlsAcceptor,
     pub backend: Backend,
     pub sql_profile: SqlProfile,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
+    pub sessions: usize,
+    pub preauth: usize,
+    pub per_ip: usize,
+    pub prelogin: Duration,
+    pub failure_limit: u16,
+    pub cooldown: Duration,
+    pub drain: Duration,
+}
+
+impl Limits {
+    pub fn load(read: impl Fn(&str) -> io::Result<Option<String>>) -> io::Result<Self> {
+        let bounded = |key: &str, default: u16, upper: u16| -> io::Result<u16> {
+            let Some(value) = read(key)? else {
+                return Ok(default);
+            };
+            if !value.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(invalid(key));
+            }
+            let n = value.parse().map_err(|_| invalid(key))?;
+            if !(1..=upper).contains(&n) {
+                return Err(invalid(key));
+            }
+            Ok(n)
+        };
+        let preauth = bounded("POSQL_MAX_PREAUTH", 32, 128)?;
+        Ok(Self {
+            sessions: bounded("POSQL_MAX_SESSIONS", 16, 16)?.into(),
+            preauth: preauth.into(),
+            per_ip: bounded("POSQL_MAX_PREAUTH_PER_IP", preauth.min(16), preauth)?.into(),
+            prelogin: Duration::from_secs(bounded("POSQL_PRELOGIN_SECONDS", 3, 9)?.into()),
+            failure_limit: bounded("POSQL_LOGIN_FAILURE_LIMIT", 5, 100)?,
+            cooldown: Duration::from_secs(bounded("POSQL_LOGIN_COOLDOWN_SECONDS", 30, 300)?.into()),
+            drain: Duration::from_secs(bounded("POSQL_DRAIN_SECONDS", 10, 300)?.into()),
+        })
+    }
 }
 
 fn invalid(key: &str) -> io::Error {
@@ -77,15 +115,7 @@ fn validate_profile(
     bind: Ipv4Addr,
     host: Option<&str>,
     ca: Option<&str>,
-    limit: u16,
-    drain: u16,
 ) -> io::Result<()> {
-    if !(1..=16).contains(&limit) {
-        return Err(invalid("POSQL_MAX_SESSIONS"));
-    }
-    if !(1..=300).contains(&drain) {
-        return Err(invalid("POSQL_DRAIN_SECONDS"));
-    }
     match mode {
         "lab"
             if bind.is_loopback() && host.unwrap_or("127.0.0.1") == "127.0.0.1" && ca.is_none() =>
@@ -117,15 +147,12 @@ impl Settings {
         })?;
         let host = optional("PGHOST")?;
         let ca = optional("POSQL_PG_CA")?;
-        let max = number("POSQL_MAX_SESSIONS")?.unwrap_or(16);
-        let drain = number("POSQL_DRAIN_SECONDS")?.unwrap_or(10);
+        let limits = Limits::load(optional)?;
         validate_profile(
             optional("POSQL_MODE")?.as_deref().unwrap_or("lab"),
             bind,
             host.as_deref(),
             ca.as_deref(),
-            max,
-            drain,
         )?;
         let ca = ca
             .map(|p| fs::read(p).map_err(|_| invalid("POSQL_PG_CA")))
@@ -154,8 +181,7 @@ impl Settings {
         Ok(Self {
             listen: SocketAddrV4::new(bind, number("POSQL_PORT")?.unwrap_or(1433)),
             health_port: number("POSQL_HEALTH_PORT")?,
-            max_sessions: max.into(),
-            drain: Duration::from_secs(drain.into()),
+            limits,
             auth: Login::new(&required("POSQL_USER")?, &secret("POSQL_PASSWORD")?)
                 .map_err(io::Error::other)?,
             tls: tls.into(),
@@ -168,6 +194,52 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn admission_limits_are_checked_before_binding() {
+        let read = |key: &str, value: &str| {
+            Limits::load(|name| Ok((name == key).then(|| value.to_owned())))
+        };
+        assert_eq!(
+            Limits::load(|_| Ok(None)).unwrap(),
+            Limits {
+                sessions: 16,
+                preauth: 32,
+                per_ip: 16,
+                prelogin: Duration::from_secs(3),
+                failure_limit: 5,
+                cooldown: Duration::from_secs(30),
+                drain: Duration::from_secs(10),
+            }
+        );
+        assert_eq!(read("POSQL_MAX_PREAUTH", "2").unwrap().per_ip, 2);
+        for (key, upper) in [
+            ("POSQL_MAX_SESSIONS", 16),
+            ("POSQL_MAX_PREAUTH", 128),
+            ("POSQL_MAX_PREAUTH_PER_IP", 32),
+            ("POSQL_PRELOGIN_SECONDS", 9),
+            ("POSQL_LOGIN_FAILURE_LIMIT", 100),
+            ("POSQL_LOGIN_COOLDOWN_SECONDS", 300),
+            ("POSQL_DRAIN_SECONDS", 300),
+        ] {
+            assert!(read(key, "1").is_ok());
+            assert!(read(key, &upper.to_string()).is_ok());
+            for bad in [
+                "",
+                "+1",
+                "-1",
+                "0",
+                "1 ",
+                "0.1",
+                "65536",
+                "secret",
+                &(upper + 1).to_string(),
+            ] {
+                let err = read(key, bad).unwrap_err();
+                assert_eq!(err.to_string(), format!("missing or invalid {key}"));
+            }
+        }
+    }
 
     #[test]
     fn new_sql_surface_requires_explicit_opt_in() {
@@ -183,23 +255,19 @@ mod tests {
     #[test]
     fn lab_never_exposes_plain_pg_to_remote_endpoints() {
         let local = Ipv4Addr::LOCALHOST;
-        assert!(validate_profile("lab", local, None, None, 16, 10).is_ok());
-        assert!(validate_profile("lab", Ipv4Addr::UNSPECIFIED, None, None, 16, 10).is_err());
-        assert!(validate_profile("lab", local, Some("db"), None, 16, 10).is_err());
-        assert!(validate_profile("lab", local, None, Some("ca"), 16, 10).is_err());
+        assert!(validate_profile("lab", local, None, None).is_ok());
+        assert!(validate_profile("lab", Ipv4Addr::UNSPECIFIED, None, None).is_err());
+        assert!(validate_profile("lab", local, Some("db"), None).is_err());
+        assert!(validate_profile("lab", local, None, Some("ca")).is_err());
     }
 
     #[test]
-    fn staging_needs_verified_pg_and_bounded_capacity() {
+    fn staging_needs_verified_pg() {
         let bind = Ipv4Addr::UNSPECIFIED;
-        let valid =
-            |mode, host, ca, max, drain| validate_profile(mode, bind, host, ca, max, drain).is_ok();
-        assert!(valid("staging", Some("db"), Some("ca"), 1, 3));
-        assert!(!valid("staging", None, Some("ca"), 1, 3));
-        assert!(!valid("staging", Some("db"), None, 1, 3));
-        assert!(!valid("stage", Some("db"), Some("ca"), 1, 3));
-        for (max, drain) in [(0, 1), (17, 1), (1, 0), (1, 301)] {
-            assert!(!valid("staging", Some("db"), Some("ca"), max, drain));
-        }
+        let valid = |mode, host, ca| validate_profile(mode, bind, host, ca).is_ok();
+        assert!(valid("staging", Some("db"), Some("ca")));
+        assert!(!valid("staging", None, Some("ca")));
+        assert!(!valid("staging", Some("db"), None));
+        assert!(!valid("stage", Some("db"), Some("ca")));
     }
 }

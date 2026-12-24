@@ -1,14 +1,14 @@
-# Hợp đồng tích hợp Rust v0.6
+# Hợp đồng tích hợp Rust v0.7
 
 **Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ mặc định là `customers-v1`.
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
-## Dự thảo v0.7 · CHG-006
+## v0.7 · CHG-006
 
-**Chưa áp dụng.** [G8](g8.md) giữ kiểu Rust của `posql-core`, ánh xạ, cú pháp, TDS và quyền đọc v0.6. Thay đổi được đề nghị tác động đến thời điểm cấp chỗ, cách đọc số liệu vận hành và SQL PostgreSQL nội bộ. Ví dụ v0.6 và các báo cáo G6/G7 bên dưới vẫn mô tả phiên bản đã kiểm.
+**Đã ghép để kiểm tra trong lab.** [G8](g8.md) giữ kiểu Rust của `posql-core`, ánh xạ, cú pháp, TDS và quyền đọc v0.6. Thay đổi tác động đến thời điểm cấp chỗ, cách đọc số liệu vận hành và SQL PostgreSQL nội bộ. Ví dụ v0.6 và các báo cáo G6/G7 bên dưới vẫn mô tả phiên bản đã kiểm.
 
-| Giao diện | G7 đang chạy | G8 đề xuất và người kiểm |
+| Giao diện | G7 | G8 và người kiểm |
 |---|---|---|
 | TCP → TDS → PG | Lấy chỗ phiên tại accept | A giữ P và hạn mức IP, mặc định 32 toàn tiến trình và tối đa 16 mỗi IP. PRELOGIN đủ trong 3 giây, tổng 10 giây. Sau LOGIN7 hợp lệ mới chuyển sang S trước PG. C và D đếm số lần mở PG |
 | Lỗi và vận hành | Có thể đóng TCP ngay khi hết chỗ phiên | Hết P, hạn mức nguồn hoặc đang tạm dừng thì đóng sớm. Khi S đầy và đã xác thực, trả 50002 nếu còn thời gian và đường ghi an toàn. D đối chiếu 18456, 50002 và các bộ đếm riêng theo [ADM/PEER/LIFE](g8/admission.md) |
@@ -16,7 +16,7 @@
 | B → C | `customer_id ASC NULLS FIRST`, `customer_id DESC NULLS LAST` và `o.order_id ASC NULLS FIRST` | [ORD-08](g8/order-by.md) chỉ bỏ chỉ định vị trí NULL ở các khóa này. Giữ vị trí NULL của SortKey và toàn bộ bind. C xác minh PK đơn NOT NULL từng trang và đồng bộ SQL trực tiếp |
 | Kiểm chứng | Hợp đồng hiện hành đã đạt G7 | C và D đối chiếu [dữ liệu, cây PG](g8/plans.md) cùng [phép đo qua client](g8/benchmark.md). Sai điều kiện thì dừng và áp dụng [BACK-08](g8/acceptance.md) |
 
-D chỉ nâng tiêu đề hợp đồng khi ghép, đồng thời cập nhật ví dụ SQL đang dùng, hướng dẫn cấu hình và các bên đọc số liệu. Giữ bản mô tả cũ theo SHA để đối chiếu.
+Xem [vận hành](../deploy/README.md) và [hợp đồng cũ](https://github.com/OrgGem/posql/blob/11a41134e0aed00b19d4de41fc2f0f4116603788/docs/contracts.md) khi quay về G7.
 
 ## v0.6 · CHG-005
 
@@ -95,7 +95,7 @@ Không để sqlparser, token TDS hay đối tượng tokio-postgres xuất hi�
 ### CHG-004 · Phân trang theo khóa
 
 - A chuyển tham số RPC cho B. B nhận `TOP (@take)` với một tên tham số int không NULL từ 0 đến 1.000 và duy nhất khóa Id trong ORDER BY. Số 0 trả metadata và kết quả rỗng. Không cho phép biểu thức tính cỡ, PERCENT, WITH TIES hoặc OFFSET. Giữ nhánh TOP hằng G5.
-- B đăng ký bind TOP đầu tiên, sau đó xử lý cột và WHERE. Ví dụ trang tiếp theo có `WHERE customer_id > $2::integer ORDER BY customer_id ASC NULLS FIRST LIMIT $1::integer`. Kiểm tra cả giá trị TOP mỗi lần. Ca ngoài phạm vi trả 50001 trước PG. C dùng lại statement theo phiên và bind giá trị mới, kiểm tra quyền và schema mỗi lần đọc.
+- B đăng ký bind TOP đầu tiên, sau đó xử lý cột và WHERE. Ví dụ trang tiếp theo có `WHERE customer_id > $2::integer ORDER BY customer_id ASC LIMIT $1::integer`. Kiểm tra cả giá trị TOP mỗi lần. Ca ngoài phạm vi trả 50001 trước PG. C dùng lại statement theo phiên và bind giá trị mới, kiểm tra quyền và schema mỗi lần đọc.
 - Client chọn cỡ dương, chốt mốc Id sau khi đọc và đóng thành công cả reader. Trang rỗng kết thúc lượt. Bỏ trang dở khi gặp lỗi hoặc hủy, đóng phiên theo quy tắc bên dưới. Mỗi trang là một truy vấn riêng. [ADR 0002](decisions/0002-pagination.md) ghi giới hạn nhất quán khi dữ liệu thay đổi.
 
 ### CHG-003 · Chẩn đoán nội bộ G5
@@ -139,7 +139,7 @@ C cung cấp catalog mẫu `customers-v1` với `Id → customer_id int4 NOT NUL
 {
   "mappingVersion": "customers-v1",
   "readsCustomers": true,
-  "sql": "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC NULLS FIRST LIMIT 2",
+  "sql": "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $1::integer ORDER BY customer_id ASC LIMIT 2",
   "binds": [{"position": 1, "from": "@minId", "pgType": "int4"}],
   "columns": [
     {"label": "Id", "logical": "int", "physical": "int4", "nullable": false},

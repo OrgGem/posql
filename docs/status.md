@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**24-12-2026 · [G8 đang ở bước lập kế hoạch](g8.md).** Đã ghép `review/g7-performance` vào `main` theo fast-forward, 11 commit từ `595b5f3` đến [11a4113](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). So với `f31d5a7`, các commit sau chỉ cập nhật tài liệu và bằng chứng. [GitHub Actions trên main](https://github.com/OrgGem/posql/actions/runs/51646339243) đạt 3/3 job `verify`, `image` và `load`. Khi push, LOAD-01 làm nóng 3 giây và đo 8 giây mỗi đường. [93 đường đã chấm](g7/results.md) thuộc kết quả G7 riêng. G8 chưa thay đổi mã chạy. Staging giữ mở 0/11.
+**24-12-2026 · [G8 đã ghép, chờ nghiệm thu](g8.md).** Đã ghép `review/g7-performance` vào `main` theo fast-forward, 11 commit từ `595b5f3` đến [11a4113](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). So với `f31d5a7`, các commit sau chỉ cập nhật tài liệu và bằng chứng. [GitHub Actions trên main](https://github.com/OrgGem/posql/actions/runs/51646339243) đạt 3/3 job `verify`, `image` và `load`. Khi push, LOAD-01 làm nóng 3 giây và đo 8 giây mỗi đường. [93 đường đã chấm](g7/results.md) thuộc kết quả G7 riêng. [Kế hoạch G8](https://github.com/OrgGem/posql/commit/f8a4a66073f72bd949982721ad41db5ec5fe468c) đã lên main, [CI đạt 3/3](https://github.com/OrgGem/posql/actions/runs/51650163435). Staging giữ mở 0/11.
 
 **24-12-2026 · [G7](g7/results.md) · Đạt 12/12 tiêu chí lab trên `f31d5a7`.** Nền phát triển `595b5f3`, kế hoạch `7e0c527`, ghép mã `1bb2b9a`, [lần đo đầu](g7/results-519a6cc.md) trên `519a6cc`, tối ưu và đo lại trên `f31d5a7`. Hợp đồng v0.6 giữ Customers mặc định. Bật `sales-v2` riêng cho bộ S/J/K. Hồ sơ này dùng lab cục bộ, tách khỏi [CI cũ](https://github.com/OrgGem/posql/actions/runs/51482929821). Staging mở ở 0/11.
 
@@ -39,7 +39,7 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 
 ## Bàn giao G8
 
-**Chưa triển khai.** Bắt đầu bốn việc tuần 1 cùng lúc. Tất cả dùng [kế hoạch chung](g8.md) và [nguyên tắc chia sẻ](coordination.md). Mỗi luồng cập nhật tệp bàn giao của mình. G8 dùng G7 `f31d5a7` làm đối chứng và đích quay lui.
+**Đã ghép bản thử.** A/B/C giao D kiểm lại trên checkout sạch. Tất cả dùng [kế hoạch chung](g8.md) và [nguyên tắc chia sẻ](coordination.md). Mỗi luồng cập nhật tệp bàn giao của mình. G8 dùng G7 `f31d5a7` làm đối chứng và đích quay lui.
 
 | Luồng | Việc có thể bắt đầu | Đầu ra tiếp theo |
 |---|---|---|

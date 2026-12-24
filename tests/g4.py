@@ -340,11 +340,10 @@ def stalled_tls(cid, pg, service):
 
     # The page variant needs an ordered scan that can send a prefix before
     # reaching the lock at 850. A Sort would wait for all the rows first.
-    # This index and the larger fixture belong only to the cancellation test.
+    # Use the ordinary primary key on the larger cancellation fixture.
     admin(cid, """
         INSERT INTO public.customers
         SELECT i, repeat('x', 50), i FROM generate_series(901, 25000) i;
-        CREATE INDEX customers_page ON public.customers (customer_id ASC NULLS FIRST);
         ANALYZE public.customers;
     """)
     check_stall(cid, pg, service, pages=True)

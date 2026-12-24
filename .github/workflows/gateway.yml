@@ -45,6 +45,7 @@ jobs:
           python3 tests/g6_pg.py
           python3 tests/g7_pg.py
           python3 tests/g7_lab.py --quick
+          python3 tests/g8_lab.py --quick
 
   image:
     if: github.event_name != 'schedule'

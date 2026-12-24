@@ -8,7 +8,7 @@ from smoke import admin
 def run(cid, pg, service):
     """Use a private variant of L and restore the standard fixture at the end."""
     try:
-        # The synchronized policy and index are for cancellation only. The
+        # The synchronized policy is for cancellation only. The
         # independent SqlClient reader relies on the first three Customers.
         admin(cid, """
             BEGIN;
@@ -17,7 +17,6 @@ def run(cid, pg, service):
                 SELECT i, repeat('x', 50), i FROM generate_series(2502, 25000) i;
             TRUNCATE public.orders;
             INSERT INTO public.orders SELECT i, i, true FROM generate_series(1, 25000) i;
-            CREATE INDEX orders_page ON public.orders(order_id ASC NULLS FIRST);
             ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
             CREATE POLICY pause_orders ON public.orders FOR SELECT TO posql_reader
                 USING (CASE WHEN order_id = 850 THEN
@@ -31,6 +30,5 @@ def run(cid, pg, service):
         admin(cid, """
             DROP POLICY IF EXISTS pause_orders ON public.orders;
             ALTER TABLE public.orders DISABLE ROW LEVEL SECURITY;
-            DROP INDEX IF EXISTS public.orders_page;
         """)
         g7_pg.fixture(cid, large=True)

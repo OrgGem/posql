@@ -8,6 +8,7 @@ import select
 import tempfile
 
 import g4
+import g7_pg
 from smoke import ROOT, admin, monitor, postgres, running
 
 # Only the fixture owner can change data. Each step runs between requests on
@@ -79,18 +80,17 @@ def exercise(cid, pg):
 
 
 def summarize(path, size, position):
-    # Never export raw plans, filters, parameter values or relation names.
-    node = json.loads((path / f"{size}-{position}.json").read_text())[0]["Plan"]
     count = 2501 % size if position == "last" else size
-    g4.check(node["Node Type"] == "Limit" and node["Actual Rows"] == count,
-             "EXPLAIN returned an unexpected number of rows")
-    summary = dict(size=size, position=position, rows=count, hits=node["Shared Hit Blocks"],
-                   reads=node["Shared Read Blocks"], nodes=[])
+    details = g7_pg.summarize(path, f"{size}-{position}", count)
+    node = details["plan"]
+    # Preserve the original G6 fields and add all branches in plan.
+    summary = dict(size=size, position=position, rows=count, hits=node["hits"],
+                   reads=node["reads"], nodes=[], **details)
     while node:
-        summary["nodes"].append(node["Node Type"])
-        if "Sort Method" in node:
-            summary.update(sort=node["Sort Method"], sort_kib=node["Sort Space Used"])
-        node = node.get("Plans", [None])[0]
+        summary["nodes"].append(node["operation"])
+        if "sort" in node:
+            summary.update(sort=node["sort"], sort_kib=node["sort_kib"])
+        node = next(iter(node["children"]), None)
     return summary
 
 

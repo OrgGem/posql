@@ -1,8 +1,11 @@
 //! One authenticated TDS connection owns one PostgreSQL session.
+mod admission;
 mod config;
 mod health;
+mod login;
 mod metrics;
 mod stream;
+use admission::{Admission, Permit};
 use config::Settings;
 use metrics::Metrics;
 use posql_core::{Column, Command, Kind, SessionCommand, SqlProfile, Value};
@@ -11,10 +14,7 @@ use posql_tds as tds;
 use std::{
     io,
     net::Ipv4Addr,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::Arc,
     time::{Duration, Instant},
 };
 use tokio::{
@@ -30,36 +30,23 @@ static PROFILE: std::sync::LazyLock<bool> =
 
 struct Gateway {
     settings: Settings,
-    slots: Arc<Semaphore>,
+    admission: Arc<Admission>,
     probe: Semaphore,
-    draining: AtomicBool,
     metrics: Metrics,
 }
 
 impl Gateway {
-    async fn serve(&self, socket: TcpStream, id: u64) -> io::Result<()> {
+    async fn serve(&self, socket: TcpStream, id: u64, mut permit: Permit) -> io::Result<()> {
         socket.set_nodelay(true)?;
-        let (stream, pg) = timeout(Duration::from_secs(10), async {
-            let mut stream = tds::handshake(socket, &self.settings.tls).await?;
-            let (kind, login) = tds::receive(&mut stream).await?;
-            if kind != 0x10 || !self.settings.auth.accepts(&login) {
-                self.metrics.login_failures.inc();
-                tds::send(&mut stream, &tds::error(18456, false)).await?;
-                return Err(io::Error::other("login denied"));
-            }
-            drop(login);
-            let pg = match Session::connect(&self.settings.backend).await {
-                Ok(pg) => pg,
-                Err(reason) => {
-                    self.metrics.login_failures.inc();
-                    tds::send(&mut stream, &tds::error(50002, false)).await?;
-                    return Err(io::Error::other(reason));
-                }
-            };
-            tds::send(&mut stream, &tds::login_ack()).await?;
-            Ok((stream, pg))
-        })
-        .await??;
+        let (stream, pg) = login::establish(
+            &mut permit,
+            &self.metrics,
+            &self.settings.auth,
+            tds::Prelogin::read(socket),
+            async |options| options.accept(&self.settings.tls).await,
+            async || Session::connect(&self.settings.backend).await,
+        )
+        .await?;
         requests(stream, pg, id, self.settings.sql_profile, &self.metrics).await
     }
 }
@@ -198,10 +185,9 @@ async fn main() -> io::Result<()> {
         None => None,
     };
     let gateway = Arc::new(Gateway {
-        slots: Arc::new(Semaphore::new(settings.max_sessions)),
+        admission: Admission::new(settings.limits),
         settings,
         probe: Semaphore::new(1),
-        draining: AtomicBool::new(false),
         metrics: Metrics::default(),
     });
     #[cfg(unix)]
@@ -218,6 +204,13 @@ async fn main() -> io::Result<()> {
     tokio::pin!(shutdown);
     println!("PoSQL listening on {}", listener.local_addr()?);
     let mut supervisor = JoinSet::new();
+    let admission = gateway.admission.clone();
+    supervisor.spawn(async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            admission.sweep();
+        }
+    });
     if let Some(health) = health {
         println!("PoSQL health on {}", health.local_addr()?);
         supervisor.spawn(health::serve(health, gateway.clone()));
@@ -229,25 +222,24 @@ async fn main() -> io::Result<()> {
             biased;
             result = &mut shutdown => break result,
             Some(_) = supervisor.join_next(), if !supervisor.is_empty() => {
-                break Err(io::Error::other("health listener stopped"));
+                break Err(io::Error::other("supervisor stopped"));
             }
             Some(done) = sessions.join_next(), if !sessions.is_empty() => {
                 if done.is_err() { eprintln!("session task failed"); }
             }
             connection = listener.accept() => {
-                let (socket, _) = match connection {
+                let start = tokio::time::Instant::now();
+                let (socket, peer) = match connection {
                     Ok(pair) => pair,
                     Err(error) => break Err(error),
                 };
-                let Ok(permit) = gateway.slots.clone().try_acquire_owned() else {
-                    gateway.metrics.sessions_rejected.inc();
+                let Some(permit) = gateway.admission.accept(peer.ip(), start, &gateway.metrics) else {
                     continue;
                 };
                 id = id.wrapping_add(1);
                 let service = gateway.clone();
                 sessions.spawn(async move {
-                    let _guard = permit;
-                    if let Err(err) = service.serve(socket, id).await
+                    if let Err(err) = service.serve(socket, id, permit).await
                         && err.kind() != io::ErrorKind::UnexpectedEof
                     {
                         eprintln!("session={id} ended kind={:?}", err.kind());
@@ -256,7 +248,8 @@ async fn main() -> io::Result<()> {
             }
         }
     };
-    gateway.draining.store(true, Ordering::Release);
+    let deadline = tokio::time::Instant::now() + gateway.settings.limits.drain;
+    gateway.admission.drain();
     drop(listener);
     eprintln!("draining sessions={}", sessions.len());
     // Observe each completion without letting one panicking session abort the drain.
@@ -267,7 +260,7 @@ async fn main() -> io::Result<()> {
             }
         }
     };
-    if timeout(gateway.settings.drain, finish).await.is_err() {
+    if tokio::time::timeout_at(deadline, finish).await.is_err() {
         eprintln!("drain deadline reached remaining={}", sessions.len());
         sessions.shutdown().await;
     }
@@ -439,7 +432,7 @@ mod tests {
         });
         c.unwrap();
         assert_eq!(calls.get(), 5);
-        let report = metrics.render(0, 2, false);
+        let report = metrics.render(Default::default());
         for line in [
             "posql_session_commands_total 8",
             "posql_queries_started_total 5",
@@ -480,7 +473,7 @@ mod tests {
         assert_eq!(calls.get(), 1);
         assert!(
             metrics
-                .render(0, 1, false)
+                .render(Default::default())
                 .contains("posql_queries_failed_total 1\n")
         );
     }

@@ -266,7 +266,7 @@ pub(super) fn plan(
         Scalar::Bind(position).append(&mut sql);
     }
     if let Some(limit) = limit {
-        sql.push_str(" ORDER BY o.order_id ASC NULLS FIRST");
+        sql.push_str(" ORDER BY o.order_id ASC");
         limit.append(&mut sql);
     }
     if rpc == inputs.is_empty() {

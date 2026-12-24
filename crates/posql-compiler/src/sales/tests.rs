@@ -1,4 +1,4 @@
-//! Independent SQL, binding and TDS schema expectations from docs/g7/workload.md.
+//! G7 request and schema fixtures with SQL expectations from docs/g8/order-by.md.
 use crate::{classify, compile};
 use posql_core::{
     Column, Command, Kind, MAPPING_VERSION, QueryPlan, SessionCommand, Source,
@@ -118,7 +118,7 @@ fn page_schema_and_bind_positions_match_j1_j2() {
         ("RankKey", Kind::Int, false),
         ("Paid", Kind::Bit, true),
     ];
-    let order = " ORDER BY o.order_id ASC NULLS FIRST LIMIT ";
+    let order = " ORDER BY o.order_id ASC LIMIT ";
     for take in [0, 1, 2, 256, 1000] {
         let page = query(J1, &[("@TAKE".into(), Some(take))]);
         assert_eq!(page.sql, format!("{EXPECTED_PAGE}{order}$1::integer"));
@@ -304,6 +304,7 @@ fn only_verified_shapes_and_parameters_reach_sales_plans() {
         (" ASC", ""),
         ("ASC", "ASC, c.Id ASC"),
         ("ASC", "ASC NULLS FIRST"),
+        ("ASC", "ASC NULLS LAST"),
         ("ASC", "ASC LIMIT /* comment */ ALL"),
         ("ASC", "ASC OFFSET 1 ROWS"),
         ("ASC", "ASC; DELETE FROM dbo.Orders"),

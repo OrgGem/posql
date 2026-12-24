@@ -283,7 +283,7 @@ mod tests {
                 let first = usize::from(n > 0);
                 assert!(
                     metrics
-                        .render(0, 1, false)
+                        .render(Default::default())
                         .contains(&format!("posql_time_to_first_row_seconds_count {first}"))
                 );
                 if n > 1000 {
@@ -436,7 +436,7 @@ mod tests {
         if stall_cancel {
             assert!(
                 metrics
-                    .render(0, 1, false)
+                    .render(Default::default())
                     .contains("posql_cancel_send_failures_total 1")
             );
         }
@@ -752,7 +752,7 @@ mod tests {
             })
             .await;
             drop(pg);
-            let report = metrics.render(0, 1, false);
+            let report = metrics.render(Default::default());
             assert!(report.contains("posql_cancellations_total 1\n"));
             assert!(report.contains("posql_cancel_send_failures_total 0\n"));
             assert!(report.contains("posql_time_to_first_row_seconds_count 1\n"));

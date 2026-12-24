@@ -230,31 +230,69 @@ fn check_prelogin(data: &[u8]) -> io::Result<()> {
     Err(invalid())
 }
 
+/// Only a fully received and validated options message can advance to TLS.
+/// This boundary lets the caller enforce a separate first-message deadline.
+pub struct Prelogin<S>(S);
+
+impl<S: AsyncRead + AsyncWrite + Unpin> Prelogin<S> {
+    pub async fn read(mut socket: S) -> io::Result<Self> {
+        let (kind, data) = receive(&mut socket).await?;
+        if kind != PRELOGIN {
+            return Err(invalid());
+        }
+        check_prelogin(&data)?;
+        Ok(Self(socket))
+    }
+
+    pub async fn accept(mut self, tls: &TlsAcceptor) -> io::Result<TlsStream<Transport<S>>> {
+        send(&mut self.0, PRELOGIN_REPLY).await?;
+        let mut stream = tls
+            .accept(Transport::new(self.0))
+            .await
+            .map_err(|_| Error::other("TLS handshake failed"))?;
+        let adapter = stream.get_mut().get_mut().get_mut();
+        if adapter.remaining != 0 || adapter.filled != 0 || !adapter.output.is_empty() {
+            return Err(invalid());
+        }
+        adapter.handshake = false;
+        Ok(stream)
+    }
+}
+
 pub async fn handshake<S: AsyncRead + AsyncWrite + Unpin>(
-    mut socket: S,
+    socket: S,
     tls: &TlsAcceptor,
 ) -> io::Result<TlsStream<Transport<S>>> {
-    let (kind, data) = receive(&mut socket).await?;
-    if kind != PRELOGIN {
-        return Err(invalid());
-    }
-    check_prelogin(&data)?;
-    send(&mut socket, PRELOGIN_REPLY).await?;
-    let mut stream = tls
-        .accept(Transport::new(socket))
-        .await
-        .map_err(|_| Error::other("TLS handshake failed"))?;
-    let adapter = stream.get_mut().get_mut().get_mut();
-    if adapter.remaining != 0 || adapter.filled != 0 || !adapter.output.is_empty() {
-        return Err(invalid());
-    }
-    adapter.handshake = false;
-    Ok(stream)
+    Prelogin::read(socket).await?.accept(tls).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn prelogin_requires_complete_options_before_reply() {
+        let (mut peer, socket) = tokio::io::duplex(128);
+        peer.write_all(&packet_header(PRELOGIN, 10, 1, false))
+            .await
+            .unwrap();
+        peer.write_all(&PRELOGIN_REPLY[..10]).await.unwrap();
+        let mut read = Box::pin(Prelogin::read(socket));
+        tokio::select! {
+            biased;
+            _ = &mut read => panic!("not at EOM"),
+            _ = std::future::ready(()) => (),
+        }
+        peer.write_all(&packet_header(PRELOGIN, PRELOGIN_REPLY.len() - 10, 2, true))
+            .await
+            .unwrap();
+        peer.write_all(&PRELOGIN_REPLY[10..]).await.unwrap();
+        drop(read.await.unwrap());
+        assert_eq!(peer.read(&mut [0; 1]).await.unwrap(), 0);
+        let (mut peer, socket) = tokio::io::duplex(128);
+        send(&mut peer, PRELOGIN_REPLY).await.unwrap();
+        assert!(Prelogin::read(socket).await.is_err());
+    }
+
     #[tokio::test]
     async fn only_tls_handshake_records_use_prelogin_framing() {
         let mut wire = Transport::new(Vec::new());

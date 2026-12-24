@@ -45,9 +45,11 @@ def admin(cid, sql):
 
 
 @contextmanager
-def postgres(*, publish_tds=False):
+def postgres(*, publish_tds=False, parallel_lab=False):
     ports = ["-p", "127.0.0.1::1433"] if publish_tds else []
-    cid = docker("run", "-d", "--pull=never", "-p", "127.0.0.1::5432", *ports,
+    # Ten parallel joins on M need more than Docker's default 64 MiB /dev/shm.
+    shared_memory = ["--shm-size=512m"] if parallel_lab else []
+    cid = docker("run", "-d", "--pull=never", *shared_memory, "-p", "127.0.0.1::5432", *ports,
                  "-e", "POSTGRES_PASSWORD", IMAGE, POSTGRES_PASSWORD=secrets.token_hex(24))
     try:
         port = docker("port", cid, "5432/tcp").rsplit(":", 1)[1]

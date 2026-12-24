@@ -1,13 +1,10 @@
 //! Loopback-only HTTP endpoints for the local supervisor. One request per connection.
-use crate::Gateway;
-use std::{
-    io,
-    sync::{Arc, atomic::Ordering},
-    time::Duration,
-};
+use crate::{Gateway, admission::Admission};
+use std::{io, sync::Arc, time::Duration};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
+    sync::Semaphore,
     task::JoinSet,
     time::timeout,
 };
@@ -28,17 +25,20 @@ pub async fn serve(listener: TcpListener, service: Arc<Gateway>) -> io::Result<(
     }
 }
 
-async fn ready(gw: &Gateway) -> bool {
-    let accepting = || !gw.draining.load(Ordering::Acquire) && gw.slots.available_permits() > 0;
-    if !accepting() {
+async fn ready(
+    admission: &Admission,
+    slot: &Semaphore,
+    probe: impl Future<Output = Result<(), &'static str>>,
+) -> bool {
+    if !admission.accepting() {
         return false;
     }
     // At most one additional PG connection, budgeted separately from TDS.
-    let Ok(_guard) = gw.probe.try_acquire() else {
+    let Ok(_guard) = slot.try_acquire() else {
         return false;
     };
-    let result = timeout(Duration::from_secs(3), gw.settings.backend.probe()).await;
-    matches!(result, Ok(Ok(()))) && accepting()
+    let result = timeout(Duration::from_secs(3), probe).await;
+    matches!(result, Ok(Ok(()))) && admission.accepting()
 }
 
 fn path(headers: &[u8]) -> Option<&str> {
@@ -64,23 +64,13 @@ async fn respond(mut socket: TcpStream, gw: &Gateway) -> io::Result<()> {
     let (status, body) = match path(&buf[..len]) {
         Some("/live") => ("200 OK", "live\n".into()),
         Some("/ready") => {
-            if ready(gw).await {
+            if ready(&gw.admission, &gw.probe, gw.settings.backend.probe()).await {
                 ("200 OK", "ready\n".into())
             } else {
                 ("503 Service Unavailable", "not ready\n".into())
             }
         }
-        Some("/metrics") => {
-            let max = gw.settings.max_sessions;
-            (
-                "200 OK",
-                gw.metrics.render(
-                    max - gw.slots.available_permits(),
-                    max,
-                    gw.draining.load(Ordering::Acquire),
-                ),
-            )
-        }
+        Some("/metrics") => ("200 OK", gw.metrics.render(gw.admission.snapshot())),
         _ => ("404 Not Found", "not found\n".into()),
     };
     let response = format!(
@@ -93,6 +83,65 @@ async fn respond(mut socket: TcpStream, gw: &Gateway) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn readiness_checks_both_budgets_before_and_after_a_single_probe() {
+        use crate::{config::Limits, metrics::Metrics};
+        use std::{future::pending, net::Ipv4Addr};
+        use tokio::time::Instant;
+
+        let metrics = Metrics::default();
+        let gate = Admission::new(Limits {
+            preauth: 2,
+            per_ip: 1,
+            sessions: 1,
+            ..Limits::load(|_| Ok(None)).unwrap()
+        });
+        let slot = Semaphore::new(1);
+        let accept = |n| {
+            gate.accept(Ipv4Addr::new(192, 0, 2, n).into(), Instant::now(), &metrics)
+                .unwrap()
+        };
+        let skip = || ready(&gate, &slot, async { panic!("probe must be skipped") });
+        let ok = || ready(&gate, &slot, async { Ok(()) });
+        let busy = slot.try_acquire().unwrap();
+        assert!(!skip().await);
+        drop(busy);
+        let mut first = accept(1);
+        assert!(ok().await); // only the per-IP limit is full
+        let mut second = None;
+        assert!(
+            !ready(&gate, &slot, async {
+                second = Some(accept(2));
+                Ok(())
+            })
+            .await
+        );
+        assert!(!skip().await);
+        drop(second);
+        assert!(
+            !ready(&gate, &slot, async {
+                assert!(first.promote().unwrap());
+                Ok(())
+            })
+            .await
+        );
+        assert!(!skip().await);
+        drop(first);
+        assert!(!ready(&gate, &slot, async { Err("unavailable") }).await);
+        let start = Instant::now();
+        assert!(!ready(&gate, &slot, pending()).await);
+        assert_eq!(start.elapsed(), Duration::from_secs(3));
+        assert!(ok().await);
+        assert!(
+            !ready(&gate, &slot, async {
+                gate.drain();
+                Ok(())
+            })
+            .await
+        );
+        assert!(!skip().await);
+    }
 
     #[test]
     fn only_routes_exact_get_requests() {

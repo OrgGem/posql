@@ -18,28 +18,31 @@
 | B5 | Đã ghép và kiểm tra trong lab | Ánh xạ customers-v1, truy vấn chuẩn D5.1 | [Kế hoạch G5](../g5.md) · Khóa ngữ nghĩa, thử giảm chi phí compile theo số liệu | ROW-05, PLAN-05, BASE-05, TDS-05 |
 | B6 | Đã nghiệm thu trong lab | Parser 0.64 và CHG-004 | [Kế hoạch G6](../g6.md) · TOP int, LIMIT có kiểu và trường hợp từ chối | PLAN-06, REJ-06, PAGE-06 |
 | B7 | Đã ghép và kiểm tra compiler tại `f31d5a7` | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
-| B8 | Đề xuất, chưa triển khai | CHG-006, khóa chính C xác minh, mẫu G6/G7 | [G8](../g8.md) · Bỏ chỉ định vị trí NULL trên hai khóa chính, giữ thứ tự SortKey | ORD-08, DATA-08, PLAN-08 |
+| B8 | Đã triển khai, đạt 30 ca compiler | CHG-006, khóa chính C xác minh, mẫu G6/G7 | [G8](../g8.md) · Bỏ chỉ định vị trí NULL trên hai khóa chính, giữ thứ tự SortKey | ORD-08, DATA-08, PLAN-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G8
 
-**Kế hoạch cho [CHG-006](../coordination.md) · [v0.7 đề xuất](../contracts.md).** B giữ phạm vi `posql-compiler`. Mốc đã chấm là [G7 tại `f31d5a7`](../g7/results.md). [Thử nghiệm một triệu đơn](../g7/review.md) được ghi tại `11a4113`. Chưa có kết quả G8. [Staging](../g4/acceptance.md) vẫn mở 0/11.
+**[CHG-006](../coordination.md) · [hợp đồng v0.7](../contracts.md) · tiêu chí `f8a4a66`.** B đã kiểm tra riêng `posql-compiler`. D tổng hợp kết quả trên bản ghép. Giữ [G7 tại `f31d5a7`](../g7/results.md) làm đối chứng. [Staging](../g4/acceptance.md) vẫn mở 0/11.
 
-| Việc | Đầu vào và thao tác | Điều kiện bàn giao |
+| Việc | Thay đổi | Kết quả và bàn giao |
 |---|---|---|
-| B8.1 · Chốt ORD-08 | Cùng C và D xác nhận [SQL, bind và dữ liệu mẫu](../g8/order-by.md). Sửa kỳ vọng trong [tests.rs](../../crates/posql-compiler/src/tests.rs) và [sales/tests.rs](../../crates/posql-compiler/src/sales/tests.rs) trước mã nguồn | Trên G7, xác nhận đúng các khác biệt SQL dự kiến ở 13 vị trí Customers và một vị trí dùng chung của Sales. Giữ ca âm tính và đối chứng SortKey |
-| B8.2 · Customers | Sau B8.1, sửa `order_and_limit` trong [lib.rs](../../crates/posql-compiler/src/lib.rs) theo từng khóa đã phân giải | Cả hai hồ sơ sinh `customer_id ASC` hoặc `DESC`. SortKey vẫn chỉ rõ vị trí NULL. Kiểm hai khóa, alias, TOP hằng và tham số, mốc NULL và biên int32 |
-| B8.3 · Sales | Có thể làm song song B8.2. Sửa đoạn cuối J1/J2 trong [sales.rs](../../crates/posql-compiler/src/sales.rs), giữ `check_order`, phép nối, kiểu và thứ tự bind | Chỉ nhận `o.Id ASC` như G7, sinh `o.order_id ASC`. S và K không đổi. Chuyển hai mẫu trang cho C đối chiếu SQL PG trực tiếp |
-| B8.4 · Xác nhận khi ghép | Chạy lại toàn bộ ca compiler và so từng trường của plan. Cùng A/D xác nhận lỗi 50001 trước executor. Chuyển dữ liệu có SortKey trùng và NULL cho C/D | D nhận SHA, kết quả từng nhóm và sai khác SQL cho [ORD-08](../g8/acceptance.md). C/D đối chiếu [DATA-08 và PLAN-08](../g8/plans.md) trước [đợt đo chung](../g8/benchmark.md) |
+| B8.1 · Chốt ORD-08 | Cập nhật [kỳ vọng SQL](../g8/order-by.md) ở 13 vị trí trong [tests.rs](../../crates/posql-compiler/src/tests.rs) và đoạn chung J1/J2 trong [sales/tests.rs](../../crates/posql-compiler/src/sales/tests.rs) | Trước khi sửa compiler, 11 trong 28 ca thường thất bại ở các phép so SQL dự kiến. Hai ca mới kiểm từng khóa và các dạng bị từ chối trên cả hai hồ sơ |
+| B8.2 · Customers | [`order_and_limit`](../../crates/posql-compiler/src/lib.rs) chọn hậu tố theo từng trường đã phân giải và chiều sắp xếp | Cả hai hồ sơ sinh `customer_id ASC` hoặc `customer_id DESC`. Giữ `ASC NULLS FIRST` và `DESC NULLS LAST` cho SortKey kể cả khi lọc IS NOT NULL. Bí danh chứa `NULLS FIRST` hoặc `NULLS LAST` giữ nguyên |
+| B8.3 · Sales | [`sales::plan`](../../crates/posql-compiler/src/sales.rs) sinh `ORDER BY o.order_id ASC` cho J1 và J2 | Vẫn cần ASC tường minh, giữ phép nối, kiểu và thứ tự bind. S và K không đổi. C đối chiếu [SQL PG trực tiếp](../../crates/posql-postgres/examples/sales_load.rs) |
+| B8.4 · Kiểm tra | Đạt 30/30 ca thường, fmt và Clippy. Crate không có doc test. `measure_compile` là phép đo riêng của D | A/D kiểm 50001 trước executor, 22 ca G6 và 24 ca G7. C/D đối chiếu [DATA-08 và PLAN-08](../g8/plans.md) trước [đợt đo chung](../g8/benchmark.md) |
 
-Chạy từ gốc repo khi triển khai. Giữ 28 ca thường của G7 và bổ sung các ca ORD-08. Nếu sai thứ tự, mất ca từ chối hoặc đổi bind, B giữ ca tái hiện và báo D dừng ghép.
+[Client SqlClient G8](../../tests/clients/dotnet/G8.cs) đã chạy thử trên G7 qua TLS hai chặng với PG 17.12 tạm. `g8 sort` nhận 18 hàng qua 4 yêu cầu ở mỗi hồ sơ. `g8 million` khớp độ dài và SHA-256 của cả bốn trang, tổng 2.512 hàng. `g8 load` đo một RPC mỗi lượt, so từng ô và metadata, chỉ băm trong lượt kiểm chức năng riêng. Các lần chạy ngắn trên G7 dùng để kiểm công cụ. D chấm [PERF-08](../g8/acceptance.md) trên lịch riêng.
+
+Tái hiện từ gốc repo với các phụ thuộc đã tải. [Kiểm thử bộ chấm](../../tests/test_g8.py) dùng dữ liệu giả lập.
 
 ```sh
 cargo fmt -p posql-compiler --check
-cargo test --locked -p posql-compiler --all-targets
-cargo clippy --locked -p posql-compiler --all-targets -- -D warnings
-cargo test --locked -p posql-compiler --doc
+cargo test --locked --offline -p posql-compiler --all-targets
+cargo clippy --locked --offline -p posql-compiler --all-targets -- -D warnings
+cargo test --locked --offline -p posql-compiler --doc
+python3 -m unittest discover -s tests -p 'test_g8.py'
 ```
 
 ## Bàn giao G7

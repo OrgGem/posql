@@ -1,6 +1,6 @@
 # G8 · Đo hồi quy và hiệu quả của ORDER BY
 
-**Thiết kế phép đo, chưa có số liệu G8.** D đề xuất giữ nguyên 93 đường của [G7](../g7/benchmark.md) và thêm 114 đường. Phần mới so sánh trực tiếp hai gateway với cùng driver và cùng dữ liệu, bao gồm trường hợp trang nhỏ có nhiều lượt truy cập bộ đệm hơn. Các ngưỡng chỉ áp dụng trong lab. Chốt trước khi chạy theo [CHG-006](../coordination.md).
+**Phép đo theo tiêu chí đã khóa.** D giữ nguyên 93 đường của [G7](../g7/benchmark.md) và thêm 114 đường. Phần mới so sánh trực tiếp hai gateway với cùng driver và cùng dữ liệu, bao gồm trường hợp trang nhỏ có nhiều lượt truy cập bộ đệm hơn. Các ngưỡng chỉ áp dụng trong lab. Chốt trước khi chạy theo [CHG-006](../coordination.md).
 
 ## Đối chứng cố định
 
@@ -30,7 +30,7 @@ Một đường đo một phương thức truy cập ở một cấu hình. Mộ
 | PERF-08 | G7/G8 đọc một trang trên M, 4 trang × 2 mức phiên × 3 cặp | 48 | 60 phút |
 | **Tổng** | **69 + 24 + 114** | **207** | **6 giờ 27 phút** |
 
-Dự phòng thêm thời gian build, nạp dữ liệu, mở kết nối, dọn, thử lỗi và lưu hồ sơ. [Workflow G7](../../.github/workflows/g7.yml) giới hạn 355 phút. D dự kiến dùng hai job đo thủ công nối tiếp trên máy ổn định, 244 phút 30 giây và 142 phút 30 giây tối thiểu. Tách build và kiểm chức năng trước đó. Chuyển nguyên bộ binary đã băm qua hai job, kiểm lại băm và môi trường trước khi chạy. Không chia hai phía một cặp sang hai job. Có thể chạy hết ở một máy lab riêng. Giữ CI khi push ở chế độ nhanh.
+Dự phòng thêm thời gian build, nạp dữ liệu, mở kết nối, dọn, thử lỗi và lưu hồ sơ. [Workflow G7](../../.github/workflows/g7.yml) giới hạn 355 phút. D dùng hai job đo thủ công nối tiếp trên máy ổn định, 244 phút 30 giây và 142 phút 30 giây tối thiểu. Tách build và kiểm chức năng trước đó. Chuyển nguyên bộ binary đã băm qua hai job, kiểm lại băm và môi trường trước khi chạy. Không chia hai phía một cặp sang hai job. Có thể chạy hết ở một máy lab riêng. Giữ CI khi push ở chế độ nhanh.
 
 ## 93 đường kế thừa
 
@@ -53,12 +53,55 @@ Dự phòng thêm thời gian build, nạp dữ liệu, mở kết nối, dọn,
 - **Đối chiếu.** Lần lượt Customers, L, M. Với Customers và L chọn 256 rồi 1.000. M chọn `first256`, `first1000`, `middle256`, `middle1000`. Mỗi trường hợp chạy 1 rồi 10 phiên. Bắt đầu cặp đầu bằng G7 rồi G8, đảo thứ tự sau mỗi cặp, kể cả khi chuyển tổ hợp. Chốt toàn bộ thứ tự trong manifest. Các cặp hiệu chuẩn có lịch riêng.
 - **Điều kiện đồng nhất.** Mở gateway mới cho mỗi đường. Dùng cùng cấu hình được hai bản hỗ trợ, S=16, G8 dùng mặc định P=32 và I=16. PG và TDS đều xác minh TLS, một kết nối mỗi phiên, không pooling hoặc MARS. NOCOUNT OFF. Không gọi probe, lệnh S hoặc EXPLAIN trong cửa sổ đo. Giữ một yêu cầu đang chạy mỗi phiên. Kiểm tra mọi ô, thứ tự và metadata qua client độc lập. Băm trang M một lần trước khi đo theo C8.1. Không ghi dữ liệu hàng vào log.
 - **Lấy mẫu.** Đồng bộ client sau khi mở, làm nóng và loại toàn bộ lượt làm nóng. Đo bằng đồng hồ đơn điệu từ trước lệnh đầu tới đóng reader cuối. Hoàn tất lượt đã bắt đầu, dùng thời gian thực khi tính tốc độ. Lấy phân vị theo thứ hạng làm tròn lên trên các lượt của cả đường. Tối thiểu 100 lượt hoàn tất mỗi đường, kể cả hiệu chuẩn. Không lỗi, dở, từ chối hoặc sai bộ đếm. Lưu N, p50/p95/p99, hàng đầu, tốc độ, CPU/1.000 hàng, RSS và số phiên đỉnh. Dưới 1.000 mẫu chỉ dùng p99 để chẩn đoán.
-- **Quyết định đề xuất.** Với từng cặp, đặt R bằng p95 G8 chia p95 G7 và T bằng lượt/giây G8 chia lượt/giây G7. Mọi cặp phải có R ≤ 1,10 và T ≥ 0,90. Trên M, mỗi tổ hợp trang và mức phiên còn phải có trung vị của ba R ≤ 0,80, tức giảm ít nhất 20%. Mức này lớn hơn biên nhiễu 10% của phép hiệu chuẩn. Báo riêng cả tám trung vị. Đạt PLAN-08 mà trượt ngưỡng này vẫn chưa đạt PERF-08.
+- **Điều kiện xét đạt.** Với từng cặp, đặt R bằng p95 G8 chia p95 G7 và T bằng lượt/giây G8 chia lượt/giây G7. Mọi cặp phải có R ≤ 1,10 và T ≥ 0,90. Trên M, mỗi tổ hợp trang và mức phiên còn phải có trung vị của ba R ≤ 0,80, tức giảm ít nhất 20%. Mức này lớn hơn biên nhiễu 10% của phép hiệu chuẩn. Báo riêng cả tám trung vị. Đạt PLAN-08 mà trượt ngưỡng này vẫn chưa đạt PERF-08.
 
 ## Công cụ, tính toàn vẹn và tiến độ
 
-D dự kiến bổ sung `tests/g8_lab.py`, `tests/g8_load.py`, `tests/test_g8.py` và `.github/workflows/g8.yml`. [Bàn giao D](../streams/d-integration.md) mô tả cách ghép bộ hiện có. Kiểm các biên chính xác bằng so sánh trước khi làm tròn, thiếu hoặc trùng đường, nhầm phiên bản, lệch thứ tự, sai số hàng, mẫu số 0, số không hữu hạn, gián đoạn và trường hợp một trong tám trung vị trượt.
+D đã bổ sung `tests/g8_lab.py`, `tests/g8_load.py`, `tests/test_g8.py` và `.github/workflows/g8.yml`. [Bàn giao D](../streams/d-integration.md) mô tả cách ghép bộ hiện có. Kiểm các biên chính xác bằng so sánh trước khi làm tròn, thiếu hoặc trùng đường, nhầm phiên bản, lệch thứ tự, sai số hàng, mẫu số 0, số không hữu hạn, gián đoạn và trường hợp một trong tám trung vị trượt.
 
 Lưu dưới `docs/evidence/g8/<sha>/<run-id>/` với `manifest.json`, `functional/`, `plans/`, `legacy/`, `sales/`, `perf/`, `back/`, `result.json` và `decision.md`. Mỗi nhóm ghi một dòng vào `trials.jsonl` sau mỗi đường. Cập nhật `progress.json` nguyên tử sau mỗi đường, mỗi 30 giây và khi dừng. Hiển thị mã bài, đường hiện tại, số hoàn tất trên tổng, pha, số phiên, giờ UTC, thời lượng, dự kiến còn lại và lý do dừng. Lọc theo [quy tắc A](admission.md).
 
 Lần đo bị gián đoạn phải giữ thư mục dở và chạy lại cả tổ hợp bị ảnh hưởng với cùng băm và hiệu chuẩn hợp lệ. Không thay thế lượt trượt ngưỡng bằng lượt chạy lại. Không cộng lượt của các ứng viên khác nhau. Đổi binary, SQL, client, dữ liệu hoặc quy tắc chấm thì khóa lại phiên bản và đo lại toàn bộ. D ghi kết luận cho [từng mã](acceptance.md), gồm giới hạn và người xử lý tiếp.
+
+## Thực thi trên bản ghép
+
+Cố định tiêu chí tại [f8a4a66](https://github.com/OrgGem/posql/commit/f8a4a66073f72bd949982721ad41db5ec5fe468c). [CI thủ công](../../.github/workflows/g8.yml) tạo bốn checkout độc lập và chuyển cùng bộ Release có băm tới hai lượt đo. [CI thường](../../.github/workflows/gateway.yml) chỉ thêm kiểm tra nhanh G8. Trên máy riêng, dùng checkout sạch và thư mục báo cáo mới bên ngoài Git. Chạy các kiểm tra trong [README](../../README.md), cả build .NET Debug và Release, [hai cấu hình image](../../deploy/README.md), các ca PG, hủy và quay lui trước khi chấm.
+
+Dùng `lab` làm thư mục cha chứa ba checkout g5, g6, g7 đã ghim, từng bản build bằng `cargo build --locked --release --bin posql-server`. Biến `out` là thư mục báo cáo. Chạy từ gốc checkout G8 với PostgreSQL tạm đã ghim. Không dùng chung thư mục đích Cargo giữa các phiên bản.
+
+```bash
+set -euo pipefail
+g5="$lab/g5/target/release/posql-server"
+g6="$lab/g6/target/release/posql-server"
+g7="$lab/g7/target/release/posql-server"
+mkdir -p "$out/plans"
+cargo build --locked --release --bin posql-server --example pg_load --example sales_load
+dotnet restore --locked-mode tests/clients/dotnet
+dotnet build --no-restore tests/clients/dotnet
+dotnet build --no-restore -c Release tests/clients/dotnet
+python3 tests/g6_lab.py --g5 "$g5" --out "$out/g6.json"
+python3 tests/g7_lab.py --g6 "$g6" --out "$out/g7.json"
+python3 tests/g6_pg.py --out "$out/plans/customers.json"
+python3 tests/g7_pg.py --out "$out/plans/sales-l.json"
+python3 tests/g7_pg.py --million --baseline "$lab/g7" --out "$out/plans"
+python3 tests/g8_lab.py --g7 "$g7" --out "$out/functional"
+python3 tests/g6_load.py probe --g5 "$g5" --out "$out/probe6"
+python3 tests/g7_load.py probe --g6 "$g6" --out "$out/probe7"
+python3 tests/g8_load.py quick --g7 "$g7" --out "$out/quick"
+test -z "$(git status --porcelain)"
+```
+
+[Chạy nhanh](../../tests/g8_load.py) gồm 32 đường, mỗi đường làm nóng 1 giây và đo 2 giây. Chỉ dùng để thử giao thức, xác minh dữ liệu và dọn phiên. Riêng bộ so G7/G8 dùng `--shm-size=512m` cho Docker PG ở cả hai phía. Mặc định 64 MiB không đủ cho nhiều phép nối song song trên M. Giữ nguyên `work_mem`, `shared_buffers` và các lựa chọn planner. Khi có parallel worker, kiểm riêng danh sách PID của client có TLS, số worker là dữ liệu chẩn đoán.
+
+```bash
+python3 -u tests/g6_load.py calibrate --g5 "$g5" --out "$out/legacy/calibration"
+python3 -u tests/g6_load.py reg --g5 "$g5" --calibration "$out/legacy/calibration" --out "$out/legacy/reg"
+python3 -u tests/g6_load.py pages --g5 "$g5" --calibration "$out/legacy/calibration" --out "$out/legacy/pages"
+python3 -u tests/g7_load.py calibrate --g6 "$g6" --out "$out/calibration"
+python3 -u tests/g7_load.py compat --g6 "$g6" --calibration "$out/calibration" --out "$out/compat"
+python3 -u tests/g7_load.py sales --g6 "$g6" --calibration "$out/calibration" --out "$out/sales"
+python3 -u tests/g8_load.py perf --g7 "$g7" --out "$out/perf"
+python3 tests/g8_verify.py "$out"
+```
+
+Chỉ tiếp tục nhóm phụ thuộc khi hiệu chuẩn đạt. Khi một cặp đo trượt ngưỡng, giữ báo cáo và tiếp tục các nhóm độc lập đủ điều kiện. Có thể tách riêng từng nhóm của PERF-08 bằng `--workload customers`, `--workload sales`, `--workload million`, mỗi nhóm ghi vào thư mục riêng. Phải chạy đúng thứ tự và đủ bộ 30, 30, 54 đường. Dùng `python3 tests/g8_verify.py "$out" --perf "$out/customers" "$out/sales-l" "$out/million"` với đúng ba thư mục. [Bộ đối chiếu](../../tests/g8_verify.py) tính lại từng kết quả từ dữ liệu gốc, kiểm lịch, bản ghép, tiêu chí, băm client, cấu hình và độ ổn định. Xem `load-result.json` để biết ba quyết định độc lập. Lưu riêng mọi lần chấm dở.

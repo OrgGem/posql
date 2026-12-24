@@ -3,9 +3,18 @@ mod response;
 mod rpc;
 mod transport;
 pub use response::{ResponseStats, ResponseWriter, error, login_ack, set_ack};
-pub use transport::{Transport, handshake, receive, send};
+pub use transport::{Prelogin, Transport, handshake, receive, send};
 
 use subtle::ConstantTimeEq;
+
+/// Internal admission policy distinguishes a structurally valid denial.
+/// Both denial cases must produce the same generic response on the wire.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LoginStatus {
+    Accepted,
+    Denied,
+    Malformed,
+}
 
 pub struct Login {
     user: Vec<u8>,
@@ -38,6 +47,10 @@ impl Login {
     }
 
     pub fn accepts(&self, data: &[u8]) -> bool {
+        self.check(data) == LoginStatus::Accepted
+    }
+
+    pub fn check(&self, data: &[u8]) -> LoginStatus {
         // The fixed TDS 7.4 header precedes variable UTF-16LE fields.
         // SQL authentication only, no user instances or password changes.
         if data.len() < 94
@@ -48,7 +61,7 @@ impl Login {
             || data[80..82] != [0, 0]
             || data[88..90] != [0, 0]
         {
-            return false;
+            return LoginStatus::Malformed;
         }
         let mut next = 94;
         let mut field = |index: usize| {
@@ -62,10 +75,14 @@ impl Login {
             data.get(offset..next)
         };
         let (Some(user), Some(password), Some(database)) = (field(40), field(44), field(68)) else {
-            return false;
+            return LoginStatus::Malformed;
         };
         let credentials = user.ct_eq(&self.user) & password.ct_eq(&self.password);
-        bool::from(credentials) && database == b"S\0a\0l\0e\0s\0"
+        if bool::from(credentials) && database == b"S\0a\0l\0e\0s\0" {
+            LoginStatus::Accepted
+        } else {
+            LoginStatus::Denied
+        }
     }
 }
 
@@ -151,6 +168,12 @@ mod tests {
             let mut invalid = packet.clone();
             invalid[index] = value;
             assert!(!login.accepts(&invalid));
+            let expected = if index >= 94 {
+                LoginStatus::Denied
+            } else {
+                LoginStatus::Malformed
+            };
+            assert_eq!(login.check(&invalid), expected);
         }
     }
 
