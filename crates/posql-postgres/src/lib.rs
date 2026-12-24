@@ -7,20 +7,24 @@ mod prepared;
 mod profile;
 #[cfg(test)]
 mod sales;
+mod transaction;
 
 pub use backend::Backend;
 use postgres_native_tls::MakeTlsConnector;
 use prepared::{Prepared, Relations};
 use profile::Profile;
+use std::sync::Arc;
+use transaction::{Cleanup, ReadTransaction};
 
 use futures_util::{Stream, StreamExt, TryStreamExt, pin_mut};
 use posql_core::{Column, Kind, QueryPlan, Source, SqlProfile, Value};
 use tokio::{
-    sync::mpsc::Sender,
+    runtime::Handle,
+    sync::mpsc::{Sender, error::TrySendError},
     task::JoinHandle,
     time::{Duration, timeout},
 };
-use tokio_postgres::{Client, GenericClient, NoTls, Row, Statement, Transaction, types::Type};
+use tokio_postgres::{Client, GenericClient, NoTls, Row, Statement, types::Type};
 
 const MAX_ROWS: usize = 1_000;
 const MAX_ROW_BYTES: usize = 1 << 20;
@@ -30,7 +34,9 @@ const CLOSED: &str = "Result consumer disconnected";
 const TOO_LARGE: &str = "Result exceeds the PoC limit";
 
 pub struct Session {
-    client: Client,
+    client: Arc<Client>,
+    runtime: Handle,
+    cleanup: Cleanup,
     driver: JoinHandle<()>,
     sql_profile: SqlProfile,
     tls: Option<MakeTlsConnector>,
@@ -41,6 +47,9 @@ pub struct Session {
 impl Drop for Session {
     fn drop(&mut self) {
         // Never leave a connection task detached if the frontend disappears.
+        if let Cleanup::Pending(task) = &self.cleanup {
+            task.abort();
+        }
         self.driver.abort();
     }
 }
@@ -56,7 +65,9 @@ impl Session {
     async fn open(backend: &Backend) -> Result<Self, &'static str> {
         let (client, driver) = backend.open().await?;
         let session = Self {
-            client,
+            client: Arc::new(client),
+            runtime: Handle::current(),
+            cleanup: Cleanup::Idle,
             driver,
             sql_profile: backend.sql_profile,
             tls: backend.tls.clone(),
@@ -96,6 +107,10 @@ impl Session {
         // Only restore statements on success. Any error or dropped future
         // invalidates both, without retrying a possibly partially sent result.
         let mut prepared = std::mem::take(&mut self.prepared);
+        if let Err(error) = self.cleanup.wait().await {
+            self.driver.abort();
+            return Err(error);
+        }
         if !allowed(self.sql_profile, plan.source, plan.mapping_version) {
             return Err(MISMATCH);
         }
@@ -105,23 +120,21 @@ impl Session {
                 .checked_tables(plan.source, &mut prepared.catalog, &mut profile)
                 .await?;
             let count = read_rows(
-                &tx,
+                tx.client(),
                 plan,
                 &output,
                 Some(relations),
                 &mut prepared,
                 &mut profile,
             )
-            .await?;
+            .await;
             let start = profile.elapsed();
-            tx.commit()
-                .await
-                .map_err(|_| "PostgreSQL transaction failed")?;
+            let count = tx.finish(count).await?;
             profile.commit = profile.elapsed() - start;
             count
         } else {
             read_rows(
-                &self.client,
+                self.client.as_ref(),
                 plan,
                 &output,
                 None,
@@ -140,76 +153,86 @@ impl Session {
         source: Source,
         catalog: &mut Option<(Source, Statement)>,
         profile: &mut Profile,
-    ) -> Result<(Transaction<'_>, Relations), &'static str> {
-        // PostgreSQL locks the listed tables in order. Customers-only reads
-        // never touch Orders, even on a SalesV2 connection.
-        let (lock_sql, check_sql) = match source {
-            Source::NoTable => return Err(MISMATCH),
-            Source::Customers => (
-                "LOCK TABLE ONLY public.customers IN ACCESS SHARE MODE",
-                CHECK_CUSTOMERS,
-            ),
-            Source::CustomersOrders => (
-                "LOCK TABLE ONLY public.customers, ONLY public.orders IN ACCESS SHARE MODE",
-                CHECK_SALES.as_str(),
-            ),
-        };
-        // Even an unprojected column can change the semantics of WHERE or
-        // ORDER BY. Hold the lock through execution so DDL cannot race the check.
-        let tx = self
-            .client
-            .build_transaction()
-            .read_only(true)
-            .start()
-            .await
-            .map_err(|_| "PostgreSQL transaction failed")?;
-        profile.begin = profile.elapsed();
-        profile.catalog_hit = matches!(catalog, Some((cached, _)) if *cached == source);
-        if !profile.catalog_hit {
+    ) -> Result<(ReadTransaction<'_>, Relations), &'static str> {
+        let tx = ReadTransaction::new(self);
+        match begin_locked(tx.client(), source, catalog, profile).await {
+            Ok(relations) => Ok((tx, relations)),
+            Err(error) => tx.finish(Err(error)).await,
+        }
+    }
+}
+
+async fn begin_locked(
+    client: &Client,
+    source: Source,
+    catalog: &mut Option<(Source, Statement)>,
+    profile: &mut Profile,
+) -> Result<Relations, &'static str> {
+    // PostgreSQL locks the listed tables in order. Customers-only reads
+    // never touch Orders, even on a SalesV2 connection.
+    let (lock_sql, check_sql) = match source {
+        Source::NoTable => return Err(MISMATCH),
+        Source::Customers => (
+            "BEGIN READ ONLY; LOCK TABLE ONLY public.customers IN ACCESS SHARE MODE",
+            CHECK_CUSTOMERS,
+        ),
+        Source::CustomersOrders => (
+            "BEGIN READ ONLY; LOCK TABLE ONLY public.customers, ONLY public.orders IN ACCESS SHARE MODE",
+            CHECK_SALES.as_str(),
+        ),
+    };
+    // Even an unprojected column can change the semantics of WHERE or
+    // ORDER BY. Hold the lock through execution so DDL cannot race the check.
+    // The first batch and the catalog request are sent in first-poll
+    // order. A failed lock aborts the transaction. Never submit a data
+    // SELECT before BOTH checks succeed.
+    let catalog_hit = matches!(catalog, Some((cached, _)) if *cached == source);
+    profile.catalog_hit = catalog_hit;
+    let lock = async {
+        let result = client.batch_execute(lock_sql).await;
+        // BEGIN is part of lock_us. begin_us remains zero.
+        profile.lock = profile.elapsed();
+        result
+    };
+    let check = async {
+        if !catalog_hit {
             *catalog = Some((
                 source,
-                tx.prepare_typed(check_sql, &[Type::INT4])
+                client
+                    .prepare_typed(check_sql, &[Type::INT4])
                     .await
                     .map_err(|_| MISMATCH)?,
             ));
         }
         let (_, statement) = catalog.as_ref().ok_or(MISMATCH)?;
-
-        // tokio-postgres sends requests in first-poll order. Poll LOCK first
-        // and pipeline only the catalog check in this same transaction. PG runs
-        // them serially and a failed LOCK aborts the transaction. No data SELECT
-        // is submitted until BOTH results have been checked.
-        let lock_start = profile.elapsed();
-        let lock = async {
-            let result = tx.batch_execute(lock_sql).await;
-            profile.lock = profile.elapsed() - lock_start;
-            result
-        };
         let max_units = MAX_NAME_UNITS as i32;
-        let params = [&max_units as &(dyn tokio_postgres::types::ToSql + Sync)];
-        let (locked, result) = tokio::join!(biased; lock, tx.query_one(statement, &params));
-        profile.catalog = profile.elapsed() - profile.begin - profile.lock;
-        locked.map_err(|error| match error.code() {
-            Some(&tokio_postgres::error::SqlState::QUERY_CANCELED) => {
-                "PostgreSQL lock wait cancelled or timed out"
-            }
-            Some(&tokio_postgres::error::SqlState::INSUFFICIENT_PRIVILEGE) => {
-                "PostgreSQL table access denied"
-            }
-            _ => "PostgreSQL table lock failed",
-        })?;
-        let row = result.map_err(|_| MISMATCH)?;
-        if !row.try_get::<_, bool>(0).map_err(|_| MISMATCH)? {
-            return Err("PostgreSQL schema or permissions mismatch");
+        client
+            .query_one(statement, &[&max_units])
+            .await
+            .map_err(|_| MISMATCH)
+    };
+    let (locked, result) = tokio::join!(biased; lock, check);
+    profile.catalog = profile.elapsed() - profile.lock;
+    locked.map_err(|error| match error.code() {
+        Some(&tokio_postgres::error::SqlState::QUERY_CANCELED) => {
+            "PostgreSQL lock wait cancelled or timed out"
         }
-        let customers = row.try_get(1).map_err(|_| MISMATCH)?;
-        let orders = if source == Source::CustomersOrders {
-            Some(row.try_get(2).map_err(|_| MISMATCH)?)
-        } else {
-            None
-        };
-        Ok((tx, Relations { customers, orders }))
+        Some(&tokio_postgres::error::SqlState::INSUFFICIENT_PRIVILEGE) => {
+            "PostgreSQL table access denied"
+        }
+        _ => "PostgreSQL table lock failed",
+    })?;
+    let row = result?;
+    if !row.try_get::<_, bool>(0).map_err(|_| MISMATCH)? {
+        return Err("PostgreSQL schema or permissions mismatch");
     }
+    let customers = row.try_get(1).map_err(|_| MISMATCH)?;
+    let orders = if source == Source::CustomersOrders {
+        Some(row.try_get(2).map_err(|_| MISMATCH)?)
+    } else {
+        None
+    };
+    Ok(Relations { customers, orders })
 }
 
 fn allowed(profile: SqlProfile, source: Source, mapping: &str) -> bool {
@@ -330,35 +353,43 @@ async fn forward_rows<R>(
     profile: &mut Profile,
     mut decode: impl FnMut(R) -> Result<Vec<Value>, &'static str>,
 ) -> Result<usize, &'static str> {
-    pin_mut!(rows);
-    let mut count = 0;
-    loop {
-        // Reserve before polling so a slow TDS client stops the PG reader.
-        let start = profile.elapsed();
-        let slot = output.reserve().await.map_err(|_| CLOSED)?;
-        let reserved = profile.elapsed();
-        profile.channel_wait += reserved - start;
-        let next = tokio::select! {
-            biased;
-            _ = output.closed() => return Err(CLOSED),
-            row = rows.try_next() => row?,
-        };
-        let received = profile.elapsed();
-        profile.stream_wait += received - reserved;
-        let Some(row) = next else {
-            return Ok(count);
-        };
-        let values = decode(row)?;
-        let decoded = profile.elapsed();
-        profile.decode += decoded - received;
-        if count == 0 {
-            profile.first_row = decoded;
+    let forward = async {
+        pin_mut!(rows);
+        let mut count = 0;
+        loop {
+            // Reserve before polling so a slow TDS client stops the PG reader.
+            let start = profile.elapsed();
+            let slot = match output.try_reserve() {
+                Ok(slot) => slot,
+                Err(TrySendError::Full(())) => output.reserve().await.map_err(|_| CLOSED)?,
+                Err(TrySendError::Closed(())) => return Err(CLOSED),
+            };
+            let reserved = profile.elapsed();
+            profile.channel_wait += reserved - start;
+            let next = rows.try_next().await?;
+            let received = profile.elapsed();
+            profile.stream_wait += received - reserved;
+            let Some(row) = next else {
+                return Ok(count);
+            };
+            let values = decode(row)?;
+            let decoded = profile.elapsed();
+            profile.decode += decoded - received;
+            if count == 0 {
+                profile.first_row = decoded;
+            }
+            if count == MAX_ROWS {
+                return Err(TOO_LARGE);
+            }
+            slot.send(values);
+            count += 1;
         }
-        if count == MAX_ROWS {
-            return Err(TOO_LARGE);
-        }
-        slot.send(values);
-        count += 1;
+    };
+    // Register one disconnect waiter per stream instead of per row.
+    tokio::select! {
+        biased;
+        _ = output.closed() => Err(CLOSED),
+        result = forward => result,
     }
 }
 
@@ -412,7 +443,11 @@ fn decode_name(text: Option<&str>, budget: &mut usize) -> Result<Value, &'static
         return Ok(Value::Null);
     };
     // PostgreSQL counts characters. SQL Server nvarchar(50) counts UTF-16 units.
-    let units = text.encode_utf16().take(MAX_NAME_UNITS + 1).count();
+    let units = if text.len() <= MAX_NAME_UNITS && text.is_ascii() {
+        text.len()
+    } else {
+        text.encode_utf16().take(MAX_NAME_UNITS + 1).count()
+    };
     if units > MAX_NAME_UNITS {
         return Err(MISMATCH);
     }
@@ -481,6 +516,19 @@ mod tests {
             decode_name(Some(&"🌏".repeat(26)), &mut budget),
             Err(MISMATCH)
         );
+    }
+
+    #[test]
+    fn ascii_and_multibyte_names_use_the_same_utf16_budget() {
+        for text in ["a".repeat(50), "é".repeat(50), "🌊a".repeat(16) + "ab"] {
+            let mut budget = 100;
+            assert_eq!(
+                decode_name(Some(&text), &mut budget),
+                Ok(Value::Text(text.clone()))
+            );
+            assert_eq!(budget, 0);
+            assert_eq!(decode_name(Some(&(text + "x")), &mut budget), Err(MISMATCH));
+        }
     }
 
     #[tokio::test]

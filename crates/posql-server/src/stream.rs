@@ -81,14 +81,15 @@ async fn pump(
     let start = Instant::now();
     let mut waiting = start;
     let (send, mut rows) = mpsc::channel(ROW_WINDOW);
+    let mut batch = Vec::with_capacity(ROW_WINDOW);
     let execute = pg.execute(plan, send);
     tokio::pin!(execute);
     let mut completed = None;
     let mut started = false;
     loop {
         // Drain even if execute enqueued rows and returned on the same poll.
-        if rows.is_empty()
-            && let Some(result) = completed
+        if let Some(result) = completed
+            && rows.is_empty()
         {
             let mut writer = slot.take().expect("writer parked between rows");
             return match result {
@@ -110,17 +111,20 @@ async fn pump(
         }
         tokio::select! {
             biased;
-            Some(row) = rows.recv() => {
+            // recv_many returns as soon as at least one row is available.
+            // The producer is polled only by this same select, so the channel
+            // cannot refill until we finish writing this window of rows.
+            1.. = rows.recv_many(&mut batch, ROW_WINDOW) => {
                 // Includes polling the PostgreSQL executor in this task.
                 if let Some(t) = timing {
                     t.wait += waiting.elapsed();
                 }
                 let mut writer = slot.take().expect("writer parked between rows");
+                let mut available = batch.as_slice();
                 if !started {
                     writer.start(&plan.columns).await?;
-                }
-                writer.row(&plan.columns, &row).await?;
-                if !started {
+                    writer.row(&plan.columns, &available[0]).await?;
+                    available = &available[1..];
                     let elapsed = start.elapsed();
                     metrics.first_row(elapsed);
                     if let Some(t) = timing {
@@ -128,6 +132,10 @@ async fn pump(
                     }
                     started = true;
                 }
+                if !available.is_empty() {
+                    writer.write_batch(&plan.columns, available).await?;
+                }
+                batch.clear();
                 *slot = Some(writer);
                 if timing.is_some() {
                     waiting = Instant::now();
@@ -245,6 +253,9 @@ mod tests {
                     }
                     rows.send(vec![Value::Int(i as i32)]).await.unwrap();
                 }
+                // A closed channel is not proof of successful completion.
+                drop(rows);
+                tokio::task::yield_now().await;
                 Ok(self.0)
             }
 
@@ -255,7 +266,7 @@ mod tests {
 
         let plan =
             posql_compiler::compile("SELECT Id FROM dbo.Customers ORDER BY Id", &[]).unwrap();
-        for n in [0, 1000, 1001] {
+        for n in [0, 1, 7, 8, 9, 16, 17, 1000, 1001] {
             let mut reference = vec![];
             for enabled in [false, true] {
                 let mut wire = vec![];
@@ -283,7 +294,14 @@ mod tests {
                     assert!(wire.ends_with(&(n as u64).to_le_bytes()));
                 }
                 if let Some(t) = timing {
-                    assert_eq!(stats.packets, if n == 0 { 1 } else { 3 });
+                    assert_eq!(
+                        stats.packets,
+                        match n {
+                            0 => 1,
+                            1..=17 => 2,
+                            _ => 3,
+                        }
+                    );
                     assert_eq!(stats.bytes, wire.len());
                     assert_eq!(wire, reference);
                     if n == 0 {
@@ -298,6 +316,53 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[tokio::test]
+    async fn pending_first_packet_stops_producer_at_one_window() {
+        use std::cell::Cell;
+        struct Many<'a>(&'a Cell<usize>);
+
+        impl Backend for Many<'_> {
+            async fn execute(
+                &mut self,
+                _: &QueryPlan,
+                rows: mpsc::Sender<Vec<Value>>,
+            ) -> Result<usize, &'static str> {
+                for i in 1..=2 * ROW_WINDOW {
+                    rows.send(vec![Value::Int(i as i32)]).await.unwrap();
+                    self.0.set(i);
+                }
+                Ok(2 * ROW_WINDOW)
+            }
+
+            async fn send_cancel(&mut self) -> bool {
+                unreachable!()
+            }
+        }
+
+        let plan = posql_compiler::compile("SELECT Id FROM dbo.Customers", &[]).unwrap();
+        let produced = Cell::new(0);
+        let mut pg = Many(&produced);
+        let metrics = Metrics::default();
+        let (mut peer, socket) = duplex(8);
+        let mut writer = Some(ResponseWriter::new(socket, false));
+        let mut timing = None;
+        timeout(Duration::from_secs(2), async {
+            let (result, ()) = tokio::join!(
+                pump(&mut writer, &mut pg, &plan, &metrics, &mut timing),
+                async {
+                    assert_eq!(peer.read_u8().await.unwrap(), 4);
+                    assert_eq!(produced.get(), ROW_WINDOW);
+                    drop(peer);
+                }
+            );
+            assert!(result.is_err());
+        })
+        .await
+        .unwrap();
+        assert!(writer.is_none());
+        assert_eq!(produced.get(), ROW_WINDOW);
     }
 
     #[derive(Default)]

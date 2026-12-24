@@ -1,6 +1,6 @@
 //! Opt-in sales-v2 grammar. Only the two checked projections below can name Orders.
 use super::{
-    Binder, INVALID_PARAM, Limit, MAX_PAGE_SIZE, Result, UNSUPPORTED, integer, mapped_table,
+    Binder, INVALID_PARAM, Limit, MAX_PAGE_SIZE, Result, Scalar, UNSUPPORTED, integer, mapped_table,
 };
 use posql_core::{Column, Kind, QueryPlan, SALES_MAPPING_VERSION, SessionCommand, Source};
 use sqlparser::{
@@ -218,11 +218,7 @@ pub(super) fn plan(
     inputs: &[(String, Option<i32>)],
 ) -> Result<QueryPlan> {
     check_join(&select.from)?;
-    let mut binder = Binder {
-        has_table: true,
-        inputs,
-        positions: vec![],
-    };
+    let mut binder = Binder::new(true, inputs);
     let (projection_sql, columns, limit) = if let Some(top) = &select.top {
         check_order(query.order_by.as_ref())?;
         if let Some(TopQuantity::Expr(Expr::Identifier(id))) = &top.quantity
@@ -249,7 +245,10 @@ pub(super) fn plan(
         (COUNT, vec![column("Total", Kind::Int, true)], None)
     };
 
-    let mut sql = format!("{projection_sql}{JOIN}");
+    // Space for the fixed projection, JOIN and optional WHERE / ORDER BY / LIMIT.
+    let mut sql = String::with_capacity(projection_sql.len() + JOIN.len() + 96);
+    sql.push_str(projection_sql);
+    sql.push_str(JOIN);
     if let Some(selection) = &select.selection {
         let Expr::BinaryOp {
             left,
@@ -263,26 +262,24 @@ pub(super) fn plan(
             return Err(UNSUPPORTED);
         }
         let position = binder.bind(right)?;
-        sql.push_str(&format!(" WHERE o.order_id > ${position}::integer"));
+        sql.push_str(" WHERE o.order_id > ");
+        Scalar::Bind(position).append(&mut sql);
     }
     if let Some(limit) = limit {
-        sql.push_str(" ORDER BY o.order_id ASC NULLS FIRST LIMIT ");
-        match limit {
-            Limit::Constant(n) => sql.push_str(&n.to_string()),
-            Limit::Bind(pos) => sql.push_str(&format!("${pos}::integer")),
-        }
+        sql.push_str(" ORDER BY o.order_id ASC NULLS FIRST");
+        limit.append(&mut sql);
     }
-    if binder.positions.len() != inputs.len() || rpc == inputs.is_empty() {
+    if rpc == inputs.is_empty() {
         return Err(INVALID_PARAM);
     }
     Ok(QueryPlan {
         source: Source::CustomersOrders,
         mapping_version: SALES_MAPPING_VERSION,
         sql,
-        params: binder.positions.into_iter().map(|i| inputs[i].1).collect(),
+        params: binder.finish()?,
         columns,
     })
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

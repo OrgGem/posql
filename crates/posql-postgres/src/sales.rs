@@ -200,6 +200,65 @@ async fn types(pg: &Session) {
     assert_eq!(decode_row(&row, &columns, &mut 6), Err(TOO_LARGE));
 }
 
+// The gateway always closes an interrupted TDS session. Test the lower
+// level PG guard separately, keeping the session alive with no caller polling
+// the dropped request. A second connection observes the real locks.
+async fn rollback(pg: &mut Session, backend: &Backend) {
+    let observer = Session::connect(backend).await.unwrap();
+    let pid: i32 = pg
+        .client
+        .query_one("SELECT pg_backend_pid()", &[])
+        .await
+        .unwrap()
+        .get(0);
+    let state = || async {
+        let row = observer
+            .client
+            .query_one(
+                "SELECT a.state='idle' AND a.xact_start IS NULL,
+                    (SELECT count(*) FROM pg_locks l WHERE l.pid=$1 AND l.granted
+                       AND l.mode='AccessShareLock'
+                       AND l.relation IN ('public.customers'::regclass,'public.orders'::regclass))
+             FROM pg_stat_activity a WHERE a.pid=$1",
+                &[&pid],
+            )
+            .await
+            .unwrap();
+        (row.get::<_, bool>(0), row.get::<_, i64>(1))
+    };
+    let page = first(2);
+    {
+        let (tx, mut rx) = tokio::sync::mpsc::channel(1);
+        let read = pg.execute(&page, tx);
+        pin_mut!(read);
+        tokio::select! {
+            biased;
+            result = &mut read => panic!("read completed despite backpressure: {result:?}"),
+            row = rx.recv() => assert_eq!(row.unwrap()[0], Value::Int(1)),
+        }
+        assert_eq!(state().await, (false, 2));
+    }
+    assert!(matches!(pg.cleanup, Cleanup::Pending(_)));
+    assert!(pg.prepared.catalog.is_none());
+    timeout(Duration::from_secs(3), async {
+        while state().await != (true, 0) {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("dropped read kept locks or an open transaction");
+    checked(pg, &plan("SELECT 1 AS Value", &[]), 1).await;
+    assert!(matches!(pg.cleanup, Cleanup::Idle));
+
+    // Ordinary failures complete ROLLBACK inline, including empty reads.
+    let mut invalid = first(0);
+    invalid.columns[4].kind = Kind::Int;
+    rejected(pg, &invalid).await;
+    assert!(matches!(pg.cleanup, Cleanup::Idle));
+    assert_eq!(state().await, (true, 0));
+    checked(pg, &page, 2).await;
+}
+
 #[tokio::test]
 #[ignore = "tests/g7_pg.py creates disposable PostgreSQL tables and changes them between reads"]
 async fn postgres_sales() {
@@ -221,6 +280,7 @@ async fn postgres_sales() {
 
     let mut pg = Session::connect(&backend).await.unwrap();
     types(&pg).await;
+    rollback(&mut pg, &backend).await;
     reuse(&mut pg, &backend).await;
     for take in [256, 1000] {
         explain(&mut pg, &format!("first{take}"), first(take), take as usize).await;

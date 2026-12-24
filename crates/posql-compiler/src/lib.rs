@@ -15,11 +15,14 @@ use sqlparser::{
     parser::Parser,
     tokenizer::{Token, TokenWithSpan, Tokenizer},
 };
+use std::fmt::Write;
 
 type Result<T> = std::result::Result<T, &'static str>;
 const UNSUPPORTED: &str = "Unsupported SELECT feature";
 const INVALID_PARAM: &str = "Invalid integer parameter";
 const MAX_PAGE_SIZE: i32 = 1_000;
+const MAX_PARAMS: usize = 32;
+const MAX_TOKENS: usize = 256;
 
 /// The physical names in this catalog are constants, never user identifiers.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,12 +34,10 @@ enum Field {
 
 impl Field {
     fn resolve(id: &Ident) -> Result<Self> {
-        match id.value.to_ascii_lowercase().as_str() {
-            "id" => Ok(Self::Id),
-            "name" => Ok(Self::Name),
-            "sortkey" => Ok(Self::SortKey),
-            _ => Err("Unknown column"),
-        }
+        [Self::Id, Self::Name, Self::SortKey]
+            .into_iter()
+            .find(|field| id.value.eq_ignore_ascii_case(field.logical()))
+            .ok_or("Unknown column")
     }
 
     fn physical(self) -> &'static str {
@@ -66,12 +67,13 @@ enum Scalar {
 }
 
 impl Scalar {
-    fn sql(self) -> String {
+    // Write only checked fragments into the final SQL, without temporary strings.
+    fn append(self, sql: &mut String) {
         match self {
-            Self::Column(f) => f.physical().to_owned(),
-            Self::Literal(n) => n.to_string(),
-            Self::Bind(p) => format!("${p}::integer"),
-            Self::AddBinds(a, b) => format!("${a}::integer + ${b}::integer"),
+            Self::Column(f) => sql.push_str(f.physical()),
+            Self::Literal(n) => write!(sql, "{n}").unwrap(),
+            Self::Bind(p) => write!(sql, "${p}::integer").unwrap(),
+            Self::AddBinds(a, b) => write!(sql, "${a}::integer + ${b}::integer").unwrap(),
         }
     }
 
@@ -106,13 +108,42 @@ enum Limit {
     Bind(usize),
 }
 
+impl Limit {
+    fn append(self, sql: &mut String) {
+        sql.push_str(" LIMIT ");
+        match self {
+            Self::Constant(n) => Scalar::Literal(n),
+            Self::Bind(p) => Scalar::Bind(p),
+        }
+        .append(sql);
+    }
+}
+
 struct Binder<'a> {
     has_table: bool,
     inputs: &'a [(String, Option<i32>)],
-    positions: Vec<usize>,
+    // One-based PG position for each RPC input, zero until its first use.
+    positions: [usize; MAX_PARAMS],
+    params: Vec<Option<i32>>,
 }
 
-impl Binder<'_> {
+impl<'a> Binder<'a> {
+    fn new(has_table: bool, inputs: &'a [(String, Option<i32>)]) -> Self {
+        Self {
+            has_table,
+            inputs,
+            positions: [0; MAX_PARAMS],
+            params: Vec::with_capacity(inputs.len()),
+        }
+    }
+
+    fn finish(self) -> Result<Vec<Option<i32>>> {
+        if self.params.len() != self.inputs.len() {
+            return Err(INVALID_PARAM);
+        }
+        Ok(self.params)
+    }
+
     fn bind(&mut self, expr: &Expr) -> Result<usize> {
         let Expr::Identifier(id) = expr else {
             return Err(INVALID_PARAM);
@@ -125,11 +156,12 @@ impl Binder<'_> {
             .iter()
             .position(|(n, _)| n.eq_ignore_ascii_case(&id.value))
             .ok_or(INVALID_PARAM)?;
-        if let Some(i) = self.positions.iter().position(|&p| p == input) {
-            return Ok(i + 1);
+        let pos = self.positions.get_mut(input).ok_or(INVALID_PARAM)?;
+        if *pos == 0 {
+            self.params.push(self.inputs[input].1);
+            *pos = self.params.len();
         }
-        self.positions.push(input);
-        Ok(self.positions.len())
+        Ok(*pos)
     }
 
     fn top(&mut self, top: &Top) -> Result<Limit> {
@@ -149,7 +181,7 @@ impl Binder<'_> {
                 let pos = self.bind(expr)?;
                 // PostgreSQL treats LIMIT NULL as unbounded. Validate each
                 // request before returning a plan, even when SQL is reused.
-                let value = self.inputs[self.positions[pos - 1]].1;
+                let value = self.params[pos - 1];
                 if !matches!(value, Some(0..=MAX_PAGE_SIZE)) {
                     return Err(INVALID_PARAM);
                 }
@@ -219,7 +251,11 @@ impl Binder<'_> {
         {
             return Err(UNSUPPORTED);
         }
-        sql.push_str(&format!("{} {op} {}", left.sql(), right.sql()));
+        left.append(sql);
+        sql.push(' ');
+        sql.push_str(op);
+        sql.push(' ');
+        right.append(sql);
         Ok(())
     }
 }
@@ -359,7 +395,8 @@ fn order_and_limit(
     limit: Option<Limit>,
     sql: &mut String,
 ) -> Result<()> {
-    let mut keys = Vec::new();
+    let mut ordered_id = false;
+    let mut ordered_sort_key = false;
     if let Some(order) = &query.order_by {
         let OrderBy {
             kind: OrderByKind::Expressions(terms),
@@ -371,11 +408,16 @@ fn order_and_limit(
         if select.from.is_empty() || terms.is_empty() {
             return Err(UNSUPPORTED);
         }
-        for term in terms {
+        for (index, term) in terms.iter().enumerate() {
             let Expr::Identifier(id) = &term.expr else {
                 return Err(UNSUPPORTED);
             };
             let key = Field::resolve(id)?;
+            let seen = match key {
+                Field::Id => &mut ordered_id,
+                Field::SortKey => &mut ordered_sort_key,
+                Field::Name => return Err(UNSUPPORTED),
+            };
             // In ORDER BY, both SQL dialects can resolve a name to an
             // output alias before a table column. Guard both namespaces.
             let shadowed = select.projection.iter().any(|item| {
@@ -388,16 +430,11 @@ fn order_and_limit(
                     && !matches!(expr, Expr::Identifier(source)
                     if source.value.eq_ignore_ascii_case(key.logical()))
             });
-            if shadowed
-                || key == Field::Name
-                || keys.contains(&key)
-                || term.with_fill.is_some()
-                || term.options.nulls_first.is_some()
-            {
+            if shadowed || *seen || term.with_fill.is_some() || term.options.nulls_first.is_some() {
                 return Err(UNSUPPORTED);
             }
-            sql.push_str(if keys.is_empty() { " ORDER BY " } else { ", " });
-            keys.push(key);
+            sql.push_str(if index == 0 { " ORDER BY " } else { ", " });
+            *seen = true;
             sql.push_str(key.physical());
             sql.push_str(match &term.options.sort {
                 None | Some(OrderBySort::Asc) => " ASC NULLS FIRST",
@@ -407,14 +444,13 @@ fn order_and_limit(
         }
     }
     if let Some(limit) = limit {
-        if !keys.contains(&Field::Id) {
+        if !ordered_id {
             return Err("TOP requires deterministic ORDER BY Id");
         }
-        match limit {
-            Limit::Constant(n) => sql.push_str(&format!(" LIMIT {n}")),
-            Limit::Bind(pos) if keys.len() == 1 => sql.push_str(&format!(" LIMIT ${pos}::integer")),
-            Limit::Bind(_) => return Err(UNSUPPORTED),
+        if ordered_sort_key && matches!(limit, Limit::Bind(_)) {
+            return Err(UNSUPPORTED);
         }
+        limit.append(sql);
     }
     Ok(())
 }
@@ -468,15 +504,17 @@ pub fn compile(sql: &str, params: &[(String, Option<i32>)]) -> Result<QueryPlan>
 }
 
 fn request_tokens(sql: &str, params: &[(String, Option<i32>)]) -> Result<Vec<TokenWithSpan>> {
-    if sql.len() > 8192 || params.len() > 32 {
+    if sql.len() > 8192 || params.len() > MAX_PARAMS {
         return Err(UNSUPPORTED);
     }
     tokenize(sql)
 }
 
 fn tokenize(sql: &str) -> Result<Vec<TokenWithSpan>> {
-    let tokens = Tokenizer::new(&MsSqlDialect {}, sql)
-        .tokenize_with_location()
+    // A reservation hint only. Preserve all whitespace, comments and spans.
+    let mut tokens = Vec::with_capacity((sql.len() / 2).min(MAX_TOKENS));
+    Tokenizer::new(&MsSqlDialect {}, sql)
+        .tokenize_with_location_into_buf(&mut tokens)
         .map_err(|_| "Invalid T-SQL")?;
     // Bound flat expressions independently of parser depth. Reject LIMIT ALL
     // here because sqlparser 0.64 drops that clause from the AST.
@@ -490,7 +528,7 @@ fn tokenize(sql: &str) -> Result<Vec<TokenWithSpan>> {
             Token::Word(word) => word.keyword,
             _ => Keyword::NoKeyword,
         };
-        if index >= 256 || (previous == Keyword::LIMIT && keyword == Keyword::ALL) {
+        if index >= MAX_TOKENS || (previous == Keyword::LIMIT && keyword == Keyword::ALL) {
             return Err(UNSUPPORTED);
         }
         previous = keyword;
@@ -511,15 +549,15 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
         return Err(UNSUPPORTED);
     };
     let select = simple_select(query)?;
-    let mut binder = Binder {
-        has_table: customers(&select.from)?,
-        inputs: params,
-        positions: vec![],
-    };
+    let mut binder = Binder::new(customers(&select.from)?, params);
     // TOP is the first expression in T-SQL, even though LIMIT is emitted last.
     let limit = select.top.as_ref().map(|top| binder.top(top)).transpose()?;
-    let mut columns = Vec::new();
-    let mut sql = String::from("SELECT ");
+    let mut columns = Vec::with_capacity(select.projection.len());
+    // The projection is bounded by MAX_COLUMNS. Leave space for common
+    // table clauses, while allowing longer expressions and aliases to grow.
+    let clauses = if binder.has_table { 128 } else { 8 };
+    let mut sql = String::with_capacity(clauses + 32 * select.projection.len());
+    sql.push_str("SELECT ");
     for item in &select.projection {
         let (expr, alias) = match item {
             SelectItem::ExprWithAlias { expr, alias } => (expr, Some(alias)),
@@ -531,9 +569,16 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
         if !columns.is_empty() {
             sql.push_str(", ");
         }
-        sql.push_str(&scalar.sql());
+        scalar.append(&mut sql);
         if !column.name.is_empty() {
-            sql.push_str(&format!(" AS \"{}\"", column.name.replace('"', "\"\"")));
+            sql.push_str(" AS \"");
+            for part in column.name.split_inclusive('"') {
+                sql.push_str(part);
+                if part.ends_with('"') {
+                    sql.push('"');
+                }
+            }
+            sql.push('"');
         }
         columns.push(column);
     }
@@ -546,10 +591,6 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
         binder.predicate(expr, &mut sql)?;
     }
     order_and_limit(query, select, limit, &mut sql)?;
-    if binder.positions.len() != params.len() {
-        return Err(INVALID_PARAM);
-    }
-    let params = binder.positions.into_iter().map(|i| params[i].1).collect();
     Ok(QueryPlan {
         mapping_version: posql_core::MAPPING_VERSION,
         source: if binder.has_table {
@@ -558,7 +599,7 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
             Source::NoTable
         },
         sql,
-        params,
+        params: binder.finish()?,
         columns,
     })
 }

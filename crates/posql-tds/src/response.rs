@@ -130,6 +130,12 @@ fn encode_row(out: &mut Vec<u8>, columns: &[Column], row: &[Value]) -> Result<()
             (Kind::Int, Value::Null) if col.nullable => out.put_u8(0),
             (Kind::Bit, Value::Bit(value)) => out.extend([1, u8::from(*value)]),
             (Kind::Bit, Value::Null) if col.nullable => out.put_u8(0),
+            // ASCII bytes each map to one UTF-16LE unit. Bound the fast path
+            // before scanning, even when an unchecked input is very long.
+            (Kind::NVarChar, Value::Text(s)) if s.len() <= 50 && s.is_ascii() => {
+                out.put_u16_le((s.len() * 2) as u16);
+                out.extend(s.bytes().flat_map(|b| [b, 0]));
+            }
             (Kind::NVarChar, Value::Text(s)) => {
                 let mark = out.len();
                 out.put_u16_le(0);
@@ -219,29 +225,41 @@ impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
     }
 
     pub async fn row(&mut self, columns: &[Column], row: &[Value]) -> io::Result<()> {
+        self.write_batch(columns, &[row]).await
+    }
+
+    /// Reuse one schema check for the available rows. Packet boundaries and
+    /// first-row delivery are independent of the size of the input slice.
+    pub async fn write_batch(
+        &mut self,
+        columns: &[Column],
+        rows: &[impl AsRef<[Value]>],
+    ) -> io::Result<()> {
         if self.columns.is_empty() || self.columns != columns {
             return Err(Error::new(
                 ErrorKind::InvalidData,
                 "unexpected result schema",
             ));
         }
-        let tick = self.profile.is_some().then(Instant::now);
-        let mark = self.buffer.len();
-        if let Err(reason) = encode_row(&mut self.buffer, columns, row) {
-            // Never leave the peer waiting for the rest of a malformed row.
-            self.buffer.truncate(mark);
-            return Err(Error::new(ErrorKind::InvalidData, reason));
+        for row in rows {
+            let tick = self.profile.is_some().then(Instant::now);
+            let mark = self.buffer.len();
+            if let Err(reason) = encode_row(&mut self.buffer, columns, row.as_ref()) {
+                // Never leave the peer waiting for the rest of a malformed row.
+                self.buffer.truncate(mark);
+                return Err(Error::new(ErrorKind::InvalidData, reason));
+            }
+            if let (Some(t), Some(stats)) = (tick, self.profile.as_deref_mut()) {
+                stats.encode += t.elapsed();
+            }
+            self.rows += 1;
+            if self.rows == 1 {
+                self.flush(Flush::FirstRow).await?;
+            } else if self.buffer.len() >= PACKET {
+                self.flush(Flush::FullPackets).await?;
+            }
         }
-        if let (Some(t), Some(stats)) = (tick, self.profile.as_deref_mut()) {
-            stats.encode += t.elapsed();
-        }
-        self.rows += 1;
-        self.flush(if self.rows == 1 {
-            Flush::FirstRow
-        } else {
-            Flush::FullPackets
-        })
-        .await
+        Ok(())
     }
 
     pub async fn finish(mut self, count: usize) -> io::Result<()> {
@@ -341,6 +359,77 @@ mod tests {
     #[tokio::test]
     async fn customers_256_matches_fixture_bytes_and_packet_boundaries() {
         check_page(1, 256, &[53, 4096, 3606]).await;
+    }
+
+    #[tokio::test]
+    async fn batch_writes_keep_first_packet_and_utf16_bytes_across_windows() {
+        let cols = columns();
+        let mut wire = Vec::new();
+        let mut writer = ResponseWriter::new(&mut wire, false);
+        writer.start(&cols).await.unwrap();
+        let rows: Vec<_> = (0..131)
+            .map(|i| {
+                let text = match i % 5 {
+                    0 => "\0\u{7f}".repeat(25),
+                    1 => "😀".repeat(25),
+                    2 => String::new(),
+                    3 => "ế".repeat(50),
+                    _ => "A".repeat(50),
+                };
+                vec![Value::Text(text)]
+            })
+            .collect();
+        let mut expected = vec![];
+        metadata(&mut expected, &cols);
+        let mut first_len = 0;
+        for window in rows.chunks(8) {
+            writer.write_batch(&cols, window).await.unwrap();
+            for row in window {
+                let Value::Text(text) = &row[0] else {
+                    unreachable!()
+                };
+                let bytes: Vec<_> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+                expected.push(0xd1);
+                expected.extend((bytes.len() as u16).to_le_bytes());
+                expected.extend(bytes);
+                if first_len == 0 {
+                    first_len = expected.len();
+                    assert_eq!(writer.stream.len(), HEADER + first_len);
+                }
+            }
+            assert!(writer.buffer.len() < PACKET);
+        }
+        writer.finish(rows.len()).await.unwrap();
+        expected.extend(expected_end(false, false, rows.len() as u64));
+        let parts = packets(&wire);
+        assert_eq!(parts[0].len(), first_len);
+        assert_eq!(parts[1].len(), PACKET - HEADER);
+        assert_eq!(parts.concat(), expected);
+    }
+
+    #[tokio::test]
+    async fn batch_checks_schema_and_discards_only_malformed_token() {
+        let cols = columns();
+        let mut wire = Vec::new();
+        let mut writer = ResponseWriter::new(&mut wire, true);
+        writer.start(&cols).await.unwrap();
+        let mut wrong = cols.clone();
+        wrong[0].nullable = false;
+        assert!(writer.write_batch(&wrong, &[[Value::Null]]).await.is_err());
+        assert_eq!(writer.rows, 0);
+        let rows = [
+            [Value::Null],
+            [Value::Text("ok".to_owned())],
+            [Value::Text("X".repeat(51))],
+            [Value::Null],
+        ];
+        assert!(writer.write_batch(&cols, &rows).await.is_err());
+        assert_eq!(writer.rows, 2);
+        writer.fail(50002).await.unwrap();
+        let parts = packets(&wire);
+        let mut end = vec![0xd1, 4, 0, b'o', 0, b'k', 0];
+        end.extend(error(50002, true));
+        assert_eq!(parts[1], end);
     }
 
     fn expected_end(rpc: bool, no_count: bool, rows: u64) -> Vec<u8> {

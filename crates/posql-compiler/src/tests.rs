@@ -23,6 +23,18 @@ fn only_quoted_aliases_cross_the_boundary() {
 }
 
 #[test]
+fn alias_escaping_preserves_consecutive_and_trailing_quotes() {
+    for alias in ["\"", "\"\"", "\"Đà\"Nẵng\"\"", "a\"\"\"b", &"\"".repeat(63)] {
+        let plan = compile(&format!("SELECT 1 AS [{alias}]"), &[]).unwrap();
+        assert_eq!(plan.columns[0].name, alias);
+        assert_eq!(
+            plan.sql,
+            format!("SELECT 1 AS \"{}\"", alias.replace('"', "\"\""))
+        );
+    }
+}
+
+#[test]
 fn rpc_filters_null_and_returns_logical_schema() {
     let sql = "SELECT TOP (2) [Id], [Name] FROM [dbo].[Customers]
                WHERE [Id] > @minId ORDER BY [Id] ASC;";
@@ -463,10 +475,33 @@ fn page_bind_counts_towards_the_same_request_budget() {
     }
 }
 
+#[test]
+fn all_rpc_slots_can_be_bound_in_reverse_order_and_reused() {
+    let columns = (2..=32)
+        .map(|i| format!("@p{i}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let sql =
+        format!("SELECT TOP (@p1) {columns}, @P1 FROM dbo.Customers WHERE Id > @P32 ORDER BY Id");
+    let mut params: Vec<_> = (1..=32)
+        .rev()
+        .map(|i| (format!("@p{i}"), Some(i)))
+        .collect();
+    let plan = compile(&sql, &params).unwrap();
+    assert_eq!(plan.params, (1..=32).map(Some).collect::<Vec<_>>());
+    assert!(plan.sql.ends_with(
+        "$32::integer, $1::integer FROM ONLY public.customers WHERE customer_id > $32::integer ORDER BY customer_id ASC NULLS FIRST LIMIT $1::integer"
+    ));
+    params[0].1 = None;
+    assert_eq!(compile(&sql, &params).unwrap().params[31], None);
+    params[31].1 = None;
+    assert_eq!(compile(&sql, &params), Err(INVALID_PARAM));
+}
+
 // Run explicitly with --release --ignored --nocapture. Keep the measurements
 // independent of PostgreSQL, the TDS encoder and tracing in the gateway.
 #[test]
-#[ignore = "G5 compiler diagnostics, run with --release --ignored --nocapture"]
+#[ignore = "G5/G7 compiler diagnostics, run with --release --ignored --nocapture"]
 fn measure_compile() {
     use std::{hint::black_box, time::Instant};
 
@@ -509,5 +544,42 @@ fn measure_compile() {
             let [p50, p95, p99] = [50, 95, 99].map(|p| values[N * p / 100 - 1]);
             println!("B5 {shape} {stage} n={N} p50/p95/p99={p50}/{p95}/{p99} ns");
         }
+    }
+
+    // Include the profile dispatch and JOIN grammar separately. Keep the
+    // historical G5 measurements above on the original compile API.
+    let take = ("@take".into(), Some(256));
+    let next = [("@last".into(), Some(512)), take.clone()];
+    let after = [("@after".into(), Some(512)), take.clone()];
+    let j2 = sales::tests::j2();
+    for (shape, sql, params) in [
+        ("customers", NEXT, &next[..]),
+        ("K1", sales::tests::K1, &[][..]),
+        ("J1", sales::tests::J1, std::slice::from_ref(&take)),
+        ("J2", &j2, &after[..]),
+    ] {
+        let run = || {
+            classify(
+                SqlProfile::SalesV2,
+                !params.is_empty(),
+                black_box(sql),
+                black_box(params),
+            )
+            .unwrap()
+        };
+        let expected = run();
+        for _ in 0..1000 {
+            black_box(run());
+        }
+        let mut values = Vec::with_capacity(N);
+        for _ in 0..N {
+            let start = Instant::now();
+            let command = run();
+            values.push(start.elapsed().as_nanos());
+            assert_eq!(command, expected);
+        }
+        values.sort_unstable();
+        let [p50, p95, p99] = [50, 95, 99].map(|p| values[N * p / 100 - 1]);
+        println!("B7 {shape} classify n={N} p50/p95/p99={p50}/{p95}/{p99} ns");
     }
 }

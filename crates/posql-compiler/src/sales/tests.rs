@@ -5,10 +5,10 @@ use posql_core::{
     SqlProfile::{CustomersV1, SalesV2},
 };
 
-const J1: &str = "SELECT TOP (@take) o.Id AS OrderId, c.Id AS CustomerId, c.Name AS Name, \
+pub(crate) const J1: &str = "SELECT TOP (@take) o.Id AS OrderId, c.Id AS CustomerId, c.Name AS Name, \
     ISNULL(c.SortKey, 0) AS RankKey, o.Paid AS Paid \
     FROM dbo.Customers AS c INNER JOIN dbo.Orders AS o ON c.Id = o.CustomerId ORDER BY o.Id ASC";
-const K1: &str = "SELECT COUNT(*) AS Total FROM dbo.Customers AS c \
+pub(crate) const K1: &str = "SELECT COUNT(*) AS Total FROM dbo.Customers AS c \
     INNER JOIN dbo.Orders AS o ON c.Id = o.CustomerId";
 const EXPECTED_PAGE: &str = "SELECT o.order_id AS \"OrderId\", c.customer_id AS \"CustomerId\", \
     c.customer_name AS \"Name\", COALESCE(c.sort_key, 0) AS \"RankKey\", o.is_paid AS \"Paid\" \
@@ -16,7 +16,7 @@ const EXPECTED_PAGE: &str = "SELECT o.order_id AS \"OrderId\", c.customer_id AS 
 const EXPECTED_COUNT: &str = "SELECT count(*)::integer AS \"Total\" FROM ONLY public.customers AS c \
     INNER JOIN ONLY public.orders AS o ON c.customer_id = o.customer_id";
 
-fn j2() -> String {
+pub(crate) fn j2() -> String {
     J1.replace("ORDER BY", "WHERE o.Id > @after ORDER BY")
 }
 

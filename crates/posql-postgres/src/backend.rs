@@ -67,16 +67,16 @@ impl Backend {
         let (tx, _) = session
             .checked_tables(source, &mut None, &mut crate::profile::Profile::default())
             .await?;
-        let one: i32 = tx
+        let result = tx
+            .client()
             .query_one("SELECT 1", &[])
             .await
-            .map_err(|_| "PostgreSQL probe failed")?
-            .try_get(0)
-            .map_err(|_| "PostgreSQL probe failed")?;
-        if one != 1 {
-            return Err("PostgreSQL probe failed");
-        }
-        tx.commit().await.map_err(|_| "PostgreSQL probe failed")
+            .and_then(|row| row.try_get::<_, i32>(0));
+        tx.finish(match result {
+            Ok(1) => Ok(()),
+            _ => Err("PostgreSQL probe failed"),
+        })
+        .await
     }
 
     pub(crate) async fn open(&self) -> Result<(Client, JoinHandle<()>), &'static str> {
