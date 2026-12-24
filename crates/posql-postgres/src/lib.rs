@@ -5,14 +5,16 @@ mod backend;
 mod pagination;
 mod prepared;
 mod profile;
+#[cfg(test)]
+mod sales;
 
 pub use backend::Backend;
 use postgres_native_tls::MakeTlsConnector;
-use prepared::Prepared;
+use prepared::{Prepared, Relations};
 use profile::Profile;
 
 use futures_util::{Stream, StreamExt, TryStreamExt, pin_mut};
-use posql_core::{Column, Kind, QueryPlan, Value};
+use posql_core::{Column, Kind, QueryPlan, Source, SqlProfile, Value};
 use tokio::{
     sync::mpsc::Sender,
     task::JoinHandle,
@@ -30,6 +32,7 @@ const TOO_LARGE: &str = "Result exceeds the PoC limit";
 pub struct Session {
     client: Client,
     driver: JoinHandle<()>,
+    sql_profile: SqlProfile,
     tls: Option<MakeTlsConnector>,
     prepared: Prepared,
     profiling: bool,
@@ -55,6 +58,7 @@ impl Session {
         let session = Self {
             client,
             driver,
+            sql_profile: backend.sql_profile,
             tls: backend.tls.clone(),
             prepared: Prepared::default(),
             profiling: std::env::var("POSQL_PROFILE").as_deref() == Ok("1"),
@@ -92,16 +96,23 @@ impl Session {
         // Only restore statements on success. Any error or dropped future
         // invalidates both, without retrying a possibly partially sent result.
         let mut prepared = std::mem::take(&mut self.prepared);
-        if plan.mapping_version != posql_core::MAPPING_VERSION {
+        if !allowed(self.sql_profile, plan.source, plan.mapping_version) {
             return Err(MISMATCH);
         }
         let mut profile = Profile::new(self.profiling);
-        let count = if plan.reads_customers {
-            let (tx, oid) = self
-                .checked_customers(&mut prepared.catalog, &mut profile)
+        let count = if plan.source != Source::NoTable {
+            let (tx, relations) = self
+                .checked_tables(plan.source, &mut prepared.catalog, &mut profile)
                 .await?;
-            let count =
-                read_rows(&tx, plan, &output, Some(oid), &mut prepared, &mut profile).await?;
+            let count = read_rows(
+                &tx,
+                plan,
+                &output,
+                Some(relations),
+                &mut prepared,
+                &mut profile,
+            )
+            .await?;
             let start = profile.elapsed();
             tx.commit()
                 .await
@@ -124,11 +135,25 @@ impl Session {
         Ok(count)
     }
 
-    async fn checked_customers(
+    async fn checked_tables(
         &mut self,
-        catalog: &mut Option<Statement>,
+        source: Source,
+        catalog: &mut Option<(Source, Statement)>,
         profile: &mut Profile,
-    ) -> Result<(Transaction<'_>, u32), &'static str> {
+    ) -> Result<(Transaction<'_>, Relations), &'static str> {
+        // PostgreSQL locks the listed tables in order. Customers-only reads
+        // never touch Orders, even on a SalesV2 connection.
+        let (lock_sql, check_sql) = match source {
+            Source::NoTable => return Err(MISMATCH),
+            Source::Customers => (
+                "LOCK TABLE ONLY public.customers IN ACCESS SHARE MODE",
+                CHECK_CUSTOMERS,
+            ),
+            Source::CustomersOrders => (
+                "LOCK TABLE ONLY public.customers, ONLY public.orders IN ACCESS SHARE MODE",
+                CHECK_SALES.as_str(),
+            ),
+        };
         // Even an unprojected column can change the semantics of WHERE or
         // ORDER BY. Hold the lock through execution so DDL cannot race the check.
         let tx = self
@@ -139,15 +164,16 @@ impl Session {
             .await
             .map_err(|_| "PostgreSQL transaction failed")?;
         profile.begin = profile.elapsed();
-        profile.catalog_hit = catalog.is_some();
-        if catalog.is_none() {
-            *catalog = Some(
-                tx.prepare_typed(CHECK_CUSTOMERS, &[Type::INT4])
+        profile.catalog_hit = matches!(catalog, Some((cached, _)) if *cached == source);
+        if !profile.catalog_hit {
+            *catalog = Some((
+                source,
+                tx.prepare_typed(check_sql, &[Type::INT4])
                     .await
                     .map_err(|_| MISMATCH)?,
-            );
+            ));
         }
-        let statement = catalog.as_ref().ok_or(MISMATCH)?;
+        let (_, statement) = catalog.as_ref().ok_or(MISMATCH)?;
 
         // tokio-postgres sends requests in first-poll order. Poll LOCK first
         // and pipeline only the catalog check in this same transaction. PG runs
@@ -155,9 +181,7 @@ impl Session {
         // is submitted until BOTH results have been checked.
         let lock_start = profile.elapsed();
         let lock = async {
-            let result = tx
-                .batch_execute("LOCK TABLE ONLY public.customers IN ACCESS SHARE MODE")
-                .await;
+            let result = tx.batch_execute(lock_sql).await;
             profile.lock = profile.elapsed() - lock_start;
             result
         };
@@ -178,8 +202,22 @@ impl Session {
         if !row.try_get::<_, bool>(0).map_err(|_| MISMATCH)? {
             return Err("PostgreSQL schema or permissions mismatch");
         }
-        let oid = row.try_get(1).map_err(|_| MISMATCH)?;
-        Ok((tx, oid))
+        let customers = row.try_get(1).map_err(|_| MISMATCH)?;
+        let orders = if source == Source::CustomersOrders {
+            Some(row.try_get(2).map_err(|_| MISMATCH)?)
+        } else {
+            None
+        };
+        Ok((tx, Relations { customers, orders }))
+    }
+}
+
+fn allowed(profile: SqlProfile, source: Source, mapping: &str) -> bool {
+    match source {
+        Source::NoTable | Source::Customers => mapping == posql_core::MAPPING_VERSION,
+        Source::CustomersOrders => {
+            profile == SqlProfile::SalesV2 && mapping == posql_core::SALES_MAPPING_VERSION
+        }
     }
 }
 
@@ -219,17 +257,48 @@ const CHECK_CUSTOMERS: &str = "
         OR (a.attname = 'sort_key' AND a.atttypid = 'int4'::regtype AND NOT a.attnotnull)
       )";
 
+// Only static catalog queries are composed here. CHECK_CUSTOMERS already
+// checks the role, schema and database shared by both tables.
+static CHECK_SALES: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+    format!(
+        "
+    SELECT c.valid AND o.valid, c.oid, o.oid
+    FROM ({CHECK_CUSTOMERS}) AS c(valid, oid)
+    CROSS JOIN (
+        SELECT count(*) = 3
+          AND has_table_privilege('public.orders', 'SELECT')
+          AND NOT has_table_privilege('public.orders', 'DELETE, TRUNCATE, TRIGGER')
+          AND NOT has_any_column_privilege('public.orders', 'INSERT, UPDATE, REFERENCES'),
+          pg_catalog.to_regclass('public.orders')::oid
+        FROM pg_catalog.pg_attribute AS a
+        JOIN pg_catalog.pg_class AS t ON t.oid = a.attrelid AND t.relkind = 'r'
+        WHERE a.attrelid = pg_catalog.to_regclass('public.orders')
+          AND a.attnum > 0 AND NOT a.attisdropped
+          AND (
+            (a.attname = 'order_id' AND a.atttypid = 'int4'::regtype AND a.attnotnull
+             AND EXISTS (
+                SELECT 1 FROM pg_catalog.pg_constraint AS k
+                WHERE k.conrelid = a.attrelid AND k.contype = 'p'
+                  AND k.conkey = ARRAY[a.attnum]
+             ))
+            OR (a.attname = 'customer_id' AND a.atttypid = 'int4'::regtype AND a.attnotnull)
+            OR (a.attname = 'is_paid' AND a.atttypid = 'bool'::regtype AND NOT a.attnotnull)
+          )
+    ) AS o(valid, oid)"
+    )
+});
+
 /// Validate metadata even on zero-row results before sending the first row.
 async fn read_rows(
     client: &impl GenericClient,
     plan: &QueryPlan,
     output: &Sender<Vec<Value>>,
-    oid: Option<u32>,
+    relations: Option<Relations>,
     prepared: &mut Prepared,
     profile: &mut Profile,
 ) -> Result<usize, &'static str> {
     let start = profile.elapsed();
-    let (statement, hit) = prepared.select(client, oid, plan).await?;
+    let (statement, hit) = prepared.select(client, relations, plan).await?;
     profile.select_hit = hit;
     let actual = statement
         .columns()
@@ -296,6 +365,7 @@ async fn forward_rows<R>(
 fn physical_type(col: &Column) -> (Type, i32) {
     match col.kind {
         Kind::Int => (Type::INT4, -1),
+        Kind::Bit => (Type::BOOL, -1),
         // PostgreSQL varchar typmod includes its 4-byte varlena header.
         Kind::NVarChar => (Type::VARCHAR, MAX_NAME_UNITS as i32 + 4),
     }
@@ -315,6 +385,11 @@ fn decode_row(
                 .map_err(|_| MISMATCH)?
                 .map(Value::Int)
                 .unwrap_or(Value::Null),
+            Kind::Bit => row
+                .try_get::<_, Option<bool>>(index)
+                .map_err(|_| MISMATCH)?
+                .map(Value::Bit)
+                .unwrap_or(Value::Null),
             Kind::NVarChar => decode_name(
                 row.try_get::<_, Option<&str>>(index)
                     .map_err(|_| MISMATCH)?,
@@ -324,7 +399,8 @@ fn decode_row(
         if matches!(value, Value::Null) && !col.nullable {
             return Err(MISMATCH);
         }
-        // intn uses up to five bytes. NVARCHAR carries a two-byte length.
+        // INTN uses up to five bytes. BITN reserves two bytes including
+        // length. NVARCHAR carries a two-byte length in addition to text.
         charge(budget, if matches!(col.kind, Kind::Int) { 5 } else { 2 })?;
         values.push(value);
     }
@@ -352,6 +428,22 @@ fn charge(budget: &mut usize, bytes: usize) -> Result<(), &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn source_and_mapping_must_match_the_session_profile() {
+        use posql_core::{MAPPING_VERSION, SALES_MAPPING_VERSION};
+        for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
+            for source in [Source::NoTable, Source::Customers, Source::CustomersOrders] {
+                let sales = source == Source::CustomersOrders;
+                assert_eq!(allowed(profile, source, MAPPING_VERSION), !sales);
+                assert_eq!(
+                    allowed(profile, source, SALES_MAPPING_VERSION),
+                    sales && profile == SqlProfile::SalesV2
+                );
+                assert!(!allowed(profile, source, "unknown"));
+            }
+        }
+    }
 
     async fn forward_decoded(
         rows: impl Stream<Item = Result<Vec<Value>, &'static str>>,

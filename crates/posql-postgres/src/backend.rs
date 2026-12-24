@@ -1,5 +1,6 @@
 //! Database transport policy shared by queries, health checks and cancellation.
 
+use posql_core::{Source, SqlProfile};
 use postgres_native_tls::MakeTlsConnector;
 use tokio::task::JoinHandle;
 use tokio_native_tls::native_tls::{Certificate, Protocol, TlsConnector};
@@ -15,6 +16,7 @@ use crate::Session;
 pub struct Backend {
     config: Config,
     pub(crate) tls: Option<MakeTlsConnector>,
+    pub(crate) sql_profile: SqlProfile,
 }
 
 impl Backend {
@@ -40,7 +42,16 @@ impl Backend {
             }
             None => return Err("PostgreSQL requires a trusted CA"),
         };
-        Ok(Self { config, tls })
+        Ok(Self {
+            config,
+            tls,
+            sql_profile: SqlProfile::CustomersV1,
+        })
+    }
+
+    pub fn with_sql_profile(mut self, profile: SqlProfile) -> Self {
+        self.sql_profile = profile;
+        self
     }
 
     /// Use the same credentials, transport, read-only transaction and catalog
@@ -49,8 +60,12 @@ impl Backend {
         let mut probe = self.clone();
         probe.config.application_name("posql-probe");
         let mut session = Session::connect(&probe).await?;
+        let source = match self.sql_profile {
+            SqlProfile::CustomersV1 => Source::Customers,
+            SqlProfile::SalesV2 => Source::CustomersOrders,
+        };
         let (tx, _) = session
-            .checked_customers(&mut None, &mut crate::profile::Profile::default())
+            .checked_tables(source, &mut None, &mut crate::profile::Profile::default())
             .await?;
         let one: i32 = tx
             .query_one("SELECT 1", &[])

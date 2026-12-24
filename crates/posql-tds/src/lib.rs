@@ -2,7 +2,7 @@
 mod response;
 mod rpc;
 mod transport;
-pub use response::{ResponseStats, ResponseWriter, error, login_ack};
+pub use response::{ResponseStats, ResponseWriter, error, login_ack, set_ack};
 pub use transport::{Transport, handshake, receive, send};
 
 use subtle::ConstantTimeEq;

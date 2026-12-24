@@ -1,0 +1,102 @@
+name: G7 Sales compatibility and load lab
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PG_LAB_IMAGE: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+  G6_REF: 22b6e86a3d5fd38b75696ad086e4bab64a502e25
+  G5_REF: 316658d64fc55ce024c7e118ed583d2226f46cd1
+
+jobs:
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: g5
+          ref: ${{ env.G5_REF }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: g6
+          ref: ${{ env.G6_REF }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.405'
+      - name: Build three releases and pinned clients
+        run: |
+          test "$(git -C g5 rev-parse HEAD)" = "$G5_REF"
+          test "$(git -C g6 rev-parse HEAD)" = "$G6_REF"
+          test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          docker pull "$PG_LAB_IMAGE"
+          docker tag "$PG_LAB_IMAGE" postgres:17-bookworm
+          (cd g5 && cargo build --release --locked --bin posql-server)
+          (cd g6 && cargo build --release --locked --bin posql-server)
+          cd candidate
+          python3 -m unittest discover -s tests
+          cargo build --release --locked --bin posql-server --example pg_load --example sales_load
+          dotnet restore --locked-mode tests/clients/dotnet
+          dotnet build --no-restore tests/clients/dotnet
+          dotnet build --no-restore -c Release tests/clients/dotnet
+          test -z "$(git status --porcelain)"
+      - name: Functional checks, diagnostics and recovery
+        id: functional
+        working-directory: candidate
+        run: |
+          mkdir -p ../reports/legacy
+          g5=../g5/target/release/posql-server
+          g6=../g6/target/release/posql-server
+          python3 -u tests/g6_lab.py --g5 "$g5" --out ../reports/legacy/lab.json
+          python3 -u tests/g7_lab.py --g6 "$g6" --out ../reports/lab.json
+          python3 -u tests/g6_load.py probe --g5 "$g5" --out ../reports/legacy/probe
+          python3 -u tests/g7_load.py probe --g6 "$g6" --out ../reports/probe
+      - name: G5 calibration
+        id: legacy
+        working-directory: candidate
+        run: python3 -u tests/g6_load.py calibrate --g5 ../g5/target/release/posql-server --out ../reports/legacy/calibration
+      - name: REG-06 on 27 paths
+        working-directory: candidate
+        run: |
+          python3 -u tests/g6_load.py reg --g5 ../g5/target/release/posql-server \
+            --out ../reports/legacy/reg --calibration ../reports/legacy/calibration
+      - name: LOAD-06 on 24 paths
+        if: ${{ !cancelled() && steps.legacy.outcome == 'success' }}
+        working-directory: candidate
+        run: |
+          python3 -u tests/g6_load.py pages --g5 ../g5/target/release/posql-server \
+            --out ../reports/legacy/pages --calibration ../reports/legacy/calibration
+      - name: G6 calibration
+        id: calibration
+        if: ${{ !cancelled() && steps.functional.outcome == 'success' }}
+        working-directory: candidate
+        run: python3 -u tests/g7_load.py calibrate --g6 ../g6/target/release/posql-server --out ../reports/calibration
+      - name: Same RPC on six paths
+        if: ${{ !cancelled() && steps.calibration.outcome == 'success' }}
+        working-directory: candidate
+        run: |
+          python3 -u tests/g7_load.py compat --g6 ../g6/target/release/posql-server \
+            --out ../reports/compat --calibration ../reports/calibration
+      - name: LOAD-07 on 24 paths
+        if: ${{ !cancelled() && steps.calibration.outcome == 'success' }}
+        working-directory: candidate
+        run: |
+          python3 -u tests/g7_load.py sales --g6 ../g6/target/release/posql-server \
+            --out ../reports/sales --calibration ../reports/calibration
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: g7-${{ github.sha }}-${{ github.run_attempt }}
+          path: reports
+          retention-days: 14
+          if-no-files-found: error

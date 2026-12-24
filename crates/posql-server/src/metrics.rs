@@ -62,6 +62,7 @@ impl Histogram {
 pub struct Metrics {
     pub sessions_rejected: Counter,
     pub login_failures: Counter,
+    pub session_commands: Counter,
     pub queries_started: Counter,
     pub queries_rejected: Counter,
     pub queries_failed: Counter,
@@ -96,6 +97,7 @@ impl Metrics {
         for (key, counter) in [
             ("sessions_rejected", &self.sessions_rejected),
             ("login_failures", &self.login_failures),
+            ("session_commands", &self.session_commands),
             ("queries_started", &self.queries_started),
             ("queries_rejected", &self.queries_rejected),
             ("queries_failed", &self.queries_failed),
@@ -121,6 +123,7 @@ mod tests {
     #[test]
     fn histograms_include_boundaries_and_infinity() {
         let metrics = Metrics::default();
+        metrics.session_commands.inc();
         metrics.finished(Duration::from_micros(500));
         metrics.finished(Duration::from_micros(501));
         metrics.finished(Duration::from_secs(11));
@@ -134,6 +137,8 @@ mod tests {
             "posql_query_duration_seconds_count 3",
             "posql_time_to_first_row_seconds_count 0",
             "posql_cancellations_total 2",
+            "posql_session_commands_total 1",
+            "posql_queries_started_total 0",
             "posql_cancel_send_failures_total 1",
             "posql_draining 1",
         ] {

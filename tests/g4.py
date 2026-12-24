@@ -350,9 +350,15 @@ def stalled_tls(cid, pg, service):
     check_stall(cid, pg, service, pages=True)
 
 
-def check_stall(cid, pg, service, *, pages):
-    case = "CAN-06" if pages else "CAN-04"
-    test = "postgres_stalled_page" if pages else "postgres_stalled_tls"
+def check_stall(cid, pg, service, *, pages, sales=False):
+    timings = {}
+    actions = ("attention", "disconnect")
+    if sales:
+        case, test = "CAN-07", "postgres_stalled_join"
+        actions = tuple(f"{action} NOCOUNT={flag}" for flag in ("OFF", "ON") for action in actions)
+    else:
+        case = "CAN-06" if pages else "CAN-04"
+        test = "postgres_stalled_page" if pages else "postgres_stalled_tls"
     command = ["cargo", "test", "--locked", "--manifest-path", ROOT / "Cargo.toml",
                "-p", "posql-server", "--bin", "posql-server",
                "--", "--ignored", "--exact", "--nocapture", "--test-threads=1",
@@ -373,19 +379,28 @@ def check_stall(cid, pg, service, *, pages):
     with monitor(cid) as observer, held(service.client, pages=pages) as read:
         check(observer("SELECT 1 FROM pg_advisory_lock(7404);") == "1", "cannot hold lock")
         with running(command, pg) as process:
-            for action in ("attention", "disconnect"):
+            for action in actions:
                 expect(process, "BLOCKED")
                 eventually(lambda: observer("""
                     SELECT count(*) FROM pg_stat_activity a JOIN pg_stat_ssl s USING (pid)
                     WHERE a.application_name='posql-stall' AND s.ssl AND a.state='active'
                       AND a.wait_event_type='Lock' AND pg_backend_pid()=ANY(pg_blocking_pids(a.pid));
                 """) == "1", "expected a real PostgreSQL lock wait", seconds=2)
+                if sales:
+                    check(observer("""
+                        SELECT count(DISTINCT l.relation) FROM pg_locks l
+                        JOIN pg_stat_activity a USING (pid)
+                        WHERE a.application_name='posql-stall' AND l.granted
+                          AND l.mode='AccessShareLock'
+                          AND l.relation IN ('public.customers'::regclass, 'public.orders'::regclass);
+                    """) == "2", "missing Customers or Orders lock during blocked write")
                 read()
                 start = time.monotonic()
                 send(process, "INTERRUPT")
                 expect(process, "CLOSED")
                 connections(cid, 1, seconds=2)
                 elapsed = time.monotonic() - start
+                timings[action] = 1000 * elapsed
                 check(elapsed < 3, f"{case} cancellation slower than allowed in lab")
                 read()
                 print(f"PASS {case} {action} pending TLS write, PG lock wait, "
@@ -393,6 +408,7 @@ def check_stall(cid, pg, service, *, pages):
                 send(process, "NEXT")
             check(process.wait(timeout=10) == 0, f"{case} Rust test failed")
     connections(cid, 0)
+    return timings
 
 
 def main():

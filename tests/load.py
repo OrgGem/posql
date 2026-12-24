@@ -41,10 +41,10 @@ def startup(process):
 
 
 @contextmanager
-def gateway(pg, credentials, directory, *, binary=None, profile=None):
+def gateway(pg, credentials, directory, *, binary=None, profile=None, secure=False):
     # Discard per-query stderr logs to avoid perturbing throughput or filling a pipe.
     env = lab_env() | pg | credentials | {
-        "POSQL_PORT": "0", "POSQL_MODE": "lab", "PGHOST": "127.0.0.1",
+        "POSQL_PORT": "0", "POSQL_MODE": "staging" if secure else "lab", "PGHOST": "127.0.0.1",
         "POSQL_BIND": "127.0.0.1",
     }
     if binary is not None:

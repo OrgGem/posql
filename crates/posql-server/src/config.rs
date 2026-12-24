@@ -1,4 +1,5 @@
 //! Lab stays local by default. Enabling remote access is an explicit TLS-only profile.
+use posql_core::{MAPPING_VERSION, SALES_MAPPING_VERSION, SqlProfile};
 use posql_postgres::Backend;
 use posql_tds::Login;
 use std::{
@@ -20,6 +21,7 @@ pub struct Settings {
     pub auth: Login,
     pub tls: TlsAcceptor,
     pub backend: Backend,
+    pub sql_profile: SqlProfile,
 }
 
 fn invalid(key: &str) -> io::Error {
@@ -99,8 +101,17 @@ fn validate_profile(
     }
 }
 
+fn sql_profile(value: Option<&str>) -> io::Result<SqlProfile> {
+    match value {
+        None | Some(MAPPING_VERSION) => Ok(SqlProfile::CustomersV1),
+        Some(SALES_MAPPING_VERSION) => Ok(SqlProfile::SalesV2),
+        _ => Err(invalid("POSQL_SQL_PROFILE")),
+    }
+}
+
 impl Settings {
     pub fn load() -> io::Result<Self> {
+        let sql_profile = sql_profile(optional("POSQL_SQL_PROFILE")?.as_deref())?;
         let bind = optional("POSQL_BIND")?.map_or(Ok(Ipv4Addr::LOCALHOST), |s| {
             s.parse().map_err(|_| invalid("POSQL_BIND"))
         })?;
@@ -148,7 +159,8 @@ impl Settings {
             auth: Login::new(&required("POSQL_USER")?, &secret("POSQL_PASSWORD")?)
                 .map_err(io::Error::other)?,
             tls: tls.into(),
-            backend,
+            backend: backend.with_sql_profile(sql_profile),
+            sql_profile,
         })
     }
 }
@@ -156,6 +168,17 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn new_sql_surface_requires_explicit_opt_in() {
+        for value in [None, Some("customers-v1")] {
+            assert_eq!(sql_profile(value).unwrap(), SqlProfile::CustomersV1);
+        }
+        assert_eq!(sql_profile(Some("sales-v2")).unwrap(), SqlProfile::SalesV2);
+        for bad in ["", "1", "staging", "SALES-V2", "sales-v2 "] {
+            assert!(sql_profile(Some(bad)).is_err());
+        }
+    }
 
     #[test]
     fn lab_never_exposes_plain_pg_to_remote_endpoints() {

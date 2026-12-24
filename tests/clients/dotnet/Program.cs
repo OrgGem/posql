@@ -28,6 +28,13 @@ try
         ConnectTimeout = 8,
     };
 
+    if (args is ["sales", _, ..])
+    {
+        phase = "G7 sales " + args[1];
+        await Sales.Run(settings.ConnectionString, args, CheckClosed);
+        return 0;
+    }
+
     if (args is ["pages", ..])
     {
         phase = "G6 pages";
@@ -91,6 +98,12 @@ try
                     Check(await cmd.ExecuteScalarAsync() is 1, "held query");
                     Console.WriteLine("READ");
                 }
+                break;
+            case ["probe", "sales-cancel" or "sales-cancel-on" or "sales-cancel-fail"]:
+                phase = args[1];
+                if (phase == "sales-cancel-on")
+                    await Sales.NoCount(db, true);
+                await CancelBlocked(db, Sales.CountSql, null, phase == "sales-cancel-fail");
                 break;
             case ["probe", "cancel" or "cancel-fail"]:
                 phase = args[1];

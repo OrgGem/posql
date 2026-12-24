@@ -24,7 +24,7 @@ fn after(take: i32, last: Option<i32>) -> QueryPlan {
     .unwrap()
 }
 
-async fn execute(
+pub(super) async fn execute(
     pg: &mut Session,
     plan: &QueryPlan,
 ) -> (Result<usize, &'static str>, Vec<Vec<Value>>) {

@@ -1,33 +1,42 @@
 //! Exactly one catalog statement and at most one generated table SELECT per
 //! PostgreSQL session. No bind values, rows or permission decisions are cached.
-use posql_core::QueryPlan;
+use posql_core::{QueryPlan, Source};
 use tokio_postgres::{GenericClient, Statement, types::Type};
 
 const MAX_SQL_BYTES: usize = 8 * 1024;
 
 #[derive(Default)]
 pub(super) struct Prepared {
-    pub catalog: Option<Statement>,
+    pub catalog: Option<(Source, Statement)>,
     select: Option<(Key, Statement)>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct Relations {
+    pub customers: u32,
+    pub orders: Option<u32>,
+}
+
 struct Key {
-    oid: u32,
+    source: Source,
+    relations: Relations,
     mapping_version: &'static str,
     sql: Box<str>,
 }
 
 impl Key {
-    fn new(oid: u32, plan: &QueryPlan) -> Option<Self> {
+    fn new(relations: Relations, plan: &QueryPlan) -> Option<Self> {
         (plan.sql.len() <= MAX_SQL_BYTES).then(|| Self {
-            oid,
+            source: plan.source,
+            relations,
             mapping_version: plan.mapping_version,
             sql: plan.sql.as_str().into(),
         })
     }
 
-    fn matches(&self, oid: u32, plan: &QueryPlan, bind_types: &[Type]) -> bool {
-        self.oid == oid
+    fn matches(&self, relations: Relations, plan: &QueryPlan, bind_types: &[Type]) -> bool {
+        self.source == plan.source
+            && self.relations == relations
             && self.mapping_version == plan.mapping_version
             && self.sql.as_ref() == plan.sql
             && bind_types.len() == plan.params.len()
@@ -39,12 +48,12 @@ impl Prepared {
     pub async fn select(
         &mut self,
         client: &impl GenericClient,
-        oid: Option<u32>,
+        relations: Option<Relations>,
         plan: &QueryPlan,
     ) -> Result<(Statement, bool), &'static str> {
         // Table-free SELECTs must not evict the previous mapped SELECT.
-        if let (Some(oid), Some((key, statement))) = (oid, &self.select)
-            && key.matches(oid, plan, statement.params())
+        if let (Some(ids), Some((key, statement))) = (relations, &self.select)
+            && key.matches(ids, plan, statement.params())
         {
             return Ok((statement.clone(), true));
         }
@@ -52,8 +61,8 @@ impl Prepared {
             .prepare_typed(&plan.sql, &vec![Type::INT4; plan.params.len()])
             .await
             .map_err(|_| "PostgreSQL prepare failed")?;
-        if let Some(oid) = oid {
-            self.select = Key::new(oid, plan).map(|key| (key, statement.clone()));
+        if let Some(ids) = relations {
+            self.select = Key::new(ids, plan).map(|key| (key, statement.clone()));
         }
         Ok((statement, false))
     }
@@ -67,36 +76,80 @@ mod tests {
         QueryPlan {
             mapping_version: posql_core::MAPPING_VERSION,
             sql: "SELECT customer_id FROM ONLY public.customers WHERE customer_id = $1".into(),
-            reads_customers: true,
+            source: Source::Customers,
             params: vec![Some(10)],
             columns: Vec::new(),
         }
     }
 
+    const IDS: Relations = Relations {
+        customers: 42,
+        orders: None,
+    };
+
+    #[test]
+    fn key_checks_both_oids_in_order_and_source() {
+        let mut plan = plan();
+        plan.source = Source::CustomersOrders;
+        plan.mapping_version = posql_core::SALES_MAPPING_VERSION;
+        let pair = Relations {
+            customers: 42,
+            orders: Some(43),
+        };
+        let key = Key::new(pair, &plan).unwrap();
+        assert!(key.matches(pair, &plan, &[Type::INT4]));
+        for other in [
+            IDS,
+            Relations {
+                customers: 43,
+                orders: Some(42),
+            },
+            Relations {
+                customers: 41,
+                ..pair
+            },
+            Relations {
+                orders: Some(44),
+                ..pair
+            },
+        ] {
+            assert!(!key.matches(other, &plan, &[Type::INT4]));
+        }
+        plan.source = Source::Customers;
+        assert!(!key.matches(pair, &plan, &[Type::INT4]));
+    }
+
     #[test]
     fn key_checks_relation_mapping_sql_and_bind_types_but_never_values() {
         let mut plan = plan();
-        let key = Key::new(42, &plan).unwrap();
+        let key = Key::new(IDS, &plan).unwrap();
         plan.params = vec![None];
-        assert!(key.matches(42, &plan, &[Type::INT4]));
+        assert!(key.matches(IDS, &plan, &[Type::INT4]));
         plan.params = vec![Some(11)];
-        assert!(key.matches(42, &plan, &[Type::INT4]));
-        assert!(!key.matches(43, &plan, &[Type::INT4]));
-        assert!(!key.matches(42, &plan, &[Type::INT8]));
-        assert!(!key.matches(42, &plan, &[]));
+        assert!(key.matches(IDS, &plan, &[Type::INT4]));
+        assert!(!key.matches(
+            Relations {
+                customers: 43,
+                ..IDS
+            },
+            &plan,
+            &[Type::INT4]
+        ));
+        assert!(!key.matches(IDS, &plan, &[Type::INT8]));
+        assert!(!key.matches(IDS, &plan, &[]));
         plan.mapping_version = "different";
-        assert!(!key.matches(42, &plan, &[Type::INT4]));
+        assert!(!key.matches(IDS, &plan, &[Type::INT4]));
         plan.mapping_version = posql_core::MAPPING_VERSION;
         plan.sql.push_str(" ORDER BY customer_id");
-        assert!(!key.matches(42, &plan, &[Type::INT4]));
+        assert!(!key.matches(IDS, &plan, &[Type::INT4]));
     }
 
     #[test]
     fn key_has_a_byte_limit_even_for_multibyte_sql() {
         let mut plan = plan();
         plan.sql = "🌏".repeat(MAX_SQL_BYTES / 4);
-        assert!(Key::new(42, &plan).is_some());
+        assert!(Key::new(IDS, &plan).is_some());
         plan.sql.push(' ');
-        assert!(Key::new(42, &plan).is_none());
+        assert!(Key::new(IDS, &plan).is_none());
     }
 }

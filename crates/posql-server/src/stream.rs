@@ -29,6 +29,7 @@ pub enum Next {
 pub struct Context<'a> {
     pub id: u64,
     pub request: u64,
+    pub no_count: bool,
     pub metrics: &'a Metrics,
 }
 
@@ -160,12 +161,13 @@ pub async fn run(
     Context {
         id,
         request,
+        no_count,
         metrics,
     }: Context<'_>,
 ) -> io::Result<Next> {
     let mut timing = (*crate::PROFILE).then(RowTiming::default);
     let mut stats = ResponseStats::default();
-    let mut response = ResponseWriter::new(output, rpc);
+    let mut response = ResponseWriter::new(output, rpc).with_no_count(no_count);
     if timing.is_some() {
         response.profile(&mut stats);
     }
@@ -222,6 +224,7 @@ pub async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use posql_core::{Command, Source, SqlProfile};
     use std::future::pending;
     use tokio::io::{AsyncWriteExt, BufReader, duplex};
 
@@ -343,6 +346,7 @@ mod tests {
         let context = Context {
             id: 1,
             request: 2,
+            no_count: false,
             metrics: &metrics,
         };
         let (result, first) = timeout(Duration::from_secs(2), async {
@@ -509,11 +513,13 @@ mod tests {
         plan: &QueryPlan,
         metrics: &Metrics,
         rpc: bool,
+        no_count: bool,
         disconnect: bool,
         before_interrupt: impl Future<Output = ()>,
     ) {
         let (server_tls, client_tls) = test_tls();
-        let (client, server) = duplex(256);
+        let join = plan.source == Source::CustomersOrders;
+        let (client, server) = duplex(if join { 512 } else { 256 });
         let (mut client, server) = timeout(Duration::from_secs(5), async {
             let (client, server) = tokio::join!(
                 client_tls.connect("localhost", client),
@@ -534,12 +540,28 @@ mod tests {
         let context = Context {
             id: 3,
             request: 4,
+            no_count,
             metrics,
         };
         let (result, _peer) = timeout(Duration::from_secs(4), async {
             tokio::join!(
                 run(&mut input, &mut output, pg, plan, rpc, context),
                 async {
+                    if join {
+                        // Read one complete TDS packet, then stop reading. The first
+                        // order is (1, 1, NULL, 0, true) in the cancellation fixture.
+                        let mut header = [0; 8];
+                        client.read_exact(&mut header).await.unwrap();
+                        assert_eq!(&header[..2], &[4, 0]);
+                        let size = u16::from_be_bytes([header[2], header[3]]) as usize;
+                        assert!((9..=4096).contains(&size));
+                        let mut first = vec![0; size - 8];
+                        client.read_exact(&mut first).await.unwrap();
+                        assert!(first.starts_with(&[0x81, 5, 0]));
+                        assert!(first.ends_with(&[
+                            0xd1, 1, 0, 0, 0, 1, 0, 0, 0, 255, 255, 0, 0, 0, 0, 1, 1
+                        ]));
+                    }
                     blocked.await.expect("TLS write did not stall");
                     before_interrupt.await;
                     if disconnect {
@@ -570,7 +592,7 @@ mod tests {
         let metrics = Metrics::default();
         for disconnect in [false, true] {
             let mut pg = PendingQuery::default();
-            stalled_tls(&mut pg, &plan, &metrics, false, disconnect, async {}).await;
+            stalled_tls(&mut pg, &plan, &metrics, false, false, disconnect, async {}).await;
             assert_eq!(pg.cancellations, 1);
         }
     }
@@ -591,6 +613,26 @@ mod tests {
         )
         .unwrap();
         check_postgres_stall("CAN-06", plan, true).await;
+    }
+
+    #[tokio::test]
+    #[ignore = "tests/g7_stall.py supplies Orders with a synchronized lock and a TLS database"]
+    async fn postgres_stalled_join() {
+        let sql = "SELECT TOP (@take) o.Id AS OrderId, c.Id AS CustomerId, c.Name AS Name,
+                   ISNULL(c.SortKey, 0) AS RankKey, o.Paid AS Paid
+                   FROM dbo.Customers AS c INNER JOIN dbo.Orders AS o ON c.Id = o.CustomerId
+                   ORDER BY o.Id ASC";
+        let Command::Query(plan) = posql_compiler::classify(
+            SqlProfile::SalesV2,
+            true,
+            sql,
+            &[("@take".into(), Some(900))],
+        )
+        .unwrap() else {
+            panic!("expected a JOIN plan")
+        };
+        assert_eq!(plan.source, Source::CustomersOrders);
+        check_postgres_stall("CAN-07", plan, true).await;
     }
 
     async fn check_postgres_stall(case: &str, plan: QueryPlan, rpc: bool) {
@@ -620,11 +662,25 @@ mod tests {
             .password(env::var("PGPASSWORD").unwrap())
             .application_name("posql-stall");
         let ca = std::fs::read(env::var("POSQL_PG_CA").unwrap()).unwrap();
-        let backend = posql_postgres::Backend::new(config, Some(&ca)).unwrap();
-        for disconnect in [false, true] {
+        let join = plan.source == Source::CustomersOrders;
+        if join {
+            // Only the stall client should prefer the ordered Orders index
+            // followed by indexed customer lookups. Verify delivery above.
+            config.options("-c enable_hashjoin=off -c enable_mergejoin=off -c enable_sort=off");
+        }
+        let profile = if join {
+            SqlProfile::SalesV2
+        } else {
+            SqlProfile::CustomersV1
+        };
+        let backend = posql_postgres::Backend::new(config, Some(&ca))
+            .unwrap()
+            .with_sql_profile(profile);
+        let cases = [(false, false), (false, true), (true, false), (true, true)];
+        for &(no_count, disconnect) in &cases[..if join { 4 } else { 2 }] {
             let mut pg = Session::connect(&backend).await.unwrap();
             let metrics = Metrics::default();
-            stalled_tls(&mut pg, &plan, &metrics, rpc, disconnect, async {
+            stalled_tls(&mut pg, &plan, &metrics, rpc, no_count, disconnect, async {
                 // The observer checks PostgreSQL is actually blocked while
                 // TLS is backpressured, then verifies a second reader.
                 synchronize(case, "BLOCKED", "INTERRUPT").await;

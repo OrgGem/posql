@@ -43,6 +43,8 @@ jobs:
           python3 tests/smoke.py
           python3 tests/g4.py
           python3 tests/g6_pg.py
+          python3 tests/g7_pg.py
+          python3 tests/g7_lab.py --quick
 
   image:
     if: github.event_name != 'schedule'
@@ -62,6 +64,7 @@ jobs:
           docker pull "$PG_LAB_IMAGE"
           docker tag "$PG_LAB_IMAGE" postgres:17-bookworm
           python3 tests/g4_image.py posql:ci
+          python3 tests/g4_image.py posql:ci --sales
 
   load:
     needs: verify

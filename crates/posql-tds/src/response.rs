@@ -15,6 +15,7 @@ const MORE: u16 = 1;
 const FAILED: u16 = 2;
 const COUNT: u16 = 0x10;
 const ATTENTION: u16 = 0x20;
+const SELECT: u16 = 0xc1;
 
 fn unicode(out: &mut Vec<u8>, s: &str) {
     out.extend(s.encode_utf16().flat_map(u16::to_le_bytes));
@@ -34,11 +35,18 @@ fn token(out: &mut Vec<u8>, code: u8, body: impl FnOnce(&mut Vec<u8>)) {
     out[at..at + 2].copy_from_slice(&len.to_le_bytes());
 }
 
-fn done(out: &mut Vec<u8>, kind: u8, flags: u16, rows: usize) {
+fn done(out: &mut Vec<u8>, kind: u8, flags: u16, command: u16, rows: usize) {
     out.put_u8(kind);
     out.put_u16_le(flags);
-    out.put_u16_le(if flags & COUNT != 0 { 0xc1 } else { 0 });
+    out.put_u16_le(command);
     out.put_u64_le(rows as u64);
+}
+
+/// A SET statement has no result set, even when switching NOCOUNT off.
+pub fn set_ack() -> Vec<u8> {
+    let mut out = Vec::with_capacity(13);
+    done(&mut out, DONE, 0, 0, 0);
+    out
 }
 
 pub fn login_ack() -> Vec<u8> {
@@ -61,7 +69,7 @@ pub fn login_ack() -> Vec<u8> {
         short_string(b, "PoSQL");
         b.extend([15, 0, 0, 1]);
     });
-    done(&mut out, DONE, 0, 0);
+    done(&mut out, DONE, 0, 0, 0);
     out
 }
 
@@ -82,7 +90,7 @@ pub fn error(number: u32, rpc: bool) -> Vec<u8> {
         short_string(b, "");
         b.put_u32_le(1);
     });
-    done(&mut out, if rpc { DONEPROC } else { DONE }, FAILED, 0);
+    done(&mut out, if rpc { DONEPROC } else { DONE }, FAILED, 0, 0);
     out
 }
 
@@ -95,6 +103,7 @@ fn metadata(out: &mut Vec<u8>, columns: &[Column]) {
         match col.kind {
             Kind::Int if !col.nullable => out.put_u8(0x38), // INT4
             Kind::Int => out.extend([0x26, 4]),             // INTN
+            Kind::Bit => out.extend([0x68, 1]),             // BITN
             Kind::NVarChar => {
                 out.put_u8(0xe7);
                 out.put_u16_le(100);
@@ -119,6 +128,8 @@ fn encode_row(out: &mut Vec<u8>, columns: &[Column], row: &[Value]) -> Result<()
                 out.put_i32_le(*i);
             }
             (Kind::Int, Value::Null) if col.nullable => out.put_u8(0),
+            (Kind::Bit, Value::Bit(value)) => out.extend([1, u8::from(*value)]),
+            (Kind::Bit, Value::Null) if col.nullable => out.put_u8(0),
             (Kind::NVarChar, Value::Text(s)) => {
                 let mark = out.len();
                 out.put_u16_le(0);
@@ -155,6 +166,7 @@ pub struct ResponseWriter<'a, W> {
     profile: Option<&'a mut ResponseStats>,
     stream: W,
     rpc: bool,
+    no_count: bool,
     packet_id: u8,
     buffer: Vec<u8>,
     columns: Vec<Column>,
@@ -175,11 +187,17 @@ impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
             profile: None,
             stream,
             rpc,
+            no_count: false,
             packet_id: 1,
             buffer,
             columns: vec![],
             rows: 0,
         }
+    }
+
+    pub fn with_no_count(mut self, enabled: bool) -> Self {
+        self.no_count = enabled;
+        self
     }
 
     pub fn profile(&mut self, stats: &'a mut ResponseStats) {
@@ -233,13 +251,23 @@ impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
                 "unexpected result count",
             ));
         }
+        // NOCOUNT controls only the reported count. The SELECT command,
+        // completion tokens, and actual row-count validation are unchanged.
+        let (kind, more) = if self.rpc {
+            (DONEINPROC, MORE)
+        } else {
+            (DONE, 0)
+        };
+        let (flags, reported) = if self.no_count {
+            (more, 0)
+        } else {
+            (more | COUNT, count)
+        };
+        done(&mut self.buffer, kind, flags, SELECT, reported);
         if self.rpc {
-            done(&mut self.buffer, DONEINPROC, COUNT | MORE, count);
             self.buffer.put_u8(0x79); // RETURNSTATUS
             self.buffer.put_i32_le(0);
-            done(&mut self.buffer, DONEPROC, 0, 0);
-        } else {
-            done(&mut self.buffer, DONE, COUNT, count);
+            done(&mut self.buffer, DONEPROC, 0, 0, 0);
         }
         self.flush(Flush::End).await
     }
@@ -251,7 +279,7 @@ impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
 
     pub async fn attention(mut self) -> io::Result<()> {
         // ATTENTION is acknowledged with a final DONE, even inside an RPC.
-        done(&mut self.buffer, DONE, ATTENTION, 0);
+        done(&mut self.buffer, DONE, ATTENTION, 0, 0);
         self.flush(Flush::End).await
     }
 
@@ -313,6 +341,130 @@ mod tests {
     #[tokio::test]
     async fn customers_256_matches_fixture_bytes_and_packet_boundaries() {
         check_page(1, 256, &[53, 4096, 3606]).await;
+    }
+
+    fn expected_end(rpc: bool, no_count: bool, rows: u64) -> Vec<u8> {
+        let mut bytes = match (rpc, no_count) {
+            (false, false) => vec![0xfd, 0x10],
+            (false, true) => vec![0xfd, 0],
+            (true, false) => vec![0xff, 0x11],
+            (true, true) => vec![0xff, 1],
+        };
+        bytes.extend([0, 0xc1, 0]);
+        bytes.extend(if no_count { 0 } else { rows }.to_le_bytes());
+        if rpc {
+            bytes.extend([0x79, 0, 0, 0, 0, 0xfe]);
+            bytes.extend([0; 12]);
+        }
+        bytes
+    }
+
+    #[tokio::test]
+    async fn sales_pages_preserve_metadata_and_bitn_across_packets_and_nocount() {
+        let columns = [
+            ("OrderId", Kind::Int, false),
+            ("CustomerId", Kind::Int, false),
+            ("Name", Kind::NVarChar, true),
+            ("RankKey", Kind::Int, false),
+            ("Paid", Kind::Bit, true),
+        ]
+        .map(|(name, kind, nullable)| Column {
+            name: name.into(),
+            kind,
+            nullable,
+        });
+        let mut schema = vec![0x81, 5, 0];
+        for (name, ty) in [
+            ("OrderId", &[0, 0, 0x38][..]),
+            ("CustomerId", &[0, 0, 0x38]),
+            ("Name", &[1, 0, 0xe7, 100, 0, 9, 4, 0xd0, 0, 0x34]),
+            ("RankKey", &[0, 0, 0x38]),
+            ("Paid", &[1, 0, 0x68, 1]),
+        ] {
+            schema.extend([0; 4]);
+            schema.extend(ty);
+            schema.push(name.len() as u8);
+            schema.extend(name.encode_utf16().flat_map(u16::to_le_bytes));
+        }
+        for (rpc, no_count) in [(false, false), (false, true), (true, false), (true, true)] {
+            for n in [0, 3, 1000] {
+                let mut wire = vec![];
+                let mut expected = schema.clone();
+                let mut writer = ResponseWriter::new(&mut wire, rpc).with_no_count(no_count);
+                writer.start(&columns).await.unwrap();
+                for id in 1..=n {
+                    let (paid, bytes) = match id % 3 {
+                        1 => (Value::Bit(true), &[1, 1][..]),
+                        2 => (Value::Bit(false), &[1, 0][..]),
+                        _ => (Value::Null, &[0][..]),
+                    };
+                    let row = [
+                        Value::Int(id),
+                        Value::Int(1),
+                        Value::Null,
+                        Value::Int(-2),
+                        paid,
+                    ];
+                    writer.row(&columns, &row).await.unwrap();
+                    expected.push(0xd1);
+                    expected.extend(id.to_le_bytes());
+                    expected.extend([1, 0, 0, 0, 0xff, 0xff, 0xfe, 0xff, 0xff, 0xff]);
+                    expected.extend(bytes);
+                }
+                writer.finish(n as usize).await.unwrap();
+                expected.extend(expected_end(rpc, no_count, n as u64));
+                let parts = packets(&wire);
+                if n == 1000 {
+                    assert!(parts.len() > 2);
+                }
+                assert_eq!(parts.concat(), expected);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn count_result_always_reports_one_row_unless_suppressed() {
+        let columns = [Column {
+            name: "Total".into(),
+            kind: Kind::Int,
+            nullable: true,
+        }];
+        for (rpc, no_count) in [(false, false), (false, true), (true, false), (true, true)] {
+            for total in [0, 2501, i32::MAX] {
+                let mut wire = vec![];
+                let mut writer = ResponseWriter::new(&mut wire, rpc).with_no_count(no_count);
+                writer.start(&columns).await.unwrap();
+                writer.row(&columns, &[Value::Int(total)]).await.unwrap();
+                writer.finish(1).await.unwrap();
+                let mut expected = vec![
+                    0x81, 1, 0, 0, 0, 0, 0, 1, 0, 0x26, 4, 5, b'T', 0, b'o', 0, b't', 0, b'a', 0,
+                    b'l', 0, 0xd1, 4,
+                ];
+                expected.extend(total.to_le_bytes());
+                expected.extend(expected_end(rpc, no_count, 1));
+                assert_eq!(packets(&wire).concat(), expected);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn nocount_still_checks_rows_and_rejects_invalid_bitn_values_atomically() {
+        let cols = [Column {
+            name: "Paid".into(),
+            kind: Kind::Bit,
+            nullable: false,
+        }];
+        let mut wire = vec![];
+        let mut writer = ResponseWriter::new(&mut wire, true).with_no_count(true);
+        writer.start(&cols).await.unwrap();
+        writer.row(&cols, &[Value::Bit(false)]).await.unwrap();
+        let mark = writer.buffer.clone();
+        for value in [Value::Null, Value::Int(0), Value::Text("true".into())] {
+            assert!(writer.row(&cols, &[value]).await.is_err());
+            assert_eq!(writer.buffer, mark);
+        }
+        assert!(writer.finish(0).await.is_err());
+        assert_eq!(wire[1], 0); // The incomplete result never received an EOM.
     }
 
     #[tokio::test]

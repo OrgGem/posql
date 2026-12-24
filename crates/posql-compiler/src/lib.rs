@@ -1,12 +1,14 @@
-//! Compile the customers-v1 read-only subset. Only emit SQL from checked
+//! Compile the read-only SQL profiles. Only emit SQL from checked
 //! expressions; in particular, never forward an AST fragment via Display.
 
-use posql_core::{Column, Kind, MAX_COLUMNS, QueryPlan};
+mod sales;
+
+use posql_core::{Column, Command, Kind, MAX_COLUMNS, QueryPlan, Source, SqlProfile};
 use sqlparser::{
     ast::{
         BinaryOperator, Expr, GroupByExpr, Ident, ObjectNamePart, OrderBy, OrderByKind,
-        OrderBySort, Query, Select, SelectFlavor, SelectItem, SetExpr, Statement, TableFactor,
-        TableWithJoins, Top, TopQuantity, Value,
+        OrderBySort, Query, Select, SelectFlavor, SelectItem, SetExpr, Statement, TableAlias,
+        TableFactor, TableWithJoins, Top, TopQuantity, Value,
     },
     dialect::MsSqlDialect,
     keywords::Keyword,
@@ -231,37 +233,53 @@ fn integer(expr: &Expr) -> Result<i32> {
     Err(UNSUPPORTED)
 }
 
-fn is_name(part: &ObjectNamePart, expected: &str) -> bool {
-    matches!(part, ObjectNamePart::Identifier(id) if id.value.eq_ignore_ascii_case(expected))
+fn mapped_table(relation: &TableFactor, table: &str, alias: Option<&str>) -> bool {
+    let TableFactor::Table {
+        name,
+        alias: actual_alias,
+        args: None,
+        with_hints,
+        version: None,
+        with_ordinality: false,
+        partitions,
+        json_path: None,
+        sample: None,
+        index_directives,
+        inheritance: None,
+    } = relation
+    else {
+        return false;
+    };
+    let is_name = |part: &ObjectNamePart, expected: &str| {
+        matches!(part, ObjectNamePart::Identifier(id) if id.value.eq_ignore_ascii_case(expected)
+            && (alias.is_none() || matches!(id.quote_style, None | Some('['))))
+    };
+    let alias_matches = match (alias, actual_alias) {
+        (None, None) => true,
+        (
+            Some(expected),
+            Some(TableAlias {
+                explicit: true,
+                name,
+                columns,
+                at: None,
+            }),
+        ) => columns.is_empty() && sales::ident(name, expected),
+        _ => false,
+    };
+    alias_matches
+        && with_hints.is_empty()
+        && partitions.is_empty()
+        && index_directives.is_empty()
+        && matches!(name.0.as_slice(),
+            [schema, name] if is_name(schema, "dbo") && is_name(name, table))
 }
 
 fn customers(from: &[TableWithJoins]) -> Result<bool> {
     match from {
         [] => Ok(false),
-        [
-            TableWithJoins {
-                relation:
-                    TableFactor::Table {
-                        name,
-                        alias: None,
-                        args: None,
-                        with_hints,
-                        version: None,
-                        with_ordinality: false,
-                        partitions,
-                        json_path: None,
-                        sample: None,
-                        index_directives,
-                        inheritance: None,
-                    },
-                joins,
-            },
-        ] if joins.is_empty()
-            && with_hints.is_empty()
-            && partitions.is_empty()
-            && index_directives.is_empty()
-            && matches!(name.0.as_slice(),
-                [schema, table] if is_name(schema, "dbo") && is_name(table, "Customers")) =>
+        [TableWithJoins { relation, joins }]
+            if joins.is_empty() && mapped_table(relation, "Customers", None) =>
         {
             Ok(true)
         }
@@ -401,14 +419,59 @@ fn order_and_limit(
     Ok(())
 }
 
-/// Parse exactly one statement and resolve every clause before execution.
+/// Classify a complete decoded request. Session state lives in the TDS adapter.
+pub fn classify(
+    profile: SqlProfile,
+    rpc: bool,
+    sql: &str,
+    params: &[(String, Option<i32>)],
+) -> Result<Command> {
+    if !rpc && !params.is_empty() {
+        return Err(INVALID_PARAM);
+    }
+    if profile == SqlProfile::CustomersV1 {
+        return compile(sql, params).map(Command::Query);
+    }
+    let tokens = request_tokens(sql, params)?;
+    if !rpc && let Some(command) = sales::session(&tokens) {
+        return Ok(Command::Session(command));
+    }
+    // The parser normalizes "alias = expr" and implicit aliases into the same
+    // node as "expr AS alias". J and K require explicit AS on every item.
+    let projected_aliases = tokens
+        .iter()
+        .filter_map(|t| match &t.token {
+            Token::Word(word) => Some(word.keyword),
+            _ => None,
+        })
+        .take_while(|&word| word != Keyword::FROM)
+        .filter(|&word| word == Keyword::AS)
+        .count();
+    let statements = parse(tokens)?;
+    if let [Statement::Query(query)] = statements.as_slice()
+        && let SetExpr::Select(select) = query.body.as_ref()
+        && select.from.iter().any(|table| !table.joins.is_empty())
+    {
+        if projected_aliases != select.projection.len() {
+            return Err(UNSUPPORTED);
+        }
+        return sales::plan(query, simple_select(query)?, rpc, params).map(Command::Query);
+    }
+    plan(&statements, params).map(Command::Query)
+}
+
+/// Preserve the original Customers-only API and query semantics.
 pub fn compile(sql: &str, params: &[(String, Option<i32>)]) -> Result<QueryPlan> {
+    let tokens = request_tokens(sql, params)?;
+    let statements = parse(tokens)?;
+    plan(&statements, params)
+}
+
+fn request_tokens(sql: &str, params: &[(String, Option<i32>)]) -> Result<Vec<TokenWithSpan>> {
     if sql.len() > 8192 || params.len() > 32 {
         return Err(UNSUPPORTED);
     }
-    let tokens = tokenize(sql)?;
-    let statements = parse(tokens)?;
-    plan(&statements, params)
+    tokenize(sql)
 }
 
 fn tokenize(sql: &str) -> Result<Vec<TokenWithSpan>> {
@@ -489,7 +552,11 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
     let params = binder.positions.into_iter().map(|i| params[i].1).collect();
     Ok(QueryPlan {
         mapping_version: posql_core::MAPPING_VERSION,
-        reads_customers: binder.has_table,
+        source: if binder.has_table {
+            Source::Customers
+        } else {
+            Source::NoTable
+        },
         sql,
         params,
         columns,

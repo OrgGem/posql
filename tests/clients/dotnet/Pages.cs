@@ -131,6 +131,9 @@ internal static class Pages
                     await Task.WhenAll(Walk(db, customers, [256]), Walk(other, reverse, [256], descending: true));
                 }
                 break;
+            case ["pages", "restore"]:
+                await Walk(db, customers, [256]);
+                break;
             case ["pages", "literal"]:
                 await Walk(db, customers, [256], parameter: false);
                 break;

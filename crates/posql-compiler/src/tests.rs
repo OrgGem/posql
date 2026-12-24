@@ -8,7 +8,7 @@ fn literal_and_label() {
     let plan = compile("SELECT 1 AS [Value];", &[]).unwrap();
     assert_eq!(plan.sql, "SELECT 1 AS \"Value\"");
     assert_eq!(plan.columns[0].name, "Value");
-    assert!(!plan.reads_customers);
+    assert_eq!(plan.source, Source::NoTable);
     assert_eq!(plan.mapping_version, posql_core::MAPPING_VERSION);
     assert_eq!(plan.columns[0].kind, Kind::Int);
     assert!(!plan.columns[0].nullable);
@@ -124,7 +124,7 @@ fn mapping_applies_even_to_nonprojected_fields() {
         &[("@p".into(), Some(0))],
     )
     .unwrap();
-    assert!(plan.reads_customers);
+    assert_eq!(plan.source, Source::Customers);
     assert_eq!(plan.mapping_version, "customers-v1");
     assert_eq!(
         plan.sql,
@@ -165,7 +165,7 @@ fn customer_range_binds_in_expression_order_even_for_nulls() {
             "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY customer_id ASC NULLS FIRST"
         );
         assert_eq!(plan.mapping_version, "customers-v1");
-        assert!(plan.reads_customers);
+        assert_eq!(plan.source, Source::Customers);
         assert_eq!(plan.columns[0].kind, Kind::Int);
         assert!(!plan.columns[0].nullable);
         assert_eq!(plan.columns[1].kind, Kind::NVarChar);
@@ -258,7 +258,8 @@ fn workload_read_preserves_explicit_and_unbounded_shapes() {
         ]
     );
     assert_eq!(all.mapping_version, "customers-v1");
-    assert!(all.reads_customers && all.params.is_empty());
+    assert_eq!(all.source, Source::Customers);
+    assert!(all.params.is_empty());
 
     let ids = compile("SELECT [Id] FROM dbo.Customers ORDER BY [Id]", &[]).unwrap();
     assert_eq!(
@@ -266,7 +267,7 @@ fn workload_read_preserves_explicit_and_unbounded_shapes() {
         "SELECT customer_id AS \"Id\" FROM ONLY public.customers ORDER BY customer_id ASC NULLS FIRST"
     );
     assert_eq!(ids.columns, all.columns[..1]);
-    assert!(ids.reads_customers);
+    assert_eq!(ids.source, Source::Customers);
     for n in [0, 1, 16, 256, 1000, 1001] {
         let sql = format!("SELECT TOP ({n}) [Id], [Name] FROM [dbo].[Customers] ORDER BY [Id]");
         let mut expected = all.clone();
@@ -334,7 +335,7 @@ fn page_size_is_a_typed_bind_checked_on_every_request() {
             assert_eq!(page.sql, sql);
             assert_eq!(page.params, [take]);
             assert_eq!(page.columns, all.columns);
-            assert!(page.reads_customers);
+            assert_eq!(page.source, Source::Customers);
             assert_eq!(page.mapping_version, all.mapping_version);
         } else {
             assert_eq!(result, Err(INVALID_PARAM));
