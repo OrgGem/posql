@@ -18,8 +18,32 @@
 | D5 | Đã ghép và kiểm tra trong lab | G4 đã push, mẫu B5.1 và số liệu A/C | [Kế hoạch G5](../g5.md) · Bộ đo ba đường, báo tiến độ và kết luận theo SHA | BASE-05, PERF-05, TAIL-05, COST-05, BACK-05 |
 | D6 | Đã nghiệm thu trong lab | G5 trên main, mẫu A/B/C | [Kế hoạch G6](../g6.md) · Client, bộ chấm điểm và khôi phục G5 | PAGE-06, REG-06, LOAD-06, OPS-06, BACK-06 |
 | D7 | Đạt 12/12 tiêu chí lab trên `f31d5a7` | Đối chứng G6, CHG-005 và bàn giao A/B/C | [G7](../g7.md) · Ghép, đo tải và quay lui | COMPAT-07, OPS-07, REG-07, LOAD-07, BACK-07 |
+| D8 | Đề xuất, chưa triển khai | CHG-006, G7 và bàn giao A/B/C | [G8](../g8.md) · Kiểm bản ghép, chấm 207 đường, quay về G7 | COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G8
+
+**Đề xuất cho [G8](../g8.md).** D giữ tài liệu chung, client, lab, image, CI và quyết định theo SHA. G7 đã vào [main tại 11a4113](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). So với [bản đã chấm](../g7/results.md) `f31d5a7`, chỉ đổi tài liệu. Giữ staging mở 0/11.
+
+| Việc | Đầu vào và thao tác | Điều kiện bàn giao |
+|---|---|---|
+| D8.1 · Tuần 1 | Khóa [CHG-006](../coordination.md), ba SHA đối chứng G5–G7 và quy tắc chốt G8, phiên bản công cụ, băm và lịch. Nhận bảng lỗi, hạn và metric của A, SQL của B, công thức M của C | Ghi SHA tiêu chí trước khi triển khai. Có mẫu manifest, danh sách ca, trạng thái chưa chạy, công thức kiểm độc lập và quy tắc dừng |
+| D8.2 · Tuần 2 | Ghép client trong [tests/clients/dotnet](../../tests/clients/dotnet) và `tests/g8_lab.py`. Đối chiếu 50002 khi đầy S, đọc tiếp sau khi có chỗ, TLS và SIGTERM. Bỏ hai chỉ mục riêng trong bài hủy đồng thời với thay đổi SQL | Giao A chênh lệch số liệu từng pha, B sai khác dữ liệu và metadata, C số phiên, khóa, tên trang và dấu kiểm. Giữ riêng lỗi dự kiến của ca phủ định |
+| D8.3 · Tuần 3 | Ghép số liệu và phục hồi của A, xác nhận kết quả C. Chạy [hồi quy](../../README.md), image, các ca G8, [BACK-08](../g8/acceptance.md) và kiểm công cụ chấm. Cập nhật [hướng dẫn vận hành](../../deploy/README.md) cho cấu hình và ý nghĩa gauge | Hai hồ sơ đạt chức năng trên checkout sạch. Thử ngắn đi được tất cả loại đường, unit test phát hiện thiếu trang, sai SHA, sai trung vị và ngưỡng. Khóa SHA ứng viên |
+| D8.4 · Tuần 4 | Điều phối [207 đường](../g8/benchmark.md) trên máy tách biệt, nhận xác nhận A/B/C. Lưu cả phiên bị dừng và ca chưa đạt | Cập nhật [bảng tiến độ](../status.md), báo cáo từng mã và quyết định trên cùng SHA. Nếu chưa đủ 13/13, giữ G7 và nêu mã việc cần xử lý lại |
+
+**Giao diện dự kiến, chưa có trong G7.** D bổ sung `tests/g8_lab.py` nhận đường dẫn G7 và nơi ghi hồ sơ. Script dùng PG tạm, thử hai hồ sơ, đối chiếu với công thức riêng trong client .NET và diễn tập quay lui. Sau khi ghép, chạy [phần C](../g8/plans.md) rồi các bước dưới đây. Dùng biến `g7` trỏ đến binary Release của `f31d5a7`, `out` là thư mục mới ngoài repo.
+
+```bash
+python3 -m unittest discover -s tests
+python3 tests/g8_lab.py --g7 "$g7" --out "$out/functional"
+python3 tests/g8_load.py quick --g7 "$g7" --out "$out/quick"
+```
+
+Giữ các lệnh chấm lịch sử của [G7](../g7/benchmark.md) để đo 93 đường, thay đúng vị trí ứng viên bằng G8. D lưu riêng SHA tiêu chí cũ trong từng nhóm và SHA tiêu chí G8 trong manifest tổng. Ở phần mới chạy `python3 -u tests/g8_load.py perf --g7 "$g7" --out "$out/perf"` để đo đủ 114 đường gồm hiệu chuẩn. Hai chế độ `quick` và `perf` dùng cùng bộ kiểm dữ liệu. Chỉ `perf` xét ngưỡng. Bổ sung `tests/test_g8.py` và workflow thủ công, kiểm bằng actionlint. Không đưa 207 đường vào CI mỗi lần push.
+
+**Khi bàn giao kết quả.** D ghi ca mô phỏng và ca thật tách biệt, phiên bản PG, băm chương trình, lịch, lượt hoàn tất, p95 và nguyên nhân dừng. Lưu liên kết từ mã việc tới hồ sơ đã lọc theo [quy ước](../coordination.md). Duy trì [Q-01, Q-03 và Q-04](../g4/inputs.md) ở trạng thái mở. Loại bộ thử MSSQL Rust cục bộ khỏi Git, CI và hồ sơ.
 
 ## Bàn giao G7
 

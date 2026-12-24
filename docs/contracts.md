@@ -4,6 +4,20 @@
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
+## Dự thảo v0.7 · CHG-006
+
+**Chưa áp dụng.** [G8](g8.md) giữ kiểu Rust của `posql-core`, ánh xạ, cú pháp, TDS và quyền đọc v0.6. Thay đổi được đề nghị tác động đến thời điểm cấp chỗ, cách đọc số liệu vận hành và SQL PostgreSQL nội bộ. Ví dụ v0.6 và các báo cáo G6/G7 bên dưới vẫn mô tả phiên bản đã kiểm.
+
+| Giao diện | G7 đang chạy | G8 đề xuất và người kiểm |
+|---|---|---|
+| TCP → TDS → PG | Lấy chỗ phiên tại accept | A giữ P và hạn mức IP, mặc định 32 toàn tiến trình và tối đa 16 mỗi IP. PRELOGIN đủ trong 3 giây, tổng 10 giây. Sau LOGIN7 hợp lệ mới chuyển sang S trước PG. C và D đếm số lần mở PG |
+| Lỗi và vận hành | Có thể đóng TCP ngay khi hết chỗ phiên | Hết P, hạn mức nguồn hoặc đang tạm dừng thì đóng sớm. Khi S đầy và đã xác thực, trả 50002 nếu còn thời gian và đường ghi an toàn. D đối chiếu 18456, 50002 và các bộ đếm riêng theo [ADM/PEER/LIFE](g8/admission.md) |
+| HTTP | Phiên đang bắt tay cũng nằm trong `posql_sessions_active` | Gauge này chỉ đếm S, gồm cả lúc mở PG. Xem thêm `posql_preauth_active`. Readiness cần còn cả P và S trước và sau probe, không rút phiên. D cập nhật cách đọc dashboard cùng phiên bản |
+| B → C | `customer_id ASC NULLS FIRST`, `customer_id DESC NULLS LAST` và `o.order_id ASC NULLS FIRST` | [ORD-08](g8/order-by.md) chỉ bỏ chỉ định vị trí NULL ở các khóa này. Giữ vị trí NULL của SortKey và toàn bộ bind. C xác minh PK đơn NOT NULL từng trang và đồng bộ SQL trực tiếp |
+| Kiểm chứng | Hợp đồng hiện hành đã đạt G7 | C và D đối chiếu [dữ liệu, cây PG](g8/plans.md) cùng [phép đo qua client](g8/benchmark.md). Sai điều kiện thì dừng và áp dụng [BACK-08](g8/acceptance.md) |
+
+D chỉ nâng tiêu đề hợp đồng khi ghép, đồng thời cập nhật ví dụ SQL đang dùng, hướng dẫn cấu hình và các bên đọc số liệu. Giữ bản mô tả cũ theo SHA để đối chiếu.
+
 ## v0.6 · CHG-005
 
 **Đã ghép tại `519a6cc`.** [G7](g7.md) mở hồ sơ `sales-v2` cho các [mẫu S/J/K](g7/workload.md). Hành vi mặc định giữ v0.5. Khi nâng phiên bản, build lại cả năm crate do các kiểu tại [posql-core](../crates/posql-core/src/lib.rs) đã đổi. D giữ kiểu core theo [quy tắc thay đổi](coordination.md).

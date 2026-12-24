@@ -1,5 +1,18 @@
 # Phối hợp giữa các luồng phát triển
 
+## Điều phối G8
+
+[G8](g8.md) bắt đầu từ [main tại 11a4113](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). Mỗi luồng nhận việc tại tệp của mình, ghi SHA nền, người giữ, mã ca, điều kiện còn thiếu và đầu ra theo mẫu bên dưới. D cập nhật [trạng thái](status.md) sau mỗi lần ghép. Giữ nguyên lịch sử G7. Bộ thử MSSQL Rust cục bộ tiếp tục nằm ngoài Git và CI.
+
+| Chủ trì | Tệp giữ trong G8 | Giao cho ai, khi nào |
+|---|---|---|
+| [A](streams/a-tds.md) | `posql-tds` và phần kết nối của `posql-server` gồm main, config, admission, health và metrics | Tuần 1 giao D cấu hình, số liệu và bảng trạng thái. Tuần 2–3 giao C thời điểm mở/đóng PG, D các ca hợp lệ, hết hạn và dừng |
+| [B](streams/b-compiler.md) | `posql-compiler` và test kỳ vọng SQL | Tuần 1 giao C/D mẫu G7 và SQL G8. Tuần 2 ghép cùng đối chứng C. Tuần 3 xác nhận bộ phủ định và kết quả SqlClient với D |
+| [C](streams/c-postgres.md) | `posql-postgres`, `sales_load.rs`, `tests/g6_pg.py`, `tests/g7_pg.py` | Tuần 1 giao D công thức M và dấu kiểm. Tuần 2–3 giao B/D kế hoạch, quyền và cặp SQL trực tiếp. Cùng A xác nhận phiên thực ở PG |
+| [D](streams/d-integration.md) | Hợp đồng, tài liệu vận hành, client .NET, `g4.py`, `g7_stall.py`, bộ chạy/chấm G8, image và CI | Khóa phiên bản và ngưỡng trước khi đo. Tích hợp hai phần độc lập, báo kết quả sau mỗi lần ghép. Tuần 4 độc quyền lịch đo dài và chốt quyết định |
+
+**Khi giao lại.** Ghi mã việc và mã trong [ma trận G8](g8/acceptance.md), SHA, phiên bản cấu hình, lệnh chạy, đầu vào, kết quả mong đợi/thực tế, tệp bằng chứng đã lọc và người xử lý tiếp. Ghi cả lỗi và ca chưa chạy. Trong lịch đo, dùng [tiến độ từng đường](g8/benchmark.md) để xác định pha đang chạy. Không build, thay tệp kiểm thử hay chạy tải khác trên máy đo. Cho phép rà soát tài liệu trên bản sao độc lập.
+
 ## Điều phối G7
 
 Lịch và người nhận ở [G7](g7.md) và [bảng điều phối](status.md). Mỗi luồng ghi mã việc A7.1–D7.4, người giữ, SHA nền, mã ca, trạng thái, tệp bắt đầu và việc chờ vào phần G7 của chính mình. Khi bàn giao, thêm lệnh tái hiện, đầu vào, kỳ vọng, thực tế, liên kết log đã lọc và người nhận. D chỉ cập nhật kết quả chung sau khi kiểm lại bằng chứng.
@@ -48,7 +61,7 @@ D cập nhật [phiếu đầu vào](g4/inputs.md) cùng chủ ứng dụng, B, 
 | Ai đang làm gì, lần sau tiếp tục ở đâu? | [A](streams/a-tds.md), [B](streams/b-compiler.md), [C](streams/c-postgres.md), [D](streams/d-integration.md) | Từng luồng |
 | Thay đổi trường dữ liệu, kiểu và hành vi lỗi? | [contracts.md](contracts.md) và fixture chung khi có | Bên tạo soạn, bên nhận duyệt, D tích hợp |
 | Vì sao chọn phương án này? | [ADR](decisions/0001-gateway.md) trong decisions/ | Người đề xuất và người ra quyết định |
-| Tính năng nào đã được chứng minh? | [G1–G3](acceptance.md), [G4](g4/results.md), [G5](g5/results.md), [G6](g6/results.md) và bằng chứng theo revision | D xác nhận, người chạy cung cấp log đã lọc |
+| Tính năng nào đã được chứng minh? | [G1–G3](acceptance.md), [G4](g4/results.md), [G5](g5/results.md), [G6](g6/results.md), [G7](g7/results.md) và bằng chứng theo revision | D xác nhận, người chạy cung cấp log đã lọc |
 
 ## Quy tắc bàn giao
 
@@ -77,6 +90,12 @@ Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi `B2 · RPC-01 · 
 2. Bên tạo cùng mọi bên nhận rà soát. D cấp phiên bản mới khi thay đổi ngữ nghĩa, cập nhật [hợp đồng](contracts.md) và mẫu chuẩn. Nếu thay đổi ranh giới kiến trúc hay phạm vi, thêm ADR có ngày, trạng thái, lựa chọn, quyết định và hệ quả.
 3. Ghép theo thứ tự hợp đồng và fixture → bên tạo và bên dùng → kiểm thử xuyên suốt. Dùng một thay đổi đồng bộ hoặc giữ song song hai phiên bản trong lúc chuyển. Không ghép một phiên bản làm hỏng luồng còn lại.
 4. Nếu sai kết quả hoặc sai kiểu, thu hồi quy tắc mới, quay về hợp đồng đã kiểm chứng và ghi ca hồi quy trước khi mở lại. D ghi kết quả trên bảng mốc.
+
+## CHG-006 · Khóa chính và chỗ trước đăng nhập
+
+**Đề xuất ngày 24-12-2026.** Xem [ADR 0004](decisions/0004-g8.md) và [dự thảo v0.7](contracts.md). A/D duyệt điều kiện chuyển P → S và cách lấy số liệu. B/C xác nhận ba thay đổi SQL và các trường hợp giữ vị trí NULL. C/D kiểm bốn dấu kiểm trang, SQL đối chứng và tính toàn vẹn của từng cặp. D ghi SHA tiêu chí, chốt phiên bản công cụ và lịch theo [G8](g8.md).
+
+D ghép thay đổi SQL cùng đối chứng và bài hủy. Ghép riêng tiếp nhận cùng kiểm tra sức chứa, readiness và số liệu. Chỉ chạy nghiệm thu chung sau khi cả hai phần đạt kiểm tra độc lập. Nếu một phần chưa đạt, giữ G7, bàn giao lỗi cho luồng liên quan và chạy lại trên ứng viên mới. Việc thay đổi giới hạn và số liệu đòi hỏi khôi phục cả cấu hình, cách giám sát và binary theo [BACK-08](g8/acceptance.md).
 
 ## CHG-005 · Lệnh phiên và ánh xạ hai bảng
 

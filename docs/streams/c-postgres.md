@@ -18,8 +18,22 @@
 | C5 | Đã ghép và kiểm tra trong lab | SQL chính xác B5.1, dữ liệu và lịch D5.1 | [Kế hoạch G5](../g5.md) · Đo từng thao tác PG, giảm lượt chuẩn bị dư khi an toàn | PLAN-05, CAN-05, COST-05, OPS-05 |
 | C6 | Đã nghiệm thu trong lab | SQL từ B6, PG tạm và TLS | [Kế hoạch G6](../g6.md) · Thực thi, phiên đã làm nóng và dọn lệnh | PLAN-06, LIVE-06, CAN-06, OPS-06 |
 | C7 | Đã ghép tại `f31d5a7`, đã kiểm riêng trong lab | Mẫu F/L, nguồn và kiểu từ B/D | [G7](../g7.md) · Hai bảng, kiểm quyền, cache theo OID | MAP-07, LIVE-07, CAN-07, LOAD-07 |
+| C8 | Đề xuất, chưa chạy | SQL của B, trạng thái phiên của A, lịch đo của D | [G8](../g8.md) · Giữ thứ tự dữ liệu, kiểm kế hoạch trên một triệu đơn và dọn phiên | DATA-08, PLAN-08, phối hợp LIFE-08, CAN-08, LOAD-08 và PERF-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G8
+
+**Đang lập kế hoạch.** [CHG-006](../coordination.md) và [hợp đồng v0.7](../contracts.md) là đề xuất. G7 đã vào main tại `11a4113`. Giữ `f31d5a7` làm đối chứng chạy. [Bản thử review](../g7/review.md) cung cấp số liệu ban đầu. Phải thu bằng chứng mới theo [13 tiêu chí G8](../g8/acceptance.md).
+
+| Việc | Phạm vi của C và đầu vào | Điều kiện bàn giao |
+|---|---|---|
+| C8.1 · Dữ liệu | Chốt [bộ M và bốn SHA-256](../g8/plans.md) với D. Mở rộng [g7_pg.py](../../tests/g7_pg.py) trên PG 17.12 tạm. Dùng SQL độc lập khi chờ B | 500.000 khách có đúng hai đơn mỗi khách. J1 và J2 sau 500.000 ở hai cỡ 256 và 1.000 khớp kỳ vọng từng ô. D nhận hàm tạo M và mẫu kiểm kết quả |
+| C8.2 · DATA-08 | Ghép [SQL của B](../g8/order-by.md) với các ca Rust [Customers](../../crates/posql-postgres/src/pagination.rs) và [Sales](../../crates/posql-postgres/src/sales.rs). Kiểm PK đơn NOT NULL, SortKey có NULL, thứ tự, quyền, OID và giao dịch trên phiên nóng | Giữ F, L và Customers G6. Mất PK hoặc quyền phải chặn cả TOP 0 và trang rỗng. Đổi cỡ dùng lại statement, thay bảng chuẩn bị mới. Giữ một câu catalog và tối đa một SELECT |
+| C8.3 · PLAN-08 | Dùng cùng mã thử trên hai bản, bổ sung phép duyệt toàn cây vào [g6_pg.py](../../tests/g6_pg.py) và g7_pg.py. Chạy EXPLAIN ANALYZE trên statement đã kiểm qua TLS | Nộp sáu cây Customers, sáu trang L và K1, bốn cây M mỗi bản, có số hàng và bộ đệm. Chỉ bốn cây M của G8 phải sạch cả Sort và Incremental Sort |
+| C8.4 · Đối chứng và tài nguyên | Đồng bộ [sales_load](../../crates/posql-postgres/examples/sales_load.rs) cùng thay đổi của B trước khi D khóa băm. Quan sát PG cho [đăng nhập](../g8/admission.md), hủy, SIGTERM và [các đường đo](../g8/benchmark.md) | D bỏ hai chỉ mục phụ ở ca hủy. C xác minh chờ khóa thật, dọn khóa và phiên sau từng đường. Tách phiên người dùng, probe và đường hủy. Giao hồ sơ đã lọc và ký xác nhận theo SHA |
+
+**Điểm dừng.** Nếu sai dữ liệu, thiếu khóa, có Sort hoặc Incremental Sort ở một trong bốn cây M của G8 hay còn phiên thử quá hạn, lưu ca vi phạm và báo D trước khi chấm tải. Chạy lại theo [quy trình của C](../g8/plans.md) trên ứng viên mới. Giữ nguyên các hồ sơ lịch sử. [Staging](../g4/acceptance.md) vẫn mở 0/11.
 
 ## Bàn giao G7
 

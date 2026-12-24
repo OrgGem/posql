@@ -1,5 +1,30 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
+## G8 · Kiến trúc đề xuất
+
+[ADR 0004](decisions/0004-g8.md) giữ năm crate và hai hồ sơ SQL của G7. Hai thay đổi nằm ở vòng đời kết nối và SQL gửi xuống PG. [Hợp đồng v0.7](contracts.md) đang ở bước đề xuất.
+
+```text
+SqlClient → TCP → A giữ chỗ bắt tay P và hạn mức IP
+                   ├─ PRELOGIN → TLS → LOGIN7 hợp lệ
+                   │                     ↓
+                   │                A lấy chỗ S, trả P và lượt IP
+                   │                     ↓
+                   │                C mở PG → A gửi LOGINACK
+                   │                     ↓
+                   │                B phân loại → A xử lý lệnh phiên
+                   │                           ↘ B sinh SQL theo khóa đã ánh xạ
+                   │                              C khóa bảng, kiểm PK và quyền
+                   │                              C đọc PG → A gửi kết quả TDS
+                   └─ Từ chối hoặc hết hạn → đóng và trả chỗ đang giữ
+
+HTTP nội bộ → /ready kiểm P, S và trạng thái dừng → probe PG riêng
+```
+
+[A](g8/admission.md) giữ tối đa P + S tác vụ kết nối đang xử lý. Hạn PRELOGIN nằm trong hạn đăng nhập tổng. Giữ S cho đến hết vòng đời phiên. [B](g8/order-by.md) chỉ thay đổi cách ghi ORDER BY cho khóa chính đơn. [C](g8/plans.md) xác minh lại khóa chính khi đang giữ ACCESS SHARE ở từng trang. Khi ánh xạ sai, không thực thi SELECT dữ liệu. Tất cả giới hạn phản hồi, cách hủy và kênh hàng của G7 giữ nguyên.
+
+**Vị trí dự kiến khi triển khai.** A thêm `crates/posql-server/src/admission.rs`, cập nhật cấu hình, bắt tay, health và metrics. B sửa `crates/posql-compiler/src/{lib,sales}.rs`. C giữ kiểm tra ở `posql-postgres`, đồng bộ `examples/sales_load.rs`, mở rộng bộ thử PG. D thêm công cụ G8 dưới `tests/` và workflow thủ công trong `.github/workflows/`. [Thứ tự ghép](coordination.md) quy định người sửa tệp chung.
+
 ## G7 · Hai đường xử lý
 
 [ADR 0003](decisions/0003-sales.md) giữ một tiến trình Rust, một kết nối PostgreSQL cho mỗi phiên đăng nhập và năm crate hiện có. Ứng viên `f31d5a7` triển khai [G7](g7.md) theo sơ đồ dưới đây.
@@ -230,6 +255,8 @@ posql/
     ├── g6/                             Mẫu phân trang, phép đo, nghiệm thu và kết quả
     ├── g7.md                           Lịch ghép và phạm vi G7
     ├── g7/                             Mẫu, tiêu chí, phép đo và kết quả G7
+    ├── g8.md                           Kế hoạch G8 và thứ tự ghép
+    ├── g8/                             Đặc tả SQL, tiếp nhận, PG, tiêu chí và lịch đo
     ├── decisions/                      Lý do quyết định và hệ quả
     └── examples/                       Dữ liệu mẫu chạy độc lập
 ```

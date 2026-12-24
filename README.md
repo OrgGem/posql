@@ -1,5 +1,7 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
+**[Kế hoạch G8](docs/g8.md) · 4 luồng, 16 đầu việc.** Ưu tiên [ORDER BY theo khóa chính](docs/g8/order-by.md) và [giới hạn trước đăng nhập](docs/g8/admission.md). [13 tiêu chí](docs/g8/acceptance.md) đang ở bước đề xuất. Bản chạy hiện tại là [G7 trên main](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). [Staging](docs/g4/acceptance.md) vẫn mở 0/11.
+
 **[G7 · Phiên và đơn hàng](docs/g7/results.md) · Đạt 12/12 tiêu chí lab trên `f31d5a7`.** Bản `f31d5a7` giảm số lần chờ PostgreSQL và gửi theo nhóm tối đa tám hàng. [Lần tối ưu trước](docs/g7/results-a839330.md) đạt 11/12. [Hồ sơ ban đầu](docs/g7/results-519a6cc.md) giữ đủ ba lượt vượt ngưỡng. Ở cấu hình mặc định `customers-v1`, ứng dụng giữ phạm vi G6. Bật `POSQL_SQL_PROFILE=sales-v2` trên gateway thử riêng để dùng [lệnh phiên, INNER JOIN, COUNT, ISNULL và bit](docs/g7/workload.md). Staging tiếp tục mở ở 0/11.
 
 **PoC Rust với Microsoft.Data.SqlClient.** Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.
@@ -21,7 +23,7 @@
 | Nắm tiến độ, việc đang chặn, người cần phối hợp | [Bảng điều phối](docs/status.md) |
 | Quyết định có đầu tư hay không | [Tính khả thi và các phương án](docs/decisions/0001-gateway.md) |
 | Đọc luồng xử lý, giới hạn và cây thư mục | [Kiến trúc hệ thống](docs/architecture.md) |
-| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md), [G4](docs/g4.md), [G5](docs/g5.md), [G6](docs/g6.md) và [G7](docs/g7.md) |
+| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md), [G4](docs/g4.md), [G5](docs/g5.md), [G6](docs/g6.md), [G7](docs/g7.md) và [G8](docs/g8.md) |
 | Thay đổi dữ liệu đi qua các module | [Hợp đồng tích hợp](docs/contracts.md) |
 | Xác định thế nào là đúng | [Bộ ca và bằng chứng](docs/acceptance.md) |
 | Tiếp nhận công việc từ người hoặc phiên khác | [Quy ước phối hợp](docs/coordination.md) |

@@ -1,5 +1,7 @@
 # Kế hoạch triển khai và nghiệm thu
 
+**G8 · Đề xuất sau khi ghép G7 vào main.** [Lịch bốn tuần](g8.md) chia 16 việc cho A–D. Xác minh [thứ tự theo khóa](g8/order-by.md) trên [PostgreSQL](g8/plans.md), tách [chỗ trước đăng nhập](g8/admission.md) và kiểm chứng bằng [13 tiêu chí](g8/acceptance.md). [207 đường đo](g8/benchmark.md) cần tối thiểu 6 giờ 27 phút trên mỗi ứng viên chốt. [Bàn giao](status.md) giữ mốc G7 và tiếp tục để mở staging.
+
 **G7 · Đạt 12/12 tiêu chí lab trên `f31d5a7`.** Bốn luồng đã ghép lệnh phiên SqlClient, đọc và đếm đơn hàng trên PostgreSQL 17. Xem [kế hoạch](g7.md), [kết quả](g7/results.md), [mẫu chung](g7/workload.md), [12 tiêu chí](g7/acceptance.md), [phép đo](g7/benchmark.md) và [bàn giao](status.md). Giữ nguyên 0/11 ca staging.
 
 **Giai đoạn đã nghiệm thu trong lab.** [Kế hoạch G6](g6.md) phân 12 đầu việc trong bốn tuần dự kiến để duyệt Customers theo Id. [Mẫu hai trang](g6/workload.md) và [10 tiêu chí](g6/acceptance.md) dùng [G5](g5/results.md) làm đối chứng và điểm quay lui. Đã ghép G6 tại `22b6e86`. [Kết quả từng mã](g6/results.md) và [hướng dẫn chạy lại](g6/benchmark.md) chỉ áp dụng trong lab. Staging vẫn mở.

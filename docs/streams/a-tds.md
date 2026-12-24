@@ -18,8 +18,30 @@
 | A5 | Đã ghép và kiểm tra trong lab | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
 | A6 | Đã nghiệm thu trong lab | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
 | A7 | Đã ghép tại `f31d5a7` | D7.1, lệnh S của B, metadata của C | [G7](../g7/results.md) · Trạng thái riêng từng phiên, BITN, hủy khi chờ khóa và ghi TLS | COMPAT-07, SES-07, TYPE-07, CAN-07, OPS-07 |
+| A8 | Đề xuất, chưa triển khai | CHG-006, phiên PG của C và client của D | [G8](../g8.md) · Tách giới hạn trước đăng nhập và phiên đã xác thực, kiểm thời hạn, nguồn TCP và dọn phiên | ADM-08, PEER-08, LIFE-08, CAN-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G8
+
+**24-12-2026 · [CHG-006](../coordination.md) · [v0.7 đề xuất](../contracts.md).** G7 đã ghép tại `11a4113`. Mốc đối chứng và quay lui là [bản đã đo `f31d5a7`](../g7/results.md). [Rà soát G7](../g7/review.md) cho thấy thời gian bắt tay chiếm chỗ của phiên ngay từ lúc nhận TCP. G8 đề xuất [hai giới hạn độc lập](../g8/admission.md) cho cả hai hồ sơ SQL. Chưa có kết quả G8. [Staging](../g4/acceptance.md) vẫn mở 0/11.
+
+| Việc | Đầu vào và tệp do A giữ | Điều kiện bàn giao |
+|---|---|---|
+| A8.1 · Tuần 1 · ADM-08 | Cùng D chốt tên biến, miền, nghĩa từng bộ đếm và lỗi. Bắt đầu ở [config.rs](../../crates/posql-server/src/config.rs), thêm mô hình trạng thái và đồng hồ điều khiển được trong `posql-server/src/admission.rs` | Kiểm mặc định, giá trị biên và cấu hình sai trước khi mở cổng. Giao D bảng chuyển trạng thái, C nhận điểm được phép mở PG và điều kiện thu hồi |
+| A8.2 · Tuần 2 · ADM-08 | Sau A8.1, tách bước nhận đủ PRELOGIN ở [transport.rs](../../crates/posql-tds/src/transport.rs). Sửa vòng nhận TCP và `Gateway::serve` trong [main.rs](../../crates/posql-server/src/main.rs) | Mặc định 32 lượt trước xác thực, 3 giây cho PRELOGIN trong tổng 10 giây đến hết LOGINACK. Chỉ LOGIN7 hợp lệ mới xin một trong 16 chỗ phiên trước khi mở PG. Kiểm byte 18456, 50002, hai lượt cùng xin chỗ cuối và giải phóng chỗ trên mọi nhánh lỗi |
+| A8.3 · Tuần 3 · PEER-08 | Sau A8.2, phân loại nội bộ từ chối LOGIN7 trong [lib.rs](../../crates/posql-tds/src/lib.rs). Giữ giới hạn theo IP, lịch sử lỗi có thời hạn và dọn bảng ở `admission.rs` | Kiểm NAT, IP độc lập, hạn tạm ngừng, hết hạn và thu hồi khi đủ 1.024 IP bằng dữ liệu giả lập. D nhận cấu hình nhỏ để thử client đúng trên cùng IP với một lượt đang bắt tay |
+| A8.4 · Tuần 3–4 · LIFE-08 | Ghép [health.rs](../../crates/posql-server/src/health.rs), [metrics.rs](../../crates/posql-server/src/metrics.rs) và đường dừng trong `main.rs`. Đối chiếu đường hủy của [stream.rs](../../crates/posql-server/src/stream.rs) với C và D | Xác minh readiness trước và sau probe, bộ đếm theo lý do, SIGTERM khi có cả hai loại kết nối, hết hạn dừng và phiên cũ tiếp tục đọc. C xác nhận phiên và khóa PG. D lưu kết quả hai hồ sơ, số liệu đã lọc và SHA theo [ma trận](../g8/acceptance.md) |
+
+A giữ kiểm thử Rust. Chạy từ gốc repo khi triển khai, giữ các ca G7 và bổ sung ca theo bảng [bàn giao kiểm thử](../g8/admission.md#bàn-giao-cho-d-và-c).
+
+```sh
+cargo fmt -p posql-tds -p posql-server --check
+cargo test --locked -p posql-tds -p posql-server --all-targets
+cargo clippy --locked -p posql-tds -p posql-server --all-targets -- -D warnings
+```
+
+D giữ `tests/g8_lab.py`, client .NET, image và CI. Kiểm riêng lỗi 50002 khi hết chỗ phiên vì [phép thử cũ](../../tests/clients/dotnet/Program.cs) chấp nhận cả lỗi vận chuyển. Với CAN-08, A và C xác nhận lại hủy lúc chờ khóa và ghi TLS dở khi [bộ thử bỏ chỉ mục phụ](../g8/plans.md). Nếu sai hạn, vượt trần, còn khóa hoặc lộ dữ liệu, dừng ứng viên, lưu ca hồi quy và thực hiện [BACK-08](../g8/acceptance.md).
 
 ## Bàn giao G7
 

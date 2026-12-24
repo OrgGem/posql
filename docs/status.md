@@ -1,5 +1,7 @@
 # Bảng điều phối PoSQL
 
+**24-12-2026 · [G8 đang ở bước lập kế hoạch](g8.md).** Đã ghép `review/g7-performance` vào `main` theo fast-forward, 11 commit từ `595b5f3` đến [11a4113](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). So với `f31d5a7`, các commit sau chỉ cập nhật tài liệu và bằng chứng. [GitHub Actions trên main](https://github.com/OrgGem/posql/actions/runs/51646339243) đạt 3/3 job `verify`, `image` và `load`. Khi push, LOAD-01 làm nóng 3 giây và đo 8 giây mỗi đường. [93 đường đã chấm](g7/results.md) thuộc kết quả G7 riêng. G8 chưa thay đổi mã chạy. Staging giữ mở 0/11.
+
 **24-12-2026 · [G7](g7/results.md) · Đạt 12/12 tiêu chí lab trên `f31d5a7`.** Nền phát triển `595b5f3`, kế hoạch `7e0c527`, ghép mã `1bb2b9a`, [lần đo đầu](g7/results-519a6cc.md) trên `519a6cc`, tối ưu và đo lại trên `f31d5a7`. Hợp đồng v0.6 giữ Customers mặc định. Bật `sales-v2` riêng cho bộ S/J/K. Hồ sơ này dùng lab cục bộ, tách khỏi [CI cũ](https://github.com/OrgGem/posql/actions/runs/51482929821). Staging mở ở 0/11.
 
 **[G5 đã lên main tại 316658d](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1).** [GitHub Actions ngày 23-12-2026](https://github.com/OrgGem/posql/actions/runs/51380052244) đạt cả ba job `verify`, `image`, `load`. Job tải khi push là LOAD-01 nhanh, làm nóng 3 giây và đo 8 giây. [Phép đo G5 dài](g5/results.md) có hồ sơ lab riêng trên `87487c0`. Phần mã, test và workflow của hai SHA trùng nhau.
@@ -31,8 +33,22 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G5 · Hiệu năng | Đạt 10/10 tiêu chí lab | [Bản chốt](g5/results.md) đạt 57 test Rust thường, 2 ca chạy riêng, 12 test Python và 27/27 đường đo. Ở 10 phiên p95 giảm 29,3–42,2%, p99 tăng 3,7% trong một lượt. [Giữ ứng viên trong lab](evidence/g5/87487c0/lab-20261223/decision.md) |
 | G6 · Phân trang | Đạt 10/10 tiêu chí lab | [12 đầu việc](g6.md) · [ADR 0002](decisions/0002-pagination.md), [CHG-004](coordination.md) và [bản chốt](g6/results.md). Ứng viên `22b6e86`, đích quay lui G5 `316658d` |
 | G7 · Phiên và đơn hàng | Đạt 12/12 tiêu chí lab trên `f31d5a7` | [16 đầu việc](g7.md), [CHG-005](coordination.md), [ADR 0003](decisions/0003-sales.md), [ma trận](g7/acceptance.md). Dùng PG tạm |
+| G8 · ORDER BY và tiếp nhận | Kế hoạch, 0/13 tiêu chí lab đã nghiệm thu | [16 đầu việc](g8.md), [CHG-006](coordination.md), [ADR 0004](decisions/0004-g8.md), [ma trận](g8/acceptance.md). Giữ G7 trong lab |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
+
+## Bàn giao G8
+
+**Chưa triển khai.** Bắt đầu bốn việc tuần 1 cùng lúc. Tất cả dùng [kế hoạch chung](g8.md) và [nguyên tắc chia sẻ](coordination.md). Mỗi luồng cập nhật tệp bàn giao của mình. G8 dùng G7 `f31d5a7` làm đối chứng và đích quay lui.
+
+| Luồng | Việc có thể bắt đầu | Đầu ra tiếp theo |
+|---|---|---|
+| [A8.1–A8.4](streams/a-tds.md) | Chốt hạn, chỗ bắt tay, chỗ phiên và giới hạn IP | [Bảng trạng thái](g8/admission.md) cho D, thời điểm được mở PG cho C |
+| [B8.1–B8.4](streams/b-compiler.md) | Đối chiếu 13 vị trí Customers và một vị trí Sales | [SQL, bind, SortKey và ca từ chối](g8/order-by.md) cho C/D |
+| [C8.1–C8.4](streams/c-postgres.md) | Khóa dữ liệu tổng hợp và kiểm tra SQL độc lập | [Bốn trang trên một triệu đơn](g8/plans.md), quyền và cây thực thi cho B/D |
+| [D8.1–D8.4](streams/d-integration.md) | Ghi phiên bản và tiêu chí, dựng kỳ vọng độc lập | [13 mã](g8/acceptance.md), [lịch 207 đường](g8/benchmark.md) và cách quay về G7 |
+
+**Chờ riêng cho staging.** Vẫn thiếu [Q-01, Q-03 và Q-04](g4/inputs.md). D và vận hành cần đối chiếu thêm số client sau NAT, thời gian bắt tay và ngân sách tài nguyên trước khi đề xuất bất kỳ giới hạn nào cho môi trường thật. Giữ [0/11](g4/acceptance.md).
 
 ## Bàn giao G7
 
