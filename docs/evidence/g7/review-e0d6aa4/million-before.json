@@ -1,0 +1,298 @@
+{
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "sessions_after": 0,
+  "customers": 500000,
+  "orders": 1000000,
+  "rows_verified": true,
+  "reuse": true,
+  "explain": [
+    {
+      "label": "first256",
+      "plan": {
+        "operation": "Limit",
+        "rows": 256,
+        "loops": 1,
+        "hits": 8434,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Gather Merge",
+            "rows": 256,
+            "loops": 1,
+            "hits": 8434,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Sort",
+                "rows": 192,
+                "loops": 3,
+                "hits": 8434,
+                "reads": 0,
+                "removed": 0,
+                "children": [
+                  {
+                    "operation": "Hash Join",
+                    "rows": 333333,
+                    "loops": 3,
+                    "hits": 8322,
+                    "reads": 0,
+                    "removed": 0,
+                    "children": [
+                      {
+                        "operation": "Seq Scan",
+                        "rows": 333333,
+                        "loops": 3,
+                        "hits": 5077,
+                        "reads": 0,
+                        "removed": 0,
+                        "children": []
+                      },
+                      {
+                        "operation": "Hash",
+                        "rows": 166667,
+                        "loops": 3,
+                        "hits": 3185,
+                        "reads": 0,
+                        "removed": 0,
+                        "children": [
+                          {
+                            "operation": "Seq Scan",
+                            "rows": 166667,
+                            "loops": 3,
+                            "hits": 3185,
+                            "reads": 0,
+                            "removed": 0,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "sort": "top-N heapsort",
+                "sort_kib": 42
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 1
+    },
+    {
+      "label": "first1000",
+      "plan": {
+        "operation": "Limit",
+        "rows": 1000,
+        "loops": 1,
+        "hits": 8434,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Gather Merge",
+            "rows": 1000,
+            "loops": 1,
+            "hits": 8434,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Sort",
+                "rows": 784,
+                "loops": 3,
+                "hits": 8434,
+                "reads": 0,
+                "removed": 0,
+                "children": [
+                  {
+                    "operation": "Hash Join",
+                    "rows": 333333,
+                    "loops": 3,
+                    "hits": 8322,
+                    "reads": 0,
+                    "removed": 0,
+                    "children": [
+                      {
+                        "operation": "Seq Scan",
+                        "rows": 333333,
+                        "loops": 3,
+                        "hits": 5077,
+                        "reads": 0,
+                        "removed": 0,
+                        "children": []
+                      },
+                      {
+                        "operation": "Hash",
+                        "rows": 166667,
+                        "loops": 3,
+                        "hits": 3185,
+                        "reads": 0,
+                        "removed": 0,
+                        "children": [
+                          {
+                            "operation": "Seq Scan",
+                            "rows": 166667,
+                            "loops": 3,
+                            "hits": 3185,
+                            "reads": 0,
+                            "removed": 0,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "sort": "top-N heapsort",
+                "sort_kib": 119
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 1
+    },
+    {
+      "label": "middle256",
+      "plan": {
+        "operation": "Limit",
+        "rows": 256,
+        "loops": 1,
+        "hits": 8434,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Gather Merge",
+            "rows": 256,
+            "loops": 1,
+            "hits": 8434,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Sort",
+                "rows": 193,
+                "loops": 3,
+                "hits": 8434,
+                "reads": 0,
+                "removed": 0,
+                "children": [
+                  {
+                    "operation": "Hash Join",
+                    "rows": 166667,
+                    "loops": 3,
+                    "hits": 8322,
+                    "reads": 0,
+                    "removed": 0,
+                    "children": [
+                      {
+                        "operation": "Seq Scan",
+                        "rows": 166667,
+                        "loops": 3,
+                        "hits": 5077,
+                        "reads": 0,
+                        "removed": 166667,
+                        "children": []
+                      },
+                      {
+                        "operation": "Hash",
+                        "rows": 166667,
+                        "loops": 3,
+                        "hits": 3185,
+                        "reads": 0,
+                        "removed": 0,
+                        "children": [
+                          {
+                            "operation": "Seq Scan",
+                            "rows": 166667,
+                            "loops": 3,
+                            "hits": 3185,
+                            "reads": 0,
+                            "removed": 0,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "sort": "top-N heapsort",
+                "sort_kib": 43
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 1
+    },
+    {
+      "label": "middle1000",
+      "plan": {
+        "operation": "Limit",
+        "rows": 1000,
+        "loops": 1,
+        "hits": 9189,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 1000,
+            "loops": 1,
+            "hits": 9189,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Gather Merge",
+                "rows": 1000,
+                "loops": 1,
+                "hits": 5189,
+                "reads": 0,
+                "removed": 0,
+                "children": [
+                  {
+                    "operation": "Sort",
+                    "rows": 1301,
+                    "loops": 3,
+                    "hits": 5189,
+                    "reads": 0,
+                    "removed": 0,
+                    "children": [
+                      {
+                        "operation": "Seq Scan",
+                        "rows": 166667,
+                        "loops": 3,
+                        "hits": 5077,
+                        "reads": 0,
+                        "removed": 166667,
+                        "children": []
+                      }
+                    ],
+                    "sort": "external merge",
+                    "sort_kib": 2752
+                  }
+                ]
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 1000,
+                "hits": 4000,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 1
+    }
+  ],
+  "no_sort": false
+}

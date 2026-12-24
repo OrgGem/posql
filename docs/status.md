@@ -45,6 +45,8 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | [C7.1–C7.4](streams/c-postgres.md) | Gộp BEGIN và LOCK, giữ kiểm hai OID, quyền và rollback trước khi dùng lại phiên | Không lưu kết luận về quyền. Đổi OID hoặc nguồn phải kiểm lại cache |
 | [D7.1–D7.4](streams/d-integration.md) | Chẩn đoán riêng, [93 đường đo và diễn tập G6](g7/results.md) | G7 là mốc lab mới. Giữ G6 `22b6e86` để quay lui. |
 
+[Đối chiếu review](g7/review.md) ghi kế hoạch trên một triệu đơn, quyết định giữ cache và phần quản lý kết nối cần đánh giá trước staging. Bản thử ORDER BY không thay đổi mốc lab.
+
 **Còn mở.** Q-01, Q-03 và Q-04 cần dữ liệu ứng dụng đã ẩn thông tin, quyền và schema thực, cùng ngân sách vận hành có xác nhận. [Ma trận staging](g4/acceptance.md) giữ nguyên 0/11. Bài đối chiếu MSSQL Rust local nằm ngoài repo và CI.
 
 ## Bàn giao G6

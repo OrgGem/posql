@@ -4,6 +4,8 @@
 
 Trên 9 bộ ba truy vấn 256 hàng, p95 giảm 12,55–17,04% và thông lượng tăng 10,99–14,74% so với G5. Tất cả 12 cặp phân trang Customers và 3 cặp cùng RPC đều đạt. Với 75.470 lượt đọc đơn hàng qua G7, chênh lệch p95 lớn nhất là 62,378 ms ở trang 256 và 33,955 ms ở trang 1.000, dưới giới hạn 120 và 50 ms tương ứng.
 
+[Kiểm chứng review trên một triệu đơn](review.md) là thử nghiệm riêng. Kết quả bên dưới thuộc mã gốc đã chấm trên `f31d5a7`.
+
 ## Các lượt từng vượt giới hạn
 
 Đối chiếu với [lần G7 ban đầu](results-519a6cc.md). [Bản tối ưu đầu](results-a839330.md) còn một cặp phân trang không đạt. Mỗi số dưới đây dùng đối chứng chạy trong cùng bộ, G5 cho Customers và PostgreSQL trực tiếp cho đơn hàng. Ngưỡng p99 của truy vấn 256 hàng và p95 phân trang là 110% đối chứng. Phân trang yêu cầu tốc độ tối thiểu 90%. Đơn hàng cỡ 1.000 có ngân sách 50 ms.

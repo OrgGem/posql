@@ -1,0 +1,98 @@
+{
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "explain": [
+    {
+      "size": 256,
+      "position": "first",
+      "rows": 256,
+      "hits": 4,
+      "reads": 0,
+      "nodes": [
+        "Limit",
+        "Index Scan"
+      ]
+    },
+    {
+      "size": 256,
+      "position": "middle",
+      "rows": 256,
+      "hits": 5,
+      "reads": 0,
+      "nodes": [
+        "Limit",
+        "Index Scan"
+      ]
+    },
+    {
+      "size": 256,
+      "position": "last",
+      "rows": 197,
+      "hits": 4,
+      "reads": 0,
+      "nodes": [
+        "Limit",
+        "Index Scan"
+      ]
+    },
+    {
+      "size": 1000,
+      "position": "first",
+      "rows": 1000,
+      "hits": 11,
+      "reads": 0,
+      "nodes": [
+        "Limit",
+        "Index Scan"
+      ]
+    },
+    {
+      "size": 1000,
+      "position": "middle",
+      "rows": 1000,
+      "hits": 12,
+      "reads": 0,
+      "nodes": [
+        "Limit",
+        "Index Scan"
+      ]
+    },
+    {
+      "size": 1000,
+      "position": "last",
+      "rows": 501,
+      "hits": 7,
+      "reads": 0,
+      "nodes": [
+        "Limit",
+        "Index Scan"
+      ]
+    }
+  ],
+  "tls": true,
+  "reuse": true,
+  "reprepare": true,
+  "live": true,
+  "sessions_after": 0,
+  "prepared_checks": {
+    "top": [
+      "literal",
+      "parameter"
+    ],
+    "sizes": [
+      256,
+      1000
+    ],
+    "walks_per_session": 2,
+    "selects_per_session": 4,
+    "catalogs_per_session": 1
+  },
+  "empty_rejections": [
+    "mapping",
+    "metadata",
+    "revoke",
+    "write",
+    "type",
+    "key",
+    "invalid_table"
+  ]
+}

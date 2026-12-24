@@ -1,0 +1,36 @@
+{
+  "base": "e0d6aa44fc9a5f35f4485403fb0863eb34da44be",
+  "same_gateway_source_as": "f31d5a7104647da5bb353f3414889f4907f4f028",
+  "scored": false,
+  "applied_to_lab_reference": false,
+  "patch_sha256": {
+    "01-scale-test.patch": "c18a47d594f04a9c9cce42483682387f0b638a6de70ee4a7334ff9160d493c12",
+    "02-order.patch": "fcb0b76bbc89780e873e007afca0cb7ca7af4d787ea52de620bd71f89d2efda5"
+  },
+  "trial_binary_sha256": {
+    "posql-server": "3707c61c14a2075a8866b1c2ff7e62e1c62a890eba6f27b9cb4731e8f5db32a8",
+    "sales_load": "bf0243e152d24bcf9bc89547b258238aad104dcde118ddd337b6316f4a671934"
+  },
+  "checks": {
+    "rust": 90,
+    "python": 33,
+    "passed": [
+      "fmt",
+      "clippy",
+      "workspace-tests",
+      "doc-tests",
+      "smoke",
+      "g4",
+      "g6_pg",
+      "g7_lab",
+      "million-after"
+    ]
+  },
+  "million_no_sort": {
+    "before": false,
+    "after": true
+  },
+  "l_remaining_sorts": [
+    "middle1000"
+  ]
+}

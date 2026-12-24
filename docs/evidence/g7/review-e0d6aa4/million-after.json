@@ -1,0 +1,180 @@
+{
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "sessions_after": 0,
+  "customers": 500000,
+  "orders": 1000000,
+  "rows_verified": true,
+  "reuse": true,
+  "explain": [
+    {
+      "label": "first256",
+      "plan": {
+        "operation": "Limit",
+        "rows": 256,
+        "loops": 1,
+        "hits": 1029,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 256,
+            "loops": 1,
+            "hits": 1029,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 256,
+                "loops": 1,
+                "hits": 5,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 256,
+                "hits": 1024,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0
+    },
+    {
+      "label": "first1000",
+      "plan": {
+        "operation": "Limit",
+        "rows": 1000,
+        "loops": 1,
+        "hits": 4011,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 1000,
+            "loops": 1,
+            "hits": 4011,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 1000,
+                "loops": 1,
+                "hits": 11,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 1000,
+                "hits": 4000,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0
+    },
+    {
+      "label": "middle256",
+      "plan": {
+        "operation": "Limit",
+        "rows": 256,
+        "loops": 1,
+        "hits": 1029,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 256,
+            "loops": 1,
+            "hits": 1029,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 256,
+                "loops": 1,
+                "hits": 5,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 256,
+                "hits": 1024,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0
+    },
+    {
+      "label": "middle1000",
+      "plan": {
+        "operation": "Limit",
+        "rows": 1000,
+        "loops": 1,
+        "hits": 4011,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 1000,
+            "loops": 1,
+            "hits": 4011,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 1000,
+                "loops": 1,
+                "hits": 11,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 1000,
+                "hits": 4000,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0
+    }
+  ],
+  "no_sort": true
+}
