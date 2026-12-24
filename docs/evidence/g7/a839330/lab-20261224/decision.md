@@ -9,4 +9,4 @@
 - LOAD-06 p95 rows=256 clients=1 trial=1
 - LOAD-06 rate rows=256 clients=1 trial=1
 
-[Manifest](manifest.json) ghi phiên bản, mã băm và quyết định cho từng bộ. [Báo cáo](../../../../g7/results.md) giữ đủ 93 đường theo lịch và 0 đường hiệu chuẩn bổ sung.
+[Manifest](manifest.json) ghi phiên bản, mã băm và quyết định cho từng bộ. [Báo cáo](../../../../g7/results-a839330.md) giữ đủ 93 đường theo lịch và 0 đường hiệu chuẩn bổ sung.

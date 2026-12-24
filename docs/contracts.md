@@ -8,7 +8,7 @@
 
 **Đã ghép tại `519a6cc`.** [G7](g7.md) mở hồ sơ `sales-v2` cho các [mẫu S/J/K](g7/workload.md). Hành vi mặc định giữ v0.5. Khi nâng phiên bản, build lại cả năm crate do các kiểu tại [posql-core](../crates/posql-core/src/lib.rs) đã đổi. D giữ kiểu core theo [quy tắc thay đổi](coordination.md).
 
-**Bất biến khi tối ưu tại `a839330`.** Phiên chỉ có một yêu cầu đang thực thi. Nhóm nhận từ kênh tối đa tám hàng, không đợi đủ nhóm. Không đọc PG trong khi ghi nhóm hiện tại. Phải kiểm lại catalog ở mỗi trang và đợi cả khóa lẫn quyền trước SELECT. Nếu bỏ dở giao dịch, hoàn tất rollback trước yêu cầu tiếp theo hoặc loại phiên nếu dọn thất bại. Không thay đổi byte TDS, cú pháp, hạn mức bộ nhớ hoặc quyền. Xem [kiến trúc](architecture.md).
+**Bất biến khi tối ưu tại `f31d5a7`.** Phiên chỉ có một yêu cầu đang thực thi. Nhóm nhận từ kênh tối đa tám hàng, không đợi đủ nhóm. Không đọc PG trong khi ghi nhóm hiện tại. Phải kiểm lại catalog ở mỗi trang và đợi cả khóa lẫn quyền trước SELECT. Nếu bỏ dở giao dịch, hoàn tất rollback trước yêu cầu tiếp theo hoặc loại phiên nếu dọn thất bại. Không thay đổi byte TDS, cú pháp, hạn mức bộ nhớ hoặc quyền. Xem [kiến trúc](architecture.md).
 
 ### Phân loại và quyền sở hữu
 

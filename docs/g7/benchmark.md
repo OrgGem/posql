@@ -1,6 +1,6 @@
 # G7 · Kế hoạch đo hồi quy và tải
 
-**Quy trình đã dùng trong lab.** Khóa ngưỡng tại `7e0c527` trước khi ghép. [Ma trận G7](acceptance.md) dùng REG-07 để kiểm tra Customers và LOAD-07 để đo [tác vụ hai bảng](workload.md). Xem [kết quả](results.md) trên ứng viên `a839330`.
+**Quy trình đã dùng trong lab.** Khóa ngưỡng tại `7e0c527` trước khi ghép. [Ma trận G7](acceptance.md) dùng REG-07 để kiểm tra Customers và LOAD-07 để đo [tác vụ hai bảng](workload.md). Xem [kết quả](results.md) trên ứng viên `f31d5a7`.
 
 ## Giữ đúng đối chứng
 
@@ -10,7 +10,7 @@ Khi tái hiện, dùng ba checkout sạch, build Release bằng Rust 1.95.0 vớ
 |---|---|
 | G5 | `316658d64fc55ce024c7e118ed583d2226f46cd1` cho bộ G6 nguyên bản |
 | G6 | `22b6e86a3d5fd38b75696ad086e4bab64a502e25` cho phép đo cùng RPC và quay lui. Xác minh lại trước khi đo |
-| G7 | Ứng viên `a839330` phát triển từ `595b5f3e5bb632aab562f35d388fe38b7233c269`. Chạy cùng binary ở hai cấu hình. Ghi riêng SHA kế hoạch và SHA ứng viên |
+| G7 | Ứng viên `f31d5a7` phát triển từ `595b5f3e5bb632aab562f35d388fe38b7233c269`. Chạy cùng binary ở hai cấu hình. Ghi riêng SHA kế hoạch và SHA ứng viên |
 | PG trực tiếp | Cùng cơ sở dữ liệu tạm, quyền SELECT, thứ tự, dữ liệu và cách kiểm kết quả với PoSQL. Không dùng kết quả PG do compiler sinh làm kỳ vọng duy nhất |
 
 Bản `595b5f3` chưa được chấm dài. Nếu chọn nó thay cho G6, phải lập lại hồ sơ G6 với đầy đủ hồi quy và hai bài đo, rồi chốt lại đối chứng trước khi thử G7. Không thay nhãn trên kết quả cũ.
@@ -51,9 +51,9 @@ D và C đo qua PG trực tiếp và qua G7 `sales-v2` trên cùng tập L ổn 
 - **Chấm điểm.** D kiểm ngưỡng chính xác trước khi làm tròn, dữ liệu thiếu, đường lặp hoặc sai thứ tự, mẫu số 0, chỉ số không hữu hạn, thiếu trang rỗng, sai tổng hàng, SHA hoặc băm không khớp, thiếu mẫu và chạy dở. Cặp có vi phạm thực vẫn lưu là không đạt. Không loại lượt chậm. Khi gián đoạn, lưu bản dở và chạy lại toàn bộ tổ hợp bị ảnh hưởng với cùng cấu hình, hiệu chuẩn hợp lệ và mã băm. Nếu thay binary, đo lại đầy đủ.
 - **Hồ sơ.** Sau khi đo xong, chép bằng chứng đã lọc vào `docs/evidence/g7/<sha>/<run-id>/`. Tách thư mục `legacy`, `calibration`, `compat`, `sales`. Lưu manifest, kết quả chức năng, log đã lọc, `trials.jsonl`, `result.json` và quyết định. Ghi `progress.json` nguyên tử mỗi 30 giây, khi đổi đường và khi dừng. Gồm mã bài, đường hiện tại/tổng, số phiên, pha, thời gian đã chạy và thời gian dự kiến còn lại. Không ghi mật khẩu, chuỗi kết nối, SQL thô, bind, nội dung hàng hoặc LOGIN7.
 
-## Đo riêng ba tình huống có độ trễ cao
+## Đo riêng bốn tình huống có độ trễ cao
 
-Dùng [bộ chẩn đoán](../../tests/g7_diagnose.py) sau khi build và trước khi chấm. So với [G7 ban đầu](results-519a6cc.md), lần lượt thử đọc 256 hàng ở một phiên, phân trang Customers và đọc đơn với trang 1.000 ở mười phiên. Mỗi đường làm nóng 8 giây rồi đo 15 giây, bật `POSQL_PROFILE=1`. Giữ riêng p50, p95, p99 theo công đoạn và số hàng. Thống kê compile theo yêu cầu, không ghép các sự kiện đồng thời theo thứ tự ghi log. Đối chiếu tổng yêu cầu, hàng và phiên sau khi dọn. Bộ đếm CPU cgroup bao gồm cả client và các tiến trình khác trong nhóm.
+Dùng [bộ chẩn đoán](../../tests/g7_diagnose.py) sau khi build và trước khi chấm. So với [G7 ban đầu](results-519a6cc.md), lần lượt thử đọc 256 hàng ở một phiên, phân trang Customers và đọc đơn với trang 1.000 ở mười phiên. Thử thêm phân trang Customers cỡ 256 ở một phiên theo [lượt không đạt của a839330](results-a839330.md). Mỗi đường làm nóng 8 giây rồi đo 15 giây, bật `POSQL_PROFILE=1`. Giữ riêng p50, p95, p99 theo công đoạn và số hàng. Thống kê compile theo yêu cầu, không ghép các sự kiện đồng thời theo thứ tự ghi log. Đối chiếu tổng yêu cầu, hàng và phiên sau khi dọn. Bộ đếm CPU cgroup bao gồm cả client và các tiến trình khác trong nhóm.
 
 Trong bản tối ưu, `lock_us` bao gồm BEGIN và LOCK. `begin_us` bằng 0 do không có lần đợi tách riêng. `catalog_us` đo phần còn chờ sau batch. Không cộng các phân vị để suy ra tổng thời gian. Chỉ dùng phiên bản cũ tại đây. Giữ nguyên G5, G6 và PG trực tiếp làm đối chứng của 93 đường.
 
@@ -67,7 +67,7 @@ unset CARGO_TARGET_DIR
 lab=$(mktemp -d)
 git worktree add --detach "$lab/g5" 316658d64fc55ce024c7e118ed583d2226f46cd1
 git worktree add --detach "$lab/g6" 22b6e86a3d5fd38b75696ad086e4bab64a502e25
-git worktree add --detach "$lab/g7" a83933099b04533c0b5454f909581b015a07ba4f
+git worktree add --detach "$lab/g7" f31d5a7104647da5bb353f3414889f4907f4f028
 for rev in g5 g6; do
   (cd "$lab/$rev" && cargo build --release --locked --bin posql-server)
 done

@@ -80,7 +80,7 @@ Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi `B2 · RPC-01 · 
 
 ## CHG-005 · Lệnh phiên và ánh xạ hai bảng
 
-**Tối ưu tại `a839330` giữ hợp đồng v0.6.** A và C dùng chung giới hạn tám hàng. B giữ nguyên thứ tự bind và tập lệnh. C kiểm hết điều kiện trước SELECT, dọn giao dịch trước khi tái sử dụng phiên. D giữ [hồ sơ gốc](g7/results-519a6cc.md), [chạy lại theo SHA](g7/results.md) và bàn giao [bốn luồng](status.md). Không đổi lịch, ngưỡng hoặc dữ liệu chấm.
+**Tối ưu tại `f31d5a7` giữ hợp đồng v0.6.** A và C dùng chung giới hạn tám hàng. B giữ nguyên thứ tự bind và tập lệnh. C kiểm hết điều kiện trước SELECT, dọn giao dịch trước khi tái sử dụng phiên. D giữ [hồ sơ gốc](g7/results-519a6cc.md), [chạy lại theo SHA](g7/results.md) và bàn giao [bốn luồng](status.md). Không đổi lịch, ngưỡng hoặc dữ liệu chấm.
 
 **Đã ghép 24-12-2026 trên `519a6cc`.** Trước thay đổi, compiler trả một QueryPlan và dùng cờ `reads_customers`. G6 từ chối J1. Sau thay đổi, hồ sơ sales-v2 cho phép J1 với hai nguồn đã biết và xử lý S1 tại phiên. Hồ sơ mặc định giữ nguyên hành vi trước đây. Xem [ADR 0003](decisions/0003-sales.md) và [câu lệnh cụ thể](g7/workload.md).
 

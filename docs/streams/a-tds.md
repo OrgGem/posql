@@ -17,13 +17,13 @@
 | A4 | Đã ghép trong lab, chờ Q-01 và Q-04 | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
 | A5 | Đã ghép và kiểm tra trong lab | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
 | A6 | Đã nghiệm thu trong lab | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
-| A7 | Đã ghép tại `a839330` | D7.1, lệnh S của B, metadata của C | [G7](../g7/results.md) · Trạng thái riêng từng phiên, BITN, hủy khi chờ khóa và ghi TLS | COMPAT-07, SES-07, TYPE-07, CAN-07, OPS-07 |
+| A7 | Đã ghép tại `f31d5a7` | D7.1, lệnh S của B, metadata của C | [G7](../g7/results.md) · Trạng thái riêng từng phiên, BITN, hủy khi chờ khóa và ghi TLS | COMPAT-07, SES-07, TYPE-07, CAN-07, OPS-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G7
 
-**24-12-2026 · Ứng viên `a839330`.** A đã ghép [CHG-005](../coordination.md) theo [hợp đồng v0.6](../contracts.md) và [mẫu S/J/K](../g7/workload.md). Trên SHA này, 30 test thường của `posql-tds` và 15 test thường của `posql-server` đều đạt. Ba ca hủy cần PostgreSQL tạm và chạy riêng. D tổng hợp thời gian dọn phiên, kết quả SqlClient, tải và quyết định giữ hay loại trong [báo cáo G7](../g7/results.md). Staging vẫn mở.
+**24-12-2026 · Ứng viên `f31d5a7`.** A đã ghép [CHG-005](../coordination.md) theo [hợp đồng v0.6](../contracts.md) và [mẫu S/J/K](../g7/workload.md). Trên SHA này, 31 test thường của `posql-tds` và 15 test thường của `posql-server` đều đạt. Ba ca hủy cần PostgreSQL tạm và chạy riêng. D tổng hợp thời gian dọn phiên, kết quả SqlClient, tải và quyết định giữ hay loại trong [báo cáo G7](../g7/results.md). Staging vẫn mở.
 
 ### A7.1 · Giữ tương thích với G6
 
@@ -64,14 +64,16 @@ python3 -u tests/g7_lab.py --g6 "$g6" --out "$run/g7.json"
 
 `tests/g4.py` gọi `postgres_stalled_tls` và `postgres_stalled_page`. Bản đầy đủ của `tests/g7_lab.py` gọi `postgres_stalled_join` và ghi thời gian vào `stall_ms`. Chế độ `--quick` bỏ qua phần hủy và quay lui.
 
-### Tối ưu và kiểm tra lại trên `a839330`
+### Tối ưu và kiểm tra lại trên `f31d5a7`
 
 - Trong `crates/posql-server/src/stream.rs`, `recv_many` lấy ngay tối đa tám hàng có sẵn và dùng lại vùng chứa cho lần đọc kế tiếp. Không đợi đủ tám hàng. Tác vụ chỉ tiếp tục đọc PostgreSQL khi đã xử lý hết nhóm hiện tại. Hàng đầu được gửi ngay và ghi nhận thời gian riêng. Tín hiệu hoàn tất từ PostgreSQL và số hàng thực vẫn quyết định phản hồi cuối.
 - Trong `crates/posql-tds/src/response.rs`, `write_batch` so khớp schema một lần cho nhóm hàng. Các hàng sau chỉ gọi hàm gửi khi đạt kích thước gói. Chuỗi ASCII dài tối đa 50 byte được mở rộng trực tiếp thành UTF-16LE. Các chuỗi khác vẫn kiểm tra giới hạn 50 đơn vị UTF-16. Giữ nguyên gói 4.096 byte, BITN, NOCOUNT và quy tắc hủy khi ghi TLS dở.
-- Kiểm thử riêng đạt 30 ca TDS và 15 ca server. Các ca mới xác minh hàng đầu vẫn được gửi ngay, tác vụ dừng đọc ở tám hàng khi gói đầu bị chặn, không gửi token lỗi dở dang, mã hóa đúng chuỗi có ký tự NUL và Unicode, không bỏ hàng khi đóng kênh trước lúc PostgreSQL báo hoàn tất. Kiểm thử với 0, 1, 7, 8, 9, 16, 17, 1.000 và 1.001 hàng. Dùng `cargo test --locked -p posql-tds -p posql-server`. Clippy đạt với `-D warnings`.
+- Kiểm thử riêng đạt 31 ca TDS và 15 ca server. Các ca mới xác minh hàng đầu vẫn được gửi ngay, tác vụ dừng đọc ở tám hàng khi gói đầu bị chặn, không gửi token lỗi dở dang, mã hóa đúng chuỗi có ký tự NUL và Unicode, không bỏ hàng khi đóng kênh trước lúc PostgreSQL báo hoàn tất. Kiểm thử với 0, 1, 7, 8, 9, 16, 17, 1.000 và 1.001 hàng. Dùng `cargo test --locked -p posql-tds -p posql-server`. Clippy đạt với `-D warnings`.
 - D đã chạy ba ca riêng trên PostgreSQL tạm qua `python3 tests/g4.py` và `python3 tests/g7_lab.py --g6 "$g6" --out "$run/g7.json"`. Đối chiếu CAN-04, CAN-06, CAN-07 và p95/p99 trên bản ghép. Phép đo `response_bench` chỉ thử bộ ghi từng hàng ngoài kênh PostgreSQL. Không dùng nó để suy ra mức thay đổi độ trễ toàn lượt.
 
-D đã kiểm tra cả ATTENTION và ngắt kết nối ở hai trạng thái NOCOUNT. A tiếp tục đối chiếu thời điểm hàng đầu của lượt phân trang 256 một phiên.
+D đã kiểm tra cả ATTENTION và ngắt kết nối ở hai trạng thái NOCOUNT. A giữ ca đối chiếu thời điểm hàng đầu của lượt phân trang 256 một phiên.
+
+[Bộ ghi](../../crates/posql-tds/src/response.rs) mượn metadata từ QueryPlan trong suốt phản hồi. Nếu lát cắt cột khác địa chỉ hoặc độ dài, vẫn so sánh đầy đủ trước khi ghi. API nhận bản sao vẫn dùng được. Độ dài tên tính theo đơn vị UTF-16, kiểm biên 128 và 130. Dự phòng 128 byte trong bộ đệm để hàng ngắn đi qua biên gói mà không cần cấp phát lại. Kích thước gói gửi trên mạng vẫn là 4.096 byte. Kiểm hàng đầu, thứ tự, khả năng dừng và dọn kết nối ở cả hai chế độ NOCOUNT.
 
 ## Bàn giao G6
 

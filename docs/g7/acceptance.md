@@ -1,6 +1,6 @@
 # G7 · Ma trận nghiệm thu trong lab
 
-**Đạt 11/12 tiêu chí lab, giữ G6.** [Kết quả và bằng chứng theo mã](results.md) áp dụng cho `a839330`. [Bản ban đầu](results-519a6cc.md) chưa đạt REG-07 và LOAD-07. Điều kiện dưới đây đã khóa tại `7e0c527` trước khi ghép. Dùng cùng [mẫu S/J/K, bộ F/L](workload.md). [11 ca staging](../g4/acceptance.md) vẫn mở.
+**Đang kiểm tra `f31d5a7` trong lab.** [Kết quả và bằng chứng theo mã](results.md) áp dụng cho `f31d5a7`. [Bản ban đầu](results-519a6cc.md) chưa đạt REG-07 và LOAD-07. Điều kiện dưới đây đã khóa tại `7e0c527` trước khi ghép. Dùng cùng [mẫu S/J/K, bộ F/L](workload.md). [11 ca staging](../g4/acceptance.md) vẫn mở.
 
 ## 12 mã quyết định
 
