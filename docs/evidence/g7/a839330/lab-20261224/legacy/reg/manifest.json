@@ -1,0 +1,206 @@
+{
+  "started_utc": "2026-12-24T10:04:17+00:00",
+  "mode": "reg",
+  "revision": "a83933099b04533c0b5454f909581b015a07ba4f",
+  "baseline": "316658d64fc55ce024c7e118ed583d2226f46cd1",
+  "criteria": "14f35f40ef40eead74587e075cf4c401c0c87ccc",
+  "sha256": {
+    "g5": "15156c326b5ca1024da2f84659157b2de47284fef85a268b74567777ae629bb0",
+    "g6": "9e28d7c64c0536616af68eba987e48d3aab9bf30bf204648bbaa212391274f40",
+    "direct": "8d3c1caecd73fed723cb0b7d2df2b3b8fe65a8381ca538c30f679f7cf443c413",
+    "client": "4b8e5ea408d898661fca32d558ec0b8a2541984f5c530377321f71c21ea9ed07"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": false,
+  "warmup_s": 60,
+  "duration_s": 300,
+  "schedule": [
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 1,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 2,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 2,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 3,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 3,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 3,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "direct"
+    }
+  ],
+  "tls": "TDS 1.2, PostgreSQL loopback NoTls",
+  "mapping": "customers-v1",
+  "max_sessions": "clients",
+  "profile": false,
+  "fixture_rows": 256,
+  "workload": "G5 alternating single and 256 rows",
+  "control": {
+    "started_utc": "2026-12-24T09:56:32+00:00",
+    "stable_pairs": 3
+  }
+}

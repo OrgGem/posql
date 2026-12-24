@@ -1,0 +1,158 @@
+{
+  "baseline": "316658d64fc55ce024c7e118ed583d2226f46cd1",
+  "revision": "a83933099b04533c0b5454f909581b015a07ba4f",
+  "criteria": "14f35f40ef40eead74587e075cf4c401c0c87ccc",
+  "sha256": {
+    "g5": "15156c326b5ca1024da2f84659157b2de47284fef85a268b74567777ae629bb0",
+    "g6": "9e28d7c64c0536616af68eba987e48d3aab9bf30bf204648bbaa212391274f40",
+    "client": "c09c25762c4fba5cfc76f179252f45a6d5e9ab3bd4ab7f8adf65f3eea70f18dc"
+  },
+  "pg": {
+    "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "explain": [
+      {
+        "size": 256,
+        "position": "first",
+        "rows": 256,
+        "hits": 16,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ],
+        "sort": "top-N heapsort",
+        "sort_kib": 39
+      },
+      {
+        "size": 256,
+        "position": "middle",
+        "rows": 256,
+        "hits": 16,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ],
+        "sort": "top-N heapsort",
+        "sort_kib": 43
+      },
+      {
+        "size": 256,
+        "position": "last",
+        "rows": 197,
+        "hits": 4,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Sort",
+          "Index Scan"
+        ],
+        "sort": "quicksort",
+        "sort_kib": 38
+      },
+      {
+        "size": 1000,
+        "position": "first",
+        "rows": 1000,
+        "hits": 16,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ],
+        "sort": "top-N heapsort",
+        "sort_kib": 116
+      },
+      {
+        "size": 1000,
+        "position": "middle",
+        "rows": 1000,
+        "hits": 16,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Sort",
+          "Seq Scan"
+        ],
+        "sort": "quicksort",
+        "sort_kib": 154
+      },
+      {
+        "size": 1000,
+        "position": "last",
+        "rows": 501,
+        "hits": 7,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Sort",
+          "Index Scan"
+        ],
+        "sort": "quicksort",
+        "sort_kib": 60
+      }
+    ],
+    "tls": true,
+    "reuse": true,
+    "reprepare": true,
+    "live": true,
+    "sessions_after": 0,
+    "prepared_checks": {
+      "top": [
+        "literal",
+        "parameter"
+      ],
+      "sizes": [
+        256,
+        1000
+      ],
+      "walks_per_session": 2,
+      "selects_per_session": 4,
+      "catalogs_per_session": 1
+    },
+    "empty_rejections": [
+      "mapping",
+      "metadata",
+      "revoke",
+      "write",
+      "type",
+      "key",
+      "invalid_table"
+    ]
+  },
+  "pages": {
+    "rejected": 22,
+    "rejected_executed": 0,
+    "sizes": [
+      1,
+      16,
+      255,
+      256,
+      257,
+      1000
+    ],
+    "rows": 2501,
+    "directions": [
+      "ASC",
+      "DESC"
+    ],
+    "changed_size": true,
+    "reopened": true,
+    "concurrent": true,
+    "edge_keys": true,
+    "empty": true,
+    "partial_error": true,
+    "live": true
+  },
+  "rollback": {
+    "refused_ms": 5.285107996314764,
+    "restored_ms": 430.9113569906913,
+    "drained_ms": 447.0799759874353,
+    "pages": 11,
+    "rows": 2501,
+    "sessions_after": 0
+  }
+}

@@ -17,13 +17,13 @@
 | C4 | Đã ghép trong lab, chờ Q-03 và Q-04 | C3, Q-03, Q-04, CA và hostname staging | [Kế hoạch G4](../g4.md) · Xác minh TLS, ánh xạ, giới hạn kết nối và hủy lệnh trên staging | PG-TLS-04, MAP-04, CAP-04, CAN-04 |
 | C5 | Đã ghép và kiểm tra trong lab | SQL chính xác B5.1, dữ liệu và lịch D5.1 | [Kế hoạch G5](../g5.md) · Đo từng thao tác PG, giảm lượt chuẩn bị dư khi an toàn | PLAN-05, CAN-05, COST-05, OPS-05 |
 | C6 | Đã nghiệm thu trong lab | SQL từ B6, PG tạm và TLS | [Kế hoạch G6](../g6.md) · Thực thi, phiên đã làm nóng và dọn lệnh | PLAN-06, LIVE-06, CAN-06, OPS-06 |
-| C7 | Đã ghép tại `519a6cc`, đã kiểm riêng trong lab | Mẫu F/L, nguồn và kiểu từ B/D | [G7](../g7.md) · Hai bảng, kiểm quyền, cache theo OID | MAP-07, LIVE-07, CAN-07, LOAD-07 |
+| C7 | Đã ghép tại `a839330`, đã kiểm riêng trong lab | Mẫu F/L, nguồn và kiểu từ B/D | [G7](../g7.md) · Hai bảng, kiểm quyền, cache theo OID | MAP-07, LIVE-07, CAN-07, LOAD-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G7
 
-**C7 đã ghép tại `519a6cc`.** Mốc kế hoạch là `7e0c527`. Đối chiếu [CHG-005](../coordination.md), [hợp đồng v0.6](../contracts.md), [mẫu S/J/K và bộ F/L](../g7/workload.md) và [ma trận G7](../g7/acceptance.md). [Kết quả G7](../g7/results.md) do D tổng hợp theo SHA. Các phép thử riêng của C chỉ xác nhận đường PostgreSQL.
+**C7 đã ghép tại `a839330`.** Mốc kế hoạch là `7e0c527`. Đối chiếu [CHG-005](../coordination.md), [hợp đồng v0.6](../contracts.md), [mẫu S/J/K và bộ F/L](../g7/workload.md) và [ma trận G7](../g7/acceptance.md). [Kết quả G7](../g7/results.md) do D tổng hợp theo SHA. Các phép thử riêng của C chỉ xác nhận đường PostgreSQL.
 
 ### C7.1 · Dữ liệu và đối chứng độc lập
 
@@ -50,7 +50,7 @@ B giao các cột OrderId, CustomerId, Name, RankKey và Paid. C đối chiếu 
 
 ### C7.4 · Kiểm thử, dọn tài nguyên và đo tải
 
-Đã chạy riêng trên PostgreSQL 17.12 trong lab. Crate đạt 12 unit test thường, fmt và Clippy. Hai ca Rust đánh dấu `ignored` đều đã chạy qua Python. Ca G6 xác minh lại 6 EXPLAIN, kiểm tra phiên nóng và dọn khóa. [Ca G7](../../crates/posql-postgres/src/sales.rs) kiểm tra hai phiên độc lập, đổi OID từng bảng, đổi mapping, sai metadata, bỏ hàng ở bảng con và ghi 7 EXPLAIN. Bộ thử giữ mọi nhánh ở trang đầu, giữa, rỗng với hai cỡ 256 và 1.000 cùng K1. Chỉ lưu loại nút và số liệu đã lọc.
+Đã chạy riêng trên PostgreSQL 17.12 trong lab. Crate đạt 14 unit test thường, fmt và Clippy. Hai ca Rust đánh dấu `ignored` đều đã chạy qua Python. Ca G6 xác minh lại 6 EXPLAIN, kiểm tra phiên nóng và dọn khóa. [Ca G7](../../crates/posql-postgres/src/sales.rs) kiểm tra hai phiên độc lập, đổi OID từng bảng, đổi mapping, sai metadata, bỏ hàng ở bảng con và ghi 7 EXPLAIN. Bộ thử giữ mọi nhánh ở trang đầu, giữa, rỗng với hai cỡ 256 và 1.000 cùng K1. Chỉ lưu loại nút và số liệu đã lọc.
 
 Trên phiên đã đọc được J2, bộ thử tạo riêng 12 thay đổi về SELECT, quyền ghi cấp cột, kiểu, khóa, nullability của từng bảng, collation của Customers và thiếu Orders. Mỗi thay đổi phải chặn J2 rỗng, TOP 0, K1 và probe Sales. Sau khi khôi phục, probe phải thành công. Bộ thử theo dõi TLS, `pg_stat_activity` và `pg_locks`, kết thúc với 0 phiên thử. A và D dùng [lab G7](../../tests/g7_lab.py) cùng [ca ghi bị chặn](../../tests/g7_stall.py) để kiểm tra ATTENTION, ngắt kết nối và phiên độc lập.
 
@@ -70,7 +70,15 @@ cargo build --release --locked --example sales_load
 
 **Bàn giao cho D.** D ghi riêng số lần prepare trong `probe`, đối chiếu dọn phiên và khóa sau mỗi đường, chấm REG-07 và LOAD-07 theo [lịch và ngưỡng](../g7/benchmark.md). Chưa kết luận hiệu năng từ lần thử nhanh của C. Staging tiếp tục mở ở 0/11. Giữ Q-01, Q-03 và Q-04 cho chủ ứng dụng và vận hành.
 
-**Bàn giao hiệu năng.** Đối chiếu K1, J1, J2 đầu và trang rỗng trên 10 phiên. Trên một phiên cỡ 1.000, 116 lượt cần 348 lần chuẩn bị và dùng lại SELECT 232 lần. Xác định tỷ trọng thời gian kiểm catalog, khóa, chuẩn bị và đọc trước khi đề xuất thay đổi cache. Giữ kiểm quyền và hai OID trên từng trang.
+### Tối ưu và kiểm tra lại trên `a839330`
+
+- [Executor](../../crates/posql-postgres/src/lib.rs) gửi `BEGIN READ ONLY` và `LOCK TABLE ONLY` trong một batch hằng. Trên cùng kết nối, gửi tiếp câu kiểm catalog theo thứ tự PostgreSQL xử lý. Bỏ một lần chờ phản hồi cho mỗi lệnh đọc bảng. Giữ thứ tự khóa Customers rồi Orders và chỉ gửi SELECT dữ liệu khi đã có cả khóa lẫn kết quả kiểm tra hợp lệ. Mỗi trang vẫn xác minh quyền, kiểu, khóa chính và OID. Cache giới hạn một statement catalog và một SELECT.
+- [Vòng đời giao dịch](../../crates/posql-postgres/src/transaction.rs) chỉ COMMIT khi đã đọc đủ hàng. Lỗi thường đợi ROLLBACK. Khi tác vụ bị bỏ dở, phiên sở hữu tác vụ ROLLBACK và phải đợi kết quả trước khi thực thi tiếp. Lỗi dọn khiến phiên ngừng phục vụ. Đóng phiên hủy cả tác vụ dọn và driver. A vẫn gửi yêu cầu hủy riêng qua TLS và đóng phiên TDS bị hủy.
+- Đường truyền đăng ký tín hiệu mất client một lần mỗi luồng kết quả. Giữ chỗ trong kênh trước khi đọc hàng tiếp theo. Với chuỗi ASCII tối đa 50 byte, số đơn vị UTF-16 bằng số byte. Các chuỗi khác tiếp tục kiểm giới hạn theo UTF-16. Không thay đổi bộ nhớ cho hàng đợi hoặc giới hạn truy vấn.
+- Khi bật `POSQL_PROFILE=1`, `lock_us` gồm BEGIN và LOCK, `begin_us` bằng 0 do không còn chờ riêng. `catalog_us` là phần thời gian kiểm còn lại sau batch. Giữ chẩn đoán ngoài lượt chấm tốc độ.
+- Chạy `cargo test -p posql-postgres --locked` và `python3 tests/g7_pg.py` trên PG tạm. [Ca bổ sung](../../crates/posql-postgres/src/sales.rs) cho kênh chứa một hàng, xác nhận cả hai khóa bằng phiên quan sát độc lập, bỏ tác vụ đang đọc và kiểm lại trạng thái idle, không giao dịch, không khóa. Thử riêng lỗi metadata với TOP 0, kiểm dọn trước khi đọc tiếp. D đang đối chiếu g6_pg, CAN-04/06/07, số prepare, REG-07 và LOAD-07 trên cùng SHA. Staging tiếp tục mở.
+
+C đã kiểm 14 unit test và hai ca PostgreSQL thực. Tiếp tục đối chiếu thời gian khóa và trang rỗng.
 
 ## Bàn giao G6
 

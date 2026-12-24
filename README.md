@@ -1,6 +1,6 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
-**[G7 · Phiên và đơn hàng](docs/g7/results.md) · Đạt 10/12 tiêu chí lab, giữ G6.** Hai tiêu chí còn thiếu là REG-07 và LOAD-07. Ở cấu hình mặc định `customers-v1`, ứng dụng giữ phạm vi G6. Bật `POSQL_SQL_PROFILE=sales-v2` trên gateway thử riêng để dùng [lệnh phiên, INNER JOIN, COUNT, ISNULL và bit](docs/g7/workload.md). Staging tiếp tục mở ở 0/11.
+**[G7 · Phiên và đơn hàng](docs/g7/results.md) · Đã chấm 57/93 đường, giữ G6 trong lab.** Bản `a839330` giảm số lần chờ PostgreSQL và gửi theo nhóm tối đa tám hàng. [Hồ sơ ban đầu](docs/g7/results-519a6cc.md) giữ đủ ba lượt vượt ngưỡng. Ở cấu hình mặc định `customers-v1`, ứng dụng giữ phạm vi G6. Bật `POSQL_SQL_PROFILE=sales-v2` trên gateway thử riêng để dùng [lệnh phiên, INNER JOIN, COUNT, ISNULL và bit](docs/g7/workload.md). Staging tiếp tục mở ở 0/11.
 
 **PoC Rust với Microsoft.Data.SqlClient.** Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.
 

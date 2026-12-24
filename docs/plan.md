@@ -1,6 +1,6 @@
 # Kế hoạch triển khai và nghiệm thu
 
-**G7 · Đạt 10/12 tiêu chí lab, giữ G6.** Bốn luồng đã ghép lệnh phiên SqlClient, đọc và đếm đơn hàng trên PostgreSQL 17. Xem [kế hoạch](g7.md), [kết quả](g7/results.md), [mẫu chung](g7/workload.md), [12 tiêu chí](g7/acceptance.md), [phép đo](g7/benchmark.md) và [bàn giao](status.md). Giữ nguyên 0/11 ca staging.
+**G7 · Đã chấm 57/93 đường, giữ G6 trong lab.** Bốn luồng đã ghép lệnh phiên SqlClient, đọc và đếm đơn hàng trên PostgreSQL 17. Xem [kế hoạch](g7.md), [kết quả](g7/results.md), [mẫu chung](g7/workload.md), [12 tiêu chí](g7/acceptance.md), [phép đo](g7/benchmark.md) và [bàn giao](status.md). Giữ nguyên 0/11 ca staging.
 
 **Giai đoạn đã nghiệm thu trong lab.** [Kế hoạch G6](g6.md) phân 12 đầu việc trong bốn tuần dự kiến để duyệt Customers theo Id. [Mẫu hai trang](g6/workload.md) và [10 tiêu chí](g6/acceptance.md) dùng [G5](g5/results.md) làm đối chứng và điểm quay lui. Đã ghép G6 tại `22b6e86`. [Kết quả từng mã](g6/results.md) và [hướng dẫn chạy lại](g6/benchmark.md) chỉ áp dụng trong lab. Staging vẫn mở.
 

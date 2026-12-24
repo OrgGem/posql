@@ -17,17 +17,17 @@
 | D4 | Đã ghép trong lab, chờ đầu vào staging | Chủ ứng dụng, vận hành và A4/B4/C4 | [Kế hoạch G4](../g4.md) · Bộ thử nghiệp vụ, CI, báo cáo staging và đề xuất quyết định | APP-04, CI-04, OPS-04, LOAD-04, BACK-04 |
 | D5 | Đã ghép và kiểm tra trong lab | G4 đã push, mẫu B5.1 và số liệu A/C | [Kế hoạch G5](../g5.md) · Bộ đo ba đường, báo tiến độ và kết luận theo SHA | BASE-05, PERF-05, TAIL-05, COST-05, BACK-05 |
 | D6 | Đã nghiệm thu trong lab | G5 trên main, mẫu A/B/C | [Kế hoạch G6](../g6.md) · Client, bộ chấm điểm và khôi phục G5 | PAGE-06, REG-06, LOAD-06, OPS-06, BACK-06 |
-| D7 | Đạt 10/12 tiêu chí lab, giữ G6 | Đối chứng G6, CHG-005 và bàn giao A/B/C | [G7](../g7.md) · Ghép, đo tải và quay lui | COMPAT-07, OPS-07, REG-07, LOAD-07, BACK-07 |
+| D7 | Đã chấm 57/93 đường, giữ G6 trong lab | Đối chứng G6, CHG-005 và bàn giao A/B/C | [G7](../g7.md) · Ghép, đo tải và quay lui | COMPAT-07, OPS-07, REG-07, LOAD-07, BACK-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G7
 
-**24-12-2026 · D7 · `519a6cc`.** [Kết quả và quyết định](../g7/results.md) áp dụng cho PostgreSQL 17.12 tạm và SqlClient 6.1.8. [Staging](../g4/acceptance.md) vẫn mở 0/11. Không đưa client MSSQL Rust local vào repo hay artifact.
+**24-12-2026 · D7 · `a839330`.** [Kết quả và quyết định](../g7/results.md) áp dụng cho PostgreSQL 17.12 tạm và SqlClient 6.1.8. [Staging](../g4/acceptance.md) vẫn mở 0/11. Không đưa client MSSQL Rust local vào repo hay artifact.
 
 ### D7.1 · Hợp đồng và phiên bản
 
-Giữ G5 `316658d` cho phép đo lịch sử, G6 `22b6e86` cho cùng RPC và quay lui. So khớp mã băm với [hồ sơ G6](../evidence/g6/22b6e86/lab-20261223/lab.json). Kế hoạch `7e0c527` chốt [ma trận](../g7/acceptance.md) và [ngưỡng](../g7/benchmark.md). D ghép kiểu core và [hợp đồng v0.6](../contracts.md) tại `1bb2b9a`. Bản `519a6cc` chỉ bổ sung đồng bộ client sau S3 và kiểm độ rộng cột vào bộ thử. Đo lại toàn bộ trên bản này.
+Giữ G5 `316658d` cho phép đo lịch sử, G6 `22b6e86` cho cùng RPC và quay lui. So khớp mã băm với [hồ sơ G6](../evidence/g6/22b6e86/lab-20261223/lab.json). Kế hoạch `7e0c527` chốt [ma trận](../g7/acceptance.md) và [ngưỡng](../g7/benchmark.md). D ghép kiểu core và [hợp đồng v0.6](../contracts.md) tại `1bb2b9a`. Bản `519a6cc` đồng bộ client sau S3 và kiểm độ rộng cột. D đo lại toàn bộ trên bản tối ưu `a839330` với cùng client.
 
 ### D7.2 · Client và kết quả
 
@@ -39,9 +39,15 @@ Chạy [hồi quy](../../README.md), hai cấu hình của [image](../../deploy/
 
 ### D7.4 · Chấm và bàn giao
 
-[Workflow thủ công](../../.github/workflows/g7.yml) chạy các phép đo dài nối tiếp. D lưu [hồ sơ](../evidence/g7/519a6cc/lab-20261224/decision.md), công bố mọi vi phạm và kiểm mã băm lần cuối trước khi ghi [trạng thái](../status.md). Giữ G6 `22b6e86` làm mốc lab. REG-07 và LOAD-07 chưa đạt. A nhận các ca token và hủy, B nhận corpus truy vấn, C nhận cây EXPLAIN và số liệu dùng lại statement. Bất kỳ thay đổi binary nào đều cần một lần đo mới.
+[Workflow thủ công](../../.github/workflows/g7.yml) chạy các phép đo dài nối tiếp. D lưu [hồ sơ](../evidence/g7/a839330/lab-20261224/decision.md), công bố mọi vi phạm và kiểm mã băm lần cuối trước khi ghi [trạng thái](../status.md). Giữ G6 trong lab. REG-07 có một cặp chưa đạt. LOAD-07 đang chờ chấm. A nhận các ca token và hủy, B nhận corpus truy vấn, C nhận cây EXPLAIN và số liệu dùng lại statement. Bất kỳ thay đổi binary nào đều cần một lần đo mới.
 
-**Việc còn mở.** D giữ G6 và chuyển lại A/B/C ba lượt trong [báo cáo](../g7/results.md). Đo riêng độ ổn định của máy ở một và mười phiên, giữ thông tin CPU và thời điểm bị giới hạn tài nguyên để đối chiếu với p99. Thay đổi binary cần một hồ sơ mới và toàn bộ 93 đường.
+### Tối ưu và kiểm tra lại trên `a839330`
+
+- [Chẩn đoán](../../tests/g7_diagnose.py) so với [lần đầu](../g7/results-519a6cc.md) ở ba tải, tách khỏi chấm điểm. Chỉ lưu thống kê, mã băm và số đếm cgroup. [Unit test](../../tests/test_g7_diagnose.py) bắt cả trang rỗng, mẫu thừa, mẫu thiếu và trường thời gian sai.
+- [Quy trình đo](../g7/benchmark.md) giữ đối chứng G5/G6 và ngày chốt ngưỡng. Chạy tuần tự trên checkout sạch. Không dùng kết quả profile, quick hay probe để duyệt hồi quy. Giữ cả các lần hiệu chuẩn nhiễu. Đổi binary cần đo lại đủ 93 đường.
+- Bàn giao A kiểm thời điểm có hàng đầu và dọn ghi dở, B giữ bộ âm tính và bảng bind, C giữ kiểm quyền, OID và khóa khi hủy. D tiếp tục giữ Q-01, Q-03, Q-04 cùng [phiếu staging](../g4/inputs.md) ở trạng thái mở.
+
+D đã chấm 57/93 đường. Chờ hiệu chuẩn G6, cùng RPC và LOAD-07. Giữ lại cả lần phân trang không đạt.
 
 ## Bàn giao G6
 

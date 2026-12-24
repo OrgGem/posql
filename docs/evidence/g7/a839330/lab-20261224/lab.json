@@ -1,0 +1,578 @@
+{
+  "revision": "a83933099b04533c0b5454f909581b015a07ba4f",
+  "criteria": "7e0c527edb626ce1980fdfceba5b42456d813642",
+  "sha256": {
+    "g7": "9e28d7c64c0536616af68eba987e48d3aab9bf30bf204648bbaa212391274f40",
+    "client": "c09c25762c4fba5cfc76f179252f45a6d5e9ab3bd4ab7f8adf65f3eea70f18dc",
+    "g6": "739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969"
+  },
+  "quick": false,
+  "baseline": "22b6e86a3d5fd38b75696ad086e4bab64a502e25",
+  "pg": {
+    "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "tls": true,
+    "sessions_after": 0,
+    "reference": {
+      "F": {
+        "rows": 5,
+        "sizes": [
+          2
+        ],
+        "verified": true
+      },
+      "L": {
+        "rows": 2501,
+        "sizes": [
+          256,
+          1000
+        ],
+        "verified": true
+      }
+    },
+    "explain": [
+      {
+        "label": "first256",
+        "plan": {
+          "operation": "Limit",
+          "rows": 256,
+          "loops": 1,
+          "hits": 29,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Sort",
+              "rows": 256,
+              "loops": 1,
+              "hits": 29,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Hash Join",
+                  "rows": 2501,
+                  "loops": 1,
+                  "hits": 29,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Seq Scan",
+                      "rows": 2502,
+                      "loops": 1,
+                      "hits": 13,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    },
+                    {
+                      "operation": "Hash",
+                      "rows": 2501,
+                      "loops": 1,
+                      "hits": 16,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": [
+                        {
+                          "operation": "Seq Scan",
+                          "rows": 2501,
+                          "loops": 1,
+                          "hits": 16,
+                          "reads": 0,
+                          "removed": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "sort": "top-N heapsort",
+              "sort_kib": 42
+            }
+          ]
+        }
+      },
+      {
+        "label": "middle256",
+        "plan": {
+          "operation": "Limit",
+          "rows": 256,
+          "loops": 1,
+          "hits": 29,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Sort",
+              "rows": 256,
+              "loops": 1,
+              "hits": 29,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Hash Join",
+                  "rows": 1501,
+                  "loops": 1,
+                  "hits": 29,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Seq Scan",
+                      "rows": 1502,
+                      "loops": 1,
+                      "hits": 13,
+                      "reads": 0,
+                      "removed": 1000,
+                      "children": []
+                    },
+                    {
+                      "operation": "Hash",
+                      "rows": 2501,
+                      "loops": 1,
+                      "hits": 16,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": [
+                        {
+                          "operation": "Seq Scan",
+                          "rows": 2501,
+                          "loops": 1,
+                          "hits": 16,
+                          "reads": 0,
+                          "removed": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "sort": "top-N heapsort",
+              "sort_kib": 43
+            }
+          ]
+        }
+      },
+      {
+        "label": "empty256",
+        "plan": {
+          "operation": "Limit",
+          "rows": 0,
+          "loops": 1,
+          "hits": 5,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Sort",
+              "rows": 0,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Nested Loop",
+                  "rows": 0,
+                  "loops": 1,
+                  "hits": 5,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Index Scan",
+                      "rows": 1,
+                      "loops": 1,
+                      "hits": 3,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    },
+                    {
+                      "operation": "Index Scan",
+                      "rows": 0,
+                      "loops": 1,
+                      "hits": 2,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ],
+              "sort": "quicksort",
+              "sort_kib": 25
+            }
+          ]
+        }
+      },
+      {
+        "label": "first1000",
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 29,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Sort",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 29,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Hash Join",
+                  "rows": 2501,
+                  "loops": 1,
+                  "hits": 29,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Seq Scan",
+                      "rows": 2502,
+                      "loops": 1,
+                      "hits": 13,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    },
+                    {
+                      "operation": "Hash",
+                      "rows": 2501,
+                      "loops": 1,
+                      "hits": 16,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": [
+                        {
+                          "operation": "Seq Scan",
+                          "rows": 2501,
+                          "loops": 1,
+                          "hits": 16,
+                          "reads": 0,
+                          "removed": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "sort": "top-N heapsort",
+              "sort_kib": 119
+            }
+          ]
+        }
+      },
+      {
+        "label": "middle1000",
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 29,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Sort",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 29,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Hash Join",
+                  "rows": 1501,
+                  "loops": 1,
+                  "hits": 29,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Seq Scan",
+                      "rows": 1502,
+                      "loops": 1,
+                      "hits": 13,
+                      "reads": 0,
+                      "removed": 1000,
+                      "children": []
+                    },
+                    {
+                      "operation": "Hash",
+                      "rows": 2501,
+                      "loops": 1,
+                      "hits": 16,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": [
+                        {
+                          "operation": "Seq Scan",
+                          "rows": 2501,
+                          "loops": 1,
+                          "hits": 16,
+                          "reads": 0,
+                          "removed": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "sort": "quicksort",
+              "sort_kib": 154
+            }
+          ]
+        }
+      },
+      {
+        "label": "empty1000",
+        "plan": {
+          "operation": "Limit",
+          "rows": 0,
+          "loops": 1,
+          "hits": 5,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Sort",
+              "rows": 0,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Nested Loop",
+                  "rows": 0,
+                  "loops": 1,
+                  "hits": 5,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Index Scan",
+                      "rows": 1,
+                      "loops": 1,
+                      "hits": 3,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    },
+                    {
+                      "operation": "Index Scan",
+                      "rows": 0,
+                      "loops": 1,
+                      "hits": 2,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ],
+              "sort": "quicksort",
+              "sort_kib": 25
+            }
+          ]
+        }
+      },
+      {
+        "label": "count",
+        "plan": {
+          "operation": "Aggregate",
+          "rows": 1,
+          "loops": 1,
+          "hits": 29,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Hash Join",
+              "rows": 2501,
+              "loops": 1,
+              "hits": 29,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Seq Scan",
+                  "rows": 2502,
+                  "loops": 1,
+                  "hits": 13,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": []
+                },
+                {
+                  "operation": "Hash",
+                  "rows": 2501,
+                  "loops": 1,
+                  "hits": 16,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Seq Scan",
+                      "rows": 2501,
+                      "loops": 1,
+                      "hits": 16,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "relation_oids": [
+      [
+        16385,
+        16392
+      ],
+      [
+        16409,
+        16392
+      ],
+      [
+        16409,
+        16414
+      ]
+    ],
+    "reuse": true,
+    "reprepare": true,
+    "isolation": true,
+    "int4_overflow": true,
+    "rejected": [
+      "mapping",
+      "metadata",
+      "customers_select",
+      "orders_select",
+      "customers_write",
+      "orders_write",
+      "customers_type",
+      "orders_type",
+      "customers_key",
+      "orders_key",
+      "customers_nullable",
+      "orders_nullable",
+      "customers_collation",
+      "orders_missing"
+    ],
+    "guard_queries": [
+      "empty J2",
+      "TOP 0",
+      "K1",
+      "probe"
+    ]
+  },
+  "legacy_profiles": 2,
+  "legacy_rejected_each": 11,
+  "invalid_profiles": 3,
+  "sqlclient": {
+    "sessions": [
+      8,
+      5,
+      1,
+      0,
+      9
+    ],
+    "rejected": [
+      0,
+      2,
+      24,
+      0,
+      4
+    ],
+    "large": [
+      0,
+      17,
+      0,
+      0,
+      5004
+    ],
+    "counter_order": [
+      "local",
+      "data",
+      "rejected",
+      "failed",
+      "rows"
+    ],
+    "boundaries": [
+      0,
+      256,
+      1001,
+      2501
+    ],
+    "sparse": true,
+    "committed_changes": true,
+    "revoked_on_hot_session": true,
+    "unicode_limit": true,
+    "no_partial_checkpoint": true
+  },
+  "missing_orders_503": true,
+  "capacity": 2,
+  "cancel": [
+    {
+      "action": "attention",
+      "no_count": false,
+      "bad_ca": false,
+      "cleanup_ms": 180.43897199095227
+    },
+    {
+      "action": "disconnect",
+      "no_count": false,
+      "bad_ca": false,
+      "cleanup_ms": 159.39062199322507
+    },
+    {
+      "action": "attention",
+      "no_count": true,
+      "bad_ca": false,
+      "cleanup_ms": 230.06238001107704
+    },
+    {
+      "action": "disconnect",
+      "no_count": true,
+      "bad_ca": false,
+      "cleanup_ms": 223.81502400094178
+    },
+    {
+      "action": "attention",
+      "no_count": false,
+      "bad_ca": true,
+      "cleanup_ms": 5126.359849993605
+    }
+  ],
+  "stall_ms": {
+    "attention NOCOUNT=OFF": 188.27541900100186,
+    "disconnect NOCOUNT=OFF": 181.186533998698,
+    "attention NOCOUNT=ON": 200.63615500112064,
+    "disconnect NOCOUNT=ON": 171.97322800348047
+  },
+  "rollback": {
+    "refused_ms": 0.876568999956362,
+    "restored_ms": 525.4563379858155,
+    "drained_ms": 557.8822999959812,
+    "pages": 11,
+    "rows": 2501,
+    "rejected": 11,
+    "sessions_after": 0,
+    "locks_after": 0
+  }
+}

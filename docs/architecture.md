@@ -2,7 +2,7 @@
 
 ## G7 · Hai đường xử lý
 
-[ADR 0003](decisions/0003-sales.md) giữ một tiến trình Rust, một kết nối PostgreSQL cho mỗi phiên đăng nhập và năm crate hiện có. Ứng viên `519a6cc` triển khai [G7](g7.md) theo sơ đồ dưới đây.
+[ADR 0003](decisions/0003-sales.md) giữ một tiến trình Rust, một kết nối PostgreSQL cho mỗi phiên đăng nhập và năm crate hiện có. Ứng viên `a839330` triển khai [G7](g7.md) theo sơ đồ dưới đây.
 
 ```text
 SqlClient 6.1.8 → A · TLS, LOGIN7, SQLBatch hoặc RPC
@@ -22,6 +22,13 @@ Lệnh phiên và dữ liệu đều đi qua xác thực và giới hạn khung.
 **Cấu hình khởi động.** `POSQL_SQL_PROFILE` chọn `customers-v1` khi thiếu biến. Giá trị `sales-v2` bật thêm S/J/K và bắt buộc hai bảng khi kiểm tra readiness. Giá trị rỗng hoặc không nhận diện chặn khởi động. Biến này độc lập với `POSQL_MODE` điều khiển TLS và `POSQL_PROFILE` bật đo thời gian. Không có lệnh TDS đổi hồ sơ.
 
 **Trạng thái.** A giữ NOCOUNT trong vòng lặp của kết nối đã xác thực. B trả `Command::Session` hoặc `Command::Query`. C chỉ nhận nhánh thứ hai. Với `Source::CustomersOrders`, C khóa Customers rồi Orders, kiểm lại quyền và định danh của cả hai. Mỗi trang là một giao dịch đọc riêng. Client giữ OrderId cuối sau khi đóng reader thành công. Mẫu đếm K và các trang J có thể thấy các lần commit khác nhau. Xem [mẫu và giới hạn](g7/workload.md) và [quy tắc giữ tệp](coordination.md).
+
+### Đường đọc nhiều hàng
+
+1. [Compiler](../crates/posql-compiler/src/lib.rs) thu thập tối đa 32 tham số theo thứ tự dùng. Biểu thức đã kiểm tra được ghi vào bộ đệm SQL đích. Mỗi yêu cầu có bảng vị trí riêng.
+2. [PostgreSQL](../crates/posql-postgres/src/lib.rs) gửi BEGIN READ ONLY và LOCK trong một batch hằng rồi gửi kiểm tra catalog trên cùng kết nối. PostgreSQL thực thi theo thứ tự gửi. Chỉ khi cả hai phản hồi thành công mới chuẩn bị hoặc dùng lại SELECT. Khóa được giữ qua lần đọc. [Bộ quản lý giao dịch](../crates/posql-postgres/src/transaction.rs) chờ COMMIT khi đã đọc xong, hoặc đợi ROLLBACK trước lần thực thi kế tiếp nếu bị hủy.
+3. [Tác vụ phiên](../crates/posql-server/src/stream.rs) lấy ngay từ một tới tám hàng đang có trong kênh. Trong khi gửi nhóm này, cùng tác vụ không đọc thêm từ PG. [Bộ ghi TDS](../crates/posql-tds/src/response.rs) gửi ngay hàng đầu, kiểm schema theo nhóm, kiểm từng giá trị và tiếp tục đóng gói 4.096 byte. Chỉ gửi DONE thành công sau khi khớp số hàng và nhận kết quả hoàn tất từ PG.
+4. [Chẩn đoán](../tests/g7_diagnose.py) chạy tách khỏi [lịch đo](g7/benchmark.md). Biến `POSQL_PROFILE=1` chỉ dùng trong phép đo từng công đoạn. Dùng [kết quả chính thức](g7/results.md) để đánh giá tốc độ và mức tài nguyên.
 
 ## G6 · Phân trang do client điều khiển
 

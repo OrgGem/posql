@@ -17,13 +17,13 @@
 | B4 | Đã ghép trong lab, chờ Q-01 và Q-03 | Dữ liệu Customers, mẫu từ D và ánh xạ cùng C | Đối chiếu từng tác vụ và hành vi từ chối theo [Kế hoạch G4](../g4.md) | APP-04, SQL-04, MAP-04 |
 | B5 | Đã ghép và kiểm tra trong lab | Ánh xạ customers-v1, truy vấn chuẩn D5.1 | [Kế hoạch G5](../g5.md) · Khóa ngữ nghĩa, thử giảm chi phí compile theo số liệu | ROW-05, PLAN-05, BASE-05, TDS-05 |
 | B6 | Đã nghiệm thu trong lab | Parser 0.64 và CHG-004 | [Kế hoạch G6](../g6.md) · TOP int, LIMIT có kiểu và trường hợp từ chối | PLAN-06, REJ-06, PAGE-06 |
-| B7 | Đã ghép và kiểm tra compiler tại `519a6cc` | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
+| B7 | Đã ghép và kiểm tra compiler tại `a839330` | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G7
 
-**B7 · Bản ghép `519a6cc`.** Theo [kế hoạch G7](../g7.md) tại `7e0c527`, [CHG-005](../coordination.md) và [hợp đồng v0.6](../contracts.md). Xem [mẫu S/J/K và dữ liệu F/L](../g7/workload.md), [ma trận nghiệm thu](../g7/acceptance.md) và [kết quả G7](../g7/results.md). D ghi kết quả REG-07 và LOAD-07 trong báo cáo chung. Staging vẫn mở, 0/11 ca được nghiệm thu.
+**B7 · Bản ghép `a839330`.** Theo [kế hoạch G7](../g7.md) tại `7e0c527`, [CHG-005](../coordination.md) và [hợp đồng v0.6](../contracts.md). Xem [mẫu S/J/K và dữ liệu F/L](../g7/workload.md), [ma trận nghiệm thu](../g7/acceptance.md) và [kết quả G7](../g7/results.md). D ghi kết quả REG-07 và LOAD-07 trong báo cáo chung. Staging vẫn mở, 0/11 ca được nghiệm thu.
 
 ### B7.1 · Phân loại trước khi lập kế hoạch
 
@@ -52,7 +52,7 @@ K chỉ nhận `COUNT(*) AS Total` trên cùng phép nối, không kèm TOP, GRO
 
 ### B7.4 · Kiểm thử và việc chuyển tiếp
 
-Tại `519a6cc`, 26 kiểm thử compiler đạt, gồm 6 ca mới trong [sales/tests.rs](../../crates/posql-compiler/src/sales/tests.rs). Các ca này kiểm tra lệnh phiên, nhãn, thứ tự bind, metadata, tương thích hai hồ sơ, toàn bộ 24 biến thể REJ-07 và các mẫu vượt phạm vi. Giữ kỳ vọng cũ TYPE-01, TYPE-02 và REJ-06. Một phép đo `measure_compile` được bỏ qua trong lượt thông thường và đã chạy riêng ở Release. Phép đo này chỉ bao phủ các mẫu G5.
+Tại `a839330`, 28 kiểm thử compiler đạt, gồm 6 ca mới trong [sales/tests.rs](../../crates/posql-compiler/src/sales/tests.rs). Các ca này kiểm tra lệnh phiên, nhãn, thứ tự bind, metadata, tương thích hai hồ sơ, toàn bộ 24 biến thể REJ-07 và các mẫu vượt phạm vi. Giữ kỳ vọng cũ TYPE-01, TYPE-02 và REJ-06. Một phép đo `measure_compile` được bỏ qua trong lượt thông thường và đã chạy riêng ở Release. Phép đo này chỉ bao phủ các mẫu G5.
 
 Chạy từ thư mục gốc để tái hiện kiểm tra B và toàn workspace.
 
@@ -67,7 +67,14 @@ cargo test --release --locked -p posql-compiler --lib tests::measure_compile -- 
 
 A và D đối chiếu 24 yêu cầu bị từ chối qua TDS với lỗi 50001, số lần gọi executor bằng 0, cờ NOCOUNT giữ nguyên và phiên vẫn đọc được. C và D đối chiếu từng trang và số đếm với SQL PostgreSQL viết độc lập. Trước khi mở rộng sang ứng dụng thật cần mẫu đã ẩn dữ liệu và ánh xạ theo Q-01, Q-03. Phạm vi hiện tại chưa bao gồm JOIN tùy ý, LEFT JOIN, ISNULL trên chuỗi, COUNT_BIG hay tham số bit.
 
-**Bàn giao hiệu năng.** Giữ mẫu G6 và S/J/K làm đối chứng. Khi đo tiếp, tách thời gian phân loại và biên dịch khỏi phần đọc PG, đối chiếu G6 và G7 cùng RPC trước khi cân nhắc thay đổi compiler. Cả ba cặp cùng RPC đã đạt.
+### Tối ưu và kiểm tra lại trên `a839330`
+
+- [Compiler](../../crates/posql-compiler/src/lib.rs) cấp trước dung lượng cho token, danh sách cột và SQL đích. So khớp tên trường trực tiếp theo ASCII, ghi biểu thức, bí danh và LIMIT vào bộ đệm SQL cuối. [Mẫu JOIN](../../crates/posql-compiler/src/sales.rs) dùng cùng cách ghi bind và LIMIT.
+- Mỗi yêu cầu có bảng 32 vị trí bind riêng. Tham số được đưa vào plan theo thứ tự sử dụng đầu tiên, TOP trước WHERE, tên lặp dùng lại vị trí. Giữ nguyên kiểm tra TOP, NULL, khai báo thiếu hoặc dư, hai khóa sắp xếp hợp lệ và quy tắc bí danh. Không lưu SQL nguồn, AST hay giá trị giữa các yêu cầu.
+- Đã chạy 28 ca Rust thường của compiler. Hai ca mới thử dấu ngoặc kép liên tiếp và ở cuối bí danh, đảo 32 tham số, dùng lại vị trí đầu và cuối, đổi NULL qua từng lần gọi. Bộ âm tính G6 và 24 ca REJ-07 giữ nguyên.
+- D đã chạy `cargo test --release --locked -p posql-compiler --lib tests::measure_compile -- --ignored --exact --nocapture`. Giữ ba mẫu cũ của G5, thêm phép đo `classify` cho trang Customers tiếp theo, K1, J1 và J2 trong sales-v2. Mỗi mẫu có 20.000 lần đo sau 1.000 lần làm nóng. Phân vị riêng của compiler không đủ để kết luận về độ trễ đọc hết trang. D đang đối chiếu REG-07 và LOAD-07 trên cùng bản phát hành trong lab.
+
+B giữ 28 test compiler. Ghi nhận riêng thời gian biên dịch. Chưa đủ số đo theo công đoạn trong lượt không đạt để quy nguyên nhân cho compiler.
 
 ## Bàn giao G6
 
