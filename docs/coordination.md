@@ -1,5 +1,18 @@
 # Phối hợp giữa các luồng phát triển
 
+## Điều phối G7
+
+Lịch và người nhận ở [G7](g7.md) và [bảng điều phối](status.md). Mỗi luồng ghi mã việc A7.1–D7.4, người giữ, SHA nền, mã ca, trạng thái, tệp bắt đầu và việc chờ vào phần G7 của chính mình. Khi bàn giao, thêm lệnh tái hiện, đầu vào, kỳ vọng, thực tế, liên kết log đã lọc và người nhận. D chỉ cập nhật kết quả chung sau khi kiểm lại bằng chứng.
+
+| Điểm giao | Người ghi | Bên nhận và điều kiện |
+|---|---|---|
+| Hồ sơ, kiểu chung, mã lỗi | D giữ core và config | A/B/C cùng duyệt [hợp đồng](contracts.md) cuối tuần 1. Chưa đồng ý thì giữ mô hình giả lập và ghi việc bị chặn |
+| Lệnh và kế hoạch dữ liệu | B giữ compiler | A kiểm cờ và token. C so SQL, mapping, kiểu bind. D đối chiếu mẫu độc lập |
+| Phiên, số liệu, hủy | A giữ TDS, main.rs và stream.rs | D giữ metrics.rs và cung cấp API đếm. C giao điểm đồng bộ PG. D kiểm TLS và SqlClient |
+| Dữ liệu, hiệu năng | C giữ posql-postgres, SQL tham chiếu và công cụ PG trực tiếp | D giữ client .NET, runner, CI, bảng chấm và lịch đo. C không đổi bộ dữ liệu khi D đo |
+
+Giữ trạng thái theo thứ tự đề xuất → đang làm → chờ ghép → đã kiểm trên SHA → đạt hoặc chưa đạt. Khi bị chặn, ghi rõ mã ca, chủ trì và đầu vào còn thiếu. Mỗi lần đổi hợp đồng phải cập nhật cùng lúc mẫu, ma trận và bên tiêu thụ. Định nghĩa số liệu nằm ở [thiết kế phép đo](g7/benchmark.md). Không chuyển tệp thử MSSQL Rust local vào Git hoặc hồ sơ phát hành.
+
 ## Điều phối G6
 
 D giữ [lịch bốn tuần](g6.md), [mẫu chuẩn](g6/workload.md) và [ma trận G6](g6/acceptance.md). B sở hữu ngữ nghĩa câu lệnh, C đối chiếu với PG thật và A kiểm tra byte trên đường truyền. D xây kết quả mong đợi độc lập tại client. Tra cứu tiến độ ở [bảng điều phối](status.md).
@@ -64,6 +77,12 @@ Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi `B2 · RPC-01 · 
 2. Bên tạo cùng mọi bên nhận rà soát. D cấp phiên bản mới khi thay đổi ngữ nghĩa, cập nhật [hợp đồng](contracts.md) và mẫu chuẩn. Nếu thay đổi ranh giới kiến trúc hay phạm vi, thêm ADR có ngày, trạng thái, lựa chọn, quyết định và hệ quả.
 3. Ghép theo thứ tự hợp đồng và fixture → bên tạo và bên dùng → kiểm thử xuyên suốt. Dùng một thay đổi đồng bộ hoặc giữ song song hai phiên bản trong lúc chuyển. Không ghép một phiên bản làm hỏng luồng còn lại.
 4. Nếu sai kết quả hoặc sai kiểu, thu hồi quy tắc mới, quay về hợp đồng đã kiểm chứng và ghi ca hồi quy trước khi mở lại. D ghi kết quả trên bảng mốc.
+
+## CHG-005 · Lệnh phiên và ánh xạ hai bảng
+
+**Đề xuất 24-12-2026, chưa áp dụng.** Trước thay đổi, compiler trả một QueryPlan và dùng cờ `reads_customers`. G6 từ chối J1. Sau thay đổi, hồ sơ sales-v2 cho phép J1 với hai nguồn đã biết và xử lý S1 tại phiên. Hồ sơ mặc định giữ nguyên hành vi trước đây. Xem [ADR 0003](decisions/0003-sales.md) và [câu lệnh cụ thể](g7/workload.md).
+
+A duyệt SES-07 và TYPE-07, B duyệt JOIN-07 và REJ-07, C duyệt MAP-07 và LIVE-07, D giữ COMPAT-07, OPS-07, REG-07, LOAD-07 và BACK-07. A/C cùng duyệt CAN-07. Chỉ nâng v0.5 lên v0.6 khi các bên đã chốt, có kiểm thử tương ứng và ghép đồng bộ. Nếu sai, dừng phát mẫu mới, khôi phục client và bản G6 theo [BACK-07](g7/acceptance.md).
 
 ## CHG-004 · TOP tham số đã ghép cho G6
 

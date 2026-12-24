@@ -4,6 +4,48 @@
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
+## Dự thảo v0.6 · CHG-005
+
+**Chưa thay thế v0.5.** [G7](g7.md) sẽ mở hồ sơ `sales-v2` cho các [mẫu S/J/K](g7/workload.md). Giữ nguyên [quy tắc thay đổi](coordination.md). D giữ kiểu core, A/B/C cùng duyệt trước khi ghép. Tên kiểu dưới đây là đề xuất cho Rust.
+
+### Phân loại và quyền sở hữu
+
+| Giao diện | Thay đổi đề nghị | Bất biến |
+|---|---|---|
+| D → A/B/C | `SqlProfile` gồm CustomersV1 mặc định và SalesV2, chọn bằng `POSQL_SQL_PROFILE` khi khởi động | Không đổi theo lệnh client. Không dùng lại biến đo thời gian `POSQL_PROFILE` |
+| A → B | Gửi hồ sơ, SQLBatch/RPC, SQL và tham số đã giải mã | Giữ giới hạn byte, 256 token có nghĩa và độ sâu parser 16. Một yêu cầu, một câu lệnh |
+| B → A | `Command::Session` với Version, DatabaseName hoặc SetNoCount(bool). `Command::Query(QueryPlan)` dành cho dữ liệu | Chỉ lệnh S của SalesV2 được xử lý tại gateway. A giữ cờ của phiên, B không giữ trạng thái qua yêu cầu |
+| B → C qua A | Thay `reads_customers` bằng `Source` hữu hạn. Giữ SQL, mapping_version, thứ tự cột và `Vec<Option<i32>>` cho bind | Từ chối nguồn và phiên bản không khớp trước khi thực thi. C không suy ra quyền từ chuỗi SQL |
+| C → A | Thêm `Kind::Bit` và `Value::Bit(bool)`. NULL vẫn là `Value::Null`. Giữ nguyên đường trả hàng và tín hiệu hoàn tất | Kiểm đủ cột và kiểu trước khi phát hàng, chỉ kết thúc thành công nếu số hàng thực khớp và giao dịch thành công |
+
+### Nguồn được phép
+
+| Source | mapping_version | Hồ sơ | C phải kiểm tra |
+|---|---|---|---|
+| NoTable | customers-v1 | Cả hai | SELECT không bảng hợp lệ của G6. Không thay cache SELECT bảng |
+| Customers | customers-v1 | Cả hai | Chỉ Customers theo G6, kể cả khi chạy trong SalesV2 |
+| CustomersOrders | sales-v2 | Chỉ SalesV2 | Khóa ONLY Customers rồi ONLY Orders trong cùng giao dịch READ ONLY. Kiểm quyền, schema, PK và OID của cả hai trước SELECT |
+
+Lệnh S không tạo QueryPlan. Kiểm tra readiness dùng đúng role và TLS của backend. Probe của SalesV2 phải xác minh cả hai bảng ngay cả khi chưa có lệnh JOIN. Mất đối tượng bắt buộc trả 503 trên `/ready`, giữ `/live` khi tiến trình còn hoạt động. Không tự chuyển hồ sơ.
+
+- B chỉ phát tên PG hằng đã ánh xạ. Cả hai bảng đọc qua ONLY. Mọi bind dữ liệu là int4, TOP được đánh số trước WHERE. K dùng `count(*)::integer`, J dùng `COALESCE(c.sort_key, 0)` và bool nullable. Trả đúng [metadata](g7/workload.md) kể cả tập rỗng.
+- C lấy OID hiện hành bằng tra cứu tên trong từng giao dịch sau khi khóa, kiểm role, quyền và cột như G6 cho từng bảng. Một statement catalog theo nguồn và tối đa một SELECT bảng có SQL dài không quá 8 KiB được giữ lại. Khóa cache gồm nguồn, phiên bản, danh sách OID theo thứ tự, SQL và kiểu bind. Không giữ giá trị, hàng hay kết luận về quyền. Khi đổi nguồn phải chọn đúng statement catalog. Bỏ cache khi lỗi backend hoặc hủy.
+- A giữ trần gói 4.096 byte, kênh 8 hàng, số cột ≤ 32. C tính tối đa 2 byte cho giá trị BITN trong ngân sách, vẫn giới hạn 1.000 hàng và 1 MiB ước tính mỗi kết quả. Không tăng giới hạn khi COUNT đọc nhiều hàng nguồn.
+
+### Trạng thái và lỗi TDS
+
+| Trường hợp | Hành vi cần kiểm chứng |
+|---|---|
+| Đăng nhập thành công | NOCOUNT mặc định OFF. Giữ TLS, một kết nối PG một phiên, không MARS. Đóng phiên thì hủy trạng thái |
+| S1, S2 | Một COLMETADATA, một ROW, một DONE theo cờ hiện tại. SQLBatch đơn, không gọi executor |
+| S3, S4 | Cập nhật cờ chỉ sau khi kiểm tra toàn câu. Một DONE không COUNT, số hàng 0, không cột, không result set |
+| NOCOUNT OFF | Phản hồi SELECT cũ khớp byte G6. SQLBatch dùng DONE với COUNT. RPC dùng DONEINPROC với MORE và COUNT, RETURNSTATUS 0, DONEPROC |
+| NOCOUNT ON | Theo phạm vi PoSQL, giữ chuỗi token kết thúc và MORE, bỏ cờ COUNT, trường số hàng bằng 0. Không bỏ dữ liệu, không thay kiểm tra số hàng nội bộ. Đây là hành vi cần thử với client, không cam kết mọi trường hợp procedure trên SQL Server |
+| Ngoài tập cho phép | Yêu cầu có khung hợp lệ nhưng câu hoặc bind sai trả 50001, không liên hệ PG, không đổi NOCOUNT. Khung hỏng, đăng nhập sai và ATTENTION theo chính sách hiện có |
+| Lỗi PG hoặc vượt giới hạn | 50002 và đóng phiên khi còn gửi được lỗi an toàn. Nếu đang dở gói thì đóng, không báo thành công. Hủy theo CAN-07, tuyệt đối không chốt trang dở |
+
+D giữ `queries_started_total` và `rows_total` cho đường dữ liệu. Lệnh S thành công tăng riêng `posql_session_commands_total` một lần, không tăng số truy vấn dữ liệu, số hàng dữ liệu hay histogram thời gian executor. Câu bị từ chối tăng `queries_rejected_total`. Giữ chẩn đoán theo tên loại cố định, không gắn nhãn bằng SQL, ID phiên, tên đăng nhập hoặc giá trị bind. Xem [bài đo và tổng kỳ vọng](g7/benchmark.md).
+
 ## Hồ sơ kết nối tham chiếu
 
 - Microsoft.Data.SqlClient 6.1.8 cho PoC. TDS 7.4, SQL Authentication, TCP 1433. Client thử nghiệm bật `Encrypt=True` và `TrustServerCertificate=False`, tắt `MultipleActiveResultSets` và `Pooling`. Dùng một kết nối tokio-postgres cho mỗi phiên, không dùng pool. Không dùng `Encrypt=Strict` vì chế độ đó cần TDS 8.0.

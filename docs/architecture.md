@@ -1,5 +1,26 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
+## G7 · Đề xuất hai đường xử lý
+
+[ADR 0003](decisions/0003-sales.md) giữ một tiến trình Rust, một kết nối PostgreSQL cho mỗi phiên đăng nhập và năm crate hiện có. Luồng dưới đây là thiết kế cho [G7](g7.md), chưa có trong bản hiện hành.
+
+```text
+SqlClient 6.1.8 → A · TLS, LOGIN7, SQLBatch hoặc RPC
+                         ↓
+                 B · Phân loại toàn bộ yêu cầu
+                         ├─ Ngoài phạm vi → 50001, không gửi tới PG
+                         ├─ Lệnh S → A · Trạng thái phiên và token trả lời
+                         └─ QueryPlan → C · Khóa, xác minh, chạy SELECT
+                                                 ↓
+                       A · Ghi TDS ← Kênh 8 hàng ← PostgreSQL
+                              ↓
+                       D · Client so dữ liệu, metadata và trạng thái phiên
+```
+
+Lệnh phiên và dữ liệu đều đi qua xác thực và giới hạn khung. D là luồng kiểm thử bên ngoài gateway. B sở hữu quy tắc phân loại. A sở hữu trạng thái từng phiên và gửi phản hồi. C kiểm tra từng bảng trước khi thực thi. [Hợp đồng dự thảo](contracts.md) nêu cách xử lý OID, kiểu bit và lỗi. Readiness của tiến trình sales-v2 kiểm cả hai bảng, còn tiến trình mặc định không phụ thuộc Orders.
+
+**Tệp dự kiến khi triển khai.** Giữ core và phần ghép server trong workspace hiện tại. B có thể tách mẫu JOIN trong `crates/posql-compiler/src`. C thêm kiểm thử hai bảng trong `crates/posql-postgres/src` và `tests/g7_pg.py`. D thêm `Sales.cs` ở client .NET, runner chức năng và tải, bộ chấm Python và workflow G7. [Quy tắc giữ tệp](coordination.md) phân định phần server giữa A và D.
+
 ## G6 · Phân trang do client điều khiển
 
 Theo [hợp đồng v0.5](contracts.md), mỗi trang đi qua cùng đường xử lý SELECT như G5. Điểm thay đổi trong gateway là compiler. `Binder::top` kiểm tra giá trị RPC trong 0–1.000 rồi giữ vị trí trước các cột và điều kiện WHERE. Với [trang tiếp theo](g6/workload.md), client có thể gửi mốc trước cỡ trang nhưng SQL PG luôn dùng `LIMIT $1::integer` và so Id với `$2::integer`. Dùng ORDER BY Id duy nhất khi TOP là tham số.
@@ -188,6 +209,8 @@ posql/
     ├── g5/                             Phép đo, nghiệm thu và kết quả G5
     ├── g6.md                           Kế hoạch G6 của bốn luồng
     ├── g6/                             Mẫu phân trang, phép đo, nghiệm thu và kết quả
+    ├── g7.md                           Lịch dự kiến và phạm vi G7
+    ├── g7/                             Mẫu hai bảng, tiêu chí và thiết kế phép đo
     ├── decisions/                      Lý do quyết định và hệ quả
     └── examples/                       Dữ liệu mẫu chạy độc lập
 ```

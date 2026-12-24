@@ -1,5 +1,7 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
+**[Kế hoạch G7 · Đọc đơn hàng qua hai bảng](docs/g7.md).** Đề xuất 16 đầu việc trong 5 tuần cho 4 luồng. [Mẫu truy vấn](docs/g7/workload.md) gồm lệnh phiên, INNER JOIN, COUNT, ISNULL và kiểu bit. [12 tiêu chí](docs/g7/acceptance.md) chưa nghiệm thu. Gateway hiện tại vẫn dùng phạm vi G6. Staging giữ mở ở 0/11.
+
 **PoC Rust với Microsoft.Data.SqlClient.** Ứng dụng .NET dùng Microsoft.Data.SqlClient kết nối đến PoSQL ở cổng 1433. Gateway viết bằng Rust nhận T-SQL, thực thi truy vấn đã kiểm tra trên PostgreSQL có sẵn và trả dữ liệu theo giao thức SQL Server.
 
 **G6 đạt 10/10 tiêu chí trong lab Customers.** Ứng viên `22b6e86` hỗ trợ đọc 2.501 khách hàng theo từng trang bằng `TOP (@take)` và khóa Id. [Báo cáo nghiệm thu G6](docs/g6/results.md) ghi kết quả và quyết định giữ hay loại ứng viên. Xem [mẫu truy vấn](docs/g6/workload.md), [tiêu chí nghiệm thu](docs/g6/acceptance.md) và [lý do chọn phương án](docs/decisions/0002-pagination.md). Bản G5 hiện dùng TOP hằng.
@@ -19,7 +21,7 @@
 | Nắm tiến độ, việc đang chặn, người cần phối hợp | [Bảng điều phối](docs/status.md) |
 | Quyết định có đầu tư hay không | [Tính khả thi và các phương án](docs/decisions/0001-gateway.md) |
 | Đọc luồng xử lý, giới hạn và cây thư mục | [Kiến trúc hệ thống](docs/architecture.md) |
-| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md), [G4](docs/g4.md), [G5](docs/g5.md) và [G6](docs/g6.md) |
+| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md), [G4](docs/g4.md), [G5](docs/g5.md), [G6](docs/g6.md) và [G7](docs/g7.md) |
 | Thay đổi dữ liệu đi qua các module | [Hợp đồng tích hợp](docs/contracts.md) |
 | Xác định thế nào là đúng | [Bộ ca và bằng chứng](docs/acceptance.md) |
 | Tiếp nhận công việc từ người hoặc phiên khác | [Quy ước phối hợp](docs/coordination.md) |

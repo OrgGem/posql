@@ -1,6 +1,8 @@
 # Kế hoạch triển khai và nghiệm thu
 
-**Giai đoạn hiện tại.** [Kế hoạch G6](g6.md) phân 12 đầu việc trong bốn tuần dự kiến để duyệt Customers theo Id. [Mẫu hai trang](g6/workload.md) và [10 tiêu chí](g6/acceptance.md) dùng [G5](g5/results.md) làm đối chứng và điểm quay lui. Đã ghép G6 tại `22b6e86`. [Kết quả từng mã](g6/results.md) và [hướng dẫn chạy lại](g6/benchmark.md) chỉ áp dụng trong lab. Staging vẫn mở.
+**Giai đoạn kế tiếp.** [G7](g7.md) đề xuất 5 tuần cho 4 luồng, từ phiên SqlClient đến đọc và đếm đơn hàng. [Mẫu chung](g7/workload.md), [12 tiêu chí](g7/acceptance.md), [phép đo](g7/benchmark.md) và [bàn giao](status.md) dùng cùng phạm vi lab. Chưa triển khai. Giữ nguyên 0/11 ca staging.
+
+**Giai đoạn đã nghiệm thu trong lab.** [Kế hoạch G6](g6.md) phân 12 đầu việc trong bốn tuần dự kiến để duyệt Customers theo Id. [Mẫu hai trang](g6/workload.md) và [10 tiêu chí](g6/acceptance.md) dùng [G5](g5/results.md) làm đối chứng và điểm quay lui. Đã ghép G6 tại `22b6e86`. [Kết quả từng mã](g6/results.md) và [hướng dẫn chạy lại](g6/benchmark.md) chỉ áp dụng trong lab. Staging vẫn mở.
 
 **Các mốc trước.** [G5](g5.md) đã tối ưu truy vấn nhiều hàng trong lab. A4, B4, C4 và D4 đã ghép trên Customers. Đối chiếu [kế hoạch G4](g4.md) với [kết quả lab](g4/results.md). Xem [phiếu đầu vào](g4/inputs.md) và [ma trận 11 ca](g4/acceptance.md) trước khi chuẩn bị staging.
 

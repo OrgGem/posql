@@ -17,8 +17,29 @@
 | B4 | Đã ghép trong lab, chờ Q-01 và Q-03 | Dữ liệu Customers, mẫu từ D và ánh xạ cùng C | Đối chiếu từng tác vụ và hành vi từ chối theo [Kế hoạch G4](../g4.md) | APP-04, SQL-04, MAP-04 |
 | B5 | Đã ghép và kiểm tra trong lab | Ánh xạ customers-v1, truy vấn chuẩn D5.1 | [Kế hoạch G5](../g5.md) · Khóa ngữ nghĩa, thử giảm chi phí compile theo số liệu | ROW-05, PLAN-05, BASE-05, TDS-05 |
 | B6 | Đã nghiệm thu trong lab | Parser 0.64 và CHG-004 | [Kế hoạch G6](../g6.md) · TOP int, LIMIT có kiểu và trường hợp từ chối | PLAN-06, REJ-06, PAGE-06 |
+| B7 | Đề xuất, chưa triển khai | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch và bàn giao G7
+
+**Đầu vào chung.** [CHG-005](../coordination.md), [dự thảo v0.6](../contracts.md), [mẫu S/J/K và bộ F/L](../g7/workload.md), [tiêu chí G7](../g7/acceptance.md). Bắt đầu từ `595b5f3`. Chưa ghi đạt khi chỉ có kết quả thử độc lập.
+
+### B7.1 · Tuần 1 · Chốt cú pháp
+
+Bắt đầu tại `crates/posql-compiler/src/{lib,tests}.rs`. Lưu cấu trúc AST cho mẫu hợp lệ và 24 biến thể âm tính. Kiểm tra token trước khi parser có thể loại bỏ chi tiết, kể cả LIMIT ALL. Chốt với A bốn lệnh phiên, với C tên vật lý, nullable, kiểu kết quả, với D mã lỗi. Giao cặp đầu vào và plan mong đợi cho J1/J2/K1/K2.
+
+### B7.2 · Tuần 2 · Phân loại và phân giải tên
+
+Giữ API compile cũ ở đường mặc định. Thêm điểm phân loại nhận hồ sơ, loại gói, SQL và bind. Chỉ trả lệnh phiên cho SQLBatch khớp toàn bộ. Không dùng kiểm tra tiền tố. Phân biệt Id của c và o qua bí danh, chỉ giải quyết tên từ từ điển cố định. Từ chối bí danh trùng, tên mơ hồ, bảng thứ ba, JOIN sai loại hoặc sai khóa. A nhận lệnh có kiểu, C nhận nguồn và phiên bản đúng cặp.
+
+### B7.3 · Tuần 3 · Sinh SQL và metadata
+
+Chỉ chấp nhận đúng projection J, phép `ISNULL(c.SortKey, 0)`, hoặc một biểu thức `COUNT(*) AS Total` của K. Đối chiếu đầy đủ các trường Function, từ chối bổ nghĩa, DISTINCT, cửa sổ, FILTER và tên hàm có schema. Chuyển sang COALESCE int, count ép int4 và ONLY mỗi bảng. Khóa thứ tự bind và kiểu int4 kể cả NULL, kiểm tra TOP mỗi lần. Không ghép chuỗi từ giá trị bind hoặc biểu diễn AST vào SQL. C nhận SQL tĩnh để so và kiểm EXPLAIN, D nhận nhãn cột.
+
+### B7.4 · Tuần 4–5 · Phủ định và tương thích
+
+Chạy lại `cargo test --locked -p posql-compiler` rồi cùng D kiểm 24 ca qua biên giao thức. Thử TOP 0, 1, 1.000, sai biên, đảo tên bind, sai kiểu, dấu ngoặc vuông, trường thừa và thứ tự cột khác. Không sửa kỳ vọng TYPE-01, TYPE-02 hoặc REJ-06. Giao A/D danh sách mã lỗi ổn định, C bảng kiểm kiểu bind và nguồn theo SHA. Bất kỳ mẫu bị cấm nào đến executor phải chặn nghiệm thu.
 
 ## Bàn giao G6
 

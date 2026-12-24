@@ -1,5 +1,7 @@
 # Bảng điều phối PoSQL
 
+**24-12-2026 · [G7 đang lập kế hoạch](g7.md).** Chưa triển khai tính năng. Nền phát triển là [595b5f3](https://github.com/OrgGem/posql/commit/595b5f3e5bb632aab562f35d388fe38b7233c269) có sửa khung TLS và tên đối số RPC. [GitHub Actions](https://github.com/OrgGem/posql/actions/runs/51482929821) đã đạt verify, image và load nhanh. Giữ riêng bằng chứng dài của G6 tại `22b6e86`. Staging mở ở 0/11.
+
 **[G5 đã lên main tại 316658d](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1).** [GitHub Actions ngày 23-12-2026](https://github.com/OrgGem/posql/actions/runs/51380052244) đạt cả ba job `verify`, `image`, `load`. Job tải khi push là LOAD-01 nhanh, làm nóng 3 giây và đo 8 giây. [Phép đo G5 dài](g5/results.md) có hồ sơ lab riêng trên `87487c0`. Phần mã, test và workflow của hai SHA trùng nhau.
 
 **[Kế hoạch G6 trên main](https://github.com/OrgGem/posql/commit/14f35f40ef40eead74587e075cf4c401c0c87ccc) và [kết quả CI](https://github.com/OrgGem/posql/actions/runs/51385082488).** Ba job `verify`, `image` và `load` đều đạt trên `14f35f4`. Commit này chứa kế hoạch. Mã G6 ghép tại `22b6e86`, kiểm thử trong lab từ checkout sạch riêng. [Báo cáo G6](g6/results.md) tách riêng kết quả của ứng viên và kết quả CI của kế hoạch. Staging vẫn mở. Q-01, Q-03 và Q-04 chưa có xác nhận.
@@ -28,8 +30,20 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G4 · Staging | Chưa nghiệm thu | 0/11 ca được ký xác nhận. [Phiếu đầu vào](g4/inputs.md) và [ma trận](g4/acceptance.md) |
 | G5 · Hiệu năng | Đạt 10/10 tiêu chí lab | [Bản chốt](g5/results.md) đạt 57 test Rust thường, 2 ca chạy riêng, 12 test Python và 27/27 đường đo. Ở 10 phiên p95 giảm 29,3–42,2%, p99 tăng 3,7% trong một lượt. [Giữ ứng viên trong lab](evidence/g5/87487c0/lab-20261223/decision.md) |
 | G6 · Phân trang | Đạt 10/10 tiêu chí lab | [12 đầu việc](g6.md) · [ADR 0002](decisions/0002-pagination.md), [CHG-004](coordination.md) và [bản chốt](g6/results.md). Ứng viên `22b6e86`, đích quay lui G5 `316658d` |
+| G7 · Phiên và đơn hàng | Đề xuất, 0/12 mã | [16 đầu việc](g7.md), [CHG-005](coordination.md), [ADR 0003](decisions/0003-sales.md), [ma trận](g7/acceptance.md). Dùng PG tạm |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
+
+## Bàn giao đầu kỳ G7
+
+| Chủ trì | Có thể bắt đầu từ đâu | Giao đầu tiên | Điều kiện ghép |
+|---|---|---|---|
+| [A7.1–A7.4](streams/a-tds.md) | ResponseWriter và lệnh S | Byte DONE, BITN và bảng trạng thái phiên cho D | B chốt cách phân loại, C chốt nullable |
+| [B7.1–B7.4](streams/b-compiler.md) | AST của J và K, token của S | Kiểu lệnh cho A, SQL và thứ tự bind cho C | D khóa v0.6, A/C duyệt schema |
+| [C7.1–C7.4](streams/c-postgres.md) | PG tạm và bộ F/L | Dữ liệu, quyền và SQL đối chiếu cho B/D | Đủ hai OID, đúng quyền, không đổi đường cũ |
+| [D7.1–D7.4](streams/d-integration.md) | Bản G6, mẫu và ma trận | Kiểu chung, manifest và lịch ghép cho A/B/C | Khóa đầu vào trước khi ghép. Chấm lại toàn bộ trên bản cuối |
+
+Đã thử riêng parser và SQL tham chiếu theo [ADR 0003](decisions/0003-sales.md). Các việc đầu kỳ còn chờ xác nhận và đưa vào bộ thử tái hiện được. Chưa phát sinh kết quả gateway G7. D ghi trạng thái theo [quy ước](coordination.md) và tách hồ sơ mới khỏi [G6](g6/results.md).
 
 ## Bàn giao G6
 

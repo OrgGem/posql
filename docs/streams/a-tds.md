@@ -17,8 +17,29 @@
 | A4 | Đã ghép trong lab, chờ Q-01 và Q-04 | A3, Q-01 với D, hủy PG qua TLS từ C | [Kế hoạch G4](../g4.md) · Chốt hồ sơ client, hủy an toàn và diễn tập dừng nhận phiên | TDS-04, CAN-04, OPS-04 |
 | A5 | Đã ghép và kiểm tra trong lab | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
 | A6 | Đã nghiệm thu trong lab | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
+| A7 | Đề xuất, chưa triển khai | D7.1, lệnh S của B, metadata của C | [G7](../g7.md) · Lệnh phiên, bit, hủy an toàn | SES-07, TYPE-07, CAN-07, OPS-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch và bàn giao G7
+
+**Đầu vào chung.** [CHG-005](../coordination.md), [dự thảo v0.6](../contracts.md), [mẫu S/J/K và bộ F/L](../g7/workload.md), [tiêu chí G7](../g7/acceptance.md). Bắt đầu từ `595b5f3`. Chưa ghi đạt khi chỉ có kết quả thử độc lập.
+
+### A7.1 · Tuần 1 · Chốt phản hồi
+
+Bắt đầu tại `crates/posql-tds/src/{transport,rpc,response}.rs`. Lưu byte chuẩn của G6 cho SQLBatch và RPC, gồm trang rỗng. Từ mẫu của B và cột giả lập của C, viết kỳ vọng cho S1–S4, J, K, có và không có DONE_COUNT. Giao D bản đối chiếu token và B các chuỗi được phép. Giữ hồi quy khung PRELOGIN 0x12 và tên đối số RPC ở `595b5f3`.
+
+### A7.2 · Tuần 2 · Cách ly trạng thái
+
+Sau khi D và B chốt kiểu lệnh, sửa `crates/posql-server/src/main.rs` trong `Gateway::serve`. Chỉ nhận lệnh sau LOGIN7 và kết nối PG thành công. Tạo trạng thái riêng cho mỗi phiên. Lệnh S kết thúc tại gateway, không mở giao dịch, không đổi bộ đếm truy vấn PG. Xử lý trọn yêu cầu trước khi đổi cờ. Dùng giới hạn ghi hiện có. Giao D kết quả hai phiên X/Y và phiên Z, chứng minh 50001 không đổi cờ.
+
+### A7.3 · Tuần 3 · Mã hóa giá trị và kết thúc
+
+Chuyển cờ qua `stream.rs` đến ResponseWriter. Dùng BITN nullable cho Paid, kiểm tra độ dài và byte của cả ba giá trị. Kiểm hàng vượt ranh giới gói, COUNT bằng 0 vẫn là một hàng, trạng thái MORE và đúng một EOM. Duy trì kiểm tra số hàng thực khi tắt DONE_COUNT. Giao B/C sai khác theo cột, D nhận byte, metadata, lỗi và kết quả SqlClient.
+
+### A7.4 · Tuần 4–5 · Hủy và xác minh
+
+C dựng chờ khóa Orders, D giữ kết nối thứ hai. Thử cả ATTENTION và ngắt client, ở cờ ON và OFF. Tái hiện lỗi sau hàng đầu, kiểm tra không phát ACK giữa gói và không tăng mốc. Đối chiếu CAN-04/06/07, TLS sai và đường ghi chậm. Bàn giao D các mốc thời gian, trạng thái ghi, số hàng trước lỗi và kết quả trên SHA cuối. Lỗi cách ly cờ hoặc TDS khiến client hiểu trang dở là hoàn tất phải dừng ghép.
 
 ## Bàn giao G6
 

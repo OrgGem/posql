@@ -17,8 +17,29 @@
 | C4 | Đã ghép trong lab, chờ Q-03 và Q-04 | C3, Q-03, Q-04, CA và hostname staging | [Kế hoạch G4](../g4.md) · Xác minh TLS, ánh xạ, giới hạn kết nối và hủy lệnh trên staging | PG-TLS-04, MAP-04, CAP-04, CAN-04 |
 | C5 | Đã ghép và kiểm tra trong lab | SQL chính xác B5.1, dữ liệu và lịch D5.1 | [Kế hoạch G5](../g5.md) · Đo từng thao tác PG, giảm lượt chuẩn bị dư khi an toàn | PLAN-05, CAN-05, COST-05, OPS-05 |
 | C6 | Đã nghiệm thu trong lab | SQL từ B6, PG tạm và TLS | [Kế hoạch G6](../g6.md) · Thực thi, phiên đã làm nóng và dọn lệnh | PLAN-06, LIVE-06, CAN-06, OPS-06 |
+| C7 | Đề xuất, chưa triển khai | Mẫu F/L, nguồn và kiểu từ B/D | [G7](../g7.md) · Hai bảng, kiểm quyền, cache theo OID | MAP-07, LIVE-07, CAN-07, LOAD-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch và bàn giao G7
+
+**Đầu vào chung.** [CHG-005](../coordination.md), [dự thảo v0.6](../contracts.md), [mẫu S/J/K và bộ F/L](../g7/workload.md), [tiêu chí G7](../g7/acceptance.md). Bắt đầu từ `595b5f3`. Chưa ghi đạt khi chỉ có kết quả thử độc lập.
+
+### C7.1 · Tuần 1 · Tạo dữ liệu và SQL đối chiếu
+
+Bắt đầu tại `crates/posql-postgres/src/{lib,pagination}.rs`. So với B hai bộ tên logic và vật lý. C tạo F, L trong PG 17 tạm, không thêm Orders vào fixture mặc định của G6. Xác minh PG trực tiếp bằng PREPARE và EXECUTE với role SELECT. Giao D lệnh tạo dữ liệu tạm, thứ tự cột, truy vấn đối chiếu và cách dựng chờ khóa. D xây danh sách kỳ vọng riêng.
+
+### C7.2 · Tuần 2 · Kiểm quyền và readiness
+
+Mở rộng `backend.rs` và giao dịch đọc của `lib.rs`. Dùng đúng cặp nguồn và mapping trước khi liên hệ PG. Khóa Customers trước Orders, kiểm cả hai trong cùng giao dịch, kể cả LIMIT 0. Xác minh role, quyền cấp bảng và cấp cột, loại bảng, PK một cột, nullability, kiểu, độ dài và collation. Probe kiểm cả hai bảng khi chọn sales-v2. Giao A cách phân biệt 50001 với lỗi backend, D ma trận 200/503 và quyền cần có.
+
+### C7.3 · Tuần 3 · Đọc và dùng lại statement
+
+Sửa `prepared.rs` cùng bộ giải mã. Giữ một statement catalog và tối đa một SELECT bảng, thay theo nguồn. Kiểm OID có thứ tự của cả hai bảng trước khi dùng lại. Xác minh BOOL, INT4 và VARCHAR(50) cả khi rỗng. Thử đổi giá trị, đổi J sang K, thay OID từng bảng, chuyển một bảng sang hai bảng và quay lại. Giao B lỗi kiểu theo vị trí, A các giá trị bit nullable, D số lần prepare chỉ trong phép chẩn đoán.
+
+### C7.4 · Tuần 4–5 · Thay đổi và dọn tài nguyên
+
+Dự kiến thêm `tests/g7_pg.py` và module kiểm thử hai bảng. Tạo bảng con, đổi quyền sau làm nóng, đổi PK, thay bảng cùng tên, chờ khóa Orders và hủy. Kiểm `pg_stat_activity` và `pg_locks` theo PID/role tạm. Đối chiếu EXPLAIN JSON mọi nhánh JOIN, bộ lọc, số hàng và sort ở trang đầu, giữa, rỗng và K1. Chỉ lưu chỉ số đã lọc. Giao D phần PG trực tiếp của LOAD-07, A xác nhận dọn kết nối. Không chấm đạt khi phiên hoặc khóa thử còn sót.
 
 ## Bàn giao G6
 

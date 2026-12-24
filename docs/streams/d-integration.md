@@ -17,8 +17,29 @@
 | D4 | Đã ghép trong lab, chờ đầu vào staging | Chủ ứng dụng, vận hành và A4/B4/C4 | [Kế hoạch G4](../g4.md) · Bộ thử nghiệp vụ, CI, báo cáo staging và đề xuất quyết định | APP-04, CI-04, OPS-04, LOAD-04, BACK-04 |
 | D5 | Đã ghép và kiểm tra trong lab | G4 đã push, mẫu B5.1 và số liệu A/C | [Kế hoạch G5](../g5.md) · Bộ đo ba đường, báo tiến độ và kết luận theo SHA | BASE-05, PERF-05, TAIL-05, COST-05, BACK-05 |
 | D6 | Đã nghiệm thu trong lab | G5 trên main, mẫu A/B/C | [Kế hoạch G6](../g6.md) · Client, bộ chấm điểm và khôi phục G5 | PAGE-06, REG-06, LOAD-06, OPS-06, BACK-06 |
+| D7 | Đề xuất, chưa triển khai | Đối chứng G6, CHG-005 và bàn giao A/B/C | [G7](../g7.md) · Ghép, đo tải và quay lui | COMPAT-07, OPS-07, REG-07, LOAD-07, BACK-07 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch và bàn giao G7
+
+**Đầu vào chung.** [CHG-005](../coordination.md), [dự thảo v0.6](../contracts.md), [mẫu S/J/K và bộ F/L](../g7/workload.md), [tiêu chí G7](../g7/acceptance.md). Bắt đầu từ `595b5f3`. Chưa ghi đạt khi chỉ có kết quả thử độc lập.
+
+### D7.1 · Tuần 1 · Chốt hợp đồng và lịch
+
+Giữ `crates/posql-core/src/lib.rs`, giao diện cấu hình và manifest. Ghi SHA kế hoạch, xác minh G6 `22b6e86`, G5 `316658d`, nguồn phát triển `595b5f3`. Chốt với A/B/C phiên bản v0.6 đề nghị và ngưỡng [đo tải](../g7/benchmark.md) trước khi ghép. Chuẩn bị checkout đối chứng, client và bộ kỳ vọng độc lập. Giao A chuỗi phiên, B danh sách câu chuẩn, C lịch tạo dữ liệu.
+
+### D7.2 · Tuần 2–3 · Ghép lệnh phiên rồi truy vấn dữ liệu
+
+D giữ `config.rs`, `metrics.rs` và phối hợp A khi nối `main.rs`. Tạo client dự kiến `tests/clients/dotnet/Sales.cs` và `tests/g7_lab.py`. Xác nhận hồ sơ mặc định trên PG không Orders, sau đó chạy S, J và K trên hai phiên qua TLS. Kiểm CommandType, schema, giá trị, không thừa result set, mốc sau khi đóng reader, lỗi và số lần thực thi. Chuyển sai khác cho A theo token, B theo plan, C theo kiểu và quyền.
+
+### D7.3 · Tuần 4 · Thử công cụ và quay lui
+
+Tạo runner và bộ chấm G7 riêng theo [lịch đo](../g7/benchmark.md). Kiểm lịch thiếu, ngưỡng, SHA, số mẫu, số hàng, log dở dang và thời gian còn lại. Đưa ca chức năng ngắn vào CI, tách workflow dài thủ công. Xác minh image, TLS, probe, số liệu, dừng, chuyển client về G6. Khóa một SHA sạch sau khi A/B/C đã giao ca bắt buộc. Không dùng client MSSQL Rust local làm phụ thuộc.
+
+### D7.4 · Tuần 5 · Chấm và bàn giao
+
+Chạy lại hồi quy đầy đủ trên SHA chốt rồi xếp lịch một máy cho 93 đường. Cùng A/C đối chiếu đếm lệnh, số hàng, bộ nhớ, lỗi và dọn phiên. Diễn tập BACK-07 trên đúng binary đó. Lập `docs/g7/results.md` và hồ sơ riêng theo SHA, liệt kê từng mã, lệnh, thời gian, đạt/lỗi/bỏ qua và việc kế tiếp. Giao A/B/C đường dẫn bằng chứng, cập nhật [bảng điều phối](../status.md). Chỉ đề nghị giữ ứng viên trong lab sau 12/12 mã. Giữ staging mở.
 
 ## Bàn giao G6
 
