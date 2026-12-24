@@ -20,8 +20,12 @@ fn invalid() -> Error {
 }
 
 pub(super) fn header(len: usize, seq: u8, last: bool) -> [u8; HEADER] {
+    packet_header(RESPONSE, len, seq, last)
+}
+
+fn packet_header(kind: u8, len: usize, seq: u8, last: bool) -> [u8; HEADER] {
     let [hi, lo] = ((len + HEADER) as u16).to_be_bytes();
-    [RESPONSE, u8::from(last), hi, lo, 0, 0, seq, 0]
+    [kind, u8::from(last), hi, lo, 0, 0, seq, 0]
 }
 
 pub async fn send(stream: &mut (impl AsyncWrite + Unpin), data: &[u8]) -> io::Result<()> {
@@ -154,8 +158,13 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for Transport<S> {
             let chunks = data.chunks(PACKET - HEADER);
             let count = chunks.len();
             for (i, bytes) in chunks.enumerate() {
-                this.output
-                    .extend(header(bytes.len(), (i + 1) as u8, i + 1 == count));
+                // TDS 7.4 wraps TLS records in PRELOGIN, unlike the initial options reply.
+                this.output.extend(packet_header(
+                    PRELOGIN,
+                    bytes.len(),
+                    (i + 1) as u8,
+                    i + 1 == count,
+                ));
                 this.output.extend(bytes);
             }
         }
@@ -246,6 +255,21 @@ pub async fn handshake<S: AsyncRead + AsyncWrite + Unpin>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn only_tls_handshake_records_use_prelogin_framing() {
+        let mut wire = Transport::new(Vec::new());
+        let data = vec![42; PACKET + 1];
+        wire.write_all(&data).await.unwrap();
+        assert_eq!(
+            receive(&mut &wire.inner[..]).await.unwrap(),
+            (PRELOGIN, data)
+        );
+        wire.inner.clear();
+        wire.handshake = false;
+        wire.write_all(b"tls").await.unwrap();
+        assert_eq!(wire.inner, b"tls");
+    }
+
     #[tokio::test]
     async fn split_response() {
         let mut buffer = vec![];

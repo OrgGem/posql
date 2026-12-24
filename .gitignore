@@ -6,3 +6,7 @@
 *.pfx
 *.key
 __pycache__/
+
+# Local MSSQL Rust comparison client and runner
+/tests/clients/mssql-rust/
+/tests/mssql_rust.py

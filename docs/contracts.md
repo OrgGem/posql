@@ -7,6 +7,8 @@
 ## Hồ sơ kết nối tham chiếu
 
 - Microsoft.Data.SqlClient 6.1.8 cho PoC. TDS 7.4, SQL Authentication, TCP 1433. Client thử nghiệm bật `Encrypt=True` và `TrustServerCertificate=False`, tắt `MultipleActiveResultSets` và `Pooling`. Dùng một kết nối tokio-postgres cho mỗi phiên, không dùng pool. Không dùng `Encrypt=Strict` vì chế độ đó cần TDS 8.0.
+- Phản hồi tùy chọn PRELOGIN dùng gói `0x04`. Trong khi bắt tay TLS, gateway bọc dữ liệu TLS trong gói PRELOGIN `0x12`. Sau bắt tay, TLS chở các gói TDS thông thường.
+- Hai đối số đầu của `sp_executesql` có thể để trống tên hoặc mang tên `stmt` và `params` theo đúng vị trí, có thể có một dấu `@` ở đầu. Các tham số dữ liệu như `@P1` vẫn cần `@` và phải khớp khai báo kiểu int.
 - Một account thử nghiệm được cấp quyền đọc trên database logic `Sales`. Mapping mẫu `dbo.Customers` → `public.customers`. Chỉ cho phép tên đã ánh xạ duy nhất. Khóa phiên bản mapping suốt phiên, kiểm tra lại khi schema thay đổi.
 - Bộ thử ban đầu dùng SQLBatch hoặc RPC `sp_executesql` với khai báo kiểu tường minh. Chỉ một statement và một result set. Không cho phép lệnh ghi. Nếu driver tự gửi lệnh khởi tạo, A0 phải ghi lại loại lệnh đã lọc và cùng B/D quyết định hỗ trợ hay trả lỗi.
 

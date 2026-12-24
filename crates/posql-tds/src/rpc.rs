@@ -45,7 +45,9 @@ impl<'a> Reader<'a> {
 
     fn text(&mut self, expected_name: &str) -> Result<String> {
         let name = self.parameter_name()?;
-        if !name.is_empty() && !name.eq_ignore_ascii_case(expected_name) {
+        // SqlClient sends positional arguments. mssql-rust names them without '@'.
+        let bare = name.strip_prefix('@').unwrap_or(&name);
+        if !name.is_empty() && !bare.eq_ignore_ascii_case(expected_name) {
             return Err("Unexpected sp_executesql argument");
         }
         if self.byte()? != NVARCHAR {
@@ -157,8 +159,8 @@ pub fn decode(body: &[u8]) -> Result<Rpc> {
         return Err("Unsupported RPC procedure or options");
     }
 
-    let sql = input.text("@stmt")?;
-    let decl = input.text("@params")?;
+    let sql = input.text("stmt")?;
+    let decl = input.text("params")?;
     let mut pending = declarations(&decl)?;
     let mut parameters = Vec::with_capacity(pending.len());
     while !pending.is_empty() {
@@ -188,8 +190,12 @@ mod tests {
     }
 
     fn text(out: &mut Vec<u8>, s: &str, plp: Option<u64>) {
+        named_text(out, "", s, plp);
+    }
+
+    fn named_text(out: &mut Vec<u8>, name: &str, s: &str, plp: Option<u64>) {
         let data = unicode(s);
-        out.extend([0, 0, NVARCHAR]);
+        argument(out, name, &[NVARCHAR]);
         out.extend(if plp.is_some() { u16::MAX } else { 8000 }.to_le_bytes());
         out.extend([0; 5]);
         if let Some(total) = plp {
@@ -217,6 +223,31 @@ mod tests {
         out.extend(unicode(name));
         out.push(0);
         out.extend(data);
+    }
+
+    #[test]
+    fn optional_at_is_limited_to_sp_executesql_control_names() {
+        let request = |stmt: &str, params: &str, bind: &str| {
+            let mut out = PROC.to_vec();
+            named_text(&mut out, stmt, "SELECT @P1", None);
+            named_text(&mut out, params, "@P1 int", None);
+            argument(&mut out, bind, &[INTN, 4, 4, 1, 0, 0, 0]);
+            out
+        };
+        for (stmt, params) in [("stmt", "params"), ("@STMT", "@Params"), ("", "")] {
+            let (_, args) = decode(&request(stmt, params, "@P1")).unwrap();
+            assert_eq!(args, [("@P1".into(), Some(1))]);
+        }
+        for (stmt, params) in [
+            ("@", "params"),
+            ("@@stmt", "params"),
+            ("stmt", "@@params"),
+            ("params", "stmt"),
+            ("stmt", "other"),
+        ] {
+            assert!(decode(&request(stmt, params, "@P1")).is_err());
+        }
+        assert!(decode(&request("stmt", "params", "P1")).is_err());
     }
 
     #[test]
@@ -318,7 +349,7 @@ mod tests {
         for total in [0, u64::MAX, 3] {
             let mut body = Vec::new();
             text(&mut body, SQL, Some(total));
-            assert!(Reader(&body).text("@stmt").is_err());
+            assert!(Reader(&body).text("stmt").is_err());
         }
         assert!(utf16(&[0xd0]).is_err());
         assert!(utf16(&[0, 0xd8]).is_err());
