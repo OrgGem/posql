@@ -27,12 +27,16 @@ impl Profile {
         }
     }
 
+    pub fn enabled(&self) -> bool {
+        self.started.is_some()
+    }
+
     pub fn elapsed(&self) -> Duration {
         self.started.map_or(Duration::ZERO, |start| start.elapsed())
     }
 
     pub fn report(&self, rows: usize) {
-        if self.started.is_some() {
+        if self.enabled() {
             eprintln!(
                 "profile=pg rows={rows} total_us={} begin_us={} lock_us={} catalog_us={} \
                  prepare_us={} first_row_us={} stream_wait_us={} decode_us={} \

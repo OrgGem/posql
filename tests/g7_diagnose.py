@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unscored latency diagnostics for the three G7 overruns, on disposable PostgreSQL only."""
+"""Unscored latency diagnostics for G7 latency overruns, on disposable PostgreSQL only."""
 import argparse
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -18,7 +18,8 @@ from load import DOTNET, RELEASE, gateway, percentiles, sessions, startup
 from smoke import ROOT, monitor, postgres, running
 
 # Keep the original driver, SQL and TLS settings for each workload.
-CASES = (("reg", 1, 256), ("pages", 10, 1000), ("sales", 10, 1000))
+CASES = (("reg", 1, 256), ("pages", 10, 1000), ("sales", 10, 1000),
+         ("pages", 1, 256))
 WARM, DURATION = 8, 15
 CPU = Path("/sys/fs/cgroup/cpu.stat")
 CPU_FIELDS = {"usage_usec", "nr_periods", "nr_throttled", "throttled_usec"}
@@ -61,11 +62,14 @@ def profile(lines, expected):
 def shape(case, count, size):
     if case == "reg":
         return ["load"], ["small", "large", "first", "tail"], [1, size]
+    # Walk all 2,501 keys, including the terminal empty page.
+    pages, tail = divmod(g6_load.ROWS, size)
+    cardinalities = [size] * pages + ([tail] if tail else []) + [0]
     if case == "pages":
-        return ["pages", "load", "g6"], g6_load.kinds(size), [size, size, 501, 0]
+        return ["pages", "load", "g6"], g6_load.kinds(size), cardinalities
     require(case == "sales", "unknown workload")
     return ["sales", "load"], g7_load.kinds(dict(workload=case, clients=count, rows=size)), [
-        1, size, size, 501, 0]
+        1, *cardinalities]
 
 
 def measure(observer, pg, credentials, folder, binary, config):
@@ -142,12 +146,12 @@ def run(output, baseline, candidate):
             if case == "sales":
                 g7_pg.fixture(cid, large=True)
             else:
-                g5_load.fixture(cid, 256 if case == "reg" else 2501)
+                g5_load.fixture(cid, 256 if case == "reg" else g6_load.ROWS)
             for name in (("candidate", "baseline") if i % 2 else ("baseline", "candidate")):
                 trial = measure(observer, secure if case == "sales" else pg,
                                 tds | login, folder, files[name], config)
                 report["trials"].append(dict(gateway=name, **trial))
-                print(f"diagnostic {case} {name} n={trial['n']}", flush=True)
+                print(f"diagnostic {case} clients={config[1]} rows={config[2]} {name} n={trial['n']}", flush=True)
     require(hashes(files) == digest, "binary changed")
     save(output, report)
 

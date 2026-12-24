@@ -7,7 +7,11 @@ from g7_diagnose import CASES, TIMINGS, profile, shape
 class DiagnosticTest(unittest.TestCase):
     def test_exact_cardinalities_including_terminal_page(self):
         self.assertEqual([shape(*c)[2] for c in CASES],
-                         [[1, 256], [1000, 1000, 501, 0], [1, 1000, 1000, 501, 0]])
+                         [[1, 256], [1000, 1000, 501, 0], [1, 1000, 1000, 501, 0],
+                          [256] * 9 + [197, 0]])
+
+    def test_sale_walk_also_counts_k1_once(self):
+        self.assertEqual(shape("sales", 1, 256)[2], [1] + [256] * 9 + [197, 0])
 
     def test_interleaved_sessions_aggregated_without_labels(self):
         def line(stage, rows, value):

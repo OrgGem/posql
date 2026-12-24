@@ -356,33 +356,54 @@ async fn forward_rows<R>(
     let forward = async {
         pin_mut!(rows);
         let mut count = 0;
+        // Keep all per-row Duration arithmetic off the normal path.
+        let timed = profile.enabled();
+        let mut mark = Duration::ZERO;
         loop {
-            // Reserve before polling so a slow TDS client stops the PG reader.
-            let start = profile.elapsed();
-            let slot = match output.try_reserve() {
-                Ok(slot) => slot,
-                Err(TrySendError::Full(())) => output.reserve().await.map_err(|_| CLOSED)?,
+            if timed {
+                mark = profile.elapsed();
+            }
+            // Reserve available slots in one operation, but wait for only one
+            // when full. Never poll PG without a slot or buffer a partial batch.
+            let slots = match output.try_reserve_many(output.capacity().max(1)) {
+                Ok(slots) => slots,
+                Err(TrySendError::Full(())) => output.reserve_many(1).await.map_err(|_| CLOSED)?,
                 Err(TrySendError::Closed(())) => return Err(CLOSED),
             };
-            let reserved = profile.elapsed();
-            profile.channel_wait += reserved - start;
-            let next = rows.try_next().await?;
-            let received = profile.elapsed();
-            profile.stream_wait += received - reserved;
-            let Some(row) = next else {
-                return Ok(count);
-            };
-            let values = decode(row)?;
-            let decoded = profile.elapsed();
-            profile.decode += decoded - received;
-            if count == 0 {
-                profile.first_row = decoded;
+            if timed {
+                let reserved = profile.elapsed();
+                profile.channel_wait += reserved - mark;
             }
-            if count == MAX_ROWS {
-                return Err(TOO_LARGE);
+            for slot in slots {
+                if output.is_closed() {
+                    return Err(CLOSED);
+                }
+                if timed {
+                    mark = profile.elapsed();
+                }
+                let next = rows.try_next().await?;
+                if timed {
+                    let received = profile.elapsed();
+                    profile.stream_wait += received - mark;
+                    mark = received;
+                }
+                let Some(row) = next else {
+                    return Ok(count);
+                };
+                let values = decode(row)?;
+                if timed {
+                    let decoded = profile.elapsed();
+                    profile.decode += decoded - mark;
+                    if count == 0 {
+                        profile.first_row = decoded;
+                    }
+                }
+                if count == MAX_ROWS {
+                    return Err(TOO_LARGE);
+                }
+                slot.send(values);
+                count += 1;
             }
-            slot.send(values);
-            count += 1;
         }
     };
     // Register one disconnect waiter per stream instead of per row.
@@ -551,6 +572,41 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_single_free_slot_resumes_a_full_window() {
+        for timed in [false, true] {
+            let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+            let mut profile = Profile::new(timed);
+            let rows = futures_util::stream::iter((1..=9).map(|n| Ok(vec![Value::Int(n)])));
+            let send = forward_rows(rows, &tx, &mut profile, Ok);
+            pin_mut!(send);
+            assert!(futures_util::poll!(&mut send).is_pending());
+            assert_eq!(rx.len(), 8);
+            assert_eq!(rx.try_recv(), Ok(vec![Value::Int(1)]));
+            assert!(futures_util::poll!(&mut send).is_pending());
+            assert_eq!(rx.len(), 8);
+            for n in 2..=9 {
+                assert_eq!(rx.try_recv(), Ok(vec![Value::Int(n)]));
+            }
+            assert_eq!(send.await, Ok(9));
+            assert_eq!(tx.capacity(), 8);
+        }
+    }
+
+    #[tokio::test]
+    async fn partial_window_delivers_immediately_and_releases_slots_on_drop() {
+        let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+        {
+            let rows = futures_util::stream::iter([Ok(vec![Value::Int(1)])])
+                .chain(futures_util::stream::pending());
+            let send = forward_decoded(rows, &tx);
+            pin_mut!(send);
+            assert!(futures_util::poll!(&mut send).is_pending());
+            assert_eq!(rx.try_recv(), Ok(vec![Value::Int(1)]));
+        }
+        assert_eq!(tx.capacity(), 8);
+    }
+
+    #[tokio::test]
     async fn disconnected_consumer_stops_pending_reader() {
         let (tx, rx) = tokio::sync::mpsc::channel(1);
         let send = forward_decoded(futures_util::stream::pending(), &tx);
@@ -562,11 +618,12 @@ mod tests {
 
     #[tokio::test]
     async fn late_error_after_first_row_is_not_success() {
-        let (tx, mut rx) = tokio::sync::mpsc::channel(2);
+        let (tx, mut rx) = tokio::sync::mpsc::channel(8);
         let rows = futures_util::stream::iter([Ok(vec![Value::Int(1)]), Err(MISMATCH)]);
         assert_eq!(forward_decoded(rows, &tx).await, Err(MISMATCH));
         assert_eq!(rx.try_recv().unwrap(), vec![Value::Int(1)]);
         assert!(rx.is_empty());
+        assert_eq!(tx.capacity(), 8);
     }
 
     #[tokio::test]

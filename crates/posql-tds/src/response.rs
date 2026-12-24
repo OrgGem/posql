@@ -3,6 +3,7 @@
 use super::transport::{HEADER, PACKET, header};
 use bytes::BufMut;
 use posql_core::{Column, Kind, MAX_COLUMNS, Value};
+use std::borrow::Cow;
 use std::io::{self, Error, ErrorKind};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncWrite, AsyncWriteExt};
@@ -22,8 +23,10 @@ fn unicode(out: &mut Vec<u8>, s: &str) {
 }
 
 fn short_string(out: &mut Vec<u8>, s: &str) {
-    out.put_u8(s.encode_utf16().count() as u8);
+    let at = out.len();
+    out.put_u8(0);
     unicode(out, s);
+    out[at] = ((out.len() - at - 1) / 2) as u8;
 }
 
 fn token(out: &mut Vec<u8>, code: u8, body: impl FnOnce(&mut Vec<u8>)) {
@@ -175,7 +178,7 @@ pub struct ResponseWriter<'a, W> {
     no_count: bool,
     packet_id: u8,
     buffer: Vec<u8>,
-    columns: Vec<Column>,
+    columns: Cow<'a, [Column]>,
     rows: usize,
 }
 
@@ -187,7 +190,9 @@ enum Flush {
 
 impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
     pub fn new(stream: W, rpc: bool) -> Self {
-        let mut buffer = Vec::with_capacity(PACKET);
+        // Allow one typical row to cross the packet boundary without
+        // reallocating the packet. Wider tokens can still grow the buffer.
+        let mut buffer = Vec::with_capacity(PACKET + 128);
         buffer.extend([0; HEADER]);
         Self {
             profile: None,
@@ -196,7 +201,7 @@ impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
             no_count: false,
             packet_id: 1,
             buffer,
-            columns: vec![],
+            columns: Cow::Borrowed(&[]),
             rows: 0,
         }
     }
@@ -211,16 +216,32 @@ impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
     }
 
     pub async fn start(&mut self, columns: &[Column]) -> io::Result<()> {
+        self.check_schema(columns)?;
+        self.columns = Cow::Owned(columns.to_vec());
+        self.send_metadata().await
+    }
+
+    /// Reuse a plan's immutable schema for the entire response.
+    pub async fn start_borrowed(&mut self, columns: &'a [Column]) -> io::Result<()> {
+        self.check_schema(columns)?;
+        self.columns = Cow::Borrowed(columns);
+        self.send_metadata().await
+    }
+
+    fn check_schema(&self, columns: &[Column]) -> io::Result<()> {
         if !self.columns.is_empty()
             || !(1..=MAX_COLUMNS).contains(&columns.len())
             || columns
                 .iter()
-                .any(|c| c.name.encode_utf16().take(129).count() > 128)
+                .any(|c| c.name.len() > 128 && c.name.encode_utf16().take(129).count() > 128)
         {
             return Err(Error::new(ErrorKind::InvalidData, "invalid result schema"));
         }
-        self.columns.extend_from_slice(columns);
-        metadata(&mut self.buffer, columns);
+        Ok(())
+    }
+
+    async fn send_metadata(&mut self) -> io::Result<()> {
+        metadata(&mut self.buffer, &self.columns);
         self.flush(Flush::FullPackets).await
     }
 
@@ -235,7 +256,8 @@ impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
         columns: &[Column],
         rows: &[impl AsRef<[Value]>],
     ) -> io::Result<()> {
-        if self.columns.is_empty() || self.columns != columns {
+        let schema = self.columns.as_ref();
+        if schema.is_empty() || (!std::ptr::eq(schema, columns) && schema != columns) {
             return Err(Error::new(
                 ErrorKind::InvalidData,
                 "unexpected result schema",
@@ -366,7 +388,8 @@ mod tests {
         let cols = columns();
         let mut wire = Vec::new();
         let mut writer = ResponseWriter::new(&mut wire, false);
-        writer.start(&cols).await.unwrap();
+        writer.start_borrowed(&cols).await.unwrap();
+        let initial_capacity = writer.buffer.capacity();
         let rows: Vec<_> = (0..131)
             .map(|i| {
                 let text = match i % 5 {
@@ -399,12 +422,35 @@ mod tests {
             }
             assert!(writer.buffer.len() < PACKET);
         }
+        assert_eq!(writer.buffer.capacity(), initial_capacity);
         writer.finish(rows.len()).await.unwrap();
         expected.extend(expected_end(false, false, rows.len() as u64));
         let parts = packets(&wire);
         assert_eq!(parts[0].len(), first_len);
         assert_eq!(parts[1].len(), PACKET - HEADER);
         assert_eq!(parts.concat(), expected);
+    }
+
+    #[tokio::test]
+    async fn borrowed_schema_checks_utf16_units_and_accepts_equivalent_slices() {
+        let mut valid = columns();
+        valid[0].name = "ế".repeat(128);
+        let mut invalid = valid.clone();
+        invalid[0].name = "😀".repeat(65);
+        let mut wire = vec![];
+        let mut writer = ResponseWriter::new(&mut wire, false);
+        assert!(writer.start_borrowed(&invalid).await.is_err());
+        assert!(writer.stream.is_empty());
+        writer.start_borrowed(&valid).await.unwrap();
+        assert!(std::ptr::eq(writer.columns.as_ref(), &valid[..]));
+        assert!(writer.start(&valid).await.is_err());
+        assert!(writer.row(&invalid, &[Value::Null]).await.is_err());
+        writer.row(&valid.clone(), &[Value::Null]).await.unwrap();
+        writer.finish(1).await.unwrap();
+        let parts = packets(&wire);
+        assert_eq!(parts[0][17], 128);
+        assert_eq!(&parts[0][18..274], [0xbf, 0x1e].repeat(128));
+        assert_eq!(&parts[0][274..], &[0xd1, 255, 255]);
     }
 
     #[tokio::test]

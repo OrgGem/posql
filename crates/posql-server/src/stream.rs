@@ -71,10 +71,10 @@ impl Backend for Session {
 // An intact writer is parked in the slot only between *complete* token writes.
 // Dropping the future during write_all/flush leaves it empty: no code can
 // append an ACK to a partially written TDS packet or retry a TLS record.
-async fn pump(
-    slot: &mut Option<ResponseWriter<'_, impl AsyncWrite + Unpin>>,
+async fn pump<'a>(
+    slot: &mut Option<ResponseWriter<'a, impl AsyncWrite + Unpin>>,
     pg: &mut impl Backend,
-    plan: &QueryPlan,
+    plan: &'a QueryPlan,
     metrics: &Metrics,
     timing: &mut Option<RowTiming>,
 ) -> io::Result<Delivery> {
@@ -95,7 +95,7 @@ async fn pump(
             return match result {
                 Ok(n) => {
                     if !started {
-                        writer.start(&plan.columns).await?;
+                        writer.start_borrowed(&plan.columns).await?;
                     }
                     writer.finish(n).await?;
                     if let Some(t) = timing {
@@ -122,7 +122,7 @@ async fn pump(
                 let mut writer = slot.take().expect("writer parked between rows");
                 let mut available = batch.as_slice();
                 if !started {
-                    writer.start(&plan.columns).await?;
+                    writer.start_borrowed(&plan.columns).await?;
                     writer.row(&plan.columns, &available[0]).await?;
                     available = &available[1..];
                     let elapsed = start.elapsed();
