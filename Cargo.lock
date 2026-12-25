@@ -556,6 +556,7 @@ dependencies = [
  "posql-core",
  "subtle",
  "tokio",
+ "tokio-native-tls",
  "tokio-openssl",
 ]
 
