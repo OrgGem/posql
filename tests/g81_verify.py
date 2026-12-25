@@ -37,7 +37,11 @@ SIMULATED = {
              "auth_history_survives_success_and_full_sessions_without_revoking_existing_sessions",
              "auth_fixed_window_and_cooldown_apply_to_pending_logins_without_extension",
              "auth_cooldown_before_verification_has_one_generic_response_and_no_pg",
+             "auth_cooldown_at_promotion_has_one_generic_response_and_no_pg",
+             "completed_denial_is_distinct_from_a_failed_response_write",
              "full_history_preserves_live_entries_and_prefers_expired_then_failed"],
+    "io": ["session_io_distinguishes_login_denial_from_write_failure",
+           "session_io_counts_idle_timeout_and_truncation_but_not_clean_eof"],
     "log": ["log_bounded_under_backpressure_counts_errors_recovers_and_closes",
             "log_drain_respects_session_deadline_while_stalled"],
     "tls": ["only_explicit_fresh_tls12_suites_can_proceed_to_login",
@@ -151,7 +155,8 @@ def check_functional(root, lock):
         check_overflow(overflow["profiles"][profile])
         log = logs["profiles"][profile]
         require(log["attempted"] == log["written"] > 0 and log["rows"] == 256
-                and log["cancellations"] == 1 and log["depth_after"] == log["errors"] == log["dropped"] == 0
+                and log["clean_session_io_errors"] == 0 and log["cancellations"] == 1
+                and log["depth_after"] == log["errors"] == log["dropped"] == 0
                 and log["rss_kib"] > 0 and 0 < log["depth"] <= log["peak"] <= 1024
                 and all(0 < log[k] <= 3000 for k in ("drained_ms", "paused_shutdown_ms")),
                 "incomplete log recovery")

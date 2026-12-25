@@ -83,7 +83,7 @@ def settled(port, step):
             require(data["posql_preauth_active"] == 0 and data["posql_max_preauth"] == 32,
                     "unexpected admission capacity")
             for counter in ("preauth_reserved_rejected", "login_cooldown_rejected",
-                            "log_dropped", "log_errors"):
+                            "log_dropped", "log_errors", "session_io_errors"):
                 require(data.get(f"posql_{counter}_total", 0) == 0, "unexpected event " + counter)
         for event in events:
             require(data[f"posql_{event}_total"] == 0, "unexpected event " + event)
