@@ -1,6 +1,6 @@
 # ADR 0006 · Catalog ánh xạ theo vai trò
 
-**Đề xuất cho [G9](../g9.md) và các mốc sau.** [ADR 0007](0007-resolved-plan.md) dùng catalog để phân giải tên và kiểu. [Hợp đồng hiện hành](../contracts.md) tiếp tục áp dụng đến khi nghiệm thu từng thay đổi.
+**Đề xuất ngày 25-12-2026 cho [G9](../g9.md) và các mốc sau.** [ADR 0007](0007-resolved-plan.md) dùng catalog để phân giải tên và kiểu. [Hợp đồng hiện hành](../contracts.md) tiếp tục áp dụng đến khi nghiệm thu từng thay đổi.
 
 ## Nguồn sự thật và phạm vi
 
@@ -32,6 +32,10 @@ columns = [
 `DatabaseId`, `RoleId`, `TableId` và `ColumnId` ổn định qua đổi tên có duyệt. Không tái cấp ID đã xóa. OID PG chỉ nhận diện đối tượng tại lần kiểm. Tên logic so khớp không phân biệt hoa thường ASCII theo phạm vi cha, từ chối tên mơ hồ, trùng sau chuẩn hóa hoặc ngoài bộ ký tự hỗ trợ. Tên vật lý giữ nguyên chữ hoa thường, kiểm độ dài và trích dẫn từng thành phần khi phát SQL. Cấm đoạn SQL tự do và phân giải theo `search_path`.
 
 Chỉ cho phép thao tác nằm trong cả quyền logic lẫn quyền PG. Kiểm mọi tham chiếu kể cả cột trong JOIN, WHERE và ORDER BY. Client không được chọn vai trò PG. Với Name, xác minh collation PG và giới hạn 50 đơn vị UTF-16 khi trả dữ liệu. Chỉ mở so sánh, sắp xếp hay LIKE sau khi có quy tắc đối chiếu riêng về hoa thường, dấu và khoảng trắng cuối.
+
+## Phương án và đánh đổi
+
+Giữ enum hiện tại giúp kiểm soát hai ánh xạ nhỏ nhưng cần sửa mã cho từng bảng. Tự xuất mọi bảng nhìn thấy từ PostgreSQL đơn giản hóa cấu hình nhưng làm thay đổi phạm vi phục vụ khi schema hoặc quyền đổi. Chọn cấu hình duyệt trước kết hợp xác minh bằng PG. Lợi ích là bổ sung bảng không cần build lại và giữ ranh giới công bố rõ ràng. Chi phí gồm kiểm cấu hình, đọc metadata và điều phối phiên khi phát hành. B và C đo riêng chi phí này sau khi các ca quyền và dữ liệu đã đạt.
 
 ## Phát hành và thay thế
 

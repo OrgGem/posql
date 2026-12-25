@@ -1,12 +1,16 @@
 # ADR 0007 · Kế hoạch truy vấn đã phân giải tên và kiểu
 
-**Đề xuất cho [G9](../g9.md).** Áp dụng trước cho truy vấn đọc của EF Core và Dapper. Các kiểu dưới đây là thiết kế dự kiến. [Hợp đồng G8.1](../contracts.md) tiếp tục áp dụng cho hai hồ sơ cũ.
+**Đề xuất ngày 25-12-2026 cho [G9](../g9.md).** Áp dụng trước cho truy vấn đọc của EF Core và Dapper. Các kiểu dưới đây là thiết kế dự kiến. [Hợp đồng G8.1](../contracts.md) tiếp tục áp dụng cho hai hồ sơ cũ.
 
 ## Vì sao cần thêm một bước
 
 Trong [`requests`](../../crates/posql-server/src/main.rs), `tds::decode` chuyển SQLBatch hoặc RPC tới [`classify`](../../crates/posql-compiler/src/lib.rs). Lệnh phiên được xử lý tại gateway. Với dữ liệu, `sqlparser` tạo cây cú pháp (AST). Hàm `plan` cho Customers và [`sales::plan`](../../crates/posql-compiler/src/sales.rs) cho JOIN vừa kiểm mẫu vừa sinh SQL. [`QueryPlan`](../../crates/posql-core/src/lib.rs) đã chứa SQL PostgreSQL, nguồn hữu hạn, cột và bind int có thể NULL. [`Prepared::select`](../../crates/posql-postgres/src/prepared.rs) chuẩn bị mọi bind bằng INT4.
 
 AST mô tả những gì client viết. Với `LEFT JOIN`, cột khóa chính bên phải có thể trả NULL. Với `UNION`, hai nhánh có thể cần chuyển kiểu trước khi loại trùng. In lại AST hoặc thay tên hàm trực tiếp không giải quyết được các quyết định này.
+
+## Phương án và đánh đổi
+
+Duy trì các nhánh nhận diện chính xác cho phép bảo toàn hai hồ sơ lịch sử, nhưng khó kết hợp nhiều bảng và luật kiểu. Chuyển đổi cú pháp trực tiếp bằng thư viện tổng quát vẫn phải bổ sung phân giải tên, quyền và metadata. Chọn kế hoạch có kiểu trong Rust, dùng lại `sqlparser` và tách các lớp để kiểm thử độc lập. Chi phí gồm duy trì luật kiểu, chuyển đổi hai hồ sơ cũ và đối chiếu mỗi lần mở rộng. Không triển khai optimizer vật lý riêng.
 
 ## Quyết định đề xuất
 

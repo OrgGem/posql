@@ -1,0 +1,41 @@
+# Ma trận chức năng đọc G9
+
+[Điểm vào G9](../g9.md) · [Hợp đồng TDS](tds.md) · [ADR catalog](../decisions/0006-catalog.md) · [ADR compiler](../decisions/0007-resolved-plan.md)
+
+**Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
+
+## Kiểu và phép chuyển
+
+| Nhóm | Kiểu logic cần phủ | Ánh xạ PG dự kiến và lỗi phải thử |
+|---|---|---|
+| Số nguyên | tinyint, smallint, int, bigint | int2 có kiểm 0–255 cho tinyint, int2, int4, int8. Kiểm dấu, NULL, giá trị biên, số học tràn và kiểu kết quả |
+| Số thập phân | decimal(p,s), numeric | numeric có precision và scale xác định. Giới hạn p ≤ 38 theo SQL Server, kiểm làm tròn âm/dương, cộng, nhân, chia, AVG, tràn trước và sau chuyển. Không đi qua float |
+| Số gần đúng | real, float(n) | float4 hoặc float8 theo miền n. Ghi sai số cho phép theo loại phép tính. Từ chối giá trị đặc biệt chưa có hợp đồng |
+| Văn bản | char, varchar, nvarchar, text | char/varchar/text trong PG không tự đảm bảo cùng chiều dài byte, mã trang, đệm cuối hay giới hạn UTF-16. Kiểm dấu tiếng Việt, chuỗi rỗng, emoji, chuỗi dài và NULL. Kiểu text cũ có hạn chế riêng |
+| Ngày và giờ | date, datetime, datetime2, datetimeoffset | date, timestamp và timestamptz tùy chính sách. Kiểm miền, bước làm tròn datetime, phần giây thứ 7 của datetime2 và offset gốc. PG chính xác tới microsecond, timestamptz không lưu offset ban đầu. Cần biểu diễn bổ sung hoặc từ chối khi mất thông tin |
+| Nhị phân và định danh | varbinary, uniqueidentifier | bytea và uuid. Kiểm chuỗi byte rỗng, kích thước, thứ tự byte trên TDS, phép sắp xếp GUID và giới hạn trước khi mở ORDER BY |
+| Logic | bit | boolean, gồm NULL. Kiểm 0/1 trên dây, phép ép kiểu và điều kiện của CASE |
+
+**Hợp đồng mỗi kiểu.** A chốt mã wire, khai báo RPC, độ dài, metadata và NULL. B chốt độ ưu tiên kiểu, kết quả phép toán, so sánh và giá trị hằng. C chốt kiểu bind, OID, typmod, miền giá trị và cách đọc. D đối chiếu cả kiểu .NET và driver độc lập, giá trị ngay hai phía biên và lỗi. Dữ liệu chưa có đối chứng thật chỉ được đánh dấu đã qua lab.
+
+## Truy vấn
+
+| Nhóm | Phạm vi | Ca bắt buộc |
+|---|---|---|
+| Tên và phép chiếu | Schema, bảng, cột, alias tường minh và ngầm, tên đặt trong ngoặc vuông, bí danh do ORM tạo | Tên trùng, cột mơ hồ, ký tự cần trích dẫn, tên dài, cột không có quyền và thứ tự cột khi tập rỗng |
+| Điều kiện | AND, OR, NOT, IN, BETWEEN, LIKE, IS NULL và IS NOT NULL | Độ ưu tiên, logic ba trị, NOT IN có NULL, BETWEEN gồm hai đầu, escape và mẫu ngoặc vuông. EF có thể dùng OPENJSON hoặc nhiều tham số cho danh sách. Chỉ mở dạng đã kiểm |
+| So sánh chuỗi | Collation theo cột và quy tắc ép kiểu rõ ràng | Phân biệt hoa thường độc lập với dấu và khoảng trắng cuối. Tách chuẩn hóa tên khỏi so sánh dữ liệu. ILIKE hoặc citext không bảo đảm tương đương collation SQL Server |
+| Biểu thức | CASE, COALESCE, ISNULL, phép toán theo kiểu | Độ dài chuỗi, kiểu ưu tiên, mẫu NULL có kiểu, chia cho 0, khác biệt kiểu trả về ISNULL và COALESCE |
+| JOIN | INNER, LEFT, RIGHT, FULL, self join, nhiều bảng, ON là cây điều kiện đã duyệt | Một–nhiều, không có hàng khớp, predicate ở ON so với WHERE, nullability phát sinh. Giới hạn số nguồn và độ phức tạp |
+| Nhóm | GROUP BY, HAVING, DISTINCT, COUNT, SUM, AVG, MIN, MAX | COUNT(*) và COUNT(cột), AVG(int), nhóm NULL, tập rỗng, tràn, collation khi loại trùng |
+| Thứ tự và trang | ORDER BY nhiều khóa, TOP hằng/biến, OFFSET/FETCH, khóa tiếp nối | NULL theo từng chiều, khóa trùng, biên âm, LIMIT 1001 để phát hiện vượt hạn mức nội bộ khi thích hợp. Không lặng lẽ cắt dữ liệu |
+| Tập hợp | UNION, UNION ALL, EXCEPT, INTERSECT | Kiểu chung, nhãn cột từ nhánh đầu, trùng và NULL, sắp xếp kết quả cuối. So đa tập khi không có ORDER BY |
+| Lồng | Subquery vô hướng trong SELECT/WHERE, EXISTS, tương quan, CTE không đệ quy | 0/1/nhiều hàng, che tên, phạm vi ngoài, số nút và độ sâu. Chặn CTE đệ quy đến khi có hợp đồng riêng |
+
+## Cách tính độ phủ
+
+1. Khóa danh sách theo mã luồng, phiên bản ứng dụng và driver. Ghi cả việc khởi tạo, các lệnh bắt buộc, tham số, kết quả, metadata, lỗi và dọn. Không lưu thông tin kết nối, SQL ứng dụng chưa ẩn danh hoặc dữ liệu cá nhân. Lưu câu SQL đầy đủ chỉ với fixture tổng hợp do nhóm tạo.
+2. Duy trì bốn trạng thái cho nghiệp vụ gồm đạt, trượt, bị chặn do bước trước và chưa thử. Tất cả ca đã chốt đều nằm trong mẫu số. Đếm riêng ca từ chối đúng chính sách. Ví dụ, driver dừng khi khởi tạo thì đánh dấu các truy vấn sau đó bị chặn, không kết luận lỗi compiler cho từng câu.
+3. Một luồng chỉ đạt khi mọi bước bắt buộc đạt. Báo số luồng đạt trên tổng luồng theo từng driver, sau đó tỷ trọng theo tần suất thực nếu có. Luồng quan trọng trượt phải hiện riêng. Từng tỷ lệ đều gắn với phiên bản, schema, quyền, collation và lựa chọn phiên.
+4. Với câu không có thứ tự, so đa tập gồm cả số lần lặp. Khi ORDER BY có khóa trùng, so nhóm đồng hạng hoặc bổ sung khóa duy nhất ngay trong truy vấn chuẩn. Lưu riêng khác biệt do chính sách được duyệt. Chưa có SQL Server đối chứng thì ghi rõ chỉ kiểm kết quả theo fixture.
+5. Tách tải khỏi tương thích. Chỉ đo hiệu năng của một luồng sau khi đầu ra đúng. Giữ các ca an toàn, giới hạn hàng, lỗi muộn, ATTENTION, backpressure, quyền và cách ly phiên như điều kiện hồi quy bắt buộc.
