@@ -466,7 +466,10 @@ mod tests {
         let (_idle_peer, socket) = duplex(32);
         let start = tokio::time::Instant::now();
         let expired = serve(socket).await;
-        assert_eq!(expired.as_ref().unwrap_err().kind(), io::ErrorKind::TimedOut);
+        assert_eq!(
+            expired.as_ref().unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
         assert!(start.elapsed() >= Duration::from_secs(60));
         metrics.session_finished(expired);
         let text = metrics.render(Default::default());
