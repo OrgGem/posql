@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """G8.1 functional evidence. All resources are created on disposable loopback fixtures."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import fcntl
 import os
 from pathlib import Path
@@ -16,7 +16,7 @@ import g7_lab
 import g7_pg
 import g81_tokens
 from g5_load import RELEASE, ROOT, fixture, hashes, metrics, require, save
-from g8_lab import CRITERIA, G7, PROFILES
+from g8_lab import CRITERIA, G7, PROFILES, counts
 from load import rss_peak_kib
 from smoke import admin, lab_env, postgres
 
@@ -63,7 +63,8 @@ def overflow(cid, service):
     return results
 
 
-def paused_writer(cid, pg, folder, cert, login, binary, sales):
+@contextmanager
+def paused_service(cid, pg, folder, cert, login, binary, sales):
     # Fill a private test pipe before launching our own writer. No load or
     # timing assumptions are needed to simulate a paused collector.
     env = lab_env() | pg | cert | login | dict(
@@ -71,7 +72,7 @@ def paused_writer(cid, pg, folder, cert, login, binary, sales):
         POSQL_HEALTH_PORT="0", POSQL_MAX_SESSIONS="2", POSQL_PROFILE="1",
         POSQL_DRAIN_SECONDS="3")
     log = folder/"paused.log"
-    log.touch()
+    log.write_bytes(b"")
     with ExitStack() as stack:
         reader, writer = os.pipe()
         stack.callback(os.close, reader)
@@ -89,50 +90,89 @@ def paused_writer(cid, pg, folder, cert, login, binary, sales):
         else:
             g6_lab.client(service, "first256")
         cleanup(cid)
+        counts(service, 0, 0)
         service.get("/live")
         service.get("/ready")
-        require(service.metric("rows_total") == 256, "missing full page")
-        require(service.metric("log_written_total") == 0 and service.metric("log_attempted_total") >= 3,
-                "expected pending events")
-        paused = {}
+        state = metrics(service.health)
+        require(state["posql_rows_total"] == 256, "missing full page")
+        require(state["posql_log_written_total"] == 0 and state["posql_log_attempted_total"] >= 3
+                and state["posql_log_queue_depth"] > 0, "expected pending events")
+        yield service, reader, capacity, state["posql_rows_total"]
+
+
+def drain_ms(proc):
+    start = time.monotonic()
+    proc.terminate()
+    require(proc.wait(timeout=4) == 0, "drain exit")
+    elapsed = (time.monotonic()-start)*1000
+    require(0 < elapsed <= 3000, "drain deadline")
+    return elapsed
+
+
+def paused_writer(cid, pg, folder, cert, login, binary, sales):
+    args = cid, pg, folder, cert, login, binary, sales
+    with paused_service(*args) as (service, reader, capacity, rows):
+        log = service.log
+        paused = dict(rows=rows)
+
+        def collect():
+            # Nonblocking after resume. Include records produced by the
+            # independent reader after the cancellation was acknowledged.
+            with log.open("ab") as sink:
+                while True:
+                    try:
+                        data = os.read(reader, 65536)
+                    except BlockingIOError:
+                        return
+                    if not data:
+                        return
+                    sink.write(data)
 
         def resume():
             service.get("/live")
-            require(service.metric("cancellations_total") == 1, "cancel did not finish while paused")
             state = metrics(service.health)
             paused.update(depth=state["posql_log_queue_depth"], peak=state["posql_log_queue_peak"],
-                          rss_kib=rss_peak_kib(proc))
+                          rss_kib=rss_peak_kib(service.process),
+                          cancellations=state["posql_cancellations_total"])
+            require(paused["cancellations"] == 1, "cancel did not finish while paused")
+            require(paused["rss_kib"] > 0, "missing RSS")
             require(0 < paused["depth"] <= paused["peak"] <= 1024, "queue bound")
             require(state["posql_log_written_total"] == 0, "writer was not paused")
             require(len(os.read(reader, capacity)) == capacity, "pipe fixture missing")
             os.set_blocking(reader, False)
 
             def drain():
-                try:
-                    data = os.read(reader, 65536)
-                except BlockingIOError:
-                    return False
-                with log.open("ab") as sink:
-                    sink.write(data)
+                collect()
                 return b"pg_cancel_sent=true cause=attention" in log.read_bytes()
 
             g4.eventually(drain, "cancel event not delivered after resume")
 
         g4.check_cancel(cid, service, "good", resume_log=resume)
         cleanup(cid)
-        g4.eventually(lambda: service.metric("log_attempted_total") == service.metric("log_written_total"),
-                      "writer recovery")
-        paused["written"] = int(service.metric("log_written_total"))
-        paused["attempted"] = int(service.metric("log_attempted_total"))
-        require(paused["attempted"] == paused["written"] and service.metric("log_errors_total") == 0
-                and service.metric("log_dropped_total") == 0, "lost events during short pause")
-        g4.check_gateway_log(log.read_text())
-        start = time.monotonic()
-        proc.terminate()
-        require(proc.wait(timeout=4) == 0, "drain exit")
-        paused["drained_ms"] = (time.monotonic()-start)*1000
-        require(paused["drained_ms"] <= 3000, "drain deadline")
-        return paused
+        counts(service, 0, 0)
+
+        def recovered():
+            collect()
+            state = metrics(service.health)
+            paused.update(depth_after=state["posql_log_queue_depth"],
+                          **{key: state[f"posql_log_{key}_total"]
+                             for key in ("attempted", "written", "errors", "dropped")})
+            require(paused["errors"] == paused["dropped"] == 0, "lost events during short pause")
+            return paused["attempted"] == paused["written"] and paused["depth_after"] == 0
+
+        g4.eventually(recovered, "writer recovery")
+        collect()
+        content = log.read_text()
+        require(len(content.splitlines()) == paused["written"], "incomplete log after resume")
+        for stage in ("compile", "pg", "tds"):
+            require(f"profile={stage} " in content, f"missing {stage} after resume")
+        g4.check_gateway_log(content)
+        paused["drained_ms"] = drain_ms(service.process)
+    # A separate process must also drain when the collector never resumes.
+    with paused_service(*args) as (service, _, _, _):
+        paused["paused_shutdown_ms"] = drain_ms(service.process)
+    cleanup(cid)
+    return paused
 
 
 def restored_tokens(cid, pg, root, login, files):

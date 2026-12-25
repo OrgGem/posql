@@ -37,7 +37,31 @@ def cpu():
     return {k: int(v) for k, v in map(str.split, CPU.read_text().splitlines()) if k in CPU_FIELDS}
 
 
-def profile(lines, expected):
+def traces(dump, kinds, events, workers, cardinalities):
+    """Per-worker p50/p95 walks, with a direct stage join only on single-session paths."""
+    lines = dump.splitlines()
+    result = []
+    for worker in range(workers):
+        samples = {k: list(map(int, line.split()[1:])) for k, line in zip(
+            kinds, lines[worker*len(kinds):(worker+1)*len(kinds)], strict=True)}
+        order = sorted(range(len(samples["walk"])), key=samples["walk"].__getitem__)
+        for rank in (50, 95):
+            i = order[(len(order)*rank-1)//100]
+            item = dict(worker=worker+1, walk=i+1, percentile=rank,
+                        client_us={key: values[i] for key, values in samples.items()})
+            if workers == 1:
+                n = len(cardinalities)
+                item["requests"] = []
+                for offset, rows in enumerate(cardinalities):
+                    stages = {stage: batch[i*n+offset] for stage, batch in events.items()}
+                    require(stages["pg"]["rows"] == stages["tds"]["rows"] == rows,
+                            "wrong single-session stage order")
+                    item["requests"].append(stages)
+            result.append(item)
+    return result
+
+
+def profile(lines, expected, events=None):
     """No cross-session pairing. Group independently by stage and cardinality."""
     groups = defaultdict(list)
     for line in lines:
@@ -50,6 +74,10 @@ def profile(lines, expected):
         rows = None if stage == "compile" else int(fields["rows"])
         timings = {k: int(v) for k, v in fields.items() if k in TIMINGS[stage]}
         require(timings.keys() == TIMINGS[stage] and min(timings.values()) >= 0, "invalid timing")
+        if events is not None:
+            if stage == "tds":
+                timings.update(packets=int(fields["packets"]), bytes=int(fields["bytes"]))
+            events[stage].append(dict(rows=rows, **timings))
         groups[stage, rows].append(timings)
     for stage in ("pg", "tds", "compile"):
         counts = {n: len(batch) for (name, n), batch in groups.items() if name == stage}
@@ -88,8 +116,10 @@ def measure(observer, pg, credentials, folder, binary, config, *, perf=False):
         health = server.stdout.readline().strip()
         require(health.startswith("PoSQL health on 127.0.0.1:"), "missing health port")
         port = int(health.rsplit(":", 1)[-1])
+        started = time.monotonic()
         with running(command, env) as client:
             require(startup(client) == "READY", "client startup")
+            setup_ms = (time.monotonic()-started)*1000
             g5_load.send(client, "GO")
             require(startup(client) == "WARMED", "warmup")
             require(sessions(observer) == count, "wrong number of backends")
@@ -106,8 +136,10 @@ def measure(observer, pg, credentials, folder, binary, config, *, perf=False):
             offset = log.seek(0, 2)
             start = cpu()
             client_start = g5_load.gateway_cpu_seconds(client)
+            gateway_start = g5_load.gateway_cpu_seconds(server)
             g5_load.send(client, "MEASURE")
             finish = startup(client).split()
+            gateway_cpu = g5_load.gateway_cpu_seconds(server)-gateway_start
             end = cpu()
             client_cpu = g5_load.gateway_cpu_seconds(client) - client_start
             require(len(finish) == 2 and finish[0] == "FINISHED" and int(finish[1]) >= DURATION*1_000_000,
@@ -129,11 +161,14 @@ def measure(observer, pg, credentials, folder, binary, config, *, perf=False):
             metric = f"posql_{key}_total"
             require(after[metric] - before[metric] == expected, "unexpected " + key)
         log.seek(offset)
-        timings = profile(log, {k: v*n for k, v in Counter(cardinalities).items()})
+        events = defaultdict(list) if perf else None
+        timings = profile(log, {k: v*n for k, v in Counter(cardinalities).items()}, events)
+        examples = traces(dump, kinds, events, count, cardinalities) if perf else []
     delta = {k: end[k]-start[k] for k in start}
     require(all(v >= 0 for v in delta.values()), "cgroup counters reset")
     return dict(case=case, clients=count, rows=size, n=n, elapsed_us=int(finish[1]),
-                cgroup=delta, stages=timings, client=samples, sessions_after=0, client_cpu_s=client_cpu)
+                cgroup=delta, stages=timings, client=samples, sessions_after=0, client_cpu_s=client_cpu,
+                gateway_cpu_s=gateway_cpu, setup_ms=setup_ms, traces=examples)
 
 
 def run(output, baseline, candidate, *, perf=False):

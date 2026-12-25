@@ -97,9 +97,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--perf", type=Path, nargs="+", help="full folder or customers, sales, million")
+    parser.add_argument("--criteria", choices=(CRITERIA, G8_CRITERIA), help="require this plan revision")
     args = parser.parse_args()
     report = verify(args.root, args.perf or [args.root/"perf"],
-                    criteria=read(args.root/"functional", "lab.json")["criteria"])
+                    criteria=args.criteria or read(args.root/"functional", "lab.json")["criteria"])
     save(args.root/"load-result.json", report)
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report["passed"] else 1)

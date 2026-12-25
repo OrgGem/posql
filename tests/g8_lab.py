@@ -47,7 +47,12 @@ def snapshot(service):
     data = metrics(service.health)
     return {key: data[f"posql_{key}_total"] for key in (
         "preauth_rejected", "peer_limit_rejected", "cooldown_rejected", "peer_evictions",
-        "prelogin_timeouts", "login_timeouts", "sessions_rejected", "login_failures")}
+        "prelogin_timeouts", "login_timeouts", "sessions_rejected", "login_failures",
+        "preauth_reserved_rejected", "login_cooldown_rejected")}
+
+
+def difference(service, start):
+    return {k: v-start[k] for k, v in snapshot(service).items()}
 
 
 def expect_delta(service, start, **expected):
@@ -99,7 +104,7 @@ def admission(cid, service):
     g4.connections(cid, 0)
     expect_delta(service, start, preauth_rejected=1, sessions_rejected=1, prelogin_timeouts=1)
     service.get("/ready")
-    return dict(deadline_ms=elapsed*1000, counters=snapshot(service), at_capacity=50002)
+    return dict(deadline_ms=elapsed*1000, counters=difference(service, start), at_capacity=50002)
 
 
 def shared_ip(cid, service):
@@ -128,7 +133,7 @@ def shared_ip(cid, service):
             second()
     counts(service, 0, 0)
     g4.connections(cid, 0)
-    return snapshot(service)
+    return difference(service, start)
 
 
 def sort_check(cid, service, client):

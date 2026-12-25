@@ -82,6 +82,9 @@ def settled(port, step):
         if step["path"] == "g8":
             require(data["posql_preauth_active"] == 0 and data["posql_max_preauth"] == 32,
                     "unexpected admission capacity")
+            for counter in ("preauth_reserved_rejected", "login_cooldown_rejected",
+                            "log_dropped", "log_errors"):
+                require(data.get(f"posql_{counter}_total", 0) == 0, "unexpected event " + counter)
         for event in events:
             require(data[f"posql_{event}_total"] == 0, "unexpected event " + event)
         total = data["posql_queries_started_total"]
