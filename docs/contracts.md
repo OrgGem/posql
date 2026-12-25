@@ -1,12 +1,12 @@
-# Hợp đồng tích hợp Rust v0.7
+# Hợp đồng tích hợp Rust v0.7.1
 
 **Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ mặc định là `customers-v1`.
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
-## Đề xuất v0.7.1 · CHG-007
+## v0.7.1 · CHG-007
 
-**Chưa áp dụng vào v0.7.** Khi triển khai [G8.1](g8.1.md), khóa [CHG-007](coordination.md#chg-007) và bảng khác biệt này trước khi đổi mã. Duy trì mọi hành vi v0.7 khác, gồm lỗi, giới hạn, thời gian dọn và kiểu dữ liệu.
+**Áp dụng cho bản ghép [G8.1](g8.1.md).** [CHG-007](coordination.md#chg-007) được khóa theo kế hoạch `d601ffd`. Duy trì mọi hành vi v0.7 khác, gồm lỗi, giới hạn, thời gian dọn và kiểu dữ liệu.
 
 | Mã | Thay đổi so với v0.7 | Điều vẫn phải giữ |
 |---|---|---|

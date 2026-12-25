@@ -2,7 +2,7 @@
 
 ## Điều phối G8.1
 
-**25-12-2026 · [Lịch chung](g8.1.md) · [Tiến độ](status.md#bàn-giao-g81) · [Điều kiện đạt](g8.1/acceptance.md).** D ghi SHA đầy đủ của commit kế hoạch trên nền `eaa4db2` làm điểm xuất phát. Đề xuất nhánh `g81/a-tds`, `g81/b-compiler`, `g81/c-postgres` và `g81/d-integration`. Mỗi phần có commit, chủ trì và bản ghi kiểm riêng trước khi ghép, kể cả khi cùng một người giữ nhiều vai trò. Giữ nguyên nhánh review G8 để đối chiếu.
+**25-12-2026 · [Lịch chung](g8.1.md) · [Tiến độ](status.md#bàn-giao-g81) · [Điều kiện đạt](g8.1/acceptance.md).** Đã đẩy [kế hoạch `d601ffd30f1efee84bd48c2fef3efdb4b839f529`](https://github.com/OrgGem/posql/tree/plan/g8.1) trên nền `eaa4db2`. Bốn nhánh triển khai gồm `g81/a-tds`, `g81/b-compiler`, `g81/c-postgres` và `g81/d-integration`. Mỗi phần có commit, chủ trì và bản ghi kiểm riêng trước khi ghép, kể cả khi cùng một người giữ nhiều vai trò. Giữ nguyên nhánh review G8 để đối chiếu.
 
 | Đầu mối | Tệp được sửa khi triển khai | Hợp đồng bàn giao |
 |---|---|---|
@@ -28,7 +28,7 @@ Mỗi đường hoàn tất thêm một dòng `trials.jsonl` ở nhóm tương �
 
 ## CHG-007
 
-**Đề xuất cho v0.7.1.** [ADR 0005](decisions/0005-g8.1.md) và [bảng thay đổi hợp đồng](contracts.md) quy định đúng ba thay đổi kỳ vọng G8. B/C/D xác nhận giới hạn Customers của ORD-08. A/D xác nhận chỗ cuối của ADM-08 và cửa sổ lỗi của PEER-08. A/C/D chốt giao diện log, TLS, kiểm NOCOUNT và cách lấy số liệu. Riêng BACK-08, giữ phép đo khôi phục bằng SqlClient và xác minh trực tiếp cờ trên một phiên khôi phục TDS độc lập cùng binary G7. D khóa danh sách 19 mã, 207 đường và băm phiên bản công cụ. Các ngưỡng G8 giữ nguyên.
+**Áp dụng cho ứng viên v0.7.1.** D giao `MAX_ROWS` và hàm gửi sự kiện tại `c5bc82a`. A dùng OpenSSL và tokio-openssl cho TDS TLS 1.2, bốn bộ mã ECDHE với AES-GCM. B giữ kiểu bind và C kiểm tra kế hoạch, số hàng quét và giao dịch độc lập. [ADR 0005](decisions/0005-g8.1.md) và [bảng thay đổi hợp đồng](contracts.md) quy định đúng ba thay đổi kỳ vọng G8. B/C/D xác nhận giới hạn Customers của ORD-08. A/D xác nhận chỗ cuối của ADM-08 và cửa sổ lỗi của PEER-08. A/C/D chốt giao diện log, TLS, kiểm NOCOUNT và cách lấy số liệu. Riêng BACK-08, giữ phép đo khôi phục bằng SqlClient và xác minh trực tiếp cờ trên một phiên khôi phục TDS độc lập cùng binary G7. D khóa danh sách 19 mã, 207 đường và băm phiên bản công cụ. Các ngưỡng G8 giữ nguyên.
 
 Chỉ đề xuất thay G7 trong lab khi có đủ 19 mã trên một ứng viên sạch. Cần ghi cả lần trượt, dừng dở và SHA từng phần. Đổi SHA ứng viên hoặc tiêu chí sau khi chấm đòi hỏi nghiệm thu lại. Staging và [Q-01, Q-03, Q-04](g4/inputs.md) tiếp tục mở.
 

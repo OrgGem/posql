@@ -1,6 +1,6 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
-**[Kế hoạch G8.1](docs/g8.1.md) · 4 luồng trong 3 tuần dự kiến.** Ưu tiên xử lý 5 mục review và [3 cặp PERF-08 chưa đạt](docs/g8.1/performance.md). [16 đầu việc](docs/status.md#bàn-giao-g81) · [19 tiêu chí nghiệm thu](docs/g8.1/acceptance.md) · [Quy tắc bàn giao](docs/coordination.md#điều-phối-g81). Chưa triển khai G8.1. Giữ G7 làm mốc lab, staging mở 0/11.
+**[Kế hoạch G8.1](docs/g8.1.md) · 4 luồng trong 3 tuần dự kiến.** Ưu tiên xử lý 5 mục review và [3 cặp PERF-08 chưa đạt](docs/g8.1/performance.md). [16 đầu việc](docs/status.md#bàn-giao-g81) · [19 tiêu chí nghiệm thu](docs/g8.1/acceptance.md) · [Quy tắc bàn giao](docs/coordination.md#điều-phối-g81). Bốn luồng đã ghép và đang [kiểm tra bản tích hợp](docs/g8.1/runbook.md). Giữ G7 làm mốc lab, staging mở 0/11.
 
 **[G8 · Bản review b5d0933](docs/g8/results.md) đạt 12/13 tiêu chí lab.** Đã đo 207 đường. [Giới hạn trước đăng nhập](docs/g8/admission.md) và [ORDER BY theo khóa chính](docs/g8/order-by.md) đạt kiểm tra chức năng. PERF-08 còn cặp vượt ngưỡng nên giữ G7 làm mốc lab. [Mức đáp ứng yêu cầu ban đầu](docs/g8/scope.md) · [Bàn giao bốn luồng](docs/status.md#bàn-giao-g8) · [Staging mở 0/11](docs/g4/acceptance.md).
 

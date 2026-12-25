@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**25-12-2026 · [Kế hoạch G8.1](g8.1.md) · 0/19 tiêu chí trên bản mới.** Bốn luồng dự kiến 3 tuần. [Việc đầu tiên](#bàn-giao-g81) gồm xác nhận các thay đổi từ review và phân tích riêng [3 cặp PERF-08](g8.1/performance.md). Chưa triển khai G8.1. Staging tiếp tục mở 0/11.
+**25-12-2026 · [Kế hoạch G8.1](g8.1.md) · 0/19 tiêu chí trên bản mới.** Đã ghép bốn luồng trên `g81/d-integration`. [Đang kiểm tra](g8.1/runbook.md) theo kế hoạch đã đẩy lên GitHub. Staging tiếp tục mở 0/11.
 
 **25-12-2026 · [G8 đạt 12/13 tiêu chí lab](g8/results.md).** [Bản review](https://github.com/OrgGem/posql/tree/review/g8-order-admission) chứa ứng viên `b5d0933` và bằng chứng. REG-08, LOAD-08 đạt. PERF-08 còn mở. [Mức đáp ứng yêu cầu ban đầu](g8/scope.md) phân biệt phạm vi chỉ đọc, độ phủ ứng dụng và staging. Giữ G7 `f31d5a7` làm mốc lab.
 
@@ -38,13 +38,13 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G6 · Phân trang | Đạt 10/10 tiêu chí lab | [12 đầu việc](g6.md) · [ADR 0002](decisions/0002-pagination.md), [CHG-004](coordination.md) và [bản chốt](g6/results.md). Ứng viên `22b6e86`, đích quay lui G5 `316658d` |
 | G7 · Phiên và đơn hàng | Đạt 12/12 tiêu chí lab trên `f31d5a7` | [16 đầu việc](g7.md), [CHG-005](coordination.md), [ADR 0003](decisions/0003-sales.md), [ma trận](g7/acceptance.md). Dùng PG tạm |
 | G8 · ORDER BY và tiếp nhận | [12/13 tiêu chí lab](g8/results.md), giữ G7 | [16 đầu việc](g8.md), [CHG-006](coordination.md), [ADR 0004](decisions/0004-g8.md), [ma trận](g8/acceptance.md). Giữ G7 trong lab |
-| G8.1 · Review và PERF-08 | Kế hoạch, 0/19, chưa chấm | [16 đầu việc](g8.1.md), [CHG-007](coordination.md#chg-007), [ADR 0005](decisions/0005-g8.1.md), [tiêu chí](g8.1/acceptance.md). Giữ G7 |
+| G8.1 · Review và PERF-08 | Đã ghép, chờ chấm | [16 đầu việc](g8.1.md), [CHG-007](coordination.md#chg-007), [ADR 0005](decisions/0005-g8.1.md), [tiêu chí](g8.1/acceptance.md). Giữ G7 |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Bàn giao G8.1
 
-**Nền `eaa4db2` · 16 việc chờ triển khai.** Đã tính lại [điểm 207 đường của G8](g8.1/performance.md) từ bản sao, kết quả trùng tệp đã lưu. Ba cặp trượt còn nguyên. Chưa có phép đo mới trên G8.1.
+**Nền `eaa4db2` · Kế hoạch `d601ffd` · A `51dbecb`, B `6dbe903`, C `929e09c`.** Đã tính lại [điểm 207 đường của G8](g8.1/performance.md) từ bản sao, kết quả trùng tệp đã lưu. Ba cặp trượt còn nguyên. Chưa có phép đo mới trên G8.1.
 
 | Chủ trì | Việc đầu tiên | Đầu ra chờ nhận để ghép | Điểm dừng |
 |---|---|---|---|

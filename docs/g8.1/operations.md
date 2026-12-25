@@ -1,6 +1,6 @@
 # G8.1 · Tiếp nhận kết nối, log và TLS
 
-**Đề xuất CHG-007 cho v0.7.1, chưa triển khai.** [Luồng A](../streams/a-tds.md#bàn-giao-g81) dùng mã `b5d0933` và [hồ sơ G8](../g8/results.md) tại `eaa4db2`. D ghi quyết định và SHA trước khi sửa. [Quy tắc v0.7](../g8/admission.md) vẫn mô tả đúng G8. Mọi phép thử dưới đây dùng mô hình trong bộ nhớ hoặc client lab hợp lệ trên loopback với PG tạm. [Staging](../g4/acceptance.md) mở 0/11.
+**CHG-007 áp dụng cho ứng viên v0.7.1.** [Mã tiếp nhận TLS](../../crates/posql-tds/src/tls.rs), [bộ ghi](../../crates/posql-server/src/logging.rs) và [phép kiểm lab](../../tests/g81_lab.py) thực hiện các yêu cầu dưới đây. [Luồng A](../streams/a-tds.md#bàn-giao-g81) dùng mã `b5d0933` và [hồ sơ G8](../g8/results.md) tại `eaa4db2`. D ghi quyết định và SHA trước khi sửa. [Quy tắc v0.7](../g8/admission.md) vẫn mô tả đúng G8. Mọi phép thử dưới đây dùng mô hình trong bộ nhớ hoặc client lab hợp lệ trên loopback với PG tạm. [Staging](../g4/acceptance.md) mở 0/11.
 
 ## A81.1 · V3 · LOG-81
 
