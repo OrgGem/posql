@@ -252,7 +252,9 @@ fn customer_range_binds_in_expression_order_even_for_nulls() {
         assert_eq!(plan.params, [lo, hi]);
         assert_eq!(
             plan.sql,
-            format!("{CUSTOMERS_SQL} WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY customer_id ASC LIMIT 1001")
+            format!(
+                "{CUSTOMERS_SQL} WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY customer_id ASC LIMIT 1001"
+            )
         );
         assert_eq!(plan.mapping_version, "customers-v1");
         assert_eq!(plan.source, Source::Customers);
@@ -395,7 +397,9 @@ fn constant_top_preserves_short_pages_and_caps_only_oversized_reads() {
     for n in [0, 1, 16, 256, 999, 1000, 1001, 1002, i32::MAX] {
         for top in [n.to_string(), format!("({n})")] {
             for order in ["ASC", "DESC"] {
-                let sql = format!("SELECT TOP {top} [Id], [Name] FROM [dbo].[Customers] ORDER BY [Id] {order}");
+                let sql = format!(
+                    "SELECT TOP {top} [Id], [Name] FROM [dbo].[Customers] ORDER BY [Id] {order}"
+                );
                 let tail = format!("ORDER BY customer_id {order} LIMIT {}", n.min(1001));
                 expect_customers(&sql, &[], &tail, &[]);
             }
@@ -426,7 +430,10 @@ fn explicit_top_still_requires_valid_size_and_order_before_capping() {
     ] {
         assert!(compile(sql, &[]).is_err(), "{sql}");
         for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
-            assert!(classify(profile, false, sql, &[]).is_err(), "{profile:?} {sql}");
+            assert!(
+                classify(profile, false, sql, &[]).is_err(),
+                "{profile:?} {sql}"
+            );
         }
     }
 }
@@ -594,7 +601,10 @@ fn page_requires_a_single_unquoted_parameter_and_unambiguous_id_order() {
         let sql = format!("SELECT TOP (@take) Id FROM dbo.Customers {tail}");
         assert!(compile(&sql, &params).is_err(), "{sql}");
         for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
-            assert!(classify(profile, true, &sql, &params).is_err(), "{profile:?} {sql}");
+            assert!(
+                classify(profile, true, &sql, &params).is_err(),
+                "{profile:?} {sql}"
+            );
         }
     }
     for alias in ["iD", "customer_id"] {
