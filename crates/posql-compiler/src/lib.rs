@@ -3,7 +3,7 @@
 
 mod sales;
 
-use posql_core::{Column, Command, Kind, MAX_COLUMNS, QueryPlan, Source, SqlProfile};
+use posql_core::{Column, Command, Kind, MAX_COLUMNS, MAX_ROWS, QueryPlan, Source, SqlProfile};
 use sqlparser::{
     ast::{
         BinaryOperator, Expr, GroupByExpr, Ident, ObjectNamePart, OrderBy, OrderByKind,
@@ -20,7 +20,11 @@ use std::fmt::Write;
 type Result<T> = std::result::Result<T, &'static str>;
 const UNSUPPORTED: &str = "Unsupported SELECT feature";
 const INVALID_PARAM: &str = "Invalid integer parameter";
-const MAX_PAGE_SIZE: i32 = 1_000;
+const MAX_PAGE_SIZE: i32 = {
+    // Reserve one more SQL int value for detecting a response over the cap.
+    assert!(MAX_ROWS < i32::MAX as usize);
+    MAX_ROWS as i32
+};
 const MAX_PARAMS: usize = 32;
 const MAX_TOKENS: usize = 256;
 
