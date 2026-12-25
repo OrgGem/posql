@@ -1,0 +1,114 @@
+using Dapper;
+using System.Data.Common;
+using System.Text.Json;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
+// No production settings, no migrations. Execute only fixed reads on the temporary fixture.
+static string Required(string name) => Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException(name);
+var settings = new SqlConnectionStringBuilder
+{
+    DataSource = $"tcp:127.0.0.1,{int.Parse(Required("POSQL_PORT"))}",
+    InitialCatalog = "Sales",
+    UserID = Required("POSQL_USER"),
+    Password = Required("POSQL_PASSWORD"),
+    Encrypt = SqlConnectionEncryptOption.Mandatory,
+    TrustServerCertificate = false,
+    MultipleActiveResultSets = false,
+    Pooling = false,
+    ConnectRetryCount = 0,
+    ConnectTimeout = 8
+};
+var capture = new Capture();
+var options = new DbContextOptionsBuilder<Lab>().UseSqlServer(settings.ConnectionString)
+    .AddInterceptors(capture).Options;
+var id = 2;
+var name = "synthetic-none";
+await Check("raw-value", true, db => db.Database.SqlQueryRaw<int>("SELECT 1 AS [Value]").ToListAsync(), [1]);
+await Check("raw-page", true, db => db.Database.SqlQueryRaw<int>(
+    "SELECT TOP (3) Id AS [Value] FROM dbo.Customers ORDER BY Id").ToListAsync(), [1,2,3]);
+await Check("raw-id", true, db => db.Database.SqlQueryRaw<int>(
+    "SELECT Id AS [Value] FROM dbo.Customers WHERE Id = @id", new SqlParameter("@id", id))
+    .ToListAsync(), [2]);
+await Check("linq-id", false, db => db.Customers.Where(c => c.Id == id)
+    .Select(c => c.Id).ToListAsync(), [2]);
+await Check("linq-page", false, db => db.Customers.OrderBy(c => c.Id)
+    .Take(3).Select(c => c.Id).ToListAsync(), [1,2,3]);
+await Check("linq-offset", false, db => db.Customers.OrderBy(c => c.Id)
+    .Skip(1).Take(2).Select(c => c.Id).ToListAsync(), [2,3]);
+await Check("linq-string", false, db => db.Customers.Where(c => c.Name == name)
+    .Select(c => c.Id).ToListAsync(), []);
+await Check("linq-count", false, async db => [await db.Customers.CountAsync()], [10]);
+
+await DapperRead("dapper-page", "SELECT TOP (3) Id AS [Value] FROM dbo.Customers ORDER BY Id", null, [1,2,3]);
+await DapperRead("dapper-id", "SELECT Id AS [Value] FROM dbo.Customers WHERE Id = @id", new { id }, [2]);
+
+async Task DapperRead(string label, string sql, object? args, int[] expected)
+{
+    await using var db = new SqlConnection(settings.ConnectionString);
+    int? code = null;
+    try
+    {
+        var rows = await db.QueryAsync<int>(sql, args);
+        if (!rows.SequenceEqual(expected)) throw new InvalidOperationException($"Wrong result in {label}");
+    }
+    catch (SqlException ex)
+    {
+        code = ex.Number;
+    }
+    Console.WriteLine(JsonSerializer.Serialize(new {
+        label, client = "Dapper", matched = code == null, error = code,
+        command = new { sql, types = args == null ? Array.Empty<string>() : new[] { "Int32" } }
+    }));
+}
+
+async Task Check(string label, bool handWritten, Func<Lab, Task<List<int>>> run, int[] expected)
+{
+    capture.Shape = null;
+    await using var db = new Lab(options);
+    int? code = null;
+    try
+    {
+        var rows = await run(db);
+        if (!rows.SequenceEqual(expected)) throw new InvalidOperationException($"Wrong result in {label}");
+    }
+    catch (SqlException ex)
+    {
+        code = ex.Number;
+    }
+    // The model, table, predicates and constants are synthetic. Never save parameter values.
+    Console.WriteLine(JsonSerializer.Serialize(new {
+        label, client = handWritten ? "EF Core raw" : "EF Core LINQ", matched = code == null, error = code, command = capture.Shape
+    }));
+}
+
+sealed class Lab(DbContextOptions<Lab> options) : DbContext(options)
+{
+    public DbSet<Customer> Customers => Set<Customer>();
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        model.Entity<Customer>().ToTable("Customers", "dbo").HasKey(c => c.Id);
+        model.Entity<Customer>().Property(c => c.Name).HasMaxLength(50);
+    }
+}
+sealed class Customer
+{
+    public int Id { get; set; }
+    public string? Name { get; set; }
+}
+sealed class Capture : DbCommandInterceptor
+{
+    public object? Shape { get; set; }
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command, CommandEventData data, InterceptionResult<DbDataReader> result,
+        CancellationToken cancellationToken = default)
+    {
+        Shape = new {
+            sql = command.CommandText,
+            types = command.Parameters.Cast<DbParameter>().Select(p => p.DbType.ToString()).ToArray()
+        };
+        return ValueTask.FromResult(result);
+    }
+}
