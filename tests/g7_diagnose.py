@@ -72,7 +72,7 @@ def shape(case, count, size):
         1, *cardinalities]
 
 
-def measure(observer, pg, credentials, folder, binary, config):
+def measure(observer, pg, credentials, folder, binary, config, *, perf=False):
     case, count, size = config
     args, kinds, cardinalities = shape(case, count, size)
     command = ["dotnet", DOTNET, *args, *map(str, (count, WARM, DURATION, size))]
@@ -84,7 +84,7 @@ def measure(observer, pg, credentials, folder, binary, config):
     require(sessions(observer) == 0, "sessions before setup")
     with tempfile.TemporaryFile(mode="w+") as log, gateway(
             settings, credentials, folder, binary=binary, profile=log,
-            secure=case == "sales") as (server, env):
+            secure=perf or case == "sales") as (server, env):
         health = server.stdout.readline().strip()
         require(health.startswith("PoSQL health on 127.0.0.1:"), "missing health port")
         port = int(health.rsplit(":", 1)[-1])
@@ -105,9 +105,11 @@ def measure(observer, pg, credentials, folder, binary, config):
             g5_load.profile_boundary(port, before)
             offset = log.seek(0, 2)
             start = cpu()
+            client_start = g5_load.gateway_cpu_seconds(client)
             g5_load.send(client, "MEASURE")
             finish = startup(client).split()
             end = cpu()
+            client_cpu = g5_load.gateway_cpu_seconds(client) - client_start
             require(len(finish) == 2 and finish[0] == "FINISHED" and int(finish[1]) >= DURATION*1_000_000,
                     "incomplete diagnostic window")
             dump, _ = client.communicate("DUMP\n", timeout=30)
@@ -131,27 +133,29 @@ def measure(observer, pg, credentials, folder, binary, config):
     delta = {k: end[k]-start[k] for k in start}
     require(all(v >= 0 for v in delta.values()), "cgroup counters reset")
     return dict(case=case, clients=count, rows=size, n=n, elapsed_us=int(finish[1]),
-                cgroup=delta, stages=timings, client=samples, sessions_after=0)
+                cgroup=delta, stages=timings, client=samples, sessions_after=0, client_cpu_s=client_cpu)
 
 
-def run(output, baseline, candidate):
+def run(output, baseline, candidate, *, perf=False):
     files = dict(baseline=baseline.resolve(), candidate=candidate.resolve(), client=DOTNET)
     digest = hashes(files)
     require(digest["baseline"] != digest["candidate"], "expected distinct gateways")
     report = dict(scored=False, started_utc=iso(), sha256=digest, warmup_s=WARM,
                   duration_s=DURATION, revision=sp.check_output(
                       ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), trials=[])
-    with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg), monitor(cid) as observer:
+    cases = (("pages", 1, 1000), ("sales", 1, 256), ("sales", 10, 256)) if perf else CASES
+    report["verified_pg_tls"] = perf
+    with tempfile.TemporaryDirectory() as tmp, postgres(parallel_lab=perf) as (cid, pg), monitor(cid) as observer:
         secure, folder, tds, login = secure_pg(cid, pg, Path(tmp))
-        for i, config in enumerate(CASES):
+        for i, config in enumerate(cases):
             case = config[0]
             if case == "sales":
                 g7_pg.fixture(cid, large=True)
             else:
                 g5_load.fixture(cid, 256 if case == "reg" else g6_load.ROWS)
             for name in (("candidate", "baseline") if i % 2 else ("baseline", "candidate")):
-                trial = measure(observer, secure if case == "sales" else pg,
-                                tds | login, folder, files[name], config)
+                trial = measure(observer, secure if perf or case == "sales" else pg,
+                                tds | login, folder, files[name], config, perf=perf)
                 report["trials"].append(dict(gateway=name, **trial))
                 print(f"diagnostic {case} clients={config[1]} rows={config[2]} {name} n={trial['n']}", flush=True)
     require(hashes(files) == digest, "binary changed")
@@ -163,6 +167,7 @@ if __name__ == "__main__":
     parser.add_argument("--baseline", type=Path, required=True, help="previous G7 release")
     parser.add_argument("--candidate", type=Path, default=RELEASE/"posql-server")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--g81", action="store_true", help="three PERF-08 cases with TLS on both hops")
     args = parser.parse_args()
     require(not args.out.exists(), "output exists")
-    run(args.out, args.baseline, args.candidate)
+    run(args.out, args.baseline, args.candidate, perf=args.g81)
