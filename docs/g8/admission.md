@@ -1,6 +1,6 @@
 # G8 · Giới hạn kết nối trước đăng nhập
 
-**CHG-006 · Đã triển khai v0.7 trong lab.** [Rà soát G7](../g7/review.md) xác nhận [vòng nhận TCP](../../crates/posql-server/src/main.rs) ở `f31d5a7` giữ một chỗ trong `POSQL_MAX_SESSIONS` ngay từ khi nhận socket. PostgreSQL chỉ mở sau xác thực. G8 tách chi phí bắt tay khỏi số phiên được phép dùng PostgreSQL. Các giá trị dưới đây dành cho lab. [G8](../g8.md) và [ma trận nghiệm thu](acceptance.md) quy định cách xét bản ghép.
+**CHG-006 · [Kiểm tra tiếp nhận đã đạt](results.md) trên `b5d0933`.** [Rà soát G7](../g7/review.md) xác nhận [vòng nhận TCP](../../crates/posql-server/src/main.rs) ở `f31d5a7` giữ một chỗ trong `POSQL_MAX_SESSIONS` ngay từ khi nhận socket. PostgreSQL chỉ mở sau xác thực. G8 tách chi phí bắt tay khỏi số phiên được phép dùng PostgreSQL. Các giá trị dưới đây dành cho lab. [G8](../g8.md) và [ma trận nghiệm thu](acceptance.md) quy định cách xét bản ghép.
 
 ## ADM-08 · Hai giới hạn trên mỗi tiến trình
 

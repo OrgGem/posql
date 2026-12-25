@@ -1,0 +1,129 @@
+{
+  "mode": "sales",
+  "scored": true,
+  "comparisons": [
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "p95": 3.897372848453475,
+      "delta_ms": 22.388,
+      "rate": 0.2565641654175944,
+      "budget_ms": 120
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "p95": 3.6501564129301354,
+      "delta_ms": 20.332,
+      "rate": 0.25830545661491916,
+      "budget_ms": 120
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "p95": 3.375597792765175,
+      "delta_ms": 19.373,
+      "rate": 0.2659722435632256,
+      "budget_ms": 120
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "p95": 3.404817883985354,
+      "delta_ms": 62.393,
+      "rate": 0.27962337236391943,
+      "budget_ms": 120
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "p95": 3.3240495645835733,
+      "delta_ms": 60.581,
+      "rate": 0.28416849966938157,
+      "budget_ms": 120
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "p95": 3.4105560499941956,
+      "delta_ms": 62.296,
+      "rate": 0.27830039544468216,
+      "budget_ms": 120
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "p95": 2.5233960443801253,
+      "delta_ms": 9.474,
+      "rate": 0.35669688082837525,
+      "budget_ms": 50
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 2,
+      "p95": 2.481765195670275,
+      "delta_ms": 8.898,
+      "rate": 0.3761933535054668,
+      "budget_ms": 50
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 3,
+      "p95": 2.737033195020747,
+      "delta_ms": 10.047,
+      "rate": 0.3267688099944725,
+      "budget_ms": 50
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "p95": 2.41941739387041,
+      "delta_ms": 33.67,
+      "rate": 0.37734968723095197,
+      "budget_ms": 50
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 2,
+      "p95": 2.4593783494105037,
+      "delta_ms": 34.04,
+      "rate": 0.37491232356987275,
+      "budget_ms": 50
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 3,
+      "p95": 2.3860936704564737,
+      "delta_ms": 32.673,
+      "rate": 0.3802555186845197,
+      "budget_ms": 50
+    }
+  ],
+  "violations": [],
+  "passed": true,
+  "stable_pairs": null
+}

@@ -1,6 +1,6 @@
 # G8 · Đo hồi quy và hiệu quả của ORDER BY
 
-**Phép đo theo tiêu chí đã khóa.** D giữ nguyên 93 đường của [G7](../g7/benchmark.md) và thêm 114 đường. Phần mới so sánh trực tiếp hai gateway với cùng driver và cùng dữ liệu, bao gồm trường hợp trang nhỏ có nhiều lượt truy cập bộ đệm hơn. Các ngưỡng chỉ áp dụng trong lab. Chốt trước khi chạy theo [CHG-006](../coordination.md).
+**[Kết quả 207 đường](results.md) · REG-08 và LOAD-08 đạt, PERF-08 chưa đạt.** D giữ nguyên 93 đường của [G7](../g7/benchmark.md) và thêm 114 đường. Phần mới so sánh trực tiếp hai gateway với cùng driver và cùng dữ liệu, bao gồm trường hợp trang nhỏ có nhiều lượt truy cập bộ đệm hơn. Các ngưỡng chỉ áp dụng trong lab. Chốt trước khi chạy theo [CHG-006](../coordination.md).
 
 ## Đối chứng cố định
 
@@ -104,4 +104,4 @@ python3 -u tests/g8_load.py perf --g7 "$g7" --out "$out/perf"
 python3 tests/g8_verify.py "$out"
 ```
 
-Chỉ tiếp tục nhóm phụ thuộc khi hiệu chuẩn đạt. Khi một cặp đo trượt ngưỡng, giữ báo cáo và tiếp tục các nhóm độc lập đủ điều kiện. Có thể tách riêng từng nhóm của PERF-08 bằng `--workload customers`, `--workload sales`, `--workload million`, mỗi nhóm ghi vào thư mục riêng. Phải chạy đúng thứ tự và đủ bộ 30, 30, 54 đường. Dùng `python3 tests/g8_verify.py "$out" --perf "$out/customers" "$out/sales-l" "$out/million"` với đúng ba thư mục. [Bộ đối chiếu](../../tests/g8_verify.py) tính lại từng kết quả từ dữ liệu gốc, kiểm lịch, bản ghép, tiêu chí, băm client, cấu hình và độ ổn định. Xem `load-result.json` để biết ba quyết định độc lập. Lưu riêng mọi lần chấm dở.
+Chỉ tiếp tục nhóm phụ thuộc khi hiệu chuẩn đạt. Khi một cặp đo trượt ngưỡng, giữ báo cáo và tiếp tục các nhóm độc lập đủ điều kiện. Có thể tách riêng từng nhóm của PERF-08 bằng `--workload customers`, `--workload sales`, `--workload million`, mỗi nhóm ghi vào thư mục riêng. Phải chạy đúng thứ tự và đủ bộ 30, 30, 54 đường. Dùng `python3 tests/g8_verify.py "$out" --perf "$out/customers" "$out/sales-l" "$out/million"` với đúng ba thư mục. [Bộ đối chiếu](../../tests/g8_verify.py) tính lại từng kết quả từ dữ liệu gốc, kiểm lịch, bản ghép, tiêu chí, băm client, cấu hình và độ ổn định. Xem `load-result.json` để biết ba quyết định độc lập. [Kiểm lại hồ sơ b5d0933](scope.md#review-độc-lập) dùng ba thư mục riêng. Lưu riêng mọi lần chấm dở.

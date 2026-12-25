@@ -1,6 +1,6 @@
 # G8 · Kiểm chứng dữ liệu và kế hoạch PostgreSQL
 
-**Đề xuất CHG-006, hợp đồng v0.7.** C chịu trách nhiệm DATA-08 và PLAN-08 trong [ma trận G8](acceptance.md). B chốt [quy tắc ORDER BY](order-by.md), D chấm [độ trễ qua TLS](benchmark.md). Đây là kế hoạch cho [G8](../g8.md), chưa có kết quả nghiệm thu.
+**CHG-006 · [DATA-08 và PLAN-08 đã đạt](results.md) trên `b5d0933`.** C chịu trách nhiệm DATA-08 và PLAN-08 trong [ma trận G8](acceptance.md). B chốt [quy tắc ORDER BY](order-by.md), D chấm [độ trễ qua TLS](benchmark.md). Kết quả được kiểm trên cùng ứng viên của [G8](../g8.md).
 
 [Review G7](../g7/review.md) trên `e0d6aa4` ghi nhận 4 → 0 nút sắp xếp trên tập một triệu đơn. Trên L vẫn còn Sort ở `middle1000`, số khối trúng bộ đệm tại gốc của `first1000` tăng từ 29 lên 1.510. [Manifest bản thử](../evidence/g7/review-e0d6aa4/manifest.json) ghi rõ chưa chấm tải. Vì vậy cần kiểm cả dữ liệu, cây thực thi và thời gian qua client trên cùng ứng viên.
 
@@ -70,7 +70,7 @@ Kiểm SHA-256 của `QueryPlan.sql` từ [kỳ vọng G7](../../crates/posql-co
 
 ## C8.4 · Tái hiện và bàn giao
 
-**Giao diện dự kiến sau khi triển khai.** Hai lệnh Python đầu đã có ở G7. C thêm các tùy chọn `--million` và `--baseline` ở lệnh cuối. Chạy từ gốc checkout G8 sạch. `$lab/g7` là checkout riêng tại `f31d5a7104647da5bb353f3414889f4907f4f028`, `$out` là thư mục mới của lượt chạy. Chuẩn bị image ghim và công cụ theo [quy trình đo](benchmark.md).
+**Chạy lại trên bản ghép.** Hai lệnh Python đầu đã có ở G7. C thêm các tùy chọn `--million` và `--baseline` ở lệnh cuối. Chạy từ gốc checkout G8 sạch. `$lab/g7` là checkout riêng tại `f31d5a7104647da5bb353f3414889f4907f4f028`, `$out` là thư mục mới của lượt chạy. Chuẩn bị image ghim và công cụ theo [quy trình đo](benchmark.md).
 
 ```bash
 mkdir -p "$out/plans"

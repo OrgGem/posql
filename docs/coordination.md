@@ -2,6 +2,8 @@
 
 ## Điều phối G8
 
+**25-12-2026 · [Bàn giao A–D](status.md#bàn-giao-g8).** [12/13 mã](g8/results.md) đạt trên `b5d0933`. Tạm giữ G7. Không thay thế lượt PERF-08 đã chấm bằng kết quả chẩn đoán.
+
 [G8](g8.md) bắt đầu từ [main tại 11a4113](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). Mỗi luồng nhận việc tại tệp của mình, ghi SHA nền, người giữ, mã ca, điều kiện còn thiếu và đầu ra theo mẫu bên dưới. D cập nhật [trạng thái](status.md) sau mỗi lần ghép. Giữ nguyên lịch sử G7. Bộ thử MSSQL Rust cục bộ tiếp tục nằm ngoài Git và CI.
 
 | Chủ trì | Tệp giữ trong G8 | Giao cho ai, khi nào |
@@ -93,7 +95,7 @@ Ví dụ khi B phát hiện kiểu Name khác dự kiến, ghi `B2 · RPC-01 · 
 
 ## CHG-006 · Khóa chính và chỗ trước đăng nhập
 
-**Đề xuất ngày 24-12-2026.** Xem [ADR 0004](decisions/0004-g8.md) và [dự thảo v0.7](contracts.md). A/D duyệt điều kiện chuyển P → S và cách lấy số liệu. B/C xác nhận ba thay đổi SQL và các trường hợp giữ vị trí NULL. C/D kiểm bốn dấu kiểm trang, SQL đối chứng và tính toàn vẹn của từng cặp. D ghi SHA tiêu chí, chốt phiên bản công cụ và lịch theo [G8](g8.md).
+**Đã ghép tại `b5d0933` theo tiêu chí ngày 24-12-2026.** Xem [ADR 0004](decisions/0004-g8.md) và [v0.7](contracts.md). A/D duyệt điều kiện chuyển P → S và cách lấy số liệu. B/C xác nhận ba thay đổi SQL và các trường hợp giữ vị trí NULL. C/D kiểm bốn dấu kiểm trang, SQL đối chứng và tính toàn vẹn của từng cặp. D ghi SHA tiêu chí, chốt phiên bản công cụ và lịch theo [G8](g8.md).
 
 D ghép thay đổi SQL cùng đối chứng và bài hủy. Ghép riêng tiếp nhận cùng kiểm tra sức chứa, readiness và số liệu. Chỉ chạy nghiệm thu chung sau khi cả hai phần đạt kiểm tra độc lập. Nếu một phần chưa đạt, giữ G7, bàn giao lỗi cho luồng liên quan và chạy lại trên ứng viên mới. Việc thay đổi giới hạn và số liệu đòi hỏi khôi phục cả cấu hình, cách giám sát và binary theo [BACK-08](g8/acceptance.md).
 

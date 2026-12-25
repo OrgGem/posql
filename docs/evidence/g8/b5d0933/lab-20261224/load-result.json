@@ -1,0 +1,79 @@
+{
+  "revision": "b5d09333349d1d09e833607ef3f2cfa738d90a37",
+  "criteria": "f8a4a66073f72bd949982721ad41db5ec5fe468c",
+  "sha256": {
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "1bf8b601437c78c6f7989c01ab84e6e2b6ec04c267871a0bf8da99fa43cdb501",
+    "client": "350ab753566d205291865cbc28039cbe771e0cffe9006ad00144677224b2dd9d",
+    "debug": "f4da6816da118f820af99c5bb99d9961d34c783e291c72b5d823cca17b0bdc83"
+  },
+  "paths": 207,
+  "series": {
+    "legacy/calibration": {
+      "paths": 6,
+      "passed": true,
+      "violations": []
+    },
+    "legacy/reg": {
+      "paths": 27,
+      "passed": true,
+      "violations": []
+    },
+    "legacy/pages": {
+      "paths": 24,
+      "passed": true,
+      "violations": []
+    },
+    "calibration": {
+      "paths": 6,
+      "passed": true,
+      "violations": []
+    },
+    "compat": {
+      "paths": 6,
+      "passed": true,
+      "violations": []
+    },
+    "sales": {
+      "paths": 24,
+      "passed": true,
+      "violations": []
+    },
+    "perf/customers": {
+      "paths": 30,
+      "passed": false,
+      "violations": [
+        "customers walk1000 x1 pair 2"
+      ]
+    },
+    "perf/sales": {
+      "paths": 30,
+      "passed": false,
+      "violations": [
+        "sales walk256 x1 pair 3",
+        "sales walk256 x10 pair 1"
+      ]
+    },
+    "perf/million": {
+      "paths": 54,
+      "passed": true,
+      "violations": []
+    }
+  },
+  "gates": {
+    "REG-08": true,
+    "LOAD-08": true,
+    "PERF-08": false
+  },
+  "passed": false,
+  "median_p95": {
+    "million first256 x1": 0.010433529786619275,
+    "million first256 x10": 0.0027518359225599137,
+    "million first1000 x1": 0.01769455280559536,
+    "million first1000 x10": 0.005714386965882009,
+    "million middle256 x1": 0.015760963522157553,
+    "million middle256 x10": 0.004627528467164058,
+    "million middle1000 x1": 0.08244555036236684,
+    "million middle1000 x10": 0.03304531177655701
+  }
+}

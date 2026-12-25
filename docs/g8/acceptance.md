@@ -1,6 +1,6 @@
 # G8 · Nghiệm thu trong lab
 
-**0/13 tiêu chí đã nghiệm thu.** Đây là điều kiện đề xuất cho [kế hoạch G8](../g8.md). D khóa SHA tiêu chí trước khi đo. Mỗi mã cần có chủ trì, kết quả trên cùng SHA ứng viên, lệnh tái hiện, kỳ vọng, thực tế và đường dẫn bằng chứng đã lọc. Chưa chạy, thiếu dữ liệu hoặc kiểm thử bị bỏ qua đều chưa đủ để đổi mốc lab.
+**[12/13 tiêu chí đạt](results.md) trên `b5d0933`.** PERF-08 còn mở. [Kế hoạch G8](../g8.md) khóa tiêu chí tại `f8a4a66` trước khi đo. Mỗi mã cần có chủ trì, kết quả trên cùng SHA ứng viên, lệnh tái hiện, kỳ vọng, thực tế và đường dẫn bằng chứng đã lọc. Chưa chạy, thiếu dữ liệu hoặc kiểm thử bị bỏ qua đều chưa đủ để đổi mốc lab.
 
 | Mã | Chủ trì | Điều kiện đạt | Bằng chứng bắt buộc |
 |---|---|---|---|

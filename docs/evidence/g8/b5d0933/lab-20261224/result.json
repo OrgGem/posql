@@ -1,0 +1,32 @@
+{
+  "revision": "b5d09333349d1d09e833607ef3f2cfa738d90a37",
+  "criteria": "f8a4a66073f72bd949982721ad41db5ec5fe468c",
+  "passed": false,
+  "acceptance": {
+    "ORD-08": true,
+    "DATA-08": true,
+    "PLAN-08": true,
+    "ADM-08": true,
+    "PEER-08": true,
+    "LIFE-08": true,
+    "COMPAT-08": true,
+    "CAN-08": true,
+    "OPS-08": true,
+    "BACK-08": true,
+    "REG-08": true,
+    "LOAD-08": true,
+    "PERF-08": false
+  },
+  "paths": 207,
+  "median_p95": {
+    "million first256 x1": 0.010433529786619275,
+    "million first256 x10": 0.0027518359225599137,
+    "million first1000 x1": 0.01769455280559536,
+    "million first1000 x10": 0.005714386965882009,
+    "million middle256 x1": 0.015760963522157553,
+    "million middle256 x10": 0.004627528467164058,
+    "million middle1000 x1": 0.08244555036236684,
+    "million middle1000 x10": 0.03304531177655701
+  },
+  "extra_calibration_paths": 6
+}

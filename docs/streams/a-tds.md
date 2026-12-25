@@ -18,13 +18,19 @@
 | A5 | Đã ghép và kiểm tra trong lab | Fixture B5.1, đồng hồ từ D5.1 | [Kế hoạch G5](../g5.md) · Giảm chi phí trả nhiều hàng, giữ thời gian hàng đầu và hủy | TDS-05, CAN-05, TAIL-05, OPS-05 |
 | A6 | Đã nghiệm thu trong lab | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
 | A7 | Đã ghép tại `f31d5a7` | D7.1, lệnh S của B, metadata của C | [G7](../g7/results.md) · Trạng thái riêng từng phiên, BITN, hủy khi chờ khóa và ghi TLS | COMPAT-07, SES-07, TYPE-07, CAN-07, OPS-07 |
-| A8 | Đã triển khai và kiểm tra Rust, chờ D xác nhận bản ghép | CHG-006, phiên PG của C và client của D | [G8](../g8.md) · Tách giới hạn trước đăng nhập và phiên đã xác thực, kiểm thời hạn, nguồn TCP và dọn phiên | ADM-08, PEER-08, LIFE-08, CAN-08 |
+| A8 | Đạt ADM, PEER, LIFE và CAN trên `b5d0933` | CHG-006, phiên PG của C và client của D | [G8](../g8.md) · Tách giới hạn trước đăng nhập và phiên đã xác thực, kiểm thời hạn, nguồn TCP và dọn phiên | ADM-08, PEER-08, LIFE-08, CAN-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G8
 
-**24-12-2026 · [CHG-006](../coordination.md) · [v0.7 đề xuất](../contracts.md).** G7 đã ghép tại `11a4113`. Mốc đối chứng và quay lui là [bản đã đo `f31d5a7`](../g7/results.md). [Rà soát G7](../g7/review.md) cho thấy thời gian bắt tay chiếm chỗ của phiên ngay từ lúc nhận TCP. A đã triển khai [hai giới hạn độc lập](../g8/admission.md) cho cả hai hồ sơ SQL theo kế hoạch `f8a4a66`. [Staging](../g4/acceptance.md) vẫn mở 0/11.
+**25-12-2026 · [Kết quả bản ghép b5d0933](../g8/results.md).** D đã kiểm cả hai hồ sơ. Hạn PRELOGIN đo được 3.004 và 3.001 ms sau làm tròn. Khi giữ một lượt P, client cùng IP vẫn đăng nhập được nếu còn chỗ. Hết chỗ S trả 50002. Kiểm IP, cooldown, 18456 và phục hồi bằng cấu hình nhỏ. [SIGTERM và quay lui](../evidence/g8/b5d0933/lab-20261224/functional/lab.json) đọc lại trên G7 sau khoảng 410 ms. [Kiểm riêng tài nguyên](../evidence/g8/b5d0933/lab-20261224/functional/lifecycle.json) tách probe PG và phiên xử lý dữ liệu. Hạn tổng ở từng pha và bảng 1.024 IP dùng bộ thử Rust.
+
+**A → D.** Giữ đường hủy, hạn mức, trạng thái và bộ đếm theo [v0.7](../contracts.md). Khi chẩn đoán PERF-08, ghi thời gian đến hàng đầu và hoàn tất ghi TLS ở các lượt chậm. Chưa có chứng cứ quy nguyên nhân cho tầng tiếp nhận.
+
+### Phạm vi và các bước kiểm thử
+
+**24-12-2026 · [CHG-006](../coordination.md) · [v0.7 của ứng viên](../contracts.md).** G7 đã ghép tại `11a4113`. Mốc đối chứng và quay lui là [bản đã đo `f31d5a7`](../g7/results.md). [Rà soát G7](../g7/review.md) cho thấy thời gian bắt tay chiếm chỗ của phiên ngay từ lúc nhận TCP. A đã triển khai [hai giới hạn độc lập](../g8/admission.md) cho cả hai hồ sơ SQL theo kế hoạch `f8a4a66`. [Staging](../g4/acceptance.md) vẫn mở 0/11.
 
 ### Kết quả kiểm tra riêng của A
 

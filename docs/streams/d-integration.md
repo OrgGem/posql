@@ -18,13 +18,19 @@
 | D5 | Đã ghép và kiểm tra trong lab | G4 đã push, mẫu B5.1 và số liệu A/C | [Kế hoạch G5](../g5.md) · Bộ đo ba đường, báo tiến độ và kết luận theo SHA | BASE-05, PERF-05, TAIL-05, COST-05, BACK-05 |
 | D6 | Đã nghiệm thu trong lab | G5 trên main, mẫu A/B/C | [Kế hoạch G6](../g6.md) · Client, bộ chấm điểm và khôi phục G5 | PAGE-06, REG-06, LOAD-06, OPS-06, BACK-06 |
 | D7 | Đạt 12/12 tiêu chí lab trên `f31d5a7` | Đối chứng G6, CHG-005 và bàn giao A/B/C | [G7](../g7.md) · Ghép, đo tải và quay lui | COMPAT-07, OPS-07, REG-07, LOAD-07, BACK-07 |
-| D8 | Đã ghép, đang nghiệm thu | CHG-006, G7 và bàn giao A/B/C | [G8](../g8.md) · Kiểm bản ghép, chấm 207 đường, quay về G7 | COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
+| D8 | Đã chấm 207 đường, còn PERF-08 | CHG-006, G7 và bàn giao A/B/C | [G8](../g8.md) · Kiểm bản ghép, chấm 207 đường, quay về G7 | COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G8
 
-**[G8](../g8.md) · Đã ghép D8.1–D8.3, chờ chạy đủ D8.4.** D giữ tài liệu chung, client, lab, image, CI và quyết định theo SHA. G7 đã vào [main tại 11a4113](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). So với [bản đã chấm](../g7/results.md) `f31d5a7`, chỉ đổi tài liệu. Giữ staging mở 0/11.
+**25-12-2026 · [Kết quả bản ghép b5d0933](../g8/results.md).** D đã tính lại đủ 69 đường REG-08, 24 đường LOAD-08 và 114 đường PERF-08 theo [kế hoạch](../g8/benchmark.md). Hai nhóm đầu đạt. [Báo cáo từng cặp](../g8/results.md) ghi cả cặp vượt ngưỡng. Giữ G7 `f31d5a7`. Cả hai hồ sơ đều đọc lại thành công sau SIGTERM. Không dùng CI của kế hoạch để xác nhận mã ứng viên.
+
+**D → A/B/C.** Tách phép tái hiện khỏi số liệu đã chấm. Ưu tiên Customers cỡ 1.000 ở một phiên và Sales cỡ 256 ở một, mười phiên. Giữ cả thứ tự G7 trước và G8 trước. Bàn giao phân vị từng trang và tải máy tại mỗi khoảng cho C, hàng đầu và phần ghi cho A, mẫu SQL cho B. Đổi bản ghép phải kiểm chức năng, hai image và chấm lại toàn bộ. Xem [cách review trên máy khác](../g8/scope.md#review-độc-lập).
+
+### Phạm vi và các bước kiểm thử
+
+**[G8](../g8.md) · Đã chạy D8.1–D8.4 theo lịch khóa trước.** D giữ tài liệu chung, client, lab, image, CI và quyết định theo SHA. G7 đã vào [main tại 11a4113](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). So với [bản đã chấm](../g7/results.md) `f31d5a7`, chỉ đổi tài liệu. Giữ staging mở 0/11.
 
 | Việc | Đầu vào và thao tác | Điều kiện bàn giao |
 |---|---|---|

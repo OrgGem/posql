@@ -18,11 +18,17 @@
 | B5 | Đã ghép và kiểm tra trong lab | Ánh xạ customers-v1, truy vấn chuẩn D5.1 | [Kế hoạch G5](../g5.md) · Khóa ngữ nghĩa, thử giảm chi phí compile theo số liệu | ROW-05, PLAN-05, BASE-05, TDS-05 |
 | B6 | Đã nghiệm thu trong lab | Parser 0.64 và CHG-004 | [Kế hoạch G6](../g6.md) · TOP int, LIMIT có kiểu và trường hợp từ chối | PLAN-06, REJ-06, PAGE-06 |
 | B7 | Đã ghép và kiểm tra compiler tại `f31d5a7` | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
-| B8 | Đã triển khai, đạt 30 ca compiler | CHG-006, khóa chính C xác minh, mẫu G6/G7 | [G8](../g8.md) · Bỏ chỉ định vị trí NULL trên hai khóa chính, giữ thứ tự SortKey | ORD-08, DATA-08, PLAN-08 |
+| B8 | Đạt ORD và DATA trên `b5d0933` | CHG-006, khóa chính C xác minh, mẫu G6/G7 | [G8](../g8.md) · Bỏ chỉ định vị trí NULL trên hai khóa chính, giữ thứ tự SortKey | ORD-08, DATA-08, PLAN-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G8
+
+**25-12-2026 · [Kết quả bản ghép b5d0933](../g8/results.md).** Đạt 30 ca compiler, 22 ca REJ-06 và 24 ca REJ-07. SqlClient kiểm SortKey qua bốn lệnh, 18 hàng mỗi hồ sơ. [Bốn mã băm](../evidence/g8/b5d0933/lab-20261224/functional/lab.json) khớp với C. Hai mẫu J giữ nguyên bind và metadata.
+
+**B → C/D.** Dùng lại SQL kỳ vọng của [ORD-08](../g8/order-by.md) để phân biệt chi phí kế hoạch PG và chi phí truyền. Chỉ thay đổi thứ tự với bằng chứng khóa không NULL. Nếu thử hai bản chỉ khác compiler, gắn nhãn chẩn đoán riêng vì G7/G8 còn khác đường đăng nhập.
+
+### Phạm vi và các bước kiểm thử
 
 **[CHG-006](../coordination.md) · [hợp đồng v0.7](../contracts.md) · tiêu chí `f8a4a66`.** B đã kiểm tra riêng `posql-compiler`. D tổng hợp kết quả trên bản ghép. Giữ [G7 tại `f31d5a7`](../g7/results.md) làm đối chứng. [Staging](../g4/acceptance.md) vẫn mở 0/11.
 

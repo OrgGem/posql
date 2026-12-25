@@ -2,7 +2,7 @@
 
 ## G8 · Tách chỗ bắt tay và chỗ phiên
 
-[ADR 0004](decisions/0004-g8.md) giữ năm crate và hai hồ sơ SQL của G7. Hai thay đổi nằm ở vòng đời kết nối và SQL gửi xuống PG. [Hợp đồng v0.7](contracts.md) áp dụng cho bản ghép G8.
+[ADR 0004](decisions/0004-g8.md) giữ năm crate và hai hồ sơ SQL của G7. Hai thay đổi nằm ở vòng đời kết nối và SQL gửi xuống PG. [Hợp đồng v0.7](contracts.md) áp dụng cho bản ghép G8. [G7 vẫn là mốc lab](g8/results.md).
 
 ```text
 SqlClient → TCP → A giữ chỗ bắt tay P và hạn mức IP
@@ -199,11 +199,14 @@ posql/
 ├── .github/workflows/g5.yml             D · tải ba đường, chỉ chạy thủ công
 ├── .github/workflows/g6.yml             D · đối chứng G5 và phân trang
 ├── .github/workflows/g7.yml             D · 93 đường đo thủ công
+├── .github/workflows/g8.yml             D · 207 đường đo thủ công, hai job nối tiếp
 ├── deploy/                             D · cấu hình, kiểm tra image và build cục bộ
 ├── crates/
 │   ├── posql-core/                     D · hợp đồng do A/B/C cùng duyệt
 │   ├── posql-server/                   D · ghép module, cấu hình, vòng lặp Tokio
 │   │   ├── src/main.rs                 A · xác thực và vòng đời phiên
+│   │   ├── src/admission.rs            A · hạn mức trước và sau xác thực, nguồn IP
+│   │   ├── src/login.rs                A · thời hạn và chuyển chỗ P sang S
 │   │   ├── src/config.rs               D · cấu hình và bí mật lúc chạy
 │   │   ├── src/health.rs               D · kiểm tra trạng thái trên loopback
 │   │   ├── src/metrics.rs              D · Prometheus
@@ -218,6 +221,7 @@ posql/
 │       ├── src/pagination.rs           C · thử riêng trên PostgreSQL tạm
 │       ├── src/profile.rs              C · đồng hồ PostgreSQL
 │       ├── src/sales.rs                C · kiểm thử hai bảng và quyền
+│       ├── src/sales/plans.rs          C · kế hoạch trên một triệu đơn
 │       ├── examples/sales_load.rs      C · đọc trực tiếp qua TLS
 │       └── examples/pg_load.rs         C/D · đối chứng trực tiếp
 ├── tests/
@@ -237,6 +241,11 @@ posql/
 │   ├── g7_lab.py                       D · ngữ nghĩa, TLS và quay lui G6
 │   ├── g7_load.py                      D · đo cùng RPC và LOAD-07
 │   ├── test_g7.py                      D · kiểm thử bộ chấm điểm
+│   ├── g8_lab.py                       D · ADM, PEER, LIFE, dữ liệu và quay lui G7
+│   ├── g8_load.py                      D · 114 đường so G7/G8
+│   ├── g8_verify.py                    D · đối chiếu đủ 207 đường
+│   ├── test_g8.py                      B/D · lịch và bộ chấm
+│   ├── test_g8_pg.py                   C · kiểm cây thực thi
 │   └── clients/dotnet/                 D · kiểm thử với Microsoft.Data.SqlClient
 └── docs/
     ├── status.md                       Mốc tích hợp và rủi ro liên luồng
@@ -256,7 +265,7 @@ posql/
     ├── g7.md                           Lịch ghép và phạm vi G7
     ├── g7/                             Mẫu, tiêu chí, phép đo và kết quả G7
     ├── g8.md                           Kế hoạch G8 và thứ tự ghép
-    ├── g8/                             Đặc tả SQL, tiếp nhận, PG, tiêu chí và lịch đo
+    ├── g8/                             SQL, tiếp nhận, PG, tiêu chí, kết quả và phạm vi
     ├── decisions/                      Lý do quyết định và hệ quả
     └── examples/                       Dữ liệu mẫu chạy độc lập
 ```

@@ -18,11 +18,17 @@
 | C5 | Đã ghép và kiểm tra trong lab | SQL chính xác B5.1, dữ liệu và lịch D5.1 | [Kế hoạch G5](../g5.md) · Đo từng thao tác PG, giảm lượt chuẩn bị dư khi an toàn | PLAN-05, CAN-05, COST-05, OPS-05 |
 | C6 | Đã nghiệm thu trong lab | SQL từ B6, PG tạm và TLS | [Kế hoạch G6](../g6.md) · Thực thi, phiên đã làm nóng và dọn lệnh | PLAN-06, LIVE-06, CAN-06, OPS-06 |
 | C7 | Đã ghép tại `f31d5a7`, đã kiểm riêng trong lab | Mẫu F/L, nguồn và kiểu từ B/D | [G7](../g7.md) · Hai bảng, kiểm quyền, cache theo OID | MAP-07, LIVE-07, CAN-07, LOAD-07 |
-| C8 | Đã kiểm riêng trong lab, chờ D chấm bản ghép | SQL của B, trạng thái phiên của A, lịch đo của D | [G8](../g8.md) · Giữ thứ tự dữ liệu, kiểm kế hoạch trên một triệu đơn và dọn phiên | DATA-08, PLAN-08, phối hợp LIFE-08, CAN-08, LOAD-08 và PERF-08 |
+| C8 | Đạt DATA và PLAN trên `b5d0933` | SQL của B, trạng thái phiên của A, lịch đo của D | [G8](../g8.md) · Giữ thứ tự dữ liệu, kiểm kế hoạch trên một triệu đơn và dọn phiên | DATA-08, PLAN-08, phối hợp LIFE-08, CAN-08, LOAD-08 và PERF-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G8
+
+**25-12-2026 · [Kết quả bản ghép b5d0933](../g8/results.md).** Đã kiểm lại trên checkout sạch với PG 17.12. [G7](../evidence/g8/b5d0933/lab-20261224/plans/million-before.json) có Sort ở 4/4 trang M, [G8](../evidence/g8/b5d0933/lab-20261224/plans/million-after.json) còn 0/4. Mỗi trang dùng hai Index Scan dưới Nested Loop. Không còn phiên hay khóa. L vẫn có Sort ở `middle1000`. [LOAD-08](../evidence/g8/b5d0933/lab-20261224/sales/result.json) đạt cả 12 cặp.
+
+**C → B/D.** Giữ SQL đối chứng đồng bộ. Phân tích riêng Customers 1.000 một phiên và Sales 256 một hoặc mười phiên, đo lượt trúng bộ đệm, kiểu plan, thời gian PG và hàng đầu. Chưa đổi cache hay tạo thêm chỉ mục. Theo dõi riêng biến động PID và tiến trình song song khi tái hiện sự cố lúc làm nóng M.
+
+### Phạm vi và các bước kiểm thử
 
 **Đã kiểm riêng trên PostgreSQL 17.12.** Mốc kế hoạch là `f8a4a66`. Đối chiếu [CHG-006](../coordination.md), [hợp đồng v0.7](../contracts.md) và [quy trình của C](../g8/plans.md). Giữ `f31d5a7` làm đối chứng G7. Kết quả dưới đây đến từ lần thử trước khi chốt mã. D cần chạy lại trên SHA sạch và tổng hợp [13 tiêu chí](../g8/acceptance.md).
 

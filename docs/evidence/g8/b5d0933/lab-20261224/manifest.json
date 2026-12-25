@@ -1,0 +1,195 @@
+{
+  "revision": "b5d09333349d1d09e833607ef3f2cfa738d90a37",
+  "criteria": "f8a4a66073f72bd949982721ad41db5ec5fe468c",
+  "program_sha256": {
+    "g5": "15156c326b5ca1024da2f84659157b2de47284fef85a268b74567777ae629bb0",
+    "g6": "739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969",
+    "g7-bin": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "posql-server": "1bf8b601437c78c6f7989c01ab84e6e2b6ec04c267871a0bf8da99fa43cdb501",
+    "pg_load": "98320b6b6addd989279aeba502e33e3ea3a699aab2ec039d2e0568ccd318d22a",
+    "sales_load": "30346a410857251e9007f2c6c971516176a807a735a2014d5ee13c0a022e781e",
+    "PoSQL.Smoke.dll": "350ab753566d205291865cbc28039cbe771e0cffe9006ad00144677224b2dd9d"
+  },
+  "tool_sha256": {
+    "tests/g7_diagnose.py": "a32d261ff9765c51dede424c9942af4e1fcf2e719374e5c58ce188fb98e638f8",
+    "tests/g7_lab.py": "8e497a83b818861e299e9041d414faf815ede57f355f919d9578eebaf2a7cb27",
+    "tests/g7_load.py": "c96ba4a91daab09148e1f25dc69c03d02ec2017ebd90e905bd273c0d39364a06",
+    "tests/g7_pg.py": "1146e1d60983b54423479439fb8a60ee687eaeea6b8568634ef2a0c66d278539",
+    "tests/g7_stall.py": "e89f34c020d46ea3a8b55b91bf0e77ed2c5c087772d70c4586dca86946099379",
+    "tests/g6_lab.py": "5d918ce263c836627a1be9008d4313833709a5c19905d211ab35d4be222bef2b",
+    "tests/g6_load.py": "818bc24143c82d7be5f1c5ff3c75b1d0105cc50dd6b0778c68c7e193348a414c",
+    "tests/g5_load.py": "5122b45086377a98a203251bb6d00475d3b63bf59cbcd9b7dc6f3bcf4ffc875c",
+    "tests/load.py": "19040798b1e4a89f5aa1b97cf3b88bb1fa62126a0bde6f91ff92fd2dafde76da",
+    "tests/g8_load.py": "9c42c5a3691f6d76c381a0660c25aec717fc920f53774cc759ff802f22dca40f",
+    "tests/g8_lab.py": "1931c307779cb6af46370f56a7bd0ee845ee49589a202728f9c063fb1e5df751",
+    "tests/g8_verify.py": "dbc3eda4d463f7488d2ca293b574a1bdc5ad6657cfe5a1eb79d51ffca582e5b0",
+    "tests/clients/dotnet/G8.cs": "9d1a4bf755e5b1ff7b1330723c33a12b8263b3930864f03acf5d73cc3ae46322",
+    "tests/clients/dotnet/Sales.cs": "17116fe1db5bd64d06690860768513cf80d06c07c806d90cb836e372ecb37e88",
+    "crates/posql-postgres/examples/sales_load.rs": "59e59bed4609faeaf2dfe6ed35557fdddbd22aeda212f09ac8a2e0c604b092fe",
+    "crates/posql-postgres/examples/pg_load.rs": "9f6bac886e41c08158e173b0851fe3b3ef7a03157f1c257287bf01239a6cf4f0"
+  },
+  "images": [
+    "sha256:27c4cf31cd5169652c77f9ddc208adb42c63c9c93c32d53a6730069adeac490d",
+    "sha256:b974a25d5d623615481d5ea5e64943681ec5f76f81a335960a0f9398a7141800"
+  ],
+  "acceptance": {
+    "ORD-08": true,
+    "DATA-08": true,
+    "PLAN-08": true,
+    "ADM-08": true,
+    "PEER-08": true,
+    "LIFE-08": true,
+    "COMPAT-08": true,
+    "CAN-08": true,
+    "OPS-08": true,
+    "BACK-08": true,
+    "REG-08": true,
+    "LOAD-08": true,
+    "PERF-08": false
+  },
+  "passed": false,
+  "lab_reference": "f31d5a7104647da5bb353f3414889f4907f4f028",
+  "staging_accepted": 0,
+  "scored_schedule_paths": 207,
+  "extra_calibration_paths": 6,
+  "series": {
+    "legacy/rejected/01": {
+      "mode": "calibrate",
+      "paths": 6,
+      "passed": false,
+      "start": "2026-12-24T19:47:01+00:00",
+      "end": "2026-12-24T19:54:36+00:00",
+      "violations": [
+        "A/A p95 rows=256 clients=10 trial=1"
+      ]
+    },
+    "legacy/calibration": {
+      "mode": "calibrate",
+      "paths": 6,
+      "passed": true,
+      "start": "2026-12-24T19:55:17+00:00",
+      "end": "2026-12-24T20:02:51+00:00",
+      "violations": []
+    },
+    "calibration": {
+      "mode": "calibrate",
+      "paths": 6,
+      "passed": true,
+      "start": "2026-12-24T23:16:05+00:00",
+      "end": "2026-12-24T23:23:39+00:00",
+      "violations": []
+    },
+    "legacy/reg": {
+      "mode": "reg",
+      "paths": 27,
+      "passed": true,
+      "start": "2026-12-24T20:03:02+00:00",
+      "end": "2026-12-24T22:45:28+00:00",
+      "violations": []
+    },
+    "legacy/pages": {
+      "mode": "pages",
+      "paths": 24,
+      "passed": true,
+      "start": "2026-12-24T22:45:39+00:00",
+      "end": "2026-12-24T23:15:51+00:00",
+      "violations": []
+    },
+    "compat": {
+      "mode": "compat",
+      "paths": 6,
+      "passed": true,
+      "start": "2026-12-24T23:23:52+00:00",
+      "end": "2026-12-24T23:31:26+00:00",
+      "violations": []
+    },
+    "sales": {
+      "mode": "sales",
+      "paths": 24,
+      "passed": true,
+      "start": "2026-12-24T23:31:40+00:00",
+      "end": "2026-12-25T00:01:50+00:00",
+      "violations": []
+    },
+    "probe": {
+      "mode": "probe",
+      "paths": 2,
+      "passed": true,
+      "start": "2026-12-24T19:29:14+00:00",
+      "end": "2026-12-24T19:29:22+00:00",
+      "violations": []
+    },
+    "quick": {
+      "mode": "quick",
+      "paths": 10,
+      "passed": true,
+      "start": "2026-12-24T19:29:30+00:00",
+      "end": "2026-12-24T19:30:04+00:00",
+      "violations": []
+    },
+    "legacy/probe": {
+      "mode": "probe",
+      "paths": 4,
+      "passed": true,
+      "start": "2026-12-24T19:26:53+00:00",
+      "end": "2026-12-24T19:27:08+00:00",
+      "violations": []
+    },
+    "legacy/quick": {
+      "mode": "quick",
+      "paths": 9,
+      "passed": true,
+      "start": "2026-12-24T19:27:15+00:00",
+      "end": "2026-12-24T19:27:54+00:00",
+      "violations": []
+    },
+    "legacy/g5-probe": {
+      "mode": "probe",
+      "paths": 15,
+      "passed": true,
+      "start": "2026-12-24T19:25:23+00:00",
+      "end": "2026-12-24T19:26:13+00:00",
+      "violations": []
+    },
+    "perf/customers": {
+      "mode": "perf",
+      "paths": 30,
+      "passed": false,
+      "start": "2026-12-25T00:02:04+00:00",
+      "end": "2026-12-25T00:39:51+00:00",
+      "violations": [
+        "customers walk1000 x1 pair 2"
+      ]
+    },
+    "perf/sales": {
+      "mode": "perf",
+      "paths": 30,
+      "passed": false,
+      "start": "2026-12-25T00:40:04+00:00",
+      "end": "2026-12-25T01:17:52+00:00",
+      "violations": [
+        "sales walk256 x1 pair 3",
+        "sales walk256 x10 pair 1"
+      ]
+    },
+    "perf/million": {
+      "mode": "perf",
+      "paths": 54,
+      "passed": true,
+      "start": "2026-12-25T01:19:03+00:00",
+      "end": "2026-12-25T02:27:28+00:00",
+      "violations": []
+    }
+  },
+  "supplement": {
+    "lifecycle_sha256": "448b940f85d326ce6473904abd68e840e05a09339c0f5c978615ca2a8de3fb8a",
+    "description": "Separate Linux lab after the scored series, using the same Release and Debug client hashes."
+  },
+  "interrupted_series": [
+    {
+      "folder": "perf/interrupted/million-initial",
+      "completed": 0,
+      "phase": "warmup"
+    }
+  ]
+}

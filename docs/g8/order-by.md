@@ -1,6 +1,6 @@
 # G8 · Thứ tự theo khóa chính
 
-**Đề xuất [CHG-006](../coordination.md) cho [hợp đồng v0.7](../contracts.md).** [Luồng B](../streams/b-compiler.md) chỉ đổi SQL đích ở hai nơi trong compiler. Giữ tập T-SQL, giá trị trả về và quyền của [G7](../g7/results.md). [Kế hoạch G8](../g8.md) chưa được nghiệm thu.
+**[ORD-08 đã đạt](results.md) · [CHG-006](../coordination.md) cho [hợp đồng v0.7](../contracts.md).** [Luồng B](../streams/b-compiler.md) chỉ đổi SQL đích ở hai nơi trong compiler. Giữ tập T-SQL, giá trị trả về và quyền của [G7](../g7/results.md). [G8](../g8.md) vẫn còn PERF-08.
 
 ## Căn cứ và phạm vi
 
@@ -12,7 +12,7 @@ PostgreSQL mặc định xếp NULL cuối khi tăng dần và đầu khi giảm
 
 So riêng từng khóa sau khi phân giải tên và kiểm tra bí danh. Cột cuối là đoạn SQL chính xác trong `QueryPlan.sql`. Phần còn lại phải trùng từng byte với G7.
 
-| T-SQL đã chấp nhận | G7 · `f31d5a7` | G8 đề xuất |
+| T-SQL đã chấp nhận | G7 · `f31d5a7` | G8 · `b5d0933` |
 |---|---|---|
 | Customers · `Id` hoặc `Id ASC` | `customer_id ASC NULLS FIRST` | `customer_id ASC` |
 | Customers · `Id DESC` | `customer_id DESC NULLS LAST` | `customer_id DESC` |

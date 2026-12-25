@@ -6,7 +6,7 @@
 
 ## v0.7 · CHG-006
 
-**Đã ghép để kiểm tra trong lab.** [G8](g8.md) giữ kiểu Rust của `posql-core`, ánh xạ, cú pháp, TDS và quyền đọc v0.6. Thay đổi tác động đến thời điểm cấp chỗ, cách đọc số liệu vận hành và SQL PostgreSQL nội bộ. Ví dụ v0.6 và các báo cáo G6/G7 bên dưới vẫn mô tả phiên bản đã kiểm.
+**Đã kiểm trên [ứng viên b5d0933](g8/results.md).** Giữ v0.6 làm mốc lab do PERF-08. [G8](g8.md) giữ kiểu Rust của `posql-core`, ánh xạ, cú pháp, TDS và quyền đọc v0.6. Thay đổi tác động đến thời điểm cấp chỗ, cách đọc số liệu vận hành và SQL PostgreSQL nội bộ. Ví dụ v0.6 và các báo cáo G6/G7 bên dưới vẫn mô tả phiên bản đã kiểm.
 
 | Giao diện | G7 | G8 và người kiểm |
 |---|---|---|

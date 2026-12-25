@@ -1,0 +1,19 @@
+{
+  "mode": "perf",
+  "updated_utc": "2026-12-25T01:18:25+00:00",
+  "completed": 0,
+  "total": 54,
+  "phase": "error",
+  "current": {
+    "workload": "million",
+    "position": "middle",
+    "rows": 256,
+    "clients": 10,
+    "trial": 1,
+    "path": "g7_a",
+    "calibration": true
+  },
+  "elapsed_s": 33.4,
+  "remaining_step_s": 0,
+  "estimated_end_utc": null
+}

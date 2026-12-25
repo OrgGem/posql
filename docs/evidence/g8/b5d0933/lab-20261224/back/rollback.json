@@ -1,0 +1,22 @@
+{
+  "customers-v1": {
+    "refused_ms": 0.9284839907195419,
+    "restored_ms": 410.0817969883792,
+    "drained_ms": 425.9748850017786,
+    "queries": 11,
+    "rejected": 11,
+    "verified_rows": 2501,
+    "sessions_after": 0,
+    "locks_after": 0
+  },
+  "sales-v2": {
+    "refused_ms": 1.045179000357166,
+    "restored_ms": 409.86576001159847,
+    "drained_ms": 420.22702799295075,
+    "queries": 12,
+    "rejected": 0,
+    "verified_rows": 2502,
+    "sessions_after": 0,
+    "locks_after": 0
+  }
+}

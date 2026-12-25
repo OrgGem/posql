@@ -1,6 +1,6 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
-**[Kế hoạch G8](docs/g8.md) · 4 luồng, 16 đầu việc.** Ưu tiên [ORDER BY theo khóa chính](docs/g8/order-by.md) và [giới hạn trước đăng nhập](docs/g8/admission.md). [13 tiêu chí](docs/g8/acceptance.md) đang ở bước đề xuất. Bản chạy hiện tại là [G7 trên main](https://github.com/OrgGem/posql/commit/11a41134e0aed00b19d4de41fc2f0f4116603788). [Staging](docs/g4/acceptance.md) vẫn mở 0/11.
+**[G8 · Bản review b5d0933](docs/g8/results.md) đạt 12/13 tiêu chí lab.** Đã đo 207 đường. [Giới hạn trước đăng nhập](docs/g8/admission.md) và [ORDER BY theo khóa chính](docs/g8/order-by.md) đạt kiểm tra chức năng. PERF-08 còn cặp vượt ngưỡng nên giữ G7 làm mốc lab. [Mức đáp ứng yêu cầu ban đầu](docs/g8/scope.md) · [Bàn giao bốn luồng](docs/status.md#bàn-giao-g8) · [Staging mở 0/11](docs/g4/acceptance.md).
 
 **[G7 · Phiên và đơn hàng](docs/g7/results.md) · Đạt 12/12 tiêu chí lab trên `f31d5a7`.** Bản `f31d5a7` giảm số lần chờ PostgreSQL và gửi theo nhóm tối đa tám hàng. [Lần tối ưu trước](docs/g7/results-a839330.md) đạt 11/12. [Hồ sơ ban đầu](docs/g7/results-519a6cc.md) giữ đủ ba lượt vượt ngưỡng. Ở cấu hình mặc định `customers-v1`, ứng dụng giữ phạm vi G6. Bật `POSQL_SQL_PROFILE=sales-v2` trên gateway thử riêng để dùng [lệnh phiên, INNER JOIN, COUNT, ISNULL và bit](docs/g7/workload.md). Staging tiếp tục mở ở 0/11.
 
