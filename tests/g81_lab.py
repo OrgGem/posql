@@ -97,6 +97,7 @@ def paused_service(cid, pg, folder, cert, login, binary, sales):
         require(state["posql_rows_total"] == 256, "missing full page")
         require(state["posql_log_written_total"] == 0 and state["posql_log_attempted_total"] >= 3
                 and state["posql_log_queue_depth"] > 0, "expected pending events")
+        require(state["posql_session_io_errors_total"] == 0, "clean SqlClient session counted as I/O error")
         yield service, reader, capacity, state["posql_rows_total"]
 
 
@@ -113,7 +114,7 @@ def paused_writer(cid, pg, folder, cert, login, binary, sales):
     args = cid, pg, folder, cert, login, binary, sales
     with paused_service(*args) as (service, reader, capacity, rows):
         log = service.log
-        paused = dict(rows=rows)
+        paused = dict(rows=rows, clean_session_io_errors=service.metric("session_io_errors_total"))
 
         def collect():
             # Nonblocking after resume. Include records produced by the

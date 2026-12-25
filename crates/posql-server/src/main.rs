@@ -19,7 +19,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::{
-    io::{AsyncRead, AsyncWrite},
+    io::{AsyncBufRead, AsyncBufReadExt, AsyncRead, AsyncWrite},
     net::{TcpListener, TcpStream},
     sync::Semaphore,
     task::JoinSet,
@@ -39,7 +39,7 @@ struct Gateway {
 impl Gateway {
     async fn serve(&self, socket: TcpStream, id: u64, mut permit: Permit) -> io::Result<()> {
         socket.set_nodelay(true)?;
-        let (stream, pg) = login::establish(
+        let established = login::establish(
             &mut permit,
             &self.metrics,
             &self.settings.auth,
@@ -51,9 +51,39 @@ impl Gateway {
             },
             async || Session::connect(&self.settings.backend).await,
         )
-        .await?;
+        .await;
+        let Some((stream, pg)) = login_outcome(established)? else {
+            return Ok(());
+        };
         requests(stream, pg, id, self.settings.sql_profile, &self.metrics).await
     }
+}
+
+// These outcomes already have admission / login accounting. A failed write
+// of the rejection or LOGINACK still propagates to the session task.
+fn login_outcome<T>(result: io::Result<T>) -> io::Result<Option<T>> {
+    use io::ErrorKind::{Interrupted, PermissionDenied, TimedOut, UnexpectedEof};
+    match result {
+        Ok(session) => Ok(Some(session)),
+        Err(err) => match err.kind() {
+            PermissionDenied | Interrupted | TimedOut | UnexpectedEof => Ok(None),
+            _ => Err(err),
+        },
+    }
+}
+
+async fn next_request(
+    input: &mut (impl AsyncBufRead + Unpin),
+) -> io::Result<Option<(u8, Vec<u8>)>> {
+    // Only EOF between requests is a clean close. Peek through the existing
+    // buffer so the same timeout covers both idle time and the entire frame.
+    timeout(Duration::from_secs(60), async {
+        if input.fill_buf().await?.is_empty() {
+            return Ok(None);
+        }
+        tds::receive(input).await.map(Some)
+    })
+    .await?
 }
 
 /// Only authenticated sessions reach this loop. NOCOUNT belongs to this
@@ -71,7 +101,9 @@ async fn requests(
     let mut input = tokio::io::BufReader::new(reader);
     let write_timeout = Duration::from_secs(10);
     for request in 1_u64.. {
-        let (kind, packet) = timeout(Duration::from_secs(60), tds::receive(&mut input)).await??;
+        let Some((kind, packet)) = next_request(&mut input).await? else {
+            break;
+        };
         if kind == stream::ATTENTION && packet.is_empty() {
             // Late arrival after the previous DONE. No active PG command.
             timeout(
@@ -247,9 +279,8 @@ async fn main() -> io::Result<()> {
                 id = id.wrapping_add(1);
                 let service = gateway.clone();
                 sessions.spawn(async move {
-                    // Stage counters are independent of logging and do not emit
-                    // one line for each transport error or normal disconnect.
-                    let _ = service.serve(socket, id, permit).await;
+                    let result = service.serve(socket, id, permit).await;
+                    service.metrics.session_finished(result);
                 });
             }
         }
@@ -373,6 +404,78 @@ mod tests {
         let mut ack = SET_DONE;
         ack[1] = 0x20;
         assert_eq!(tds::receive(peer).await.unwrap(), (4, ack.to_vec()));
+    }
+
+    #[test]
+    fn session_io_distinguishes_login_denial_from_write_failure() {
+        use io::ErrorKind::{BrokenPipe, Interrupted, PermissionDenied, TimedOut, UnexpectedEof};
+        let metrics = Metrics::default();
+        assert_eq!(login_outcome(Ok(7)).unwrap(), Some(7));
+        for kind in [PermissionDenied, Interrupted, TimedOut, UnexpectedEof] {
+            assert_eq!(login_outcome::<()>(Err(kind.into())).unwrap(), None);
+        }
+        let error = io::Error::new(BrokenPipe, "private fixture text");
+        let failed = login_outcome::<()>(Err(error));
+        assert_eq!(failed.as_ref().unwrap_err().kind(), BrokenPipe);
+        metrics.session_finished(failed.map(|_| ()));
+        let text = metrics.render(Default::default());
+        assert!(text.contains("# TYPE posql_session_io_errors_total counter\n"));
+        assert!(text.contains("posql_session_io_errors_total 1\n"));
+        assert!(!text.contains("private fixture text"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn session_io_counts_idle_timeout_and_truncation_but_not_clean_eof() {
+        let metrics = Metrics::default();
+        let calls = Cell::new(0);
+        let serve = |socket| {
+            requests(
+                socket,
+                Orders {
+                    calls: &calls,
+                    overflow: false,
+                },
+                1,
+                SqlProfile::SalesV2,
+                &metrics,
+            )
+        };
+        let (mut peer, socket) = duplex(1024);
+        let (result, ()) = tokio::join!(serve(socket), async {
+            assert_eq!(batch(&mut peer, "SET NOCOUNT ON").await, SET_DONE);
+            drop(peer);
+        });
+        result.as_ref().unwrap();
+        metrics.session_finished(result);
+        assert!(
+            metrics
+                .render(Default::default())
+                .contains("posql_session_io_errors_total 0\n")
+        );
+
+        let (mut peer, socket) = duplex(32);
+        peer.write_all(&[1, 1, 0]).await.unwrap();
+        drop(peer);
+        let truncated = serve(socket).await;
+        assert_eq!(
+            truncated.as_ref().unwrap_err().kind(),
+            io::ErrorKind::UnexpectedEof
+        );
+        metrics.session_finished(truncated);
+
+        let (_idle_peer, socket) = duplex(32);
+        let start = tokio::time::Instant::now();
+        let expired = serve(socket).await;
+        assert_eq!(
+            expired.as_ref().unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+        assert!(start.elapsed() >= Duration::from_secs(60));
+        metrics.session_finished(expired);
+        let text = metrics.render(Default::default());
+        assert!(text.contains("posql_session_io_errors_total 2\n"));
+        assert!(text.contains("posql_queries_failed_total 0\n"));
+        assert_eq!(calls.get(), 0);
     }
 
     #[tokio::test]

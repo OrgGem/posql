@@ -16,6 +16,8 @@
 | LOG-81 · V3 | [Bộ ghi sự kiện](g8.1/operations.md) có giới hạn, không chờ, số liệu riêng khi mất log | Đếm truy vấn, phiên, lỗi và hủy độc lập. Giữ định dạng profile và tính đầy đủ khi đo chẩn đoán |
 | TLS-81 · V5 | Xác nhận chính sách TLS 1.2 có forward secrecy phía TDS trên binary và cả hai image | Không thay xác minh danh tính hai chặng, hủy qua PG, phiên bản TDS hay client |
 
+**Cách đọc số liệu sau review `6655f71`.** Trước đây `posql_login_failures_total` gộp mọi 18456. Trong v0.7.1, một LOGIN7 bị từ chối do IP đang tạm dừng chỉ tăng `posql_login_cooldown_rejected_total`. Phản hồi 18456 và thời hạn tạm dừng giữ nguyên. [Quy tắc vận hành](g8.1/operations.md#đọc-số-liệu-sau-review) phân biệt lỗi đăng nhập, từ chối theo chính sách và lỗi I/O.
+
 [Hồ sơ bằng chứng](g8.1/acceptance.md) bổ sung băm từng mẫu, cờ NOCOUNT lúc quay lui và các ca CI. Hành vi thông thường vẫn theo hợp đồng bên dưới.
 
 ## v0.7 · CHG-006

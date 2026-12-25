@@ -2,6 +2,20 @@
 
 **CHG-007 áp dụng cho ứng viên v0.7.1.** [Mã tiếp nhận TLS](../../crates/posql-tds/src/tls.rs), [bộ ghi](../../crates/posql-server/src/logging.rs) và [phép kiểm lab](../../tests/g81_lab.py) thực hiện các yêu cầu dưới đây. [Luồng A](../streams/a-tds.md#bàn-giao-g81) dùng mã `b5d0933` và [hồ sơ G8](../g8/results.md) tại `eaa4db2`. D ghi quyết định và SHA trước khi sửa. [Quy tắc v0.7](../g8/admission.md) vẫn mô tả đúng G8. Mọi phép thử dưới đây dùng mô hình trong bộ nhớ hoặc client lab hợp lệ trên loopback với PG tạm. [Staging](../g4/acceptance.md) mở 0/11.
 
+## Đọc số liệu sau review
+
+Trên [nhánh review](https://github.com/OrgGem/posql/tree/review/g8.1-performance) tại `6655f71`, phản hồi 18456 khi IP bị tạm dừng tăng cả tổng lần đăng nhập thất bại và bộ đếm lý do. Quy tắc đó phù hợp với [G8](../g8/admission.md), nhưng làm tăng số liệu thất bại khi không kiểm thông tin đăng nhập. Bản sửa tách các quyết định này mà vẫn giữ phản hồi TDS, bộ nhớ lịch sử và hạn chờ của IP.
+
+| Tình huống | Bộ đếm tăng một lần |
+|---|---|
+| Từ chối TCP khi IP đang tạm dừng | `posql_cooldown_rejected_total` |
+| LOGIN7 bị chặn do tạm dừng, kể cả lúc chuyển P sang S | `posql_login_cooldown_rejected_total`. Không cộng `posql_login_failures_total` |
+| LOGIN7 bị từ chối vì cú pháp hoặc xác thực, hoặc không mở được PG | `posql_login_failures_total`. Chỉ trường hợp sai thông tin xác thực hoặc database với LOGIN7 đúng cấu trúc mới tính vào cửa sổ lỗi IP |
+| Hết S sau khi xác thực | `posql_sessions_rejected_total` |
+| Lỗi I/O kết thúc tác vụ phiên, gồm chờ đọc lệnh quá 60 giây, gói dở hoặc lỗi ghi | `posql_session_io_errors_total`. Đóng bình thường giữa hai lệnh, phản hồi từ chối hoàn chỉnh và dừng theo yêu cầu không tăng số này |
+
+Đọc bộ đếm I/O cùng các bộ đếm theo giai đoạn. Một kết nối lỗi có thể đã đóng góp vào số lỗi truy vấn hoặc số lượt hủy. Không cộng chúng để suy ra số phiên khác nhau. Không ghi nội dung lỗi thô, SQL, IP hay dữ liệu người dùng. Khi quay về `6655f71`, đổi truy vấn giám sát theo phiên bản. Bộ đếm I/O chưa có ở mốc đó.
+
 ## A81.1 · V3 · LOG-81
 
 **Ưu tiên đầu tiên.** [Vòng xử lý phiên](../../crates/posql-server/src/main.rs) và [đường truyền hàng](../../crates/posql-server/src/stream.rs) đang gọi `eprintln!` trong tác vụ Tokio. C còn có [bản ghi chẩn đoán PG](../../crates/posql-postgres/src/profile.rs). Khi nơi nhận ghi chậm, cả ba đường cần tiếp tục phục vụ trong ngân sách hiện tại.

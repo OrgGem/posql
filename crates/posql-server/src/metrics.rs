@@ -3,6 +3,7 @@ use crate::admission::Snapshot;
 use posql_tds::CipherSuite;
 use std::{
     fmt::Write,
+    io,
     sync::atomic::{AtomicU64, Ordering::Relaxed},
     time::Duration,
 };
@@ -78,6 +79,7 @@ pub struct Metrics {
     pub login_read_errors: Counter,
     pub login_timeouts: Counter,
     pub sessions_rejected: Counter,
+    session_io_errors: Counter,
     pub login_failures: Counter,
     pub session_commands: Counter,
     pub queries_started: Counter,
@@ -91,6 +93,13 @@ pub struct Metrics {
 }
 
 impl Metrics {
+    /// One terminal I/O failure per task, independent of per-stage counters.
+    pub fn session_finished(&self, result: io::Result<()>) {
+        if result.is_err() {
+            self.session_io_errors.inc();
+        }
+    }
+
     pub fn tls_accepted(&self, suite: CipherSuite) {
         match suite {
             CipherSuite::RsaAes128Gcm => self.tls_rsa128.inc(),
@@ -157,6 +166,7 @@ impl Metrics {
             ("login_read_errors", &self.login_read_errors),
             ("login_timeouts", &self.login_timeouts),
             ("sessions_rejected", &self.sessions_rejected),
+            ("session_io_errors", &self.session_io_errors),
             ("login_failures", &self.login_failures),
             ("session_commands", &self.session_commands),
             ("queries_started", &self.queries_started),

@@ -37,14 +37,15 @@ async fn before<T>(
 
 async fn reject<T>(stream: &mut (impl AsyncWrite + Unpin), number: u32) -> io::Result<T> {
     tds::send(stream, &tds::error(number, false)).await?;
-    Err(io::Error::other("login denied"))
+    // Only a completed denial is a policy outcome. A failed write above
+    // retains its transport error for the session supervisor.
+    Err(io::ErrorKind::PermissionDenied.into())
 }
 
 async fn cooldown<T>(stream: &mut (impl AsyncWrite + Unpin), metrics: &Metrics) -> io::Result<T> {
-    // Count the single 18456 decision separately from TCP refusals. No
-    // credential failure is recorded and the cooldown deadline is unchanged.
+    // A policy refusal uses the same wire error as a failed login, but
+    // does not indicate an authentication or backend failure.
     metrics.login_cooldown_rejected.inc();
-    metrics.login_failures.inc();
     reject(stream, 18456).await
 }
 
@@ -96,30 +97,41 @@ where
                 metrics.login_failures.inc();
                 return reject(&mut stream, 18456).await;
             }
-            match permit.promote()? {
-                Promotion::Granted => (),
-                Promotion::Cooldown => return cooldown(&mut stream, metrics).await,
-                Promotion::Full => {
-                    metrics.sessions_rejected.inc();
-                    return reject(&mut stream, 50002).await;
-                }
-            }
-            permit.check_login()?;
-            let pg = match connect().await {
-                Ok(pg) => pg,
-                Err(_) => {
-                    permit.check_login()?;
-                    metrics.login_failures.inc();
-                    return reject(&mut stream, 50002).await;
-                }
-            };
-            permit.check_login()?;
-            tds::send(&mut stream, &tds::login_ack()).await?;
-            permit.check_login()?;
-            Ok((stream, pg))
+            open_session(permit, metrics, stream, connect).await
         },
     )
     .await
+}
+
+// A successful credential check does not reserve a session. Admission must
+// recheck the peer atomically with promotion before any backend I/O.
+async fn open_session<S: AsyncWrite + Unpin, C>(
+    permit: &mut Permit,
+    metrics: &Metrics,
+    mut stream: S,
+    connect: impl AsyncFnOnce() -> Result<C, &'static str>,
+) -> io::Result<(S, C)> {
+    match permit.promote()? {
+        Promotion::Granted => (),
+        Promotion::Cooldown => return cooldown(&mut stream, metrics).await,
+        Promotion::Full => {
+            metrics.sessions_rejected.inc();
+            return reject(&mut stream, 50002).await;
+        }
+    }
+    permit.check_login()?;
+    let pg = match connect().await {
+        Ok(pg) => pg,
+        Err(_) => {
+            permit.check_login()?;
+            metrics.login_failures.inc();
+            return reject(&mut stream, 50002).await;
+        }
+    };
+    permit.check_login()?;
+    tds::send(&mut stream, &tds::login_ack()).await?;
+    permit.check_login()?;
+    Ok((stream, pg))
 }
 
 #[cfg(test)]
@@ -175,6 +187,22 @@ mod tests {
     async fn response(mut peer: DuplexStream, expected: Vec<u8>) {
         assert_eq!(tds::receive(&mut peer).await.unwrap(), (4, expected));
         assert_eq!(peer.read(&mut [0; 1]).await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn completed_denial_is_distinct_from_a_failed_response_write() {
+        for number in [18456, 50002] {
+            let (peer, mut socket) = duplex(512);
+            let error = reject::<()>(&mut socket, number).await.unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+            drop(socket);
+            response(peer, tds::error(number, false)).await;
+
+            let (peer, mut socket) = duplex(512);
+            drop(peer);
+            let error = reject::<()>(&mut socket, number).await.unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
+        }
     }
 
     #[tokio::test(start_paused = true)]
@@ -257,38 +285,76 @@ mod tests {
         );
         let report = metrics.render(gate.snapshot());
         assert!(report.contains("posql_login_failures_total 3\n"));
+        assert!(report.contains("posql_login_cooldown_rejected_total 0\n"));
         assert!(report.contains("posql_sessions_rejected_total 0\n"));
         assert!(report.contains("posql_cooldown_rejected_total 1\n"));
     }
 
     #[tokio::test(start_paused = true)]
     async fn auth_cooldown_before_verification_has_one_generic_response_and_no_pg() {
+        let auth = Login::new("u", "p").unwrap();
+        // An invalid body would fail before promotion if the first policy
+        // check were missing. Both fixtures must take the same cooldown path.
+        for malformed in [false, true] {
+            let gate = gate();
+            let metrics = Metrics::default();
+            let mut pending = accept(&gate, &metrics);
+            accept(&gate, &metrics).failed_login().unwrap();
+            let (mut peer, socket) = duplex(512);
+            let mut data = fixture();
+            if malformed {
+                data[8] = 0;
+            }
+            peer.write_all(&data).await.unwrap();
+            let result = establish(
+                &mut pending,
+                &metrics,
+                &auth,
+                ready(Ok(socket)),
+                async |s| Ok(s),
+                unexpected_pg,
+            )
+            .await;
+            assert!(result.is_err());
+            drop(pending);
+            check_cooldown(peer, &gate, &metrics).await;
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn auth_cooldown_at_promotion_has_one_generic_response_and_no_pg() {
         let gate = gate();
         let metrics = Metrics::default();
         let auth = Login::new("u", "p").unwrap();
         let mut pending = accept(&gate, &metrics);
-        accept(&gate, &metrics).failed_login().unwrap();
-        let (mut peer, socket) = duplex(512);
+        let (mut peer, mut socket) = duplex(512);
         peer.write_all(&fixture()).await.unwrap();
-        let result = establish(
-            &mut pending,
-            &metrics,
-            &auth,
-            ready(Ok(socket)),
-            async |s| Ok(s),
-            async || -> Result<(), &'static str> { panic!("PG must not be opened") },
-        )
-        .await;
+        let (kind, login) = tds::receive(&mut socket).await.unwrap();
+        assert_eq!(kind, 0x10);
+        assert!(pending.login_allowed().unwrap());
+        assert_eq!(auth.check(&login), LoginStatus::Accepted);
+        drop(login);
+        // Model a concurrent policy change precisely between the two checks.
+        accept(&gate, &metrics).failed_login().unwrap();
+        let result = open_session(&mut pending, &metrics, socket, unexpected_pg).await;
         assert!(result.is_err());
         drop(pending);
+        check_cooldown(peer, &gate, &metrics).await;
+    }
+
+    async fn unexpected_pg() -> Result<(), &'static str> {
+        panic!("PG must not be opened")
+    }
+
+    async fn check_cooldown(peer: DuplexStream, gate: &Arc<Admission>, metrics: &Metrics) {
         response(peer, tds::error(18456, false)).await;
         assert_eq!(metrics.login_cooldown_rejected.get(), 1);
-        assert_eq!(metrics.login_failures.get(), 1);
+        assert_eq!(metrics.login_failures.get(), 0);
         assert_eq!(metrics.cooldown_rejected.get(), 0);
         assert_eq!(metrics.sessions_rejected.get(), 0);
         assert_eq!((gate.snapshot().sessions, gate.snapshot().preauth), (0, 0));
         advance(Duration::from_secs(30)).await;
-        assert!(accept(&gate, &metrics).login_allowed().unwrap());
+        assert!(accept(gate, metrics).login_allowed().unwrap());
     }
 
     #[tokio::test(start_paused = true)]

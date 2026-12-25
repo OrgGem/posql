@@ -34,6 +34,7 @@ Mỗi tiến trình giới hạn riêng số kết nối đang bắt tay và s�
 
 - `/ready` trả 503 khi đang rút phiên, khi một trong hai ngân sách toàn cục đầy hoặc khi probe PG không thành công. Hết chỗ riêng của một IP vẫn cho phép kiểm tra sẵn sàng chung.
 - `posql_sessions_active` đếm từ lúc xác thực hợp lệ và được cấp chỗ, gồm cả bước kết nối PG. Dùng thêm `posql_preauth_active`. Kiểm riêng số lần từ chối theo nguyên nhân và số lần hết hạn. Hai số đếm không dùng chung đơn vị với số tác vụ song song trong PG.
+- [G8.1 sau review](../docs/g8.1/operations.md#đọc-số-liệu-sau-review) tách `posql_login_cooldown_rejected_total` khỏi `posql_login_failures_total`. Số lỗi đăng nhập vẫn bao gồm lỗi mở PG. Theo dõi `posql_session_io_errors_total` khi điều tra phiên mất kết nối, hết hạn đọc hoặc lỗi ghi. Đối chiếu với bộ đếm theo giai đoạn, tránh cộng nhiều lần cùng một sự cố.
 - Khi quay lại G7, khôi phục cả binary, cấu hình và cách đọc số liệu cũ. Làm theo [BACK-08](../docs/g8/acceptance.md) trên loopback. Không tự phát lại trang chưa đóng xong.
 
 ## Trước khi thử trên staging
