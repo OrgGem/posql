@@ -17,7 +17,7 @@ use std::sync::Arc;
 use transaction::{Cleanup, ReadTransaction};
 
 use futures_util::{Stream, StreamExt, TryStreamExt, pin_mut};
-use posql_core::{Column, Kind, QueryPlan, Source, SqlProfile, Value};
+use posql_core::{Column, Kind, MAX_ROWS, QueryPlan, Source, SqlProfile, Value};
 use tokio::{
     runtime::Handle,
     sync::mpsc::{Sender, error::TrySendError},
@@ -26,7 +26,6 @@ use tokio::{
 };
 use tokio_postgres::{Client, GenericClient, NoTls, Row, Statement, types::Type};
 
-const MAX_ROWS: usize = 1_000;
 const MAX_ROW_BYTES: usize = 1 << 20;
 const MAX_NAME_UNITS: usize = 50;
 const MISMATCH: &str = "Unexpected PostgreSQL result type";
