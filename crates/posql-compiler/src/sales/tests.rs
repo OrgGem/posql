@@ -331,8 +331,9 @@ fn only_verified_shapes_and_parameters_reach_sales_plans() {
     reject(&K1.replace(" AS Total", ""), &[]);
     reject(&K1.replace(" AS Total", " Total"), &[]);
     reject(&K1.replace("COUNT(*) AS Total", "Total = COUNT(*)"), &[]);
-    for expr in ["NULL", "-1", "1001", "2147483648", "@other"] {
+    for expr in ["NULL", "-1", "1001", "1002", "2147483647", "2147483648", "@other"] {
         reject(&J1.replace("@take", expr), &[]);
+        reject(&j2().replace("@take", expr), &[("@after".into(), Some(256))]);
     }
     reject(J1, &[("@take".into(), Some(-1))]);
     reject(
