@@ -1,6 +1,6 @@
 use super::*;
+use workload::{CUSTOMERS, FIRST, NEXT};
 
-const CUSTOMERS: &str = "SELECT [Id], [Name] FROM dbo.Customers ORDER BY [Id]";
 const CUSTOMERS_SQL: &str =
     "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers";
 const RANGE: &str = "SELECT Id, Name FROM dbo.Customers WHERE @lo <= Id AND Id < @hi ORDER BY Id";
@@ -476,9 +476,6 @@ fn aliases_must_not_change_ordered_keys() {
     );
 }
 
-const FIRST: &str = "SELECT TOP (@take) Id, Name FROM dbo.Customers ORDER BY Id ASC";
-const NEXT: &str = "SELECT TOP (@take) Id, Name FROM dbo.Customers WHERE Id > @last ORDER BY Id";
-
 #[test]
 fn page_size_is_a_typed_bind_checked_on_every_request() {
     let all = compile(CUSTOMERS, &[]).unwrap();
@@ -652,14 +649,14 @@ fn all_rpc_slots_can_be_bound_in_reverse_order_and_reused() {
 // Run explicitly with --release --ignored --nocapture. Keep the measurements
 // independent of PostgreSQL, the TDS encoder and tracing in the gateway.
 #[test]
-#[ignore = "G5/G7 compiler diagnostics, run with --release --ignored --nocapture"]
+#[ignore = "G5/G8.1 compiler diagnostics, run with --release --ignored --nocapture"]
 fn measure_compile() {
     use std::{hint::black_box, time::Instant};
 
     const N: usize = 20_000;
     let binds = [("@hi".into(), Some(257)), ("@lo".into(), Some(1))];
     for (shape, sql, params) in [
-        ("literal", "SELECT 1 AS [Value]", &[][..]),
+        ("literal", workload::SMALL, &[][..]),
         ("customers", CUSTOMERS, &[][..]),
         ("range", RANGE, &binds[..]),
     ] {
@@ -699,19 +696,10 @@ fn measure_compile() {
 
     // Include the profile dispatch and JOIN grammar separately. Keep the
     // historical G5 measurements above on the original compile API.
-    let take = ("@take".into(), Some(256));
-    let next = [("@last".into(), Some(512)), take.clone()];
-    let after = [("@after".into(), Some(512)), take.clone()];
-    let j2 = sales::tests::j2();
-    for (shape, sql, params) in [
-        ("customers", NEXT, &next[..]),
-        ("K1", sales::tests::K1, &[][..]),
-        ("J1", sales::tests::J1, std::slice::from_ref(&take)),
-        ("J2", &j2, &after[..]),
-    ] {
+    workload::for_each_sample(|shape, profile, sql, params| {
         let run = || {
             classify(
-                SqlProfile::SalesV2,
+                profile,
                 !params.is_empty(),
                 black_box(sql),
                 black_box(params),
@@ -731,6 +719,6 @@ fn measure_compile() {
         }
         values.sort_unstable();
         let [p50, p95, p99] = [50, 95, 99].map(|p| values[N * p / 100 - 1]);
-        println!("B7 {shape} classify n={N} p50/p95/p99={p50}/{p95}/{p99} ns");
-    }
+        println!("B81 {shape} classify n={N} p50/p95/p99={p50}/{p95}/{p99} ns");
+    });
 }

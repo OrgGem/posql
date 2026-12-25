@@ -621,3 +621,5 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod workload;

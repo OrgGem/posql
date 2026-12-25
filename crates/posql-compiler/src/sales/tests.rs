@@ -1,24 +1,15 @@
 //! G7 request and schema fixtures with SQL expectations from docs/g8/order-by.md.
-use crate::{classify, compile};
+use crate::{classify, compile, workload::{J1, K1, j2}};
 use posql_core::{
     Column, Command, Kind, MAPPING_VERSION, QueryPlan, SessionCommand, Source,
     SqlProfile::{CustomersV1, SalesV2},
 };
 
-pub(crate) const J1: &str = "SELECT TOP (@take) o.Id AS OrderId, c.Id AS CustomerId, c.Name AS Name, \
-    ISNULL(c.SortKey, 0) AS RankKey, o.Paid AS Paid \
-    FROM dbo.Customers AS c INNER JOIN dbo.Orders AS o ON c.Id = o.CustomerId ORDER BY o.Id ASC";
-pub(crate) const K1: &str = "SELECT COUNT(*) AS Total FROM dbo.Customers AS c \
-    INNER JOIN dbo.Orders AS o ON c.Id = o.CustomerId";
 const EXPECTED_PAGE: &str = "SELECT o.order_id AS \"OrderId\", c.customer_id AS \"CustomerId\", \
     c.customer_name AS \"Name\", COALESCE(c.sort_key, 0) AS \"RankKey\", o.is_paid AS \"Paid\" \
     FROM ONLY public.customers AS c INNER JOIN ONLY public.orders AS o ON c.customer_id = o.customer_id";
 const EXPECTED_COUNT: &str = "SELECT count(*)::integer AS \"Total\" FROM ONLY public.customers AS c \
     INNER JOIN ONLY public.orders AS o ON c.customer_id = o.customer_id";
-
-pub(crate) fn j2() -> String {
-    J1.replace("ORDER BY", "WHERE o.Id > @after ORDER BY")
-}
 
 fn query(sql: &str, inputs: &[(String, Option<i32>)]) -> QueryPlan {
     let rpc = !inputs.is_empty();
