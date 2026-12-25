@@ -18,6 +18,8 @@ from smoke import ROOT, admin, docker, monitor, postgres, running
 
 G7 = "f31d5a7104647da5bb353f3414889f4907f4f028"
 PG_DIGEST = "sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8"
+PG_SETTINGS = {"server_version_num": "170012", "shared_buffers": "128MB",
+               "work_mem": "4MB", "jit": "on", "plan_cache_mode": "auto"}
 PLAN_MODULE = Path("crates/posql-postgres/src/sales/plans.rs")
 MILLION_PAGES = {"first256": (256, None), "first1000": (1000, None),
                  "middle256": (256, 500_000), "middle1000": (1000, 500_000)}
@@ -259,7 +261,7 @@ def exercise(cid, pg):
     return ids
 
 
-def summarize(folder, label, expected):
+def summarize(folder, label, expected, *, require_limit=True, scan_costs=False):
     # Keep all branches, timing-independent counters and sort details. Raw SQL,
     # literals, relation names and filters never leave the temporary directory.
     def visit(node):
@@ -267,19 +269,49 @@ def summarize(folder, label, expected):
                    loops=node["Actual Loops"], hits=node["Shared Hit Blocks"],
                    reads=node["Shared Read Blocks"], removed=node.get("Rows Removed by Filter", 0),
                    children=[visit(child) for child in node.get("Plans", [])])
-        g4.check(isinstance(out["operation"], str) and out["operation"] and
-                 all(type(out[k]) is int and out[k] >= 0 for k in ("rows", "loops", "hits", "reads", "removed")),
-                 "invalid EXPLAIN counters")
         if "Sort Method" in node:
             out.update(sort=node["Sort Method"], sort_kib=node["Sort Space Used"])
+        if scan_costs:
+            out.update(temp_read=node["Temp Read Blocks"], temp_written=node["Temp Written Blocks"],
+                       workers=node.get("Workers Launched", 0))
+            if out["operation"].endswith(" Scan"):
+                # Actual Rows is the average per loop, rounded by PostgreSQL.
+                # Parallel participants are already reflected in Actual Loops.
+                out.update(estimated_output=out["rows"]*out["loops"],
+                           estimated_filtered=out["removed"]*out["loops"])
         return out
 
     [statement] = json.loads((folder / (label + ".json")).read_text())
     plan = visit(statement["Plan"])
+    page = dict(label=label, plan=plan, sort_nodes=sort_count(plan))
+    check_page(page, expected, limited=require_limit and label != "count", scan_costs=scan_costs)
+    return page
+
+
+def check_page(page, expected, *, limited=True, scan_costs=False):
+    """Recheck an entire saved tree without trusting precomputed counts."""
+    counters = ("rows", "loops", "hits", "reads", "removed")
+    if scan_costs:
+        counters += ("temp_read", "temp_written", "workers")
+
+    def visit(node):
+        g4.check(isinstance(node["operation"], str) and node["operation"]
+                 and isinstance(node["children"], list)
+                 and all(type(node[k]) is int and node[k] >= 0 for k in counters),
+                 "invalid EXPLAIN counters")
+        if scan_costs and node["operation"].endswith(" Scan"):
+            g4.check(node["estimated_output"] == node["rows"] * node["loops"]
+                     and node["estimated_filtered"] == node["removed"] * node["loops"],
+                     "incorrect loop-adjusted scan count")
+        for child in node["children"]:
+            visit(child)
+
+    plan = page["plan"]
+    visit(plan)
     g4.check(plan["rows"] == expected and plan["loops"] == 1, "wrong EXPLAIN rows or loops")
-    g4.check(label == "count" or (plan["operation"] == "Limit" and len(plan["children"]) == 1),
-             "expected page Limit with one child")
-    return dict(label=label, plan=plan, sort_nodes=sort_count(plan))
+    g4.check((plan["operation"] == "Limit") == limited and (not limited or len(plan["children"]) == 1),
+             "unexpected page limit or child count")
+    g4.check(page["sort_nodes"] == sort_count(plan), "inconsistent Sort count")
 
 
 def sort_count(plan):
@@ -334,42 +366,47 @@ def baseline_copy(source, dest):
     """Read only the pinned tree. The temporary copy gains one test module."""
     g4.check(git(source, "rev-parse", "HEAD") == G7 and not git(source, "status", "--porcelain"),
              "expected a clean G7 f31d5a7 checkout")
-    archive = sp.check_output(["git", "-C", source, "archive", "--format=zip", G7,
+    return copy_with_test(source, dest, G7, PLAN_MODULE)
+
+
+def copy_with_test(source, dest, revision, relative_module):
+    """Apply exactly one additional test to a read-only archive of G7 or G8."""
+    archive = sp.check_output(["git", "-C", source, "archive", "--format=zip", revision,
                                "Cargo.lock", "Cargo.toml", "rust-toolchain.toml", "crates"])
     with zipfile.ZipFile(io.BytesIO(archive)) as base:
         base.extractall(dest)
-        module = dest / PLAN_MODULE
-        module.parent.mkdir()
-        module.write_bytes((ROOT / PLAN_MODULE).read_bytes())
+        module = dest / relative_module
+        module.parent.mkdir(exist_ok=True)
+        g4.check(not module.exists(), "expected a new test module")
+        module.write_bytes((ROOT / relative_module).read_bytes())
         sales = module.parent.with_suffix(".rs")
-        addition = b"\nmod plans;\n"
+        addition = f"\nmod {module.stem};\n".encode()
         with sales.open("ab") as stream:
             stream.write(addition)
         for name in base.namelist():
             path = dest / name
             if path.is_file():
                 expected = base.read(name) + (addition if path == sales else b"")
-                g4.check(path.read_bytes() == expected, "unexpected G7 source change")
+                g4.check(path.read_bytes() == expected, "unexpected baseline source change")
     return hashlib.sha256(addition + module.read_bytes()).hexdigest()
 
 
-def plan_environment(cid):
+def plan_environment(cid, *, customers_only=False):
     image = docker("inspect", "-f", "{{.Image}}", cid)
     digests = json.loads(docker("image", "inspect", "-f", "{{json .RepoDigests}}", image))
     g4.check(any(d.endswith("@" + PG_DIGEST) for d in digests), "unexpected PG image")
-    required = {"server_version_num": "170012", "shared_buffers": "128MB",
-                "work_mem": "4MB", "jit": "on", "plan_cache_mode": "auto"}
-    fields = [*required, "server_version", "random_page_cost",
+    fields = [*PG_SETTINGS, "server_version", "random_page_cost",
               "default_statistics_target", "max_parallel_workers_per_gather"]
     settings = dict(zip(fields, admin(cid, "".join(f"SHOW {key};" for key in fields)).splitlines(),
                         strict=True))
     settings["lc_collate"] = admin(cid,
         "SELECT datcollate FROM pg_database WHERE datname=current_database()")
-    g4.check(required.items() <= settings.items(), "unexpected PG settings for PLAN-08")
+    g4.check(PG_SETTINGS.items() <= settings.items(), "unexpected PG settings for PLAN-08")
     cgroup = Path("/sys/fs/cgroup")
     limits = {name: (cgroup / name).read_text().strip()
               for name in ("cpu.max", "memory.max") if (cgroup / name).is_file()}
-    ids = admin(cid, "SELECT 'public.customers'::regclass::oid, 'public.orders'::regclass::oid;")
+    ids = admin(cid, "SELECT 'public.customers'::regclass::oid;" if customers_only else
+                "SELECT 'public.customers'::regclass::oid, 'public.orders'::regclass::oid;")
     cpu = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text()
                 .splitlines() if line.startswith("model name")), None)
     return dict(version=settings["server_version"], settings=settings, image=image, cpu=cpu,
@@ -377,26 +414,61 @@ def plan_environment(cid):
                 cgroup=limits, relation_oids=list(map(int, ids.split("|"))))
 
 
-def million_pages(folder, output, side):
+def verify_million_pages(plans, side, *, warm=False):
+    prefix = "warm-" if warm else ""
+    g4.check([p["label"] for p in plans] == [prefix + name for name in MILLION_PAGES],
+             "expected four distinct pages in order")
+    for page in plans:
+        label = page["label"].removeprefix(prefix)
+        size, after = MILLION_PAGES[label]
+        check_page(page, size)
+        g4.check(page["sql_sha256"] == SQL_SHA256[side][after], "wrong SQL digest for " + label)
+        g4.check(page["page_sha256"] == MILLION_SHA256[label], "wrong result digest for " + label)
+        custom, new_custom = page["custom_plans"]
+        generic, new_generic = page["generic_plans"]
+        previous = (1 if size == 256 else 3) + (10 if warm else 0)
+        g4.check(all(type(n) is int and n >= 0 for n in (custom, generic, new_custom, new_generic))
+                 and custom + generic == previous
+                 and (new_custom - custom, new_generic - generic) in ((1, 0), (0, 1)),
+                 "expected statement reuse and one EXPLAIN execution")
+
+
+def verify_million(before, after, revision):
+    """Replay PLAN-08 from saved reports. Warm diagnostics cannot stand in for M."""
+    for field in ("settings", "image", "cgroup", "relation_oids", "driver_sha256", "test_patch_sha256"):
+        g4.check(before[field] == after[field], "mismatched M " + field)
+    for side, report, sha in (("before", before, G7), ("after", after, revision)):
+        g4.check(report["revision"] == sha and report["dirty"] is False
+                 and report["customers"] == 500_000 and report["orders"] == 1_000_000
+                 and report["digest"] == PG_DIGEST and PG_SETTINGS.items() <= report["settings"].items(),
+                 "unexpected M checkout, environment or fixture")
+        verify_million_pages(report["explain"], side)
+        no_sort = not any(p["sort_nodes"] for p in report["explain"])
+        g4.check(report["no_sort"] is no_sort and (side == "before" or no_sort)
+                 and all(report[k] is True for k in ("passed", "tls", "reuse", "rows_verified"))
+                 and report["locks_after"] == report["sessions_after"] == 0,
+                 "M plan, data or cleanup failed")
+    return True
+
+
+def million_pages(folder, output, side, *, warm=False):
     """Check actual statement executions, not just the number of EXPLAIN files."""
-    records = [line.split("G8PLAN ", 1)[1].split() for line in output.splitlines()
-               if "G8PLAN " in line]
+    tag = "G81WARM " if warm else "G8PLAN "
+    records = [line.split(tag, 1)[1].split() for line in output.splitlines() if tag in line]
     g4.check([r[0] for r in records] == list(MILLION_PAGES),
              "expected four distinct pages in order")
     plans = []
     for label, sql_digest, page_digest, *counters in records:
-        size, after = MILLION_PAGES[label]
-        g4.check(sql_digest == SQL_SHA256[side][after], "wrong SQL digest for " + label)
-        g4.check(page_digest == MILLION_SHA256[label], "wrong result digest for " + label)
+        size, _ = MILLION_PAGES[label]
         custom, generic, new_custom, new_generic = map(int, counters)
-        g4.check(min(custom, generic) >= 0 and custom + generic == (1 if size == 256 else 3)
-                 and (new_custom - custom, new_generic - generic) in ((1, 0), (0, 1)),
-                 "expected statement reuse and one EXPLAIN execution")
-        page = summarize(folder, label, size)
+        page = summarize(folder, "warm-" + label if warm else label, size)
         page.update(sql_sha256=sql_digest, page_sha256=page_digest,
                     custom_plans=[custom, new_custom], generic_plans=[generic, new_generic])
         plans.append(page)
+    verify_million_pages(plans, side, warm=warm)
     no_sort = not any(p["sort_nodes"] for p in plans)
+    if warm:
+        return dict(scored=False, warmups_per_shape=10, explain=plans, no_sort=no_sort)
     return dict(explain=plans, no_sort=no_sort, passed=side == "before" or no_sort)
 
 
@@ -404,6 +476,7 @@ def run_million(baseline, out, baseline_target=None):
     """Capture G7 and G8 on the same PG statistics, outside the timed schedule."""
     out.mkdir(parents=True, exist_ok=True)
     files = {side: out / f"million-{side}.json" for side in ("before", "after")}
+    files["warm"] = out / "warm.json"
     g4.check(not any(p.exists() for p in files.values()), "pick a fresh output directory")
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
         root = Path(tmp)
@@ -423,6 +496,8 @@ def run_million(baseline, out, baseline_target=None):
             if side == "before":
                 env.update(CARGO_TARGET_DIR=str(target), CARGO_PROFILE_DEV_DEBUG="0",
                            CARGO_INCREMENTAL="0")
+            else:
+                env["POSQL_G81_WARM"] = "1"
             report = dict(**metadata, revision=G7 if side == "before" else git(ROOT, "rev-parse", "HEAD"),
                           dirty=side == "after" and bool(git(ROOT, "status", "--porcelain")),
                           test_patch_sha256=addition, customers=500_000, orders=1_000_000,
@@ -444,6 +519,11 @@ def run_million(baseline, out, baseline_target=None):
                 g4.check(locks == "0", "reader kept relation locks")
                 report.update(million_pages(folder, output, side), tls=True,
                               sessions_after=0, locks_after=0, rows_verified=True, reuse=True)
+                if side == "after":
+                    diagnostic = million_pages(folder, output, side, warm=True)
+                    diagnostic.update(revision=report["revision"], dirty=report["dirty"],
+                                      plan_cache_mode=metadata["settings"]["plan_cache_mode"])
+                    save(files["warm"], diagnostic)
             finally:
                 save(files[side], report)
             print("PLAN-08", side, "Sort nodes", [p["sort_nodes"] for p in report["explain"]])

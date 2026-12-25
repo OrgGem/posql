@@ -120,11 +120,31 @@ async fn inspect(
 #[tokio::test]
 #[ignore = "tests/g7_pg.py --million owns the disposable scale fixture"]
 async fn postgres_sales_million() {
+    inspect_pages(false).await;
+    if env::var_os("POSQL_G81_WARM").is_some() {
+        // The diagnostic gets a fresh session AFTER the four scored plans.
+        inspect_pages(true).await;
+    }
+}
+
+async fn inspect_pages(warm: bool) {
     let backend = tls_backend().with_sql_profile(SqlProfile::SalesV2);
     let mut pg = Session::connect(&backend).await.unwrap();
     let mut catalog = None;
     let mut select = None;
     for (position, after) in [("first", None), ("middle", Some(500_000))] {
+        if warm {
+            // Allow PostgreSQL to consider a generic plan under its default
+            // policy. The server's statement counters below prove reuse.
+            for take in [256, 1000].into_iter().cycle().take(10) {
+                let plan = match after {
+                    None => first(take),
+                    Some(_) => next(take, after),
+                };
+                let rows = checked(&mut pg, &plan, take as usize).await;
+                check_rows(&rows, after.unwrap_or(0));
+            }
+        }
         for take in [256, 1000] {
             let label = format!("{position}{take}");
             let query = match after {
@@ -162,12 +182,17 @@ async fn postgres_sales_million() {
                 // J1 256 -> 1000 reuses, J1 -> J2 replaces, J2 256 -> 1000 reuses.
                 assert_eq!(previous == &name, take == 1000);
             }
-            explain_prepared(&pg, &label, &query, &name).await;
+            let (tag, prefix) = if warm {
+                ("G81WARM", "warm-")
+            } else {
+                ("G8PLAN", "")
+            };
+            explain_prepared(&pg, &format!("{prefix}{label}"), &query, &name).await;
             let (observed, next_custom, next_generic, _, _) = inspect(&pg, &query, &page).await;
             assert_eq!(name, observed);
             assert_eq!(next_custom + next_generic, custom + generic + 1);
             println!(
-                "G8PLAN {label} {sql_sha} {page_sha} {custom} {generic} {next_custom} {next_generic}"
+                "{tag} {label} {sql_sha} {page_sha} {custom} {generic} {next_custom} {next_generic}"
             );
             select = Some(name);
             catalog = Some(check);
