@@ -1,0 +1,39 @@
+# TDS, driver và giao dịch từ G9 đến G15
+
+**Đề xuất cho [G9](../g9.md).** Đích đầu tiên là đọc bằng LINQ qua EF Core trên schema có sẵn. Tách kết quả theo phiên bản driver, phương thức gọi và hồ sơ SQL. Giữ staging mở 0/11.
+
+## G9 · Đo trên ứng dụng
+
+| Tác nhân | Ca cần chạy | Bằng chứng |
+|---|---|---|
+| Microsoft.Data.SqlClient 6.1.8 | Mở kết nối mới, SQLBatch và RPC `sp_executesql` | Tách lỗi bắt tay, lệnh khởi tạo và câu đọc. Kiểm `GetColumnSchema()`, NULL và kiểu CLR |
+| EF Core với provider SQL Server | Ánh xạ sẵn Customers và Orders. Chạy LINQ `AsNoTracking()` với lọc tham số, sắp xếp theo khóa, phân trang và projection có cột nullable | Đọc đến cuối bằng `ToListAsync()`. So đối tượng, thứ tự và dữ liệu trang rỗng. `ToQueryString()` chỉ giúp chẩn đoán |
+| Dapper trên cùng SqlClient | Chạy `QueryAsync<T>` với mẫu tương ứng, khai báo rõ kiểu và cỡ tham số | So ánh xạ theo tên, Unicode, giá trị rỗng và NULL. Kiểm cả kiểu trên reader vì DTO có thể che sai lệch |
+| Tedious trên Node.js, driver độc lập đề xuất | Chạy `execSqlBatch` và `execSql` có tham số | So sự kiện `columnMetadata`, `row`, lỗi và kết quả khi hoàn tất yêu cầu |
+
+EF Core và Dapper dùng chung một triển khai TDS. Ưu tiên Tedious vì lab đã có Node.js. Ghi phiên bản provider và driver thực nạp. Kiểm 0, 1 và nhiều hàng. Báo số ca đạt trên tổng ca từng đường. SQL do ORM sinh ra phải sửa tay được tính riêng.
+
+**Khởi tạo.** Giữ TDS 7.4, TLS xác minh CA và tên, SQL authentication. Tắt MARS và pooling. Kiểm PRELOGIN, LOGIN7, LOGINACK và ENVCHANGE về database, ngôn ngữ, cỡ gói và collation. [Sales hiện có](../g7/workload.md) chỉ nhận một số mẫu `@@VERSION`, `DB_NAME()` và `SET NOCOUNT`. Nếu Tedious gửi loạt SET trước khi kết nối sẵn sàng, chốt riêng mẫu khởi tạo và hiệu lực từng lệnh. Từ chối thiết lập chưa hỗ trợ. Chỉ nhận `SERVERPROPERTY` khi đã xác định kiểu và giá trị.
+
+## Hợp đồng kiểu trước khi mở rộng LINQ
+
+[RPC hiện tại](../../crates/posql-tds/src/rpc.rs) nhận văn bản SQL và khai báo bằng NVARCHAR, giá trị bind chỉ có INT hoặc NULL của INT. [Metadata chuỗi](../../crates/posql-tds/src/response.rs) cố định NVARCHAR(50). Giữ đường cũ. Đường mới truyền `TypeSpec` kể cả khi NULL, lấy `ColumnSpec` từ cùng `CatalogSnapshot` cho cả kết quả rỗng. So tên, thứ tự, kiểu, độ dài, precision và scale giữa khai báo, TYPE_INFO, bind PG và COLMETADATA.
+
+- Kiểm INT tại hai biên, BIT với 0, 1 và NULL. Với NVARCHAR thử NULL, chuỗi rỗng, chữ Việt và ký tự cần hai đơn vị UTF-16. Khai báo theo đơn vị UTF-16, độ dài trên dây theo byte. Không cắt ngầm hoặc suy ra quy tắc so sánh từ chữ hoa thường của tên cột.
+- Nếu cần DECIMAL(9,2), phân tích dấu phẩy trong kiểu trước khi tách khai báo. Kiểm số âm, tràn và làm tròn. Với DATETIME2(7), chốt xử lý phần nhỏ hơn micro giây của PG. Từ chối phần chưa định nghĩa. Chưa mở DDL, migration hoặc tự tạo bảng.
+- Giữ 50001 cho bind ngoài hợp đồng. Schema PG lệch phải báo 50002 trước hàng đầu. Nếu lỗi khi đang đọc thì bỏ trang dở, không dịch mốc.
+
+## G10 · Giao dịch quyết định thời điểm trả kết quả
+
+[Bộ giải mã](../../crates/posql-tds/src/lib.rs) đang yêu cầu descriptor bằng 0 trong ALL_HEADERS. [PG](../../crates/posql-postgres/src/lib.rs) mở giao dịch đọc riêng cho từng lệnh. Cần hồ sơ ghi với quyền riêng và hai đường kiểm thử độc lập.
+
+1. **Autocommit.** Kiểm INSERT, UPDATE và DELETE tác động 0, 1 và nhiều hàng. Xác nhận DONE_COUNT khi NOCOUNT tắt, cờ được xóa khi bật. Với OUTPUT, giữ kết quả có giới hạn tới khi COMMIT thành công. Nếu mất kết nối trước xác nhận COMMIT, đánh dấu chưa xác định và không tự phát lại.
+2. **Giao dịch client.** Kiểm cả `BeginTransaction()` qua Transaction Manager Request và lệnh T-SQL đã duyệt. Gắn một phiên với một kết nối PG. Phát descriptor 8 byte qua ENVCHANGE khi bắt đầu, đối chiếu trên từng yêu cầu, giữ DONE_INXACT và kết thúc descriptor khi commit hoặc rollback toàn bộ. Không bọc thêm giao dịch cho từng SELECT. Kiểm SAVE TRANSACTION rồi rollback về điểm lưu, giao dịch ngoài vẫn hoạt động.
+
+Đối chiếu bằng phiên thứ hai trước và sau commit. Thử trùng khóa và sai khóa ngoại. PG có thể đưa cả giao dịch vào trạng thái lỗi. Chốt ca nào phục hồi bằng savepoint, ca nào phải rollback. Chỉ ánh xạ SQLSTATE sang số lỗi, state và class đã kiểm chứng. Lọc thông báo. Khi ATTENTION hoặc ngắt kết nối, kiểm hủy, rollback, khóa và phiên PG. Không nối ACK vào gói dở.
+
+## Các phụ thuộc sau G10
+
+- **G11.** RPC thủ tục đăng ký cần RETURNVALUE, RETURNSTATUS và thứ tự COLMETADATA, ROW, DONEINPROC, DONEPROC với cờ MORE. Kiểm `NextResult()` và tham số đầu ra sau khi đóng reader. Tách nhiều câu lệnh khỏi dịch thân thủ tục tùy ý.
+- **G12–G13.** Catalog ảo phải khớp metadata và quyền nhìn thấy. Trước khi bật pool, kiểm RESETCONNECTION, dọn giao dịch, NOCOUNT, danh tính và trạng thái phiên giữa hai lượt mượn. Loại kết nối khi không xác nhận được trạng thái sạch. TVP, MARS và cơ chế xác thực bổ sung cần quyết định riêng.
+- **G14–G15.** Đo tài nguyên và thời hạn theo từng driver. Bắt đầu đối chiếu từ G9 bằng ứng dụng mẫu tự quản và dữ liệu tổng hợp hoặc được phép. Chỉ lưu mã ca, kiểu, đếm, thời gian và băm kết quả chuẩn hóa. Khi chưa có đối chứng SQL Server được phép, ghi rõ mức kiểm bằng fixture. Không thu lưu lượng bên ngoài.
