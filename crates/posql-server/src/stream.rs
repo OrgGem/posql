@@ -1,7 +1,7 @@
 //! Run one query with independent control and data paths. Both live in this
 //! session's task. Cancelling the data path drops the executor and transaction.
 use crate::metrics::Metrics;
-use posql_core::{QueryPlan, Value};
+use posql_core::{QueryPlan, Value, emit_event};
 use posql_postgres::Session;
 use posql_tds::{ResponseStats, ResponseWriter};
 use std::{
@@ -191,17 +191,16 @@ pub async fn run(
         delivery = timeout(RESPONSE_TIMEOUT, pump(&mut writer, pg, plan, metrics, &mut timing)) => match delivery {
             Ok(Ok(Delivery::Complete(count))) => {
                 if let Some(t) = timing {
-                    eprintln!(
+                    emit_event(format_args!(
                         "session={id} request={request} profile=tds rows={count} packets={} bytes={} first_us={} total_us={} encode_us={} write_us={} row_wait_us={}",
                         stats.packets, stats.bytes, t.first.as_micros(), t.total.as_micros(),
                         stats.encode.as_micros(), stats.write.as_micros(), t.wait.as_micros(),
-                    );
+                    ));
                 }
-                eprintln!("session={id} request={request} pg=ok rpc={rpc} rows={count}");
                 return Ok(Next::Read(count));
             }
             Ok(Ok(Delivery::Failed(reason))) => {
-                eprintln!("session={id} request={request} pg=error reason={reason}");
+                emit_event(format_args!("session={id} request={request} pg=error reason={reason}"));
                 return Ok(Next::Close);
             }
             Ok(Err(err)) => Err(err),
@@ -217,10 +216,10 @@ pub async fn run(
     };
     let sent = matches!(timeout(CANCEL_TIMEOUT, pg.send_cancel()).await, Ok(true));
     metrics.cancellation(sent);
-    eprintln!(
+    emit_event(format_args!(
         "session={id} request={request} pg_cancel_sent={sent} cause={cause} write_pending={}",
         writer.is_none()
-    );
+    ));
     interrupt?;
     if let Some(writer) = writer {
         timeout(CANCEL_TIMEOUT, writer.attention()).await??;
@@ -522,13 +521,9 @@ mod tests {
         }
     }
 
-    fn test_tls() -> (
-        tokio_native_tls::TlsAcceptor,
-        tokio_native_tls::TlsConnector,
-    ) {
-        use tokio_native_tls::native_tls::{
-            Certificate, Identity, Protocol, TlsAcceptor, TlsConnector,
-        };
+    fn test_tls() -> (posql_tds::TlsAcceptor, tokio_native_tls::TlsConnector) {
+        use openssl::{pkcs12::Pkcs12, pkey::PKey, x509::X509};
+        use tokio_native_tls::native_tls::{Certificate, TlsConnector};
         // Ephemeral key and trust anchor stay in memory, scoped to this test.
         let generated = std::process::Command::new("openssl")
             .args([
@@ -560,17 +555,20 @@ mod tests {
             .position(|s| s == marker)
             .unwrap();
         let (key, pem) = generated.stdout.split_at(begin);
-        let server = TlsAcceptor::builder(Identity::from_pkcs8(pem, key).unwrap())
-            .min_protocol_version(Some(Protocol::Tlsv12))
-            .max_protocol_version(Some(Protocol::Tlsv12))
-            .build()
+        let identity = Pkcs12::builder()
+            .pkey(&PKey::private_key_from_pem(key).unwrap())
+            .cert(&X509::from_pem(pem).unwrap())
+            .build2("")
+            .unwrap()
+            .to_der()
             .unwrap();
+        let server = posql_tds::TlsAcceptor::from_pkcs12(&identity, "").unwrap();
         let client = TlsConnector::builder()
             .disable_built_in_roots(true)
             .add_root_certificate(Certificate::from_pem(pem).unwrap())
             .build()
             .unwrap();
-        (server.into(), client.into())
+        (server, client.into())
     }
 
     async fn stalled_tls(
@@ -590,7 +588,12 @@ mod tests {
                 client_tls.connect("localhost", client),
                 server_tls.accept(server),
             );
-            (client.unwrap(), server.unwrap())
+            let (stream, suite) = server.unwrap();
+            assert!(matches!(
+                suite,
+                posql_tds::CipherSuite::EcdsaAes128Gcm | posql_tds::CipherSuite::EcdsaAes256Gcm
+            ));
+            (client.unwrap(), stream)
         })
         .await
         .expect("TLS handshake stalled");

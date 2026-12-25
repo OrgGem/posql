@@ -1,8 +1,10 @@
 //! Bounded TDS 7.4 subset for the PoSQL lab client.
 mod response;
 mod rpc;
+mod tls;
 mod transport;
 pub use response::{ResponseStats, ResponseWriter, error, login_ack, set_ack};
+pub use tls::{CipherSuite, TlsAcceptor};
 pub use transport::{Prelogin, Transport, handshake, receive, send};
 
 use subtle::ConstantTimeEq;

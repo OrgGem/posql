@@ -1,12 +1,13 @@
 //! TDS 7.4 wraps TLS *handshake* bytes inside TDS. After acceptance,
 //! the nesting reverses: TLS carries ordinary TDS packets.
+use crate::{CipherSuite, TlsAcceptor};
 use std::{
     io::{self, Error, ErrorKind},
     pin::Pin,
     task::{Context, Poll, ready},
 };
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
-use tokio_native_tls::{TlsAcceptor, TlsStream};
+use tokio_openssl::SslStream;
 
 pub(super) const HEADER: usize = 8;
 pub(super) const PACKET: usize = 4096;
@@ -244,26 +245,27 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Prelogin<S> {
         Ok(Self(socket))
     }
 
-    pub async fn accept(mut self, tls: &TlsAcceptor) -> io::Result<TlsStream<Transport<S>>> {
+    pub async fn accept(
+        mut self,
+        tls: &TlsAcceptor,
+    ) -> io::Result<(SslStream<Transport<S>>, CipherSuite)> {
         send(&mut self.0, PRELOGIN_REPLY).await?;
-        let mut stream = tls
-            .accept(Transport::new(self.0))
-            .await
-            .map_err(|_| Error::other("TLS handshake failed"))?;
-        let adapter = stream.get_mut().get_mut().get_mut();
+        let (mut stream, suite) = tls.accept(Transport::new(self.0)).await?;
+        let adapter = stream.get_mut();
         if adapter.remaining != 0 || adapter.filled != 0 || !adapter.output.is_empty() {
             return Err(invalid());
         }
         adapter.handshake = false;
-        Ok(stream)
+        Ok((stream, suite))
     }
 }
 
 pub async fn handshake<S: AsyncRead + AsyncWrite + Unpin>(
     socket: S,
     tls: &TlsAcceptor,
-) -> io::Result<TlsStream<Transport<S>>> {
-    Prelogin::read(socket).await?.accept(tls).await
+) -> io::Result<SslStream<Transport<S>>> {
+    let (stream, _) = Prelogin::read(socket).await?.accept(tls).await?;
+    Ok(stream)
 }
 
 #[cfg(test)]

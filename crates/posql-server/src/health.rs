@@ -85,6 +85,35 @@ mod tests {
     use super::*;
 
     #[tokio::test(start_paused = true)]
+    async fn readiness_allows_reserved_capacity_and_rechecks_after_probe() {
+        use crate::{config::Limits, metrics::Metrics};
+        use std::net::Ipv4Addr;
+        use tokio::time::Instant;
+
+        let metrics = Metrics::default();
+        let gate = Admission::new(Limits {
+            preauth: 3,
+            per_ip: 2,
+            ..Limits::load(|_| Ok(None)).unwrap()
+        });
+        let slot = Semaphore::new(1);
+        let accept = |n| gate.accept(Ipv4Addr::new(192, 0, 2, n).into(), Instant::now(), &metrics);
+        let pending = [accept(1).unwrap(), accept(2).unwrap()];
+        assert!(accept(1).is_none());
+        assert!(ready(&gate, &slot, async { Ok(()) }).await);
+        let mut last = None;
+        assert!(
+            !ready(&gate, &slot, async {
+                last = Some(accept(3).unwrap());
+                Ok(())
+            })
+            .await
+        );
+        drop((last, pending));
+        assert!(ready(&gate, &slot, async { Ok(()) }).await);
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn readiness_checks_both_budgets_before_and_after_a_single_probe() {
         use crate::{config::Limits, metrics::Metrics};
         use std::{future::pending, net::Ipv4Addr};
@@ -121,7 +150,10 @@ mod tests {
         drop(second);
         assert!(
             !ready(&gate, &slot, async {
-                assert!(first.promote().unwrap());
+                assert_eq!(
+                    first.promote().unwrap(),
+                    crate::admission::Promotion::Granted
+                );
                 Ok(())
             })
             .await

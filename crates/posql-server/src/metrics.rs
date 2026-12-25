@@ -1,5 +1,6 @@
 //! Fixed-cardinality process metrics. No identifiers, query text or client data.
 use crate::admission::Snapshot;
+use posql_tds::CipherSuite;
 use std::{
     fmt::Write,
     sync::atomic::{AtomicU64, Ordering::Relaxed},
@@ -18,7 +19,7 @@ impl Counter {
         self.0.fetch_add(n, Relaxed);
     }
 
-    fn get(&self) -> u64 {
+    pub fn get(&self) -> u64 {
         self.0.load(Relaxed)
     }
 }
@@ -62,10 +63,19 @@ impl Histogram {
 #[derive(Default)]
 pub struct Metrics {
     pub preauth_rejected: Counter,
+    pub preauth_reserved_rejected: Counter,
     pub peer_limit_rejected: Counter,
     pub cooldown_rejected: Counter,
+    pub login_cooldown_rejected: Counter,
     pub peer_evictions: Counter,
     pub prelogin_timeouts: Counter,
+    pub prelogin_errors: Counter,
+    pub tls_errors: Counter,
+    tls_rsa128: Counter,
+    tls_rsa256: Counter,
+    tls_ecdsa128: Counter,
+    tls_ecdsa256: Counter,
+    pub login_read_errors: Counter,
     pub login_timeouts: Counter,
     pub sessions_rejected: Counter,
     pub login_failures: Counter,
@@ -81,6 +91,15 @@ pub struct Metrics {
 }
 
 impl Metrics {
+    pub fn tls_accepted(&self, suite: CipherSuite) {
+        match suite {
+            CipherSuite::RsaAes128Gcm => self.tls_rsa128.inc(),
+            CipherSuite::RsaAes256Gcm => self.tls_rsa256.inc(),
+            CipherSuite::EcdsaAes128Gcm => self.tls_ecdsa128.inc(),
+            CipherSuite::EcdsaAes256Gcm => self.tls_ecdsa256.inc(),
+        }
+    }
+
     pub fn first_row(&self, elapsed: Duration) {
         self.time_to_first_row.record(elapsed);
     }
@@ -108,12 +127,34 @@ impl Metrics {
         ] {
             writeln!(out, "posql_{name} {value}").unwrap();
         }
+        if let Some(log) = crate::logging::active() {
+            writeln!(out, "posql_log_queue_depth {}", log.depth()).unwrap();
+            writeln!(out, "posql_log_queue_peak {}", log.peak()).unwrap();
+            for (key, counter) in [
+                ("attempted", &log.attempted),
+                ("written", &log.written),
+                ("dropped", &log.dropped),
+                ("errors", &log.errors),
+            ] {
+                writeln!(out, "# TYPE posql_log_{key}_total counter").unwrap();
+                writeln!(out, "posql_log_{key}_total {}", counter.get()).unwrap();
+            }
+        }
         for (key, counter) in [
             ("preauth_rejected", &self.preauth_rejected),
+            ("preauth_reserved_rejected", &self.preauth_reserved_rejected),
             ("peer_limit_rejected", &self.peer_limit_rejected),
             ("cooldown_rejected", &self.cooldown_rejected),
+            ("login_cooldown_rejected", &self.login_cooldown_rejected),
             ("peer_evictions", &self.peer_evictions),
             ("prelogin_timeouts", &self.prelogin_timeouts),
+            ("prelogin_errors", &self.prelogin_errors),
+            ("tls_errors", &self.tls_errors),
+            ("tls_ecdhe_rsa_aes128_gcm", &self.tls_rsa128),
+            ("tls_ecdhe_rsa_aes256_gcm", &self.tls_rsa256),
+            ("tls_ecdhe_ecdsa_aes128_gcm", &self.tls_ecdsa128),
+            ("tls_ecdhe_ecdsa_aes256_gcm", &self.tls_ecdsa256),
+            ("login_read_errors", &self.login_read_errors),
             ("login_timeouts", &self.login_timeouts),
             ("sessions_rejected", &self.sessions_rejected),
             ("login_failures", &self.login_failures),
