@@ -1,6 +1,47 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
-## G8.1 · Đề xuất sau review
+## G9 · Kiến trúc Rust đề xuất
+
+**Dịch vụ tiếp tục là một binary Rust.** [Lộ trình](roadmap.md) phân biệt chức năng hiện có với thiết kế mới. Giữ năm crate hiện tại, đề xuất bổ sung `posql-catalog` cho [catalog ánh xạ](decisions/0006-catalog.md). [Bước phân giải](decisions/0007-resolved-plan.md) và phát SQL nằm trong `posql-compiler`. Mọi luồng dùng cùng hợp đồng kiểu. PostgreSQL thực hiện tối ưu vật lý.
+
+```text
+Ứng dụng SQL Server → TDS qua TLS → phiên Rust với danh tính và bản catalog cố định
+    │
+    ├─ Khởi tạo đã hỗ trợ → cập nhật trạng thái phiên hoặc trả lỗi TDS
+    └─ SQLBatch hoặc RPC → cú pháp T-SQL → phân giải tên, quyền, kiểu
+        → ResolvedPlan → SQL PostgreSQL và bind có kiểu
+        → khóa và kiểm chứng ánh xạ bằng role của phiên → thực thi, giới hạn kết quả
+        → kiểm kiểu từng cột → metadata, hàng và trạng thái TDS → ứng dụng
+```
+
+Cấu trúc dưới đây là **đích thiết kế** cho G9. Cây mã thực tế tại G8.1 chưa có crate catalog và các module phân giải mới.
+
+```text
+crates/
+  posql-core/src/        TypeSpec, bind, ColumnSpec, lỗi và hạn mức dùng chung
+  posql-catalog/src/     Cấu hình TOML, định danh, quyền, CatalogSnapshot
+  posql-compiler/src/
+    resolve/             Phạm vi tên, liên kết cột và suy luận kiểu
+    plan/                Nút ResolvedPlan và kiểm giới hạn
+    emit/                Phát SQL PG và vị trí bind, không chuyển tiếp SQL thô
+  posql-tds/src/         Gói TDS, TLS, RPC, metadata và mã hóa kết quả
+  posql-postgres/src/    Kiểm catalog, khóa, giao dịch, bind, đọc hàng và hủy
+  posql-server/src/      TCP, xác thực, vòng đời phiên, công bố phiên bản catalog
+tests/clients/
+  dotnet/                Client SqlClient hồi quy
+  orm/                   Ứng dụng độc lập EF Core, Dapper và Tedious
+docs/
+  decisions/             Hai ADR cần duyệt
+  g9/                    Phạm vi, giao thức, số liệu đo đầu vào
+  evidence/g9/           Báo cáo đã loại dữ liệu kết nối, theo SHA gateway
+  streams/               Bàn giao A, B, C, D
+```
+
+`posql-core` không phụ thuộc parser, giao thức hay driver. `posql-catalog` phụ thuộc core. B và C cùng dùng catalog, không truy cập module nội bộ của nhau. Server ghép các thành phần và truyền snapshot đã duyệt. TDS không tự tra PG. Dữ liệu điều khiển luồng, mã lỗi và kết quả phải đi qua kiểu Rust đã định nghĩa. Giữ [.dockerignore](../.dockerignore) giới hạn đầu vào image. .NET, Node.js và Python chỉ dùng ở máy kiểm thử.
+
+[So sánh trước thay đổi](g9/baseline.md) · [Các mốc G9.0–G9.5](g9.md) · [Bàn giao A–D](coordination.md#điều-phối-g9)
+
+## G8.1 · Bản ghép sau review
 
 [ADR 0005](decisions/0005-g8.1.md) giữ các ranh giới crate và hai hồ sơ G8. Trong [kế hoạch](g8.1.md), đường xử lý một lệnh và đường ghi sự kiện có vòng đời độc lập.
 

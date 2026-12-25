@@ -1,5 +1,20 @@
 # Phối hợp giữa các luồng phát triển
 
+## Điều phối G9
+
+[Hướng sản phẩm](roadmap.md) · [Lịch theo chức năng](g9.md) · [Bằng chứng ban đầu](g9/baseline.md) · [Cấu trúc Rust](architecture.md#g9--kiến-trúc-rust-đề-xuất)
+
+Đầu ra của mỗi lượt ghép là một luồng nghiệp vụ chạy từ client qua TDS đến PostgreSQL và quay lại. Giữ lịch 207 đường G8.1 ở trạng thái hoãn. D duy trì bảng trạng thái theo từng tổ hợp nghiệp vụ và driver. Mọi ca chưa chạy vẫn thuộc mẫu số đã khóa. Staging mở 0/11.
+
+| Mốc | Ai giao gì | Ai xác nhận |
+|---|---|---|
+| G9.0 | D giao câu lệnh tổng hợp, phiên bản driver, dữ liệu kỳ vọng, trạng thái khởi tạo và lỗi. A lập danh sách token và lệnh SET | B/C xác định ranh giới giữa từ chối ở RPC, compiler, kiểm quyền, PG và giải mã |
+| G9.1 | B giao snapshot khởi động, kiểu Rust và kế hoạch đọc. C xác nhận ánh xạ và quyền. A kiểm khởi tạo Tedious và metadata | D kiểm R01–R03 trên ba client, thêm bảng khác và ca từ chối. Không thay LINQ bằng SQL tay |
+| G9.2 | A/B/C giao bind chuỗi, JOIN, COUNT, đổi catalog còn phiên cũ | D kiểm R01–R06, thay schema, thu hồi quyền và hoàn tác cấu hình |
+| G9.3–5 | A/B/C mở từng hàng của [ma trận](g9/coverage.md) | D kiểm đủ giá trị, kiểu, lỗi, hủy, dọn và ca ngoài phạm vi trước khi mở hàng kế |
+
+Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
+
 ## Điều phối G8.1
 
 **25-12-2026 · [Lịch chung](g8.1.md) · [Tiến độ](status.md#bàn-giao-g81) · [Điều kiện đạt](g8.1/acceptance.md).** Đã đẩy [kế hoạch `d601ffd30f1efee84bd48c2fef3efdb4b839f529`](https://github.com/OrgGem/posql/tree/plan/g8.1) trên nền `eaa4db2`. Bốn nhánh triển khai gồm `g81/a-tds`, `g81/b-compiler`, `g81/c-postgres` và `g81/d-integration`. Mỗi phần có commit, chủ trì và bản ghi kiểm riêng trước khi ghép, kể cả khi cùng một người giữ nhiều vai trò. Giữ nguyên nhánh review G8 để đối chiếu.

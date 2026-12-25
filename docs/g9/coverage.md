@@ -18,6 +18,8 @@
 
 **Hợp đồng mỗi kiểu.** A chốt mã wire, khai báo RPC, độ dài, metadata và NULL. B chốt độ ưu tiên kiểu, kết quả phép toán, so sánh và giá trị hằng. C chốt kiểu bind, OID, typmod, miền giá trị và cách đọc. D đối chiếu cả kiểu .NET và driver độc lập, giá trị ngay hai phía biên và lỗi. Dữ liệu chưa có đối chứng thật chỉ được đánh dấu đã qua lab.
 
+Đối với bigint và decimal, so với giá trị chuẩn chính xác trước bước chuyển kiểu có thể mất dữ liệu. JavaScript Number chỉ bảo đảm số nguyên chính xác tới 2^53−1. System.Decimal có khoảng 28–29 chữ số có nghĩa. Kiểm đường đọc giữ nguyên độ chính xác của từng driver hoặc công bố miền bị giới hạn. Một kết quả khớp sau khi hai phía cùng làm tròn chưa chứng minh được tương thích.
+
 ## Truy vấn
 
 | Nhóm | Phạm vi | Ca bắt buộc |

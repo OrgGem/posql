@@ -1,6 +1,6 @@
 # ADR 0007 · Kế hoạch truy vấn đã phân giải tên và kiểu
 
-**Đề xuất ngày 25-12-2026 cho [G9](../g9.md).** Áp dụng trước cho truy vấn đọc của EF Core và Dapper. Các kiểu dưới đây là thiết kế dự kiến. [Hợp đồng G8.1](../contracts.md) tiếp tục áp dụng cho hai hồ sơ cũ.
+**Đề xuất ngày 25-12-2026 cho [G9](../g9.md).** Áp dụng trước cho truy vấn đọc của EF Core và Dapper. Toàn bộ compiler và catalog nằm trong Rust. Ứng dụng thử bên ngoài chỉ gửi lệnh TDS. Các kiểu dưới đây là thiết kế dự kiến. [Hợp đồng G8.1](../contracts.md) tiếp tục áp dụng cho hai hồ sơ cũ.
 
 ## Vì sao cần thêm một bước
 
@@ -14,7 +14,7 @@ Duy trì các nhánh nhận diện chính xác cho phép bảo toàn hai hồ s�
 
 ## Quyết định đề xuất
 
-Giữ AST trong compiler. Chỉ sinh SQL sau khi phân giải **một câu đọc hoàn chỉnh** thành `ResolvedPlan`. Tái sử dụng phép toán, kiểu và vị trí bind. Giá trị thuộc từng yêu cầu. Nếu Tedious cần [chuỗi SET khởi tạo](../g9/tds.md), xử lý riêng đúng mẫu đã duyệt, không mở batch tùy ý.
+Giữ AST trong compiler. Chỉ sinh SQL sau khi phân giải **một câu đọc hoàn chỉnh** thành `ResolvedPlan`. Tái sử dụng phép toán, kiểu và vị trí bind. Giá trị thuộc từng yêu cầu. Với [chuỗi SET khởi tạo của Tedious](../g9/tds.md), xử lý riêng đúng mẫu đã duyệt, không mở batch tùy ý.
 
 1. **Tra cứu.** Giữ một [`CatalogSnapshot`](../decisions/0006-catalog.md) suốt lần phân giải và thực thi. Tra tên theo database, role và phạm vi. Mỗi lần xuất hiện bảng có định danh riêng để phân biệt hai bí danh của cùng `TableId`. Cột vật lý tham chiếu `ColumnId`. Cột dẫn xuất tham chiếu vị trí đầu ra. Tên mơ hồ, không được phép hoặc không xác định đều bị từ chối.
 2. **Lập kế hoạch đọc.** Biểu diễn nguồn, JOIN, lọc, nhóm, tổng hợp, HAVING, chiếu, loại trùng, phép tập hợp, sắp xếp và phân trang bằng các biến thể hữu hạn. CTE không đệ quy và truy vấn con có phạm vi riêng. Tham chiếu tương quan phải chỉ rõ phạm vi ngoài. Kiểm giới hạn độ sâu, số nút, nguồn và bind trước khi sinh SQL. Mỗi biến thể và tổ hợp cần ca hỗ trợ cụ thể.

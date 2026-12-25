@@ -39,9 +39,9 @@ Giữ enum hiện tại giúp kiểm soát hai ánh xạ nhỏ nhưng cần sử
 
 ## Phát hành và thay thế
 
-1. G9 nạp lúc khởi động. B kiểm cấu trúc, ID, kiểu, khóa, quyền và tính tương thích với bản trước. Tính `CatalogDigest` trên biểu diễn chuẩn gồm cả chính sách, không phụ thuộc thứ tự khai báo không mang nghĩa.
+1. G9.1 nạp lúc khởi động. B kiểm cấu trúc, ID, kiểu, khóa, quyền và tính tương thích với bản trước. Tính `CatalogDigest` trên biểu diễn chuẩn gồm cả chính sách, không phụ thuộc thứ tự khai báo không mang nghĩa.
 2. C dùng kết nối riêng cho mỗi vai trò, kiểm toàn bộ ánh xạ liên quan trong giao dịch chỉ đọc có thời hạn. Chỉ sau khi mọi lần kiểm và COMMIT thành công, A công bố một `Arc<CatalogSnapshot>` bất biến với `CatalogEpoch` tăng đơn điệu trong tiến trình. Chưa có bản hợp lệ thì không nhận phiên.
-3. Khi hỗ trợ nạp nóng, tuần tự hóa các lần nạp, đổi con trỏ một lần cho toàn bộ cấu hình. Không giữ khóa công bố trong lúc chờ PG. Mỗi phiên ghim một bản từ đăng nhập. Plan giữ đúng bản đó. Ngừng nhận yêu cầu mới trên phiên cũ sau khi đổi, cho yêu cầu đang chạy kết thúc có thời hạn rồi đóng phiên. Khi có giao dịch nhiều lệnh, giữ cùng bản tới COMMIT hoặc ROLLBACK. Hết hạn hoặc thu hồi quyền khẩn cấp thì hủy, rollback và đóng kết nối.
+3. Từ G9.2, khi nạp nóng, tuần tự hóa các lần nạp, đổi con trỏ một lần cho toàn bộ cấu hình. Không giữ khóa công bố trong lúc chờ PG. Mỗi phiên ghim một bản từ đăng nhập. Plan giữ đúng bản đó. Ngừng nhận yêu cầu mới trên phiên cũ sau khi đổi, cho yêu cầu đang chạy kết thúc có thời hạn rồi đóng phiên. Khi có giao dịch nhiều lệnh, giữ cùng bản tới COMMIT hoặc ROLLBACK. Hết hạn hoặc thu hồi quyền khẩn cấp thì hủy, rollback và đóng kết nối.
 4. Nạp lỗi hoặc giao dịch kiểm bị hủy thì rollback, bỏ bản ứng viên, ghi nguyên nhân đã lọc. Bản cũ chỉ tiếp tục phục vụ khi còn hợp lệ. Nếu mất quyền hoặc schema sai, chặn đường liên quan và báo chưa sẵn sàng. Quay lui cũng phải kiểm lại và cấp epoch mới.
 
 Việc đổi bản chỉ nguyên tử trong một tiến trình. DDL chạy riêng ngoài gateway. Với thay đổi không tương thích, ngừng nhận phiên, chờ dọn giao dịch, áp migration, xác minh sau COMMIT rồi mở lại từng bản sao. Nếu migration bị hủy, kiểm lại bản cũ. Nếu DDL đã commit mà cấu hình mới lỗi, giữ đóng đến khi sửa hoặc hoàn tác schema và kiểm lại.

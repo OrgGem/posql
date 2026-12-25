@@ -7,13 +7,13 @@
 | Tác nhân | Ca cần chạy | Bằng chứng |
 |---|---|---|
 | Microsoft.Data.SqlClient 6.1.8 | Mở kết nối mới, SQLBatch và RPC `sp_executesql` | Tách lỗi bắt tay, lệnh khởi tạo và câu đọc. Kiểm `GetColumnSchema()`, NULL và kiểu CLR |
-| EF Core với provider SQL Server | Ánh xạ sẵn Customers và Orders. Chạy LINQ `AsNoTracking()` với lọc tham số, sắp xếp theo khóa, phân trang và projection có cột nullable | Đọc đến cuối bằng `ToListAsync()`. So đối tượng, thứ tự và dữ liệu trang rỗng. `ToQueryString()` chỉ giúp chẩn đoán |
+| EF Core với provider SQL Server | Ánh xạ sẵn Customers và Regions rồi mở rộng sang Orders. Chạy LINQ `AsNoTracking()` với lọc tham số, sắp xếp theo khóa, phân trang và projection có cột nullable | Đọc đến cuối bằng `ToListAsync()`. So đối tượng, thứ tự và dữ liệu trang rỗng. `ToQueryString()` chỉ giúp chẩn đoán |
 | Dapper trên cùng SqlClient | Chạy `QueryAsync<T>` với mẫu tương ứng, khai báo rõ kiểu và cỡ tham số | So ánh xạ theo tên, Unicode, giá trị rỗng và NULL. Kiểm cả kiểu trên reader vì DTO có thể che sai lệch |
 | Tedious trên Node.js, driver độc lập đề xuất | Chạy `execSqlBatch` và `execSql` có tham số | So sự kiện `columnMetadata`, `row`, lỗi và kết quả khi hoàn tất yêu cầu |
 
 EF Core và Dapper dùng chung một triển khai TDS. Ưu tiên Tedious vì lab đã có Node.js. Ghi phiên bản provider và driver thực nạp. Kiểm 0, 1 và nhiều hàng. Báo số ca đạt trên tổng ca từng đường. SQL do ORM sinh ra phải sửa tay được tính riêng.
 
-**Khởi tạo.** Giữ TDS 7.4, TLS xác minh CA và tên, SQL authentication. Tắt MARS và pooling. Kiểm PRELOGIN, LOGIN7, LOGINACK và ENVCHANGE về database, ngôn ngữ, cỡ gói và collation. [Sales hiện có](../g7/workload.md) chỉ nhận một số mẫu `@@VERSION`, `DB_NAME()` và `SET NOCOUNT`. Nếu Tedious gửi loạt SET trước khi kết nối sẵn sàng, chốt riêng mẫu khởi tạo và hiệu lực từng lệnh. Từ chối thiết lập chưa hỗ trợ. Chỉ nhận `SERVERPROPERTY` khi đã xác định kiểu và giá trị.
+**Khởi tạo.** Giữ TDS 7.4, TLS xác minh CA và tên, SQL authentication. Tắt MARS và pooling. Kiểm PRELOGIN, LOGIN7, LOGINACK và ENVCHANGE về database, ngôn ngữ, cỡ gói và collation. [Sales hiện có](../g7/workload.md) chỉ nhận một số mẫu `@@VERSION`, `DB_NAME()` và `SET NOCOUNT`. [Thử nghiệm Tedious 18.6.1](baseline.md) ghi nhận lỗi trước callback kết nối. Driver gửi một loạt SET. Cần chốt riêng mẫu khởi tạo và hiệu lực từng lệnh. Đòi hỏi `startupErrors=[]` và `queryMatched=true` ở cả hai cách gọi, đồng thời kiểm metadata khi nghiệm thu. Từ chối thiết lập chưa hỗ trợ. Chỉ nhận `SERVERPROPERTY` khi đã xác định kiểu và giá trị.
 
 ## Hợp đồng kiểu trước khi mở rộng LINQ
 
