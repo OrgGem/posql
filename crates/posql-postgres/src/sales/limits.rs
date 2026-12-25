@@ -38,18 +38,35 @@ async fn explain_limits() {
     let pg = Session::connect(&plans::tls_backend()).await.unwrap();
     let root = env::var("POSQL_G7_EXPLAIN").unwrap();
     for label in [
-        "plain", "id", "sort_key", "tail1000", "tail1001", "top0", "top1", "top256",
-        "top999", "top1000", "top1001", "top1002", "top2147483647", "rpc",
+        "plain",
+        "id",
+        "sort_key",
+        "tail1000",
+        "tail1001",
+        "top0",
+        "top1",
+        "top256",
+        "top999",
+        "top1000",
+        "top1001",
+        "top1002",
+        "top2147483647",
+        "rpc",
     ] {
         let plan = customer_query(SqlProfile::CustomersV1, label);
         let types = vec![Type::INT4; plan.params.len()];
         let statement = pg.client.prepare_typed(&plan.sql, &types).await.unwrap();
         assert_eq!(statement.params(), types);
-        let name: String = pg.client.query_one(
-            "SELECT quote_ident(name) FROM pg_prepared_statements
-             WHERE statement = $1 AND cardinality(parameter_types) = $2::int4",
-            &[&plan.sql, &(types.len() as i32)],
-        ).await.unwrap().get(0);
+        let name: String = pg
+            .client
+            .query_one(
+                "SELECT quote_ident(name) FROM pg_prepared_statements
+                 WHERE statement = $1 AND cardinality(parameter_types) = $2::int4",
+                &[&plan.sql, &(types.len() as i32)],
+            )
+            .await
+            .unwrap()
+            .get(0);
         plans::explain_prepared(&pg, label, &plan, &name).await;
         fs::write(Path::new(&root).join(format!("{label}.sql")), &plan.sql).unwrap();
         println!("G81PLAN {label} {}", types.len());
@@ -59,13 +76,18 @@ async fn explain_limits() {
 // Use another TLS reader to inspect the completed transaction before any new
 // command is issued on that backend. Return no statement text or backend IDs.
 async fn observed_end(observer: &Session, pid: i32) -> String {
-    observer.client.query_one(
-        "SELECT CASE WHEN a.query IN ('COMMIT','ROLLBACK') THEN a.query ELSE 'other' END
-         FROM pg_stat_activity a JOIN pg_stat_ssl s USING (pid)
-         WHERE a.pid = $1 AND s.ssl AND a.state = 'idle' AND a.xact_start IS NULL
-           AND NOT EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = a.pid)",
-        &[&pid],
-    ).await.expect("expected idle TLS backend without locks").get(0)
+    observer
+        .client
+        .query_one(
+            "SELECT CASE WHEN a.query IN ('COMMIT','ROLLBACK') THEN a.query ELSE 'other' END
+             FROM pg_stat_activity a JOIN pg_stat_ssl s USING (pid)
+             WHERE a.pid = $1 AND s.ssl AND a.state = 'idle' AND a.xact_start IS NULL
+               AND NOT EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = a.pid)",
+            &[&pid],
+        )
+        .await
+        .expect("expected idle TLS backend without locks")
+        .get(0)
 }
 
 fn check_rows(label: &str, rows: &[Vec<Value>]) {
@@ -87,7 +109,9 @@ fn check_rows(label: &str, rows: &[Vec<Value>]) {
             let expected_id = match (label, pos) {
                 ("sort_key", 2) => 3,
                 ("sort_key", 3) => 2,
-                _ if label.starts_with("tail") => CUSTOMERS - label[4..].parse::<i32>().unwrap() + pos,
+                _ if label.starts_with("tail") => {
+                    CUSTOMERS - label[4..].parse::<i32>().unwrap() + pos
+                }
                 _ => pos,
             };
             assert_eq!(*id, expected_id);
@@ -100,11 +124,24 @@ async fn overflow(profile: SqlProfile, mapping: &str) {
     let observer = Session::connect(&backend).await.unwrap();
     let mut pg = Session::connect(&backend).await.unwrap();
     for (label, matched) in [
-        ("tail0", 0), ("tail1", 1), ("tail999", 999), ("tail1000", 1000),
-        ("tail1001", 1001), ("plain", 1001), ("id", 1001), ("sort_key", 1001),
-        ("top1001", 1001), ("top1002", 1002), ("top2147483647", CUSTOMERS as usize),
+        ("tail0", 0),
+        ("tail1", 1),
+        ("tail999", 999),
+        ("tail1000", 1000),
+        ("tail1001", 1001),
+        ("plain", CUSTOMERS as usize),
+        ("id", CUSTOMERS as usize),
+        ("sort_key", CUSTOMERS as usize),
+        ("top1001", 1001),
+        ("top1002", 1002),
+        ("top2147483647", CUSTOMERS as usize),
     ] {
-        let pid: i32 = pg.client.query_one("SELECT pg_backend_pid()", &[]).await.unwrap().get(0);
+        let pid: i32 = pg
+            .client
+            .query_one("SELECT pg_backend_pid()", &[])
+            .await
+            .unwrap()
+            .get(0);
         let query = customer_query(profile, label);
         let (result, rows) = execute(&mut pg, &query).await;
         let end = observed_end(&observer, pid).await;
