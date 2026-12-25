@@ -19,7 +19,7 @@
 | B6 | Đã nghiệm thu trong lab | Parser 0.64 và CHG-004 | [Kế hoạch G6](../g6.md) · TOP int, LIMIT có kiểu và trường hợp từ chối | PLAN-06, REJ-06, PAGE-06 |
 | B7 | Đã ghép và kiểm tra compiler tại `f31d5a7` | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
 | B8 | Đạt ORD và DATA trên `b5d0933` | CHG-006, khóa chính C xác minh, mẫu G6/G7 | [G8](../g8.md) · Bỏ chỉ định vị trí NULL trên hai khóa chính, giữ thứ tự SortKey | ORD-08, DATA-08, PLAN-08 |
-| B81 | Kế hoạch, chưa triển khai | CHG-007, hằng chung do D giữ, ca biên của C | [G8.1](../g8.1.md) · Giới hạn số hàng PG trả về cho Customers và đối chiếu SQL trong PERF-08 | LIMIT-81, ORD-08, DATA-08, PROOF-81, PERF-08 |
+| B81 | Đã viết mã, chờ kiểm tra | CHG-007, hằng chung do D giữ, ca biên của C | [G8.1](../g8.1.md) · Giới hạn số hàng PG trả về cho Customers và đối chiếu SQL trong PERF-08 | LIMIT-81, ORD-08, DATA-08, PROOF-81, PERF-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -27,14 +27,14 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 **Đề xuất CHG-007 · v0.7.1.** Nền `eaa4db2` chứa [hồ sơ G8](../g8/results.md) của `b5d0933`. Giữ G7 `f31d5a7` làm mốc lab. [Staging](../g4/acceptance.md) mở 0/11. B nhận giới hạn dùng chung từ D và giữ [bảng SQL kỳ vọng](../g8.1/limits.md) cho cả hai hồ sơ.
 
-| Việc | Thời điểm và phụ thuộc | Đầu ra và người nhận |
+| Việc | Bản riêng của B | Đầu ra và người nhận |
 |---|---|---|
-| B81.1 · Chốt V2 | Tuần 1, cùng C/D | Chốt giới hạn hàng TDS và hàng phát hiện vượt trần. D giữ hằng ở `posql-core`, C giữ kiểm tra trần trong executor. Giao A/D phân biệt lỗi 50001 và 50002 |
-| B81.2 · Kỳ vọng | Tuần 1, sau B81.1 | Thêm bảng kiểm [Customers](../../crates/posql-compiler/src/tests.rs) và [Sales](../../crates/posql-compiler/src/sales/tests.rs). Trên nền cũ chỉ các kỳ vọng đổi SQL theo V2 được phép trượt. Giao C/D mẫu SQL, bind và metadata |
-| B81.3 · Ghép compiler | Tuần 2, cần B81.2 và hằng chung | Sửa [`order_and_limit`](../../crates/posql-compiler/src/lib.rs) ở nhánh Customers, giữ quy tắc kiểm TOP tường minh. Yêu cầu toàn bộ test compiler đạt và [C kiểm lại](../g8.1/postgres.md) trên PG tạm. D đối chiếu lỗi muộn qua SqlClient |
-| B81.4 · PERF-08 | Tuần 1 chụp mẫu nền, tuần 2 đối chiếu bản ghép, tuần 3 xác nhận cùng D | Giao băm SQL từng mẫu và thứ tự tham số, ghi riêng thay đổi ở bộ ba REG-08. Phối hợp C/D [phân tích ba cặp](../g8.1/performance.md) ngoài lịch chấm. Dừng nếu SQL phân trang, metadata hoặc tập từ chối thay đổi |
+| B81.1 · Chốt V2 | `88363f0` sau `c5bc82a` | Dẫn xuất cỡ trang từ `posql_core::MAX_ROWS`, kiểm tại lúc biên dịch rằng còn một hàng phát hiện vượt trần trong miền int |
+| B81.2 · Kỳ vọng | `5ea2b91` | Kiểm SQL, bind, metadata và lỗi trên [Customers](../../crates/posql-compiler/src/tests.rs) ở cả hai hồ sơ. [Sales](../../crates/posql-compiler/src/sales/tests.rs) vẫn từ chối TOP hằng lớn ở J1 và J2 |
+| B81.3 · Compiler | `bd7b98f` | [`order_and_limit`](../../crates/posql-compiler/src/lib.rs) kiểm TOP tường minh như cũ. Customers thiếu TOP hoặc TOP hằng vượt 1.000 có `LIMIT 1001`. [C kiểm lại](../g8.1/postgres.md) trên PG tạm. A/D đối chiếu lỗi muộn 50002 qua SqlClient |
+| B81.4 · PERF-08 | `137bfa2` | [10 mẫu tổng hợp](../../crates/posql-compiler/src/workload.rs) dùng chung cho chẩn đoán compiler và [bộ xuất](../../crates/posql-compiler/examples/compiler_sql.rs). D xác minh băm và [phân tích ba cặp](../g8.1/performance.md) ngoài lịch chấm |
 
-**Khi triển khai**, chạy từ gốc repo sau khi có đủ phụ thuộc. Lưu SHA từng phần, kết quả trước và sau, số ca từ chối cùng băm của mẫu tổng hợp theo [quy trình nghiệm thu](../g8.1/acceptance.md).
+**Lệnh tái hiện.** Chạy từ gốc checkout sạch, đặt `out` ngoài repo. D dùng [bộ kiểm](../../tests/g81_sql.py) với SHA bản ghép và băm binary `compiler_sql` trong manifest. Ghi riêng băm của hai đối chứng trực tiếp do C cung cấp. Giữ toàn bộ chẩn đoán ngoài cửa sổ chấm.
 
 ```sh
 cargo fmt -p posql-compiler --check
@@ -42,7 +42,12 @@ cargo test --locked --offline -p posql-compiler --all-targets
 cargo clippy --locked --offline -p posql-compiler --all-targets -- -D warnings
 cargo test --locked --offline -p posql-compiler --doc
 cargo test --release --locked --offline -p posql-compiler --lib tests::measure_compile -- --ignored --exact --nocapture
+python3 -m unittest discover -s tests -p test_g81_sql.py
+cargo build --release --locked --offline -p posql-compiler --example compiler_sql
+python3 tests/g81_sql.py --binary "${CARGO_TARGET_DIR:-target}/release/examples/compiler_sql" --out "$out/plans/compiler-sql.json"
 ```
+
+**B → D.** [Bộ kiểm](../../tests/test_g81_sql.py) chặn sai bản, băm, cỡ byte, mẫu, hồ sơ hoặc bind. Băm đúng byte UTF-8 trong `QueryPlan.sql`, gồm cả khoảng trắng. Chỉ lưu tên tham số tổng hợp theo vị trí PG, kiểu `int4`, nguồn và phiên bản ánh xạ. Hai mẫu `compat_first` và `compat_next` chạy với hồ sơ `sales-v2` nhưng ánh xạ vật lý `customers-v1`. Chỉ `large` của 9 đường ứng viên REG-08 dự kiến khác G8. Không gán kết quả PERF-08 cho thay đổi LIMIT.
 
 ## Bàn giao G8
 
