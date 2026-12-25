@@ -150,7 +150,10 @@ mod tests {
         drop(second);
         assert!(
             !ready(&gate, &slot, async {
-                assert!(first.promote().unwrap());
+                assert_eq!(
+                    first.promote().unwrap(),
+                    crate::admission::Promotion::Granted
+                );
                 Ok(())
             })
             .await

@@ -222,6 +222,13 @@ pub struct Permit {
     start: Instant,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum Promotion {
+    Granted,
+    Full,
+    Cooldown,
+}
+
 impl Permit {
     pub fn shutdown(&self) -> watch::Receiver<bool> {
         self.owner.shutdown.subscribe()
@@ -246,21 +253,32 @@ impl Permit {
         Ok(())
     }
 
-    pub fn promote(&mut self) -> io::Result<bool> {
-        let mut state = self.owner.state.lock().unwrap();
+    fn permitted(&self, state: &mut State) -> io::Result<bool> {
         state.check(self.deadline())?;
         let ip = self.ip.expect("not promoted");
         let peer = state.peers.get_mut(&ip).expect("active peer");
-        if matches!(peer.history, Some(History::Failures { .. })) {
-            peer.history = None;
+        peer.expire(Instant::now());
+        Ok(!matches!(peer.history, Some(History::Cooldown { .. })))
+    }
+
+    pub fn login_allowed(&self) -> io::Result<bool> {
+        self.permitted(&mut self.owner.state.lock().unwrap())
+    }
+
+    pub fn promote(&mut self) -> io::Result<Promotion> {
+        let mut state = self.owner.state.lock().unwrap();
+        // A concurrent login may have changed policy during verification.
+        // Keep the fixed failure window independent of successful logins.
+        if !self.permitted(&mut state)? {
+            return Ok(Promotion::Cooldown);
         }
         if state.sessions >= self.owner.limits.sessions {
-            return Ok(false);
+            return Ok(Promotion::Full);
         }
-        state.release(ip);
+        state.release(self.ip.expect("not promoted"));
         state.sessions += 1;
         self.ip = None;
-        Ok(true)
+        Ok(Promotion::Granted)
     }
 
     pub fn check_login(&self) -> io::Result<()> {
@@ -310,7 +328,7 @@ mod tests {
             assert!(accept(B).is_none());
             let mut next = accept(C).unwrap();
             assert!(!gate.accepting());
-            assert!(next.promote().unwrap());
+            assert_eq!(next.promote().unwrap(), Promotion::Granted);
             assert_eq!(gate.snapshot().preauth, 31);
             assert_eq!(gate.snapshot().sessions, 1);
         }
@@ -394,8 +412,8 @@ mod tests {
         let mut b = accept(B).unwrap();
         assert!(!gate.accepting());
         assert!(accept(B).is_none());
-        assert!(a.promote().unwrap());
-        assert!(!b.promote().unwrap());
+        assert_eq!(a.promote().unwrap(), Promotion::Granted);
+        assert_eq!(b.promote().unwrap(), Promotion::Full);
         let state = gate.snapshot();
         assert_eq!(
             state,
@@ -439,7 +457,7 @@ mod tests {
         let accept = || gate.accept(A, Instant::now(), &metrics).unwrap();
         let pending: Vec<_> = (0..16).map(|_| accept()).collect();
         let mut client = accept();
-        assert!(client.promote().unwrap());
+        assert_eq!(client.promote().unwrap(), Promotion::Granted);
         assert_eq!(gate.snapshot().preauth, 16);
         assert_eq!(gate.snapshot().sessions, 1);
         drop(pending);
@@ -448,7 +466,7 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn failure_window_is_fixed_and_cooldown_is_not_extended_by_pending_logins() {
+    async fn auth_fixed_window_and_cooldown_apply_to_pending_logins_without_extension() {
         let metrics = Metrics::default();
         let gate = Admission::new(Limits {
             failure_limit: 2,
@@ -460,12 +478,14 @@ mod tests {
         accept().unwrap().failed_login().unwrap(); // boundary starts a fresh window
         advance(Duration::from_secs(1)).await;
         let mut good = accept().unwrap();
+        assert!(good.login_allowed().unwrap());
         let late = accept().unwrap();
         accept().unwrap().failed_login().unwrap();
         assert!(accept().is_none());
         advance(Duration::from_secs(1)).await;
         late.failed_login().unwrap();
-        assert!(good.promote().unwrap());
+        assert!(!late.login_allowed().unwrap());
+        assert_eq!(good.promote().unwrap(), Promotion::Cooldown);
         drop((late, good));
         assert!(gate.accept(B, Instant::now(), &metrics).is_some());
         advance(Duration::from_millis(28_999)).await;
@@ -481,21 +501,25 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn good_login_clears_history_even_when_sessions_are_full() {
+    async fn auth_history_survives_success_and_full_sessions_without_revoking_existing_sessions() {
         let gate = Admission::new(Limits {
             sessions: 1,
             failure_limit: 2,
             ..limits()
         });
         let metrics = Metrics::default();
-        let accept = || gate.accept(A, Instant::now(), &metrics).unwrap();
-        let mut active = accept();
-        assert!(active.promote().unwrap());
-        accept().failed_login().unwrap();
-        assert!(!accept().promote().unwrap());
-        assert_eq!(gate.snapshot().peer_entries, 0);
-        accept().failed_login().unwrap();
-        let mut pending = accept();
+        let accept = || gate.accept(A, Instant::now(), &metrics);
+        accept().unwrap().failed_login().unwrap();
+        let mut active = accept().unwrap();
+        assert_eq!(active.promote().unwrap(), Promotion::Granted);
+        assert_eq!(accept().unwrap().promote().unwrap(), Promotion::Full);
+        assert_eq!(gate.snapshot().peer_entries, 1);
+        let mut pending = accept().unwrap();
+        accept().unwrap().failed_login().unwrap();
+        assert!(accept().is_none());
+        assert_eq!(pending.promote().unwrap(), Promotion::Cooldown);
+        assert_eq!(gate.snapshot().sessions, 1);
+        active.check_login().unwrap();
         advance(Duration::from_secs(10)).await;
         assert_eq!(
             pending.promote().unwrap_err().kind(),
@@ -505,6 +529,39 @@ mod tests {
         advance(Duration::from_secs(50)).await;
         gate.sweep();
         assert_eq!(gate.snapshot().peer_entries, 0);
+        assert_eq!(gate.snapshot().sessions, 1);
+        drop(active);
+        assert_eq!(accept().unwrap().promote().unwrap(), Promotion::Granted);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn auth_boundaries_and_shared_ip_use_monotonic_time_without_reset_on_success() {
+        for ms in [59_999, 60_000, 60_001] {
+            let metrics = Metrics::default();
+            let gate = Admission::new(Limits {
+                failure_limit: 2,
+                ..limits()
+            });
+            let accept = |ip| gate.accept(ip, Instant::now(), &metrics);
+            let same = Ipv4Addr::LOCALHOST.to_ipv6_mapped().into();
+            accept(A).unwrap().failed_login().unwrap();
+            advance(Duration::from_millis(ms)).await;
+            let mut active = accept(same).unwrap();
+            assert_eq!(active.promote().unwrap(), Promotion::Granted);
+            accept(same).unwrap().failed_login().unwrap();
+            assert_eq!(accept(A).is_none(), ms < 60_000);
+            assert!(accept(B).is_some());
+            assert_eq!(gate.snapshot().sessions, 1);
+            if ms < 60_000 {
+                advance(Duration::from_millis(29_999)).await;
+                assert!(accept(same).is_none());
+                advance(Duration::from_millis(1)).await;
+                assert!(accept(same).is_some());
+                advance(Duration::from_millis(1)).await;
+                accept(A).unwrap().failed_login().unwrap();
+                assert!(accept(same).is_some());
+            }
+        }
     }
 
     #[tokio::test(start_paused = true)]
@@ -553,7 +610,7 @@ mod tests {
         let accept = || gate.accept(A, Instant::now(), &metrics);
         let mut pending = accept().unwrap();
         let mut session = accept().unwrap();
-        assert!(session.promote().unwrap());
+        assert_eq!(session.promote().unwrap(), Promotion::Granted);
         let task = tokio::spawn(async move {
             let _session = session;
             std::future::pending::<()>().await;
