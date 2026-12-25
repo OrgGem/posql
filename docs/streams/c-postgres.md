@@ -19,11 +19,17 @@
 | C6 | Đã nghiệm thu trong lab | SQL từ B6, PG tạm và TLS | [Kế hoạch G6](../g6.md) · Thực thi, phiên đã làm nóng và dọn lệnh | PLAN-06, LIVE-06, CAN-06, OPS-06 |
 | C7 | Đã ghép tại `f31d5a7`, đã kiểm riêng trong lab | Mẫu F/L, nguồn và kiểu từ B/D | [G7](../g7.md) · Hai bảng, kiểm quyền, cache theo OID | MAP-07, LIVE-07, CAN-07, LOAD-07 |
 | C8 | Đạt DATA và PLAN trên `b5d0933` | SQL của B, trạng thái phiên của A, lịch đo của D | [G8](../g8.md) · Giữ thứ tự dữ liệu, kiểm kế hoạch trên một triệu đơn và dọn phiên | DATA-08, PLAN-08, phối hợp LIFE-08, CAN-08, LOAD-08 và PERF-08 |
-| C81 | Đã kiểm riêng với B trên `7bab455` | Hằng dùng chung của D, SQL của B, bộ ghi của A | [G8.1](../g8.1/postgres.md) · Kiểm giới hạn đầu ra, lỗi muộn, băm SQL và chi phí PG | LIMIT-81, LOG-81, PROOF-81, DATA-08, PLAN-08, REG-08, LOAD-08, PERF-08 |
+| C81 | Đã kiểm chức năng trên `44854f0` | Hằng dùng chung của D, SQL của B, bộ ghi của A | [G8.1](../g8.1/postgres.md) · Kiểm giới hạn đầu ra, lỗi muộn, băm SQL và chi phí PG | LIMIT-81, LOG-81, PROOF-81, DATA-08, PLAN-08, REG-08, LOAD-08, PERF-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
+## Bàn giao G9
+
+**[G9.0 · Đã có số liệu client](../g9/baseline.md).** Thực hiện phần xác minh [catalog](../decisions/0006-catalog.md) trong Rust với role thực thi. Kiểm quyền trước lúc phát hành và trong giao dịch giữ khóa. Tách statement theo epoch, OID, kiểu và tùy chọn. Giao B miền kiểu PG đã xác minh. Giao D hai bảng, ca thu hồi quyền, đổi OID, hủy và không rò phiên. Xem [kế hoạch bốn luồng](../g9.md) và [đầu vào cần bàn giao](../coordination.md#điều-phối-g9).
+
 ## Bàn giao G8.1
+
+**[Kết quả bản ghép `44854f0`](../g8.1/results.md).** Đã kiểm hai giới hạn 1.000 và 1.001, rollback, trang trên L và M, thay schema, OID, mất quyền, vai trò và đường hủy. Không suy ra tốc độ thực tế từ việc loại Sort. Hoãn 207 đường. Giữ G7 và staging mở 0/11. Các mốc dưới đây ghi quá trình thực hiện.
 
 **Đã ghép riêng với B.** Theo [kế hoạch G8.1](../g8.1.md), C dùng `posql_core::MAX_ROWS` và chuyển `profile=pg` qua `emit_event`. Giữ [kết quả G8](../g8/results.md) trên `b5d0933` và mốc đối chứng G7 `f31d5a7`. [Staging](../g4/acceptance.md) mở 0/11.
 

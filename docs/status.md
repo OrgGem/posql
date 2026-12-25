@@ -1,6 +1,8 @@
 # Bảng điều phối PoSQL
 
-**25-12-2026 · [Kế hoạch G8.1](g8.1.md) · 0/19 tiêu chí trên bản mới.** Đã ghép bốn luồng trên `g81/d-integration`. [Đang kiểm tra](g8.1/runbook.md) theo kế hoạch đã đẩy lên GitHub. Staging tiếp tục mở 0/11.
+**25-12-2026 · [G9.0 · Đo đầu vào](g9/baseline.md).** Gateway Rust tiếp tục là sản phẩm chính. [Kế hoạch G9](g9.md) bắt đầu từ LINQ đọc trên schema sẵn có, thêm Dapper và Tedious. [Hai ADR](architecture.md) đang ở mức đề xuất.
+
+**25-12-2026 · [G8.1 · 53/53 bước lab](g8.1/results.md).** Trên `44854f0` đã kiểm khối chức năng cho 15 mã. Tạm hoãn 207 đường, chưa chốt REG-08, LOAD-08, PERF-08 và PROOF-81 trên bản này. Giữ G7 trong lab. Staging mở 0/11.
 
 **25-12-2026 · [G8 đạt 12/13 tiêu chí lab](g8/results.md).** [Bản review](https://github.com/OrgGem/posql/tree/review/g8-order-admission) chứa ứng viên `b5d0933` và bằng chứng. REG-08, LOAD-08 đạt. PERF-08 còn mở. [Mức đáp ứng yêu cầu ban đầu](g8/scope.md) phân biệt phạm vi chỉ đọc, độ phủ ứng dụng và staging. Giữ G7 `f31d5a7` làm mốc lab.
 
@@ -38,20 +40,32 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G6 · Phân trang | Đạt 10/10 tiêu chí lab | [12 đầu việc](g6.md) · [ADR 0002](decisions/0002-pagination.md), [CHG-004](coordination.md) và [bản chốt](g6/results.md). Ứng viên `22b6e86`, đích quay lui G5 `316658d` |
 | G7 · Phiên và đơn hàng | Đạt 12/12 tiêu chí lab trên `f31d5a7` | [16 đầu việc](g7.md), [CHG-005](coordination.md), [ADR 0003](decisions/0003-sales.md), [ma trận](g7/acceptance.md). Dùng PG tạm |
 | G8 · ORDER BY và tiếp nhận | [12/13 tiêu chí lab](g8/results.md), giữ G7 | [16 đầu việc](g8.md), [CHG-006](coordination.md), [ADR 0004](decisions/0004-g8.md), [ma trận](g8/acceptance.md). Giữ G7 trong lab |
-| G8.1 · Review và PERF-08 | Đã ghép, chờ chấm | [16 đầu việc](g8.1.md), [CHG-007](coordination.md#chg-007), [ADR 0005](decisions/0005-g8.1.md), [tiêu chí](g8.1/acceptance.md). Giữ G7 |
+| G8.1 · Review và PERF-08 | [Đã kiểm chức năng, hoãn chấm](g8.1/results.md) | [16 đầu việc](g8.1.md), [CHG-007](coordination.md#chg-007), [ADR 0005](decisions/0005-g8.1.md), [tiêu chí](g8.1/acceptance.md). Giữ G7 |
+| G9 · Đọc qua ORM | Đang thiết kế, đã có số liệu đầu vào | [Kế hoạch](g9.md), [ma trận](g9/coverage.md), [ca thực tế trong lab](g9/baseline.md) |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
+## Bàn giao G9
+
+Chưa chấm R01–R06. [Bằng chứng hiện tại](g9/baseline.md) dùng phiên bản trước khi có catalog động và compiler mới. [Quy tắc cập nhật](coordination.md#điều-phối-g9) · [Lộ trình](roadmap.md).
+
+| Đầu mối | Quan sát trên `44854f0` ở mỗi cấu hình | Đầu ra phải giao cho G9.1 |
+|---|---|---|
+| [A · TDS](streams/a-tds.md#bàn-giao-g9) | Tedious báo 50001 khi khởi tạo ở cả 2 phiên. Sau đó batch đúng, RPC lỗi | Lệnh SET có ngữ nghĩa, RPC theo tên và vị trí, metadata, kiểm độc lập từng pha |
+| [B · Compiler](streams/b-compiler.md#bàn-giao-g9) | 0/5 LINQ. Cả năm đều có bí danh bảng | Catalog nạp từ TOML, ghim phiên bản cho từng phiên, phân giải tên và kiểu, TOP có bind, OFFSET/FETCH |
+| [C · PG](streams/c-postgres.md#bàn-giao-g9) | Ứng dụng đóng kết nối, không còn phiên PG. Lệnh LINQ bị từ chối trước thực thi | Kiểm quyền, OID và kiểu theo snapshot. Thực thi có bind trên Customers và Regions |
+| [D · Đối chiếu](streams/d-integration.md#bàn-giao-g9) | 3/3 EF Core raw và 2/2 Dapper dùng SQL viết tay | Khóa R01–R03 × ba đường client. Tách lỗi khởi tạo, lệnh, kết quả và metadata |
+
 ## Bàn giao G8.1
 
-**Nền `eaa4db2` · Kế hoạch `d601ffd` · A `51dbecb`, B `6dbe903`, C `929e09c`.** Đã tính lại [điểm 207 đường của G8](g8.1/performance.md) từ bản sao, kết quả trùng tệp đã lưu. Ba cặp trượt còn nguyên. Chưa có phép đo mới trên G8.1.
+**Nền `eaa4db2` · Kế hoạch `d601ffd` · Bản GitHub [`6655f71`](https://github.com/OrgGem/posql/tree/review/g8.1-performance) · Bản sửa cục bộ `44854f0`.** Đã tính lại hồ sơ G8, lưu hai lượt sàng lọc riêng và chốt [hồi quy chức năng](g8.1/results.md). Chưa có kết quả chấm 207 đường của G8.1.
 
-| Chủ trì | Việc đầu tiên | Đầu ra chờ nhận để ghép | Điểm dừng |
-|---|---|---|---|
-| [A81.1–4](streams/a-tds.md#bàn-giao-g81) | V3 và chọn cơ chế TLS, lập mô hình V1/V4 | Bộ ghi, số liệu, hành vi theo IP, TLS hai image và thời gian truyền | Mất mẫu chẩn đoán, sai hạn hoặc sai trạng thái phiên |
-| [B81.1–4](streams/b-compiler.md#bàn-giao-g81) | V2 và mẫu TOP ở hai hồ sơ | Bảng SQL, kiểu, bind, băm và danh sách thay đổi REG | Đổi SQL ngoài hai nhánh, sai metadata hoặc bộ từ chối |
-| [C81.1–4](streams/c-postgres.md#bàn-giao-g81) | 5 triệu Customers, ca tràn và chi phí PG ba cặp | Số hàng trả và quét, rollback, băm SQL trực tiếp và bốn trang M | Sai dữ liệu, thêm Sort trên M, rò phiên hoặc khóa |
-| [D81.1–4](streams/d-integration.md#bàn-giao-g81) | Khóa tiêu chí, giao API, tổ chức lượt đo trước sửa | So trước/sau, phục hồi NOCOUNT, CI, image, 207 đường và quyết định | Thiếu bằng chứng, trượt ngưỡng hay khác SHA thì giữ G7 |
+| Chủ trì | Đã giao | Phần còn mở |
+|---|---|---|
+| [A81.1–4](streams/a-tds.md#bàn-giao-g81) | `51dbecb`, hàng đợi log, nhận phiên, IP, TLS, sau đó tách đếm cooldown và I/O | So tải trên bản chốt khi tiếp tục |
+| [B81.1–4](streams/b-compiler.md#bàn-giao-g81) | `6dbe903`, hai nhánh Customers, bảng SQL, bind, mã băm | REG-08 và PERF-08 trên cùng SHA |
+| [C81.1–4](streams/c-postgres.md#bàn-giao-g81) | `929e09c`, dữ liệu, giới hạn, rollback, SQL trực tiếp và kế hoạch M | LOAD-08 và PERF-08 trên cùng SHA |
+| [D81.1–4](streams/d-integration.md#bàn-giao-g81) | Điều phối 53 bước, hai image, xác minh khối chức năng và quay về G7 | PROOF-81 cần đầy đủ 207 đường và xét lại tất cả 19 mã |
 
 [Quy tắc cập nhật và bàn giao](coordination.md#điều-phối-g81) · [19 tiêu chí](g8.1/acceptance.md) · [11 ca staging chờ riêng](g4/acceptance.md).
 

@@ -19,11 +19,17 @@
 | D6 | Đã nghiệm thu trong lab | G5 trên main, mẫu A/B/C | [Kế hoạch G6](../g6.md) · Client, bộ chấm điểm và khôi phục G5 | PAGE-06, REG-06, LOAD-06, OPS-06, BACK-06 |
 | D7 | Đạt 12/12 tiêu chí lab trên `f31d5a7` | Đối chứng G6, CHG-005 và bàn giao A/B/C | [G7](../g7.md) · Ghép, đo tải và quay lui | COMPAT-07, OPS-07, REG-07, LOAD-07, BACK-07 |
 | D8 | Đã chấm 207 đường, còn PERF-08 | CHG-006, G7 và bàn giao A/B/C | [G8](../g8.md) · Kiểm bản ghép, chấm 207 đường, quay về G7 | COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
-| D81 | Đã ghép, chờ nghiệm thu | CHG-007, hồ sơ G8 và bàn giao A/B/C | [G8.1](../g8.1.md) · Tái hiện ba cặp, kiểm hồ sơ, điều phối 207 đường và chốt quyết định | PROOF-81, COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
+| D81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hồ sơ G8 và bàn giao A/B/C | [G8.1](../g8.1.md) · Tái hiện ba cặp, kiểm hồ sơ, điều phối 207 đường và chốt quyết định | PROOF-81, COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
+## Bàn giao G9
+
+**[G9.0 · Đã có số liệu client](../g9/baseline.md).** Duy trì [bộ thử ứng dụng](../../tests/clients/orm) tách biệt với gateway Rust. Khóa dữ liệu, SQL do LINQ sinh ra, điều kiện khởi tạo, metadata và lỗi. Ghi 9 tổ hợp R01–R03 trước khi A/B/C triển khai. Chỉ chấm đủ 18 tổ hợp sau khi thêm R04–R06. So sánh trên dữ liệu tổng hợp trước khi có SQL Server được cấp phép. Xem [kế hoạch bốn luồng](../g9.md) và [đầu vào cần bàn giao](../coordination.md#điều-phối-g9).
+
 ## Bàn giao G8.1
+
+**[Kết quả bản ghép `44854f0`](../g8.1/results.md).** Đã kiểm chức năng trên hai hồ sơ, khôi phục về G7, hai cách dựng image và đo chẩn đoán. Kết quả sàng lọc 8/9 thuộc `6655f71`. Bản sửa có bằng chứng chức năng riêng. Không có điểm mới cho REG-08, LOAD-08, PERF-08 và PROOF-81. Hoãn 207 đường. Giữ G7 và staging mở 0/11. Các mốc dưới đây ghi quá trình thực hiện.
 
 **Đã ghép trên `g81/d-integration`.** D giao giao diện chung ở `c5bc82a`, cập nhật workflow thủ công và [quy trình chấm](../g8.1/runbook.md). D giữ tài liệu chung, hằng trong core, bộ chạy, client thử, mẫu cấu hình, image và CI. [G8 trên nhánh review](../g8/results.md) là nền. Chưa đổi mốc G7 hoặc trạng thái staging 0/11.
 

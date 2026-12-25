@@ -1,6 +1,6 @@
 # G8.1 · Giới hạn số hàng PostgreSQL trả về
 
-**V2 · LIMIT-81 · Đề xuất CHG-007, v0.7.1.** [Luồng B](../streams/b-compiler.md) phụ trách SQL, [C](postgres.md) kiểm chi phí PostgreSQL và D đối chiếu phản hồi qua SqlClient. Đây là điều kiện cho [G8.1](../g8.1.md). [Đặc tả G8](../g8/order-by.md) và kết quả trên `b5d0933` giữ nguyên.
+**V2 · LIMIT-81 · CHG-007, v0.7.1.** [Luồng B](../streams/b-compiler.md) phụ trách SQL, [C](postgres.md) kiểm chi phí PostgreSQL và D đối chiếu phản hồi qua SqlClient. Đây là điều kiện cho [G8.1](../g8.1.md). [Đặc tả G8](../g8/order-by.md) và kết quả trên `b5d0933` giữ nguyên.
 
 ## B81.1 · Một trần và một hàng để phát hiện vượt trần
 

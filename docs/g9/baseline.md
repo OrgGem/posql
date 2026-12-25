@@ -18,6 +18,8 @@ Các phép thử chạy với Rust gateway `44854f07dbeec45c578963f447be90aae2b1
 
 Dòng cuối giúp định vị lỗi, không tính thành ca mới. Mỗi hồ sơ ghi nhận 5 truy vấn bắt đầu và 5 từ chối ở nhóm .NET. Tedious có 1 bắt đầu và 3 từ chối, gồm 2 ở khởi tạo và 1 ở RPC. Bốn lượt chạy đều về 0 kết nối ứng dụng trên PG. Không có lỗi TLS, login hoặc I/O phiên trong các lượt này. Không quy đổi số liệu thành tỷ lệ thay thế SQL Server hoặc chấm điểm bộ R01–R06 chưa triển khai.
 
+**Đã tái hiện với bộ thử trong repo.** Dựng lại ứng dụng thử từ hai tệp khóa phụ thuộc tại `efb9296`, giữ nguyên binary Rust của `44854f0`. [Báo cáo lần hai](../evidence/g9/efb9296/clients.json) khớp toàn bộ kết quả, kiểu tham số, lệnh, trạng thái khởi tạo và bộ đếm trên cả hai cấu hình. Trường `revision` ghi checkout chạy bộ thử. Xác minh gateway thực bằng `sha256.gateway` và [manifest G8.1](../evidence/g8.1/44854f0/lab-20261225/manifest.json) ở trường `sha256.g8`.
+
 ## Tách lỗi theo giao diện Rust
 
 1. **A · TDS.** Tedious 18.6.1 gửi các lệnh SET khi khởi tạo. Hai lần đều có sự kiện lỗi trước khi callback kết nối trả thành công. Giữ bước khởi tạo thật. Xác định ngữ nghĩa từng SET trước khi hỗ trợ. Với `execSql`, driver dùng `@statement` trong khi [bộ đọc RPC](../../crates/posql-tds/src/rpc.rs) nhận đối số vị trí hoặc `stmt` có thể kèm `@`. Viết test byte và thử lại đầu cuối để tách nguyên nhân. Một mã 50001 chưa xác định được mọi lỗi phía sau.

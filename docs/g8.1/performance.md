@@ -2,6 +2,8 @@
 
 **Chủ trì D81.2 và D81.4.** [G8](../g8/results.md) đạt 21/24 cặp nhỏ và 24/24 cặp trên một triệu đơn. Mục tiêu là **48/48 cặp** cùng **8/8 trung vị** trên một SHA mới. Giữ [công thức, thứ tự và ngưỡng G8](../g8/benchmark.md). Thực hiện hai lượt chẩn đoán trước khi dành máy cho 207 đường chính thức.
 
+**[Cập nhật sau kiểm chức năng](results.md).** Lượt sàng lọc trên bản review đạt 8/9 cặp. Hoãn lịch 207 đường của G8.1, giữ PERF-08 mở và ưu tiên [G9](../g9.md). Các bước dưới đây lưu lịch gốc.
+
 ## Tái hiện ba cặp trượt
 
 Số đường tính trong từng nhóm gồm cả hiệu chuẩn. Ở bảng này, A là G7 `f31d5a7`, B là G8 `b5d0933`. R là p95 B/A, T là thông lượng B/A, đo theo lượt đọc trọn tập tới trang rỗng.

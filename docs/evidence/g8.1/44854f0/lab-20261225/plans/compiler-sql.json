@@ -1,0 +1,130 @@
+{
+  "revision": "44854f07dbeec45c578963f447be90aae2b1e4a6",
+  "samples": {
+    "J1": {
+      "bind_names": [
+        "@take"
+      ],
+      "bind_types": [
+        "int4"
+      ],
+      "bytes": 289,
+      "mapping": "sales-v2",
+      "profile": "sales-v2",
+      "sha256": "1341cf42980064913dc8bc8d3e02275610cdc736f26a79ea851f3d9da642bc5b",
+      "source": "CustomersOrders"
+    },
+    "J2": {
+      "bind_names": [
+        "@take",
+        "@after"
+      ],
+      "bind_types": [
+        "int4",
+        "int4"
+      ],
+      "bytes": 320,
+      "mapping": "sales-v2",
+      "profile": "sales-v2",
+      "sha256": "2a6471e7374f8f30f4c1575d2b38dce7b559bbb8958312fdb4e7472a15506bed",
+      "source": "CustomersOrders"
+    },
+    "K1": {
+      "bind_names": [],
+      "bind_types": [],
+      "bytes": 135,
+      "mapping": "sales-v2",
+      "profile": "sales-v2",
+      "sha256": "59aa0a570d35c21d9cff1c87a7368d798ad9d2533c74d20b4b2c9e28916318bd",
+      "source": "CustomersOrders"
+    },
+    "K2": {
+      "bind_names": [
+        "@after"
+      ],
+      "bind_types": [
+        "int4"
+      ],
+      "bytes": 166,
+      "mapping": "sales-v2",
+      "profile": "sales-v2",
+      "sha256": "2b39a277f9f9f0be121fe9e13019a19d9f5d8be6a1fb491c0eeae15268428194",
+      "source": "CustomersOrders"
+    },
+    "compat_first": {
+      "bind_names": [
+        "@take"
+      ],
+      "bind_types": [
+        "int4"
+      ],
+      "bytes": 121,
+      "mapping": "customers-v1",
+      "profile": "sales-v2",
+      "sha256": "016be1e874603272357aadef52c3829b8c993bf31d092ae4192b436e87ebdd08",
+      "source": "Customers"
+    },
+    "compat_next": {
+      "bind_names": [
+        "@take",
+        "@last"
+      ],
+      "bind_types": [
+        "int4",
+        "int4"
+      ],
+      "bytes": 153,
+      "mapping": "customers-v1",
+      "profile": "sales-v2",
+      "sha256": "61169f52d35e4e88f8930c32a7dfee37492a50d7e6f4ba670186e9c771c2b557",
+      "source": "Customers"
+    },
+    "first": {
+      "bind_names": [
+        "@take"
+      ],
+      "bind_types": [
+        "int4"
+      ],
+      "bytes": 121,
+      "mapping": "customers-v1",
+      "profile": "customers-v1",
+      "sha256": "016be1e874603272357aadef52c3829b8c993bf31d092ae4192b436e87ebdd08",
+      "source": "Customers"
+    },
+    "large": {
+      "bind_names": [],
+      "bind_types": [],
+      "bytes": 114,
+      "mapping": "customers-v1",
+      "profile": "customers-v1",
+      "sha256": "ae4fd2eb67daf0719cbdf74e69404f6c11a5de08e0ea2f428a40078a3ce40bd9",
+      "source": "Customers"
+    },
+    "next": {
+      "bind_names": [
+        "@take",
+        "@last"
+      ],
+      "bind_types": [
+        "int4",
+        "int4"
+      ],
+      "bytes": 153,
+      "mapping": "customers-v1",
+      "profile": "customers-v1",
+      "sha256": "61169f52d35e4e88f8930c32a7dfee37492a50d7e6f4ba670186e9c771c2b557",
+      "source": "Customers"
+    },
+    "small": {
+      "bind_names": [],
+      "bind_types": [],
+      "bytes": 19,
+      "mapping": "customers-v1",
+      "profile": "customers-v1",
+      "sha256": "4eae9974273c3779feb0faf1b496e6a59e5c79bcdc6f29a9f0e8ef776102c949",
+      "source": "NoTable"
+    }
+  },
+  "sha256": "1b464e5cec2fc192afba3d67d305b9a3d9327bb75bc680dedbcd5cf6a237087d"
+}

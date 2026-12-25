@@ -2,6 +2,8 @@
 
 **D chịu trách nhiệm cho một bản ghép sạch.** [Kế hoạch đã đẩy](https://github.com/OrgGem/posql/tree/plan/g8.1) khóa tiêu chí tại `d601ffd30f1efee84bd48c2fef3efdb4b839f529`. [Bộ kiểm](../../tests/g81_checks.py) và [bộ chấm](../../tests/g81_verify.py) dùng PostgreSQL tạm, TLS hai chặng khi giao thức yêu cầu và dữ liệu tổng hợp. Giữ G7 trong lab cho đến khi đạt [19 tiêu chí](acceptance.md). Không kết nối staging.
 
+**Trạng thái hiện tại.** [Chốt khối chức năng](results.md) ở bước `seal`. Đã hoãn cả lượt sàng lọc mới và lượt 207 đường để ưu tiên [G9](../g9.md). Các bước đo tiếp theo được lưu để chạy khi mở lại.
+
 ## Chuẩn bị
 
 - Dùng checkout sạch có đủ lịch sử, Rust 1.95.0, .NET SDK 10.0.405, SqlClient 6.1.8, Docker với BuildKit, `postgres:17-bookworm` đúng [digest](../../tests/g7_pg.py), `rhysd/actionlint:1.7.9` và [điều kiện dựng image](../../deploy/README.md).

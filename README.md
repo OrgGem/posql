@@ -1,6 +1,8 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
-**[Kế hoạch G8.1](docs/g8.1.md) · 4 luồng trong 3 tuần dự kiến.** Ưu tiên xử lý 5 mục review và [3 cặp PERF-08 chưa đạt](docs/g8.1/performance.md). [16 đầu việc](docs/status.md#bàn-giao-g81) · [19 tiêu chí nghiệm thu](docs/g8.1/acceptance.md) · [Quy tắc bàn giao](docs/coordination.md#điều-phối-g81). Bốn luồng đã ghép và đang [kiểm tra bản tích hợp](docs/g8.1/runbook.md). Giữ G7 làm mốc lab, staging mở 0/11.
+**[G9 · Gateway Rust cho ứng dụng SQL Server](docs/g9.md).** Mục tiêu đầu tiên là đọc bằng EF Core LINQ trên schema PostgreSQL có sẵn. [Đã thử trên hai cấu hình](docs/g9/baseline.md). Mỗi cấu hình đạt 0/5 LINQ, 3/3 EF Core với SQL viết tay, 2/2 Dapper và 0/2 phiên Tedious hoàn chỉnh. [Lộ trình G9–G15](docs/roadmap.md) · [Kiến trúc Rust](docs/architecture.md) · [Bàn giao bốn luồng](docs/status.md#bàn-giao-g9).
+
+**[G8.1 · Chốt kiểm thử chức năng](docs/g8.1/results.md).** Đã xử lý hai góp ý về số liệu sau bản review `6655f71`. Đạt 53/53 bước chức năng, hồi quy và chẩn đoán trên `44854f0`. Tạm hoãn 207 đường để ưu tiên G9. PERF-08 vẫn mở, giữ G7 làm mốc lab, staging mở 0/11.
 
 **[G8 · Bản review b5d0933](docs/g8/results.md) đạt 12/13 tiêu chí lab.** Đã đo 207 đường. [Giới hạn trước đăng nhập](docs/g8/admission.md) và [ORDER BY theo khóa chính](docs/g8/order-by.md) đạt kiểm tra chức năng. PERF-08 còn cặp vượt ngưỡng nên giữ G7 làm mốc lab. [Mức đáp ứng yêu cầu ban đầu](docs/g8/scope.md) · [Bàn giao bốn luồng](docs/status.md#bàn-giao-g8) · [Staging mở 0/11](docs/g4/acceptance.md).
 
@@ -25,7 +27,7 @@
 | Nắm tiến độ, việc đang chặn, người cần phối hợp | [Bảng điều phối](docs/status.md) |
 | Quyết định có đầu tư hay không | [Tính khả thi và các phương án](docs/decisions/0001-gateway.md) |
 | Đọc luồng xử lý, giới hạn và cây thư mục | [Kiến trúc hệ thống](docs/architecture.md) |
-| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md), [G4](docs/g4.md), [G5](docs/g5.md), [G6](docs/g6.md), [G7](docs/g7.md), [G8](docs/g8.md) và [G8.1](docs/g8.1.md) |
+| Lập lịch, giao việc và nghiệm thu | [Lịch G0–G3](docs/plan.md), [G4](docs/g4.md), [G5](docs/g5.md), [G6](docs/g6.md), [G7](docs/g7.md), [G8](docs/g8.md), [G8.1](docs/g8.1.md) và [G9](docs/g9.md) |
 | Thay đổi dữ liệu đi qua các module | [Hợp đồng tích hợp](docs/contracts.md) |
 | Xác định thế nào là đúng | [Bộ ca và bằng chứng](docs/acceptance.md) |
 | Tiếp nhận công việc từ người hoặc phiên khác | [Quy ước phối hợp](docs/coordination.md) |

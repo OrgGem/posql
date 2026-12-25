@@ -1,0 +1,388 @@
+{
+  "started_utc": "2026-12-25T06:41:06+00:00",
+  "mode": "quick",
+  "revision": "44854f07dbeec45c578963f447be90aae2b1e4a6",
+  "baseline": "f31d5a7104647da5bb353f3414889f4907f4f028",
+  "criteria": "d601ffd30f1efee84bd48c2fef3efdb4b839f529",
+  "sha256": {
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "c63ba4e00289587d1ed38c22ecc640fe72768479ce49175fc8fdcf00a442fc35",
+    "client": "1c1bd719b7aae91b978657f0142058d5d5a3d6a2bd45d3801baf385d907705cb"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "cpu_affinity": [
+    0,
+    1,
+    2
+  ],
+  "pg_same_affinity": true,
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": false,
+  "profile": false,
+  "tool_sha256": {
+    "g8_load.py": "406c1a57ca2d723cb7775b9526fa7d81b635c5069b4e010206ce3a9e0b0cab08",
+    "g8_lab.py": "26304b4a44f7f77cf32cb553e2ccd9e7646d1efdad268c09d42cd7565e9283ad",
+    "g7_pg.py": "3fba9f795a16a8639d89a202add642fcb53db7b2c59b0a52152a115f7cdeeeb8",
+    "g7_load.py": "88ae18ef8194e28dae9151cc0a870d239d0a5f60a53ba084ed02f32aa4caf2e3",
+    "g5_load.py": "14c50f2b436f9cddbd07c420e1cc8ebce28077a7c607e74c5cbf0138e19796bb",
+    "load.py": "19040798b1e4a89f5aa1b97cf3b88bb1fa62126a0bde6f91ff92fd2dafde76da"
+  },
+  "warmup_s": 1,
+  "duration_s": 2,
+  "schedule": [
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "sales",
+      "position": "walk",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "sales",
+      "position": "walk",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "sales",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "sales",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "sales",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "sales",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "sales",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "sales",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "first",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "first",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "first",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "first",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "first",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "first",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "first",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "first",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "middle",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "middle",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "middle",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "middle",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "middle",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "middle",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "middle",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false
+    },
+    {
+      "workload": "million",
+      "position": "middle",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false
+    }
+  ],
+  "tls": "TDS and PostgreSQL verified",
+  "shm_mib": 512,
+  "max_sessions": 16,
+  "max_preauth": 32,
+  "per_ip": 16,
+  "mapping": {
+    "customers": "customers-v1",
+    "sales": "sales-v2",
+    "million": "sales-v2"
+  },
+  "million_environment": {
+    "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "settings": {
+      "server_version_num": "170012",
+      "shared_buffers": "128MB",
+      "work_mem": "4MB",
+      "jit": "on",
+      "plan_cache_mode": "auto",
+      "server_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+      "random_page_cost": "4",
+      "default_statistics_target": "100",
+      "max_parallel_workers_per_gather": "2",
+      "lc_collate": "en_US.utf8"
+    },
+    "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "digest": "sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8",
+    "machine": "x86_64",
+    "cpu_count": 5,
+    "cgroup": {
+      "cpu.max": "400000 100000",
+      "memory.max": "34359738368"
+    },
+    "relation_oids": [
+      16385,
+      16394
+    ]
+  },
+  "verified_pages": {
+    "g7": {
+      "first256": "e0fe73106609e17a59c923b5d2a314c9966d541d3f8e00c53e998d0c1ad72e48",
+      "first1000": "6371a8b9d715d52ce942e4f54639794d2484d29e66df337a02b40e76efdbd9f4",
+      "middle256": "81123456935b2de7b1347c4e98ecb3d5cd8aa9581c49b243067e60e7b95d54d5",
+      "middle1000": "498e1dc23a75dfa0bdab068b5d9aa868049204ada1e4be01e0d8a292c7407d33"
+    },
+    "g8": {
+      "first256": "e0fe73106609e17a59c923b5d2a314c9966d541d3f8e00c53e998d0c1ad72e48",
+      "first1000": "6371a8b9d715d52ce942e4f54639794d2484d29e66df337a02b40e76efdbd9f4",
+      "middle256": "81123456935b2de7b1347c4e98ecb3d5cd8aa9581c49b243067e60e7b95d54d5",
+      "middle1000": "498e1dc23a75dfa0bdab068b5d9aa868049204ada1e4be01e0d8a292c7407d33"
+    }
+  }
+}

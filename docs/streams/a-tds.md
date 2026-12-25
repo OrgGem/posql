@@ -19,11 +19,17 @@
 | A6 | Đã nghiệm thu trong lab | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
 | A7 | Đã ghép tại `f31d5a7` | D7.1, lệnh S của B, metadata của C | [G7](../g7/results.md) · Trạng thái riêng từng phiên, BITN, hủy khi chờ khóa và ghi TLS | COMPAT-07, SES-07, TYPE-07, CAN-07, OPS-07 |
 | A8 | Đạt ADM, PEER, LIFE và CAN trên `b5d0933` | CHG-006, phiên PG của C và client của D | [G8](../g8.md) · Tách giới hạn trước đăng nhập và phiên đã xác thực, kiểm thời hạn, nguồn TCP và dọn phiên | ADM-08, PEER-08, LIFE-08, CAN-08 |
-| A81 | Đã triển khai, chờ nghiệm thu bản ghép | CHG-007, giao diện log của D/C, bản G8 `b5d0933` | [Tiếp nhận và vận hành](../g8.1/operations.md) · Giữ phiên hiện hữu, kiểm giới hạn, TLS và thời gian ghi | LOG-81, FAIR-81, AUTH-81, TLS-81, PERF-08 |
+| A81 | Đã kiểm chức năng trên `44854f0` | CHG-007, giao diện log của D/C, bản G8 `b5d0933` | [Tiếp nhận và vận hành](../g8.1/operations.md) · Giữ phiên hiện hữu, kiểm giới hạn, TLS và thời gian ghi | LOG-81, FAIR-81, AUTH-81, TLS-81, PERF-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
+## Bàn giao G9
+
+**[G9.0 · Đã có số liệu client](../g9/baseline.md).** Giữ toàn bộ xử lý giao thức trong Rust. Lấy hai ca Tedious làm mốc. Tách lệnh SET khởi tạo khỏi batch truy vấn. Viết ca byte cho đối số vị trí, `@stmt` và `@statement` trước khi mở RPC. Chốt cùng B/C hợp đồng kiểu, nullability, metadata và lỗi. Giao D kết quả kiểm token và shutdown. Xem [kế hoạch bốn luồng](../g9.md) và [đầu vào cần bàn giao](../coordination.md#điều-phối-g9).
+
 ## Bàn giao G8.1
+
+**[Kết quả bản ghép `44854f0`](../g8.1/results.md).** Đã kiểm hai hạn mức phiên, chỗ dự trữ, cửa sổ lỗi IP, log hữu hạn và TLS. `8efdb31` tách từ chối do IP khỏi `login_failures`. `31ded9d` và `b0cd036` phân biệt từ chối đã gửi xong với lỗi I/O kết thúc phiên. Kiểm lại cả EOF sạch, timeout đọc và hủy. Hoãn 207 đường. Giữ G7 và staging mở 0/11. Các mốc dưới đây ghi quá trình thực hiện.
 
 **[Kế hoạch](../g8.1.md) · CHG-007 · v0.7.1.** Luồng A dùng giao diện `posql-core` tại `c5bc82a` sau kế hoạch `d601ffd`. Đối chiếu với G8 `b5d0933` và hồ sơ `eaa4db2`. Giữ G7 `f31d5a7` làm mốc và đích quay lui. [Staging](../g4/acceptance.md) mở 0/11.
 

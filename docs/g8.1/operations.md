@@ -18,7 +18,7 @@ Trên [nhánh review](https://github.com/OrgGem/posql/tree/review/g8.1-performan
 
 ## A81.1 · V3 · LOG-81
 
-**Ưu tiên đầu tiên.** [Vòng xử lý phiên](../../crates/posql-server/src/main.rs) và [đường truyền hàng](../../crates/posql-server/src/stream.rs) đang gọi `eprintln!` trong tác vụ Tokio. C còn có [bản ghi chẩn đoán PG](../../crates/posql-postgres/src/profile.rs). Khi nơi nhận ghi chậm, cả ba đường cần tiếp tục phục vụ trong ngân sách hiện tại.
+**Ưu tiên đầu tiên.** [Vòng xử lý phiên](../../crates/posql-server/src/main.rs) và [đường truyền hàng](../../crates/posql-server/src/stream.rs) trên G8 gọi `eprintln!` trong tác vụ Tokio. G8.1 đã chuyển sang hàng đợi có giới hạn. C còn có [bản ghi chẩn đoán PG](../../crates/posql-postgres/src/profile.rs). Khi nơi nhận ghi chậm, cả ba đường cần tiếp tục phục vụ trong ngân sách hiện tại.
 
 1. A định nghĩa sự kiện có kích thước hữu hạn với mã loại cố định và trường số. Chỉ tăng bộ đếm cho lỗi khung, TLS và kết thúc trước đăng nhập. Dùng số liệu tổng hợp cho truy vấn thành công thông thường. Giữ sự kiện hủy, rút phiên và lỗi vận hành cần cho ca hồi quy. D/C thống nhất cách chuyển sự kiện PG tới bộ ghi của server, giữ chiều phụ thuộc giữa các crate.
 2. Đề xuất hàng đợi 1.024 sự kiện mỗi tiến trình, mỗi sự kiện tối đa 512 byte trước định dạng. Đo thêm chi phí quản lý hàng đợi, luồng ghi và bộ đệm. Tác vụ phục vụ chỉ thử gửi một lần, không chờ và không ghi dự phòng vào stderr. Khi đầy hoặc đầu ghi đã đóng, bỏ bản ghi và tăng bộ đếm tương ứng. Dùng một luồng ghi chuyên trách. Khi dừng chỉ chờ trong thời gian rút phiên còn lại. Tránh chờ vô hạn khi đầu ghi chưa sẵn sàng.
