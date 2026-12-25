@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import g7_pg
 import g81_pg as pg
 
 
@@ -39,6 +40,27 @@ class Direct(unittest.TestCase):
 
 
 class Limits(unittest.TestCase):
+    def test_warmed_statement_counts_exclude_cold_session(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            records = []
+            for label, (size, after) in g7_pg.MILLION_PAGES.items():
+                counters = "5 6 5 7" if size == 256 else "5 8 5 9"
+                records.append(f'G81WARM {label} {g7_pg.SQL_SHA256["after"][after]} '
+                               f'{g7_pg.MILLION_SHA256[label]} {counters}')
+                leaf = {"Node Type": "Sort", "Actual Rows": size, "Actual Loops": 1,
+                        "Shared Hit Blocks": 1, "Shared Read Blocks": 0}
+                plan = leaf | {"Node Type": "Limit", "Plans": [leaf]}
+                (folder / f"warm-{label}.json").write_text(json.dumps([{"Plan": plan}]))
+            output = "\n".join(records)
+            data = g7_pg.million_pages(folder, output, "after", warm=True)
+            self.assertFalse(data["scored"])
+            self.assertFalse(data["no_sort"])
+            self.assertEqual(data["explain"][0]["generic_plans"], [6, 7])
+            with self.assertRaises(RuntimeError):
+                g7_pg.million_pages(folder, output.replace("5 6 5 7", "1 0 2 0"),
+                                    "after", warm=True)
+
     def test_filter_cap_and_bind_oracle(self):
         for label, old, new in (("top0", 0, 0), ("top1000", 1000, 1000),
                                 ("top1002", 1002, 1001), ("tail1000", 1000, 1000),

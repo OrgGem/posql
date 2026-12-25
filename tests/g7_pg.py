@@ -395,10 +395,10 @@ def plan_environment(cid, *, customers_only=False):
                 cgroup=limits, relation_oids=list(map(int, ids.split("|"))))
 
 
-def million_pages(folder, output, side):
+def million_pages(folder, output, side, *, warm=False):
     """Check actual statement executions, not just the number of EXPLAIN files."""
-    records = [line.split("G8PLAN ", 1)[1].split() for line in output.splitlines()
-               if "G8PLAN " in line]
+    tag = "G81WARM " if warm else "G8PLAN "
+    records = [line.split(tag, 1)[1].split() for line in output.splitlines() if tag in line]
     g4.check([r[0] for r in records] == list(MILLION_PAGES),
              "expected four distinct pages in order")
     plans = []
@@ -407,14 +407,17 @@ def million_pages(folder, output, side):
         g4.check(sql_digest == SQL_SHA256[side][after], "wrong SQL digest for " + label)
         g4.check(page_digest == MILLION_SHA256[label], "wrong result digest for " + label)
         custom, generic, new_custom, new_generic = map(int, counters)
-        g4.check(min(custom, generic) >= 0 and custom + generic == (1 if size == 256 else 3)
+        previous = (1 if size == 256 else 3) + (10 if warm else 0)
+        g4.check(min(custom, generic) >= 0 and custom + generic == previous
                  and (new_custom - custom, new_generic - generic) in ((1, 0), (0, 1)),
                  "expected statement reuse and one EXPLAIN execution")
-        page = summarize(folder, label, size)
+        page = summarize(folder, "warm-" + label if warm else label, size)
         page.update(sql_sha256=sql_digest, page_sha256=page_digest,
                     custom_plans=[custom, new_custom], generic_plans=[generic, new_generic])
         plans.append(page)
     no_sort = not any(p["sort_nodes"] for p in plans)
+    if warm:
+        return dict(scored=False, warmups_per_shape=10, explain=plans, no_sort=no_sort)
     return dict(explain=plans, no_sort=no_sort, passed=side == "before" or no_sort)
 
 
@@ -422,6 +425,7 @@ def run_million(baseline, out, baseline_target=None):
     """Capture G7 and G8 on the same PG statistics, outside the timed schedule."""
     out.mkdir(parents=True, exist_ok=True)
     files = {side: out / f"million-{side}.json" for side in ("before", "after")}
+    files["warm"] = out / "warm.json"
     g4.check(not any(p.exists() for p in files.values()), "pick a fresh output directory")
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
         root = Path(tmp)
@@ -441,6 +445,8 @@ def run_million(baseline, out, baseline_target=None):
             if side == "before":
                 env.update(CARGO_TARGET_DIR=str(target), CARGO_PROFILE_DEV_DEBUG="0",
                            CARGO_INCREMENTAL="0")
+            else:
+                env["POSQL_G81_WARM"] = "1"
             report = dict(**metadata, revision=G7 if side == "before" else git(ROOT, "rev-parse", "HEAD"),
                           dirty=side == "after" and bool(git(ROOT, "status", "--porcelain")),
                           test_patch_sha256=addition, customers=500_000, orders=1_000_000,
@@ -462,6 +468,11 @@ def run_million(baseline, out, baseline_target=None):
                 g4.check(locks == "0", "reader kept relation locks")
                 report.update(million_pages(folder, output, side), tls=True,
                               sessions_after=0, locks_after=0, rows_verified=True, reuse=True)
+                if side == "after":
+                    diagnostic = million_pages(folder, output, side, warm=True)
+                    diagnostic.update(revision=report["revision"], dirty=report["dirty"],
+                                      plan_cache_mode=metadata["settings"]["plan_cache_mode"])
+                    save(files["warm"], diagnostic)
             finally:
                 save(files[side], report)
             print("PLAN-08", side, "Sort nodes", [p["sort_nodes"] for p in report["explain"]])
