@@ -1,4 +1,4 @@
-name: G8 admission and ordering lab
+name: G8.1 regression and performance lab
 on: workflow_dispatch
 
 permissions:
@@ -8,20 +8,30 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   PYTHONDONTWRITEBYTECODE: "1"
   PG_LAB_IMAGE: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+  G4_REF: 753cbb18b086a13251af773b3f97837cd030e13e
   G5_REF: 316658d64fc55ce024c7e118ed583d2226f46cd1
   G6_REF: 22b6e86a3d5fd38b75696ad086e4bab64a502e25
   G7_REF: f31d5a7104647da5bb353f3414889f4907f4f028
+  G8_REF: b5d09333349d1d09e833607ef3f2cfa738d90a37
+  G81_CRITERIA: d601ffd30f1efee84bd48c2fef3efdb4b839f529
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_INCREMENTAL: "0"
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           path: candidate
+          # LIMIT-81 archives the G8 source from this checkout.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: g4
+          ref: ${{ env.G4_REF }}
           persist-credentials: false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -38,56 +48,113 @@ jobs:
           path: g7
           ref: ${{ env.G7_REF }}
           persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: g8
+          ref: ${{ env.G8_REF }}
+          persist-credentials: false
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: '10.0.405'
-      - name: Build and test the four pinned revisions
+      - name: Build the five controls and test the candidate
         run: |
+          mkdir -p reports/{plans,diagnosis}
           test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C candidate cat-file -e "$G81_CRITERIA^{commit}"
+          git -C candidate cat-file -e "$G8_REF^{commit}"
+          test "$(git -C g4 rev-parse HEAD)" = "$G4_REF"
           test "$(git -C g5 rev-parse HEAD)" = "$G5_REF"
           test "$(git -C g6 rev-parse HEAD)" = "$G6_REF"
           test "$(git -C g7 rev-parse HEAD)" = "$G7_REF"
+          test "$(git -C g8 rev-parse HEAD)" = "$G8_REF"
           docker pull "$PG_LAB_IMAGE"
           docker tag "$PG_LAB_IMAGE" postgres:17-bookworm
-          for rev in g5 g6 g7; do
+          # Keep Cargo output local to each checkout, including the G4 and G8 controls.
+          for rev in g4 g5 g6 g7 g8; do
             (cd "$rev" && cargo build --release --locked --bin posql-server)
           done
           cd candidate
+          rustc --version
+          dotnet --version
           python3 -m unittest discover -s tests
           cargo fmt --all --check
           cargo clippy --locked --workspace --all-targets -- -D warnings
           cargo test --locked --workspace --all-targets
           cargo test --locked --workspace --doc
-          cargo build --release --locked --bin posql-server --example pg_load --example sales_load
+          set -o pipefail
+          cargo test --release --locked -p posql-compiler --lib tests::measure_compile -- --ignored --exact --nocapture \
+            | tee ../reports/measure_compile.log
+          grep -Fq 'test result: ok. 1 passed' ../reports/measure_compile.log
+          cargo run --release --locked -p posql-tds --example response_bench
+          cargo build --release --locked --bin posql-server --example pg_load --example sales_load --example compiler_sql
           dotnet restore --locked-mode tests/clients/dotnet
           dotnet build --no-restore tests/clients/dotnet
           dotnet build --no-restore -c Release tests/clients/dotnet
           test -z "$(git status --porcelain)"
+      - name: Reproduce the archived G8 rejection without changing its evidence
+        working-directory: candidate
+        run: |
+          original=docs/evidence/g8/b5d0933/lab-20261224
+          mkdir ../archive
+          cp -R "$original"/{functional,legacy,calibration,compat,sales,perf} ../archive/
+          code=0
+          python3 tests/g8_verify.py ../archive --perf ../archive/perf/{customers,sales,million} || code=$?
+          test "$code" -eq 1
+          cmp "$original/load-result.json" ../archive/load-result.json
       - name: PostgreSQL plans, SqlClient, recovery and quick measurements
         working-directory: candidate
         run: |
-          mkdir -p ../reports/plans
+          g4=../g4/target/release/posql-server
           g5=../g5/target/release/posql-server
           g6=../g6/target/release/posql-server
           g7=../g7/target/release/posql-server
+          g8=../g8/target/release/posql-server
+          bash .agents/skills/posql-db/scripts/check.sh pg
           python3 tests/smoke.py
           python3 tests/g4.py
+          # LOAD-01 rebuilds the Release server and client. Capture all fingerprints afterwards.
+          python3 tests/load.py > ../reports/load-default.json
+          python3 tests/g5_lab.py --g4 "$g4" --out ../reports/g5.json
           python3 tests/g6_lab.py --g5 "$g5" --out ../reports/g6.json
+          python3 tests/g7_lab.py --quick
           python3 tests/g7_lab.py --g6 "$g6" --out ../reports/g7.json
           python3 tests/g6_pg.py --out ../reports/plans/customers.json
           python3 tests/g7_pg.py --out ../reports/plans/sales-l.json
           python3 tests/g7_pg.py --million --baseline ../g7 --out ../reports/plans
+          python3 tests/g81_sql.py --binary target/release/examples/compiler_sql --out ../reports/plans/compiler-sql.json
+          python3 tests/g81_pg.py --direct-only --out ../reports/plans \
+            --pg-load target/release/examples/pg_load --sales-load target/release/examples/sales_load
+          python3 tests/g81_pg.py --out ../reports/plans
+          python3 tests/g8_lab.py --quick
           python3 tests/g8_lab.py --g7 "$g7" --out ../reports/functional
+          python3 tests/g81_lab.py --g7 "$g7" --out ../reports
+          python3 tests/g5_load.py probe --g4 "$g4" --out ../reports/probe5
           python3 tests/g6_load.py probe --g5 "$g5" --out ../reports/probe6
           python3 tests/g7_load.py probe --g6 "$g6" --out ../reports/probe7
           python3 tests/g8_load.py quick --g7 "$g7" --out ../reports/quick
+          # Per-stage diagnostics only. The longer before/after screens run on the dedicated lab host.
+          python3 tests/g7_diagnose.py --g81 --baseline "$g7" --candidate "$g8" --out ../reports/diagnosis/g7-g8.json
+          python3 tests/g7_diagnose.py --g81 --baseline "$g8" --out ../reports/diagnosis/pg.json
+      - name: Verify the source and offline images with both SQL profiles
+        working-directory: candidate
+        run: |
+          docker build --build-arg REVISION="$GITHUB_SHA" -t posql:source .
+          sh deploy/build-local.sh posql:offline
+          python3 deploy/check-image.py posql:source --revision "$GITHUB_SHA"
+          python3 deploy/check-image.py posql:offline
+          for variant in source offline; do
+            python3 tests/g4_image.py "posql:$variant" --tls-out "../reports/functional/tls-$variant-customers.json"
+            python3 tests/g4_image.py "posql:$variant" --sales --tls-out "../reports/functional/tls-$variant-sales.json"
+          done
       - name: Seal the tested binaries
         run: |
-          sha256sum g{5,6,7}/target/release/posql-server candidate/target/release/posql-server \
-            candidate/target/release/examples/{pg_load,sales_load} \
+          jq -e --arg sha "$GITHUB_SHA" --arg plan "$G81_CRITERIA" \
+            '.revision == $sha and .criteria == $plan and .passed' reports/functional/lab.json
+          sha256sum g{4,5,6,7,8}/target/release/posql-server candidate/target/release/posql-server \
+            candidate/target/release/examples/{pg_load,sales_load,compiler_sql} \
             candidate/tests/clients/dotnet/bin/Release/net10.0/PoSQL.Smoke.dll > reports/release.sha256
-          tar -czf release.tar.gz reports/release.sha256 g{5,6,7}/target/release/posql-server \
-            candidate/target/release/posql-server candidate/target/release/examples/{pg_load,sales_load} \
+          tar -czf release.tar.gz reports/release.sha256 g{4,5,6,7,8}/target/release/posql-server \
+            candidate/target/release/posql-server candidate/target/release/examples/{pg_load,sales_load,compiler_sql} \
             candidate/tests/clients/dotnet/bin/Release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -138,21 +205,33 @@ jobs:
           g6=../g6/target/release/posql-server
           root=../reports
           failures=0
-          python3 -u tests/g6_load.py calibrate --g5 "$g5" --out "$root/legacy/calibration"
-          for mode in reg pages; do
-            python3 -u tests/g6_load.py "$mode" --g5 "$g5" --out "$root/legacy/$mode" \
-              --calibration "$root/legacy/calibration" || failures=1
-          done
-          python3 -u tests/g7_load.py calibrate --g6 "$g6" --out "$root/calibration"
-          for mode in compat sales; do
-            python3 -u tests/g7_load.py "$mode" --g6 "$g6" --out "$root/$mode" \
-              --calibration "$root/calibration" || failures=1
-          done
+          if python3 -u tests/g6_load.py calibrate --g5 "$g5" --out "$root/legacy/calibration"; then
+            for mode in reg pages; do
+              python3 -u tests/g6_load.py "$mode" --g5 "$g5" --out "$root/legacy/$mode" \
+                --calibration "$root/legacy/calibration" || failures=1
+            done
+          else
+            failures=1
+          fi
+          if python3 -u tests/g7_load.py calibrate --g6 "$g6" --out "$root/calibration"; then
+            for mode in compat sales; do
+              python3 -u tests/g7_load.py "$mode" --g6 "$g6" --out "$root/$mode" \
+                --calibration "$root/calibration" || failures=1
+            done
+          else
+            failures=1
+          fi
           exit "$failures"
       - name: PERF-08
         if: matrix.series == 'perf'
         working-directory: candidate
-        run: python3 -u tests/g8_load.py perf --g7 ../g7/target/release/posql-server --out ../reports/perf
+        run: |
+          failures=0
+          for work in customers sales million; do
+            python3 -u tests/g8_load.py perf --workload "$work" --g7 ../g7/target/release/posql-server \
+              --out "../reports/perf/$work" || failures=1
+          done
+          exit "$failures"
       - name: Verify final hashes
         if: always()
         run: sha256sum -c reports/release.sha256
@@ -163,3 +242,52 @@ jobs:
           path: reports
           retention-days: 14
           if-no-files-found: error
+
+  verify:
+    if: always()
+    needs: [build, measure]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BUILD_RESULT: ${{ needs.build.result }}
+      MEASURE_RESULT: ${{ needs.measure.result }}
+      SUFFIX: ${{ github.sha }}-${{ github.run_attempt }}
+    steps:
+      - name: Require functional evidence and a completed measurement job
+        run: |
+          test "$BUILD_RESULT" = success
+          # A measured threshold miss still needs independent replay.
+          [[ "$MEASURE_RESULT" == success || "$MEASURE_RESULT" == failure ]]
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: "*-${{ env.SUFFIX }}"
+          path: evidence
+      - name: Recompute all 207 paths from this attempt and one sealed build
+        run: |
+          test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+          cp -R "evidence/functional-$SUFFIX" combined
+          for series in legacy perf; do
+            folder="evidence/$series-$SUFFIX"
+            cmp combined/release.sha256 "$folder/release.sha256"
+            cp -R "$folder/." combined/
+          done
+          jq -e --arg sha "$GITHUB_SHA" --arg plan "$G81_CRITERIA" \
+            '.revision == $sha and .criteria == $plan and .passed' combined/functional/lab.json
+          python3 candidate/tests/g8_verify.py combined --criteria "$G81_CRITERIA" \
+            --perf combined/perf/{customers,sales,million}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: replay-${{ env.SUFFIX }}
+          path: combined/load-result.json
+          retention-days: 14
+          if-no-files-found: error
+      - name: Require every upstream job to pass
+        if: always()
+        run: |
+          test "$BUILD_RESULT" = success
+          test "$MEASURE_RESULT" = success
