@@ -44,7 +44,11 @@ impl Gateway {
             &self.metrics,
             &self.settings.auth,
             tds::Prelogin::read(socket),
-            async |options| options.accept(&self.settings.tls).await,
+            async |options| {
+                let (stream, suite) = options.accept(&self.settings.tls).await?;
+                self.metrics.tls_accepted(suite);
+                Ok(stream)
+            },
             async || Session::connect(&self.settings.backend).await,
         )
         .await?;

@@ -537,6 +537,7 @@ dependencies = [
 name = "posql-server"
 version = "0.1.0"
 dependencies = [
+ "openssl",
  "posql-compiler",
  "posql-core",
  "posql-postgres",
@@ -551,10 +552,11 @@ name = "posql-tds"
 version = "0.1.0"
 dependencies = [
  "bytes",
+ "openssl",
  "posql-core",
  "subtle",
  "tokio",
- "tokio-native-tls",
+ "tokio-openssl",
 ]
 
 [[package]]
@@ -931,6 +933,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bbae76ab933c85776efabc971569dd6119c580d8f5d448769dec1764bf796ef2"
 dependencies = [
  "native-tls",
+ "tokio",
+]
+
+[[package]]
+name = "tokio-openssl"
+version = "0.6.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "59df6849caa43bb7567f9a36f863c447d95a11d5903c9cc334ba32576a27eadd"
+dependencies = [
+ "openssl",
+ "openssl-sys",
  "tokio",
 ]
 

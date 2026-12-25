@@ -1,5 +1,6 @@
 //! Fixed-cardinality process metrics. No identifiers, query text or client data.
 use crate::admission::Snapshot;
+use posql_tds::CipherSuite;
 use std::{
     fmt::Write,
     sync::atomic::{AtomicU64, Ordering::Relaxed},
@@ -70,6 +71,10 @@ pub struct Metrics {
     pub prelogin_timeouts: Counter,
     pub prelogin_errors: Counter,
     pub tls_errors: Counter,
+    tls_rsa128: Counter,
+    tls_rsa256: Counter,
+    tls_ecdsa128: Counter,
+    tls_ecdsa256: Counter,
     pub login_read_errors: Counter,
     pub login_timeouts: Counter,
     pub sessions_rejected: Counter,
@@ -86,6 +91,15 @@ pub struct Metrics {
 }
 
 impl Metrics {
+    pub fn tls_accepted(&self, suite: CipherSuite) {
+        match suite {
+            CipherSuite::RsaAes128Gcm => self.tls_rsa128.inc(),
+            CipherSuite::RsaAes256Gcm => self.tls_rsa256.inc(),
+            CipherSuite::EcdsaAes128Gcm => self.tls_ecdsa128.inc(),
+            CipherSuite::EcdsaAes256Gcm => self.tls_ecdsa256.inc(),
+        }
+    }
+
     pub fn first_row(&self, elapsed: Duration) {
         self.time_to_first_row.record(elapsed);
     }
@@ -136,6 +150,10 @@ impl Metrics {
             ("prelogin_timeouts", &self.prelogin_timeouts),
             ("prelogin_errors", &self.prelogin_errors),
             ("tls_errors", &self.tls_errors),
+            ("tls_ecdhe_rsa_aes128_gcm", &self.tls_rsa128),
+            ("tls_ecdhe_rsa_aes256_gcm", &self.tls_rsa256),
+            ("tls_ecdhe_ecdsa_aes128_gcm", &self.tls_ecdsa128),
+            ("tls_ecdhe_ecdsa_aes256_gcm", &self.tls_ecdsa256),
             ("login_read_errors", &self.login_read_errors),
             ("login_timeouts", &self.login_timeouts),
             ("sessions_rejected", &self.sessions_rejected),

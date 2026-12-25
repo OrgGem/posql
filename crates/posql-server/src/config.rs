@@ -1,15 +1,11 @@
 //! Lab stays local by default. Enabling remote access is an explicit TLS-only profile.
 use posql_core::{MAPPING_VERSION, SALES_MAPPING_VERSION, SqlProfile};
 use posql_postgres::Backend;
-use posql_tds::Login;
+use posql_tds::{Login, TlsAcceptor};
 use std::{
     env, fs, io,
     net::{Ipv4Addr, SocketAddrV4},
     time::Duration,
-};
-use tokio_native_tls::{
-    TlsAcceptor,
-    native_tls::{self, Identity, Protocol},
 };
 use tokio_postgres::Config;
 
@@ -171,20 +167,14 @@ impl Settings {
             .connect_timeout(Duration::from_secs(4));
         let backend = Backend::new(pg, ca.as_deref()).map_err(io::Error::other)?;
         let pfx = fs::read(required("POSQL_PFX")?).map_err(|_| invalid("POSQL_PFX"))?;
-        let id = Identity::from_pkcs12(&pfx, &secret("POSQL_PFX_PASSWORD")?)
-            .map_err(|_| io::Error::other("cannot open PKCS#12 server identity"))?;
-        let tls = native_tls::TlsAcceptor::builder(id)
-            .min_protocol_version(Some(Protocol::Tlsv12))
-            .max_protocol_version(Some(Protocol::Tlsv12))
-            .build()
-            .map_err(|_| io::Error::other("cannot configure TLS 1.2"))?;
+        let tls = TlsAcceptor::from_pkcs12(&pfx, &secret("POSQL_PFX_PASSWORD")?)?;
         Ok(Self {
             listen: SocketAddrV4::new(bind, number("POSQL_PORT")?.unwrap_or(1433)),
             health_port: number("POSQL_HEALTH_PORT")?,
             limits,
             auth: Login::new(&required("POSQL_USER")?, &secret("POSQL_PASSWORD")?)
                 .map_err(io::Error::other)?,
-            tls: tls.into(),
+            tls,
             backend: backend.with_sql_profile(sql_profile),
             sql_profile,
         })

@@ -12,7 +12,8 @@ posql-postgres.workspace = true
 posql-compiler.workspace = true
 tokio.workspace = true
 tokio-postgres.workspace = true
-tokio-native-tls.workspace = true
 
 [dev-dependencies]
+openssl.workspace = true
+tokio-native-tls.workspace = true
 tokio = { workspace = true, features = ["test-util"] }

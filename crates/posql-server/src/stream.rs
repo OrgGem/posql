@@ -521,13 +521,9 @@ mod tests {
         }
     }
 
-    fn test_tls() -> (
-        tokio_native_tls::TlsAcceptor,
-        tokio_native_tls::TlsConnector,
-    ) {
-        use tokio_native_tls::native_tls::{
-            Certificate, Identity, Protocol, TlsAcceptor, TlsConnector,
-        };
+    fn test_tls() -> (posql_tds::TlsAcceptor, tokio_native_tls::TlsConnector) {
+        use openssl::{pkcs12::Pkcs12, pkey::PKey, x509::X509};
+        use tokio_native_tls::native_tls::{Certificate, TlsConnector};
         // Ephemeral key and trust anchor stay in memory, scoped to this test.
         let generated = std::process::Command::new("openssl")
             .args([
@@ -559,17 +555,20 @@ mod tests {
             .position(|s| s == marker)
             .unwrap();
         let (key, pem) = generated.stdout.split_at(begin);
-        let server = TlsAcceptor::builder(Identity::from_pkcs8(pem, key).unwrap())
-            .min_protocol_version(Some(Protocol::Tlsv12))
-            .max_protocol_version(Some(Protocol::Tlsv12))
-            .build()
+        let identity = Pkcs12::builder()
+            .pkey(&PKey::private_key_from_pem(key).unwrap())
+            .cert(&X509::from_pem(pem).unwrap())
+            .build2("")
+            .unwrap()
+            .to_der()
             .unwrap();
+        let server = posql_tds::TlsAcceptor::from_pkcs12(&identity, "").unwrap();
         let client = TlsConnector::builder()
             .disable_built_in_roots(true)
             .add_root_certificate(Certificate::from_pem(pem).unwrap())
             .build()
             .unwrap();
-        (server.into(), client.into())
+        (server, client.into())
     }
 
     async fn stalled_tls(
@@ -589,7 +588,12 @@ mod tests {
                 client_tls.connect("localhost", client),
                 server_tls.accept(server),
             );
-            (client.unwrap(), server.unwrap())
+            let (stream, suite) = server.unwrap();
+            assert!(matches!(
+                suite,
+                posql_tds::CipherSuite::EcdsaAes128Gcm | posql_tds::CipherSuite::EcdsaAes256Gcm
+            ));
+            (client.unwrap(), stream)
         })
         .await
         .expect("TLS handshake stalled");

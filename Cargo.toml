@@ -16,6 +16,8 @@ posql-postgres = { path = "crates/posql-postgres" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "time", "sync", "signal"] }
 tokio-postgres = "0.7"
 tokio-native-tls = "0.3"
+openssl = "0.10"
+tokio-openssl = "0.6"
 futures-util = "0.3"
 sqlparser = "0.64"
 bytes = "1"

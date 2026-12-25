@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 posql-core.workspace = true
 tokio.workspace = true
-tokio-native-tls.workspace = true
+openssl.workspace = true
+tokio-openssl.workspace = true
 bytes.workspace = true
 subtle.workspace = true
