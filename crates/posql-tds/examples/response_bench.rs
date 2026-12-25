@@ -2,10 +2,10 @@
 //! decoding. Run in Release. With --tls, use the ephemeral lab PFX and CA,
 //! and write over a bounded, in-memory TLS 1.2 connection.
 use posql_core::{Column, Kind, Value};
-use posql_tds::ResponseWriter;
+use posql_tds::{ResponseWriter, TlsAcceptor};
 use std::{env, fs, hint::black_box, time::Instant};
 use tokio::io::{AsyncReadExt, AsyncWrite, duplex};
-use tokio_native_tls::{TlsAcceptor, TlsConnector, native_tls};
+use tokio_native_tls::{TlsConnector, native_tls};
 
 fn columns() -> [Column; 2] {
     [
@@ -32,19 +32,12 @@ async fn emit(output: &mut (impl AsyncWrite + Unpin), columns: &[Column], rows: 
 }
 
 async fn tls_pair() -> (impl AsyncWrite + Unpin, impl tokio::io::AsyncRead + Unpin) {
-    use native_tls::{Certificate, Identity, Protocol};
-    let identity = Identity::from_pkcs12(
+    use native_tls::Certificate;
+    let server = TlsAcceptor::from_pkcs12(
         &fs::read(env::var("POSQL_PFX").unwrap()).unwrap(),
         &env::var("POSQL_PFX_PASSWORD").unwrap(),
     )
     .unwrap();
-    let server = TlsAcceptor::from(
-        native_tls::TlsAcceptor::builder(identity)
-            .min_protocol_version(Some(Protocol::Tlsv12))
-            .max_protocol_version(Some(Protocol::Tlsv12))
-            .build()
-            .unwrap(),
-    );
     let pem = fs::read(env::var("SSL_CERT_FILE").unwrap()).unwrap();
     let client = TlsConnector::from(
         native_tls::TlsConnector::builder()
@@ -55,7 +48,8 @@ async fn tls_pair() -> (impl AsyncWrite + Unpin, impl tokio::io::AsyncRead + Unp
     );
     let (a, b) = duplex(4096);
     let (writer, reader) = tokio::join!(server.accept(a), client.connect("localhost", b));
-    (writer.unwrap(), reader.unwrap())
+    let (stream, _) = writer.unwrap();
+    (stream, reader.unwrap())
 }
 
 #[tokio::main(flavor = "current_thread")]

@@ -12,3 +12,6 @@ openssl.workspace = true
 tokio-openssl.workspace = true
 bytes.workspace = true
 subtle.workspace = true
+
+[dev-dependencies]
+tokio-native-tls.workspace = true
