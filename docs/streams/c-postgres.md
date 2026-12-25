@@ -19,8 +19,22 @@
 | C6 | Đã nghiệm thu trong lab | SQL từ B6, PG tạm và TLS | [Kế hoạch G6](../g6.md) · Thực thi, phiên đã làm nóng và dọn lệnh | PLAN-06, LIVE-06, CAN-06, OPS-06 |
 | C7 | Đã ghép tại `f31d5a7`, đã kiểm riêng trong lab | Mẫu F/L, nguồn và kiểu từ B/D | [G7](../g7.md) · Hai bảng, kiểm quyền, cache theo OID | MAP-07, LIVE-07, CAN-07, LOAD-07 |
 | C8 | Đạt DATA và PLAN trên `b5d0933` | SQL của B, trạng thái phiên của A, lịch đo của D | [G8](../g8.md) · Giữ thứ tự dữ liệu, kiểm kế hoạch trên một triệu đơn và dọn phiên | DATA-08, PLAN-08, phối hợp LIFE-08, CAN-08, LOAD-08 và PERF-08 |
+| C81 | Đề xuất CHG-007 | Hằng dùng chung của D, SQL của B, bộ ghi của A | [G8.1](../g8.1/postgres.md) · Kiểm giới hạn đầu ra, lỗi muộn, băm SQL và chi phí PG | LIMIT-81, LOG-81, PROOF-81, DATA-08, PLAN-08, REG-08, LOAD-08, PERF-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G8.1
+
+**Chưa triển khai.** [Kế hoạch G8.1](../g8.1.md) đề xuất v0.7.1 trên nguồn `eaa4db2`. Giữ [hợp đồng v0.7](../contracts.md), [kết quả G8](../g8/results.md) trên `b5d0933` và mốc đối chứng G7 `f31d5a7`. [Staging](../g4/acceptance.md) mở 0/11.
+
+| Việc | Phụ thuộc và cách kiểm | Giao cho luồng khác |
+|---|---|---|
+| C81.1 · Tuần 1–2 | Cùng B chốt [V2](../g8.1/limits.md), dựng riêng 5 triệu Customers và so EXPLAIN trước, sau | B/D nhận `plans/limits.json`, tách hàng tại gốc khỏi số hàng quét, bộ đệm và ghi tạm |
+| C81.2 · Tuần 1–2 | D đặt `posql_core::MAX_ROWS`. C kiểm hàng vượt trần, rollback và dọn phiên. A/D kiểm [phản hồi SqlClient](../../tests/clients/dotnet/PageChecks.cs) | A/B/D nhận `plans/overflow.json`, đủ 1.000 hàng hợp lệ thì thành công, vượt trần báo 50002, giữ mốc trang trước |
+| C81.3 · Tuần 1–3 | Chốt cùng B/D băm riêng SQL trực tiếp và SQL compiler. Chạy lại [DATA-08 và PLAN-08](../g8/plans.md) trên SHA chấm | D nhận `plans/direct-sql.json`, cây J1/J2 và kết quả từng trang trước khi chấm REG-08, LOAD-08 |
+| C81.4 · Tuần 1–3 | Tách chi phí PG ở ba cặp trượt và kiểm điều kiện làm nóng M. Ghép [LOG-81](../g8.1/operations.md) với A/D | D nhận `diagnosis/pg.json` và kết quả dọn tài nguyên. Tắt chẩn đoán khi [chấm PERF-08](../g8.1/performance.md) |
+
+**Điểm dừng.** Theo [quy trình C81](../g8.1/postgres.md), chuyển ca sai SQL về B, sai lỗi hoặc log về A/C, thiếu bằng chứng về C/D. Giữ mọi lần chạy dở. D chỉ mở lịch chấm trên ứng viên sạch qua các bước kiểm trước tải trong [ma trận nghiệm thu](../g8.1/acceptance.md).
 
 ## Bàn giao G8
 

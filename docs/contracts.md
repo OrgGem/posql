@@ -4,6 +4,20 @@
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
+## Đề xuất v0.7.1 · CHG-007
+
+**Chưa áp dụng vào v0.7.** Khi triển khai [G8.1](g8.1.md), khóa [CHG-007](coordination.md#chg-007) và bảng khác biệt này trước khi đổi mã. Duy trì mọi hành vi v0.7 khác, gồm lỗi, giới hạn, thời gian dọn và kiểu dữ liệu.
+
+| Mã | Thay đổi so với v0.7 | Điều vẫn phải giữ |
+|---|---|---|
+| ORD-08 · V2 | [Customers](g8.1/limits.md) thiếu TOP hoặc TOP hằng > 1.000 có LIMIT 1001 sau kiểm tính hợp lệ. D định nghĩa `posql_core::MAX_ROWS: usize = 1_000`, B dẫn xuất cỡ trang và C kiểm độc lập | Cả hai hồ sơ. TOP tường minh vẫn kiểm khóa, TOP tham số và Sales giữ nguyên. Vượt trần báo 50002 sau tối đa 1.000 hàng, dừng phiên, không xác nhận trang |
+| ADM-08 · V1 | Khi P ≥ 3 và I < P, nếu chỉ còn một chỗ P thì ưu tiên IP chưa giữ lượt P. Bổ sung bộ đếm lý do riêng | Thời hạn, thứ tự từ chối trước đó, P và S tách biệt. Chỗ dành riêng còn trống vẫn tính vào sức chứa chung của readiness |
+| PEER-08 · V4 | Thành công giữ số lỗi trong cửa sổ. Kiểm lại thời gian tạm dừng trước xác thực và khi chuyển P sang S | Không cộng lỗi lần hai, không cắt phiên S cũ, không đổi trần lịch sử, cửa sổ 60 giây và các mặc định |
+| LOG-81 · V3 | [Bộ ghi sự kiện](g8.1/operations.md) có giới hạn, không chờ, số liệu riêng khi mất log | Đếm truy vấn, phiên, lỗi và hủy độc lập. Giữ định dạng profile và tính đầy đủ khi đo chẩn đoán |
+| TLS-81 · V5 | Xác nhận chính sách TLS 1.2 có forward secrecy phía TDS trên binary và cả hai image | Không thay xác minh danh tính hai chặng, hủy qua PG, phiên bản TDS hay client |
+
+[Hồ sơ bằng chứng](g8.1/acceptance.md) bổ sung băm từng mẫu, cờ NOCOUNT lúc quay lui và các ca CI. Hành vi thông thường vẫn theo hợp đồng bên dưới.
+
 ## v0.7 · CHG-006
 
 **Đã kiểm trên [ứng viên b5d0933](g8/results.md).** Giữ v0.6 làm mốc lab do PERF-08. [G8](g8.md) giữ kiểu Rust của `posql-core`, ánh xạ, cú pháp, TDS và quyền đọc v0.6. Thay đổi tác động đến thời điểm cấp chỗ, cách đọc số liệu vận hành và SQL PostgreSQL nội bộ. Ví dụ v0.6 và các báo cáo G6/G7 bên dưới vẫn mô tả phiên bản đã kiểm.

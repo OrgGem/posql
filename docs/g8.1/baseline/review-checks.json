@@ -1,0 +1,158 @@
+{
+  "revision": "b5d09333349d1d09e833607ef3f2cfa738d90a37",
+  "documents": "eaa4db29017c6a38c88d6703d9d0cae7b9e51d5d",
+  "scored_paths": 207,
+  "gates": {
+    "REG-08": true,
+    "LOAD-08": true,
+    "PERF-08": false
+  },
+  "files_verified": {
+    "tests/g7_diagnose.py": "a32d261ff9765c51dede424c9942af4e1fcf2e719374e5c58ce188fb98e638f8",
+    "tests/g7_lab.py": "8e497a83b818861e299e9041d414faf815ede57f355f919d9578eebaf2a7cb27",
+    "tests/g7_load.py": "c96ba4a91daab09148e1f25dc69c03d02ec2017ebd90e905bd273c0d39364a06",
+    "tests/g7_pg.py": "1146e1d60983b54423479439fb8a60ee687eaeea6b8568634ef2a0c66d278539",
+    "tests/g7_stall.py": "e89f34c020d46ea3a8b55b91bf0e77ed2c5c087772d70c4586dca86946099379",
+    "tests/g6_lab.py": "5d918ce263c836627a1be9008d4313833709a5c19905d211ab35d4be222bef2b",
+    "tests/g6_load.py": "818bc24143c82d7be5f1c5ff3c75b1d0105cc50dd6b0778c68c7e193348a414c",
+    "tests/g5_load.py": "5122b45086377a98a203251bb6d00475d3b63bf59cbcd9b7dc6f3bcf4ffc875c",
+    "tests/load.py": "19040798b1e4a89f5aa1b97cf3b88bb1fa62126a0bde6f91ff92fd2dafde76da",
+    "tests/g8_load.py": "9c42c5a3691f6d76c381a0660c25aec717fc920f53774cc759ff802f22dca40f",
+    "tests/g8_lab.py": "1931c307779cb6af46370f56a7bd0ee845ee49589a202728f9c063fb1e5df751",
+    "tests/g8_verify.py": "dbc3eda4d463f7488d2ca293b574a1bdc5ad6657cfe5a1eb79d51ffca582e5b0",
+    "tests/clients/dotnet/G8.cs": "9d1a4bf755e5b1ff7b1330723c33a12b8263b3930864f03acf5d73cc3ae46322",
+    "tests/clients/dotnet/Sales.cs": "17116fe1db5bd64d06690860768513cf80d06c07c806d90cb836e372ecb37e88",
+    "crates/posql-postgres/examples/sales_load.rs": "59e59bed4609faeaf2dfe6ed35557fdddbd22aeda212f09ac8a2e0c604b092fe",
+    "crates/posql-postgres/examples/pg_load.rs": "9f6bac886e41c08158e173b0851fe3b3ef7a03157f1c257287bf01239a6cf4f0",
+    "target/release/posql-server": "1bf8b601437c78c6f7989c01ab84e6e2b6ec04c267871a0bf8da99fa43cdb501",
+    "target/release/examples/pg_load": "98320b6b6addd989279aeba502e33e3ea3a699aab2ec039d2e0568ccd318d22a",
+    "target/release/examples/sales_load": "30346a410857251e9007f2c6c971516176a807a735a2014d5ee13c0a022e781e",
+    "tests/clients/dotnet/bin/Release/net10.0/PoSQL.Smoke.dll": "350ab753566d205291865cbc28039cbe771e0cffe9006ad00144677224b2dd9d"
+  },
+  "derived_sql": {
+    "K1": {
+      "bytes": 139,
+      "sha256": "645ad565f49d80cb71140da75bc1af0cffa40389577085602ed0cd1df1f759df",
+      "normalized_sha256": "59aa0a570d35c21d9cff1c87a7368d798ad9d2533c74d20b4b2c9e28916318bd"
+    },
+    "J1": {
+      "bytes": 297,
+      "sha256": "6f4acc4664941ab8b7c61cb30575eb1ac235bb18093908e876e60de110928640",
+      "normalized_sha256": "1341cf42980064913dc8bc8d3e02275610cdc736f26a79ea851f3d9da642bc5b"
+    },
+    "J2": {
+      "bytes": 328,
+      "sha256": "b90f0f35cabd48538e825dfb97918bd7bbaaf513ba10eea5df7a8fd5d0ebf2c7",
+      "normalized_sha256": "2a6471e7374f8f30f4c1575d2b38dce7b559bbb8958312fdb4e7472a15506bed"
+    },
+    "small": {
+      "bytes": 19,
+      "sha256": "4eae9974273c3779feb0faf1b496e6a59e5c79bcdc6f29a9f0e8ef776102c949",
+      "normalized_sha256": "4eae9974273c3779feb0faf1b496e6a59e5c79bcdc6f29a9f0e8ef776102c949"
+    },
+    "large": {
+      "bytes": 99,
+      "sha256": "5c9271684f97dce859a31235b586efcab3925b7e3cb069b2cb1f16fb9c429434",
+      "normalized_sha256": "5c9271684f97dce859a31235b586efcab3925b7e3cb069b2cb1f16fb9c429434"
+    }
+  },
+  "sales1000": [
+    {
+      "case": "sales walk1000 x1",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.9482964171424986,
+      "rate": 1.055261060977241,
+      "g7_p95_ms": 15.937,
+      "g8_p95_ms": 15.113
+    },
+    {
+      "case": "sales walk1000 x1",
+      "trial": 2,
+      "calibration": false,
+      "p95": 0.9759563534860115,
+      "rate": 1.017428982584376,
+      "g7_p95_ms": 15.763,
+      "g8_p95_ms": 15.384
+    },
+    {
+      "case": "sales walk1000 x1",
+      "trial": 3,
+      "calibration": false,
+      "p95": 0.951264537566919,
+      "rate": 1.0548320224061745,
+      "g7_p95_ms": 16.251,
+      "g8_p95_ms": 15.459
+    },
+    {
+      "case": "sales walk1000 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.9334478388473852,
+      "rate": 1.0447353826359698,
+      "g7_p95_ms": 59.968,
+      "g8_p95_ms": 55.977
+    },
+    {
+      "case": "sales walk1000 x10",
+      "trial": 2,
+      "calibration": false,
+      "p95": 0.9824900353332289,
+      "rate": 1.0162858500754357,
+      "g7_p95_ms": 57.453,
+      "g8_p95_ms": 56.447
+    },
+    {
+      "case": "sales walk1000 x10",
+      "trial": 3,
+      "calibration": false,
+      "p95": 0.9472302679217958,
+      "rate": 1.1820516051453989,
+      "g7_p95_ms": 99.432,
+      "g8_p95_ms": 94.185
+    }
+  ],
+  "failed_pairs": [
+    {
+      "case": "customers walk1000 x1",
+      "trial": 2,
+      "calibration": false,
+      "p95": 1.6936483346243223,
+      "rate": 0.9525856292819276,
+      "g7_p95_ms": 10.328,
+      "g8_p95_ms": 17.492
+    },
+    {
+      "case": "sales walk256 x1",
+      "trial": 3,
+      "calibration": false,
+      "p95": 1.1734317984361424,
+      "rate": 0.854420633105844,
+      "g7_p95_ms": 57.55,
+      "g8_p95_ms": 67.531
+    },
+    {
+      "case": "sales walk256 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 1.3173484823571968,
+      "rate": 0.8506824219326302,
+      "g7_p95_ms": 121.636,
+      "g8_p95_ms": 160.237
+    }
+  ],
+  "notes": "Supplemental analysis of existing G8 lab results. SQL hashes computed after measurement from the recorded source revision.",
+  "quick_sales_1000_10": [
+    {
+      "case": "sales walk1000 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 1.0747620408432437,
+      "rate": 0.9222894072972685
+    }
+  ],
+  "lockfile_counts": {
+    "rust_external_packages": 120,
+    "nuget": 29
+  }
+}

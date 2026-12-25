@@ -1,5 +1,37 @@
 # Phối hợp giữa các luồng phát triển
 
+## Điều phối G8.1
+
+**25-12-2026 · [Lịch chung](g8.1.md) · [Tiến độ](status.md#bàn-giao-g81) · [Điều kiện đạt](g8.1/acceptance.md).** D ghi SHA đầy đủ của commit kế hoạch trên nền `eaa4db2` làm điểm xuất phát. Đề xuất nhánh `g81/a-tds`, `g81/b-compiler`, `g81/c-postgres` và `g81/d-integration`. Mỗi phần có commit, chủ trì và bản ghi kiểm riêng trước khi ghép, kể cả khi cùng một người giữ nhiều vai trò. Giữ nguyên nhánh review G8 để đối chiếu.
+
+| Đầu mối | Tệp được sửa khi triển khai | Hợp đồng bàn giao |
+|---|---|---|
+| [A](streams/a-tds.md#bàn-giao-g81) | `posql-server`, `posql-tds`, test tại crate | Ngày 2 giao C/D kiểu sự kiện, bộ đếm và điểm kết thúc ghi. Ngày 5 giao trạng thái P/S, IP và TLS. Ngày 10 giao kiểm chứng thực tế trên bản ghép |
+| [B](streams/b-compiler.md#bàn-giao-g81) | `posql-compiler` và bảng SQL kỳ vọng | Ngày 2 thống nhất trần với C/D. Ngày 5 giao mẫu SQL, bind và trường hợp từ chối. Ngày 10 giao đối chiếu băm từng mẫu và giải thích phần thay đổi |
+| [C](streams/c-postgres.md#bàn-giao-g81) | `posql-postgres`, ví dụ đối chứng, `g6_pg.py`, `g7_pg.py` | Ngày 5 giao ca thử C81.1–2 trên nền cũ và phân tích PG cho ba cặp. Ngày 10 giao SQL trực tiếp, kết quả sau ghép và yêu cầu tách worker, probe, TLS cho D |
+| [D](streams/d-integration.md#bàn-giao-g81) | `posql-core`, phụ thuộc chung, công cụ Python còn lại, client .NET, CI, image, mẫu cấu hình, tài liệu chung | Giao hằng trước B/C. Tiếp nhận chẩn đoán từ A–C. D giữ quyền ghi duy nhất trên bộ chạy và thư mục đo. D xác nhận lại sau mỗi lần ghép |
+
+**Thứ tự ghép.** D ghép commit nền với hằng và giao diện chung. Ghép A81.1 cùng C81.4 và bộ thu của D. Ghép B81.3 cùng C81.2 và các ca tràn. Ghép riêng A81.2, A81.3 và A81.4 với các kiểm tra tương ứng. D kiểm lại sau từng bước, lưu ánh xạ SHA trước và sau. Việc ngoài phạm vi tệp của mình chuyển cho đầu mối đang giữ tệp. Khi cần sửa hợp đồng, ghi tác động và chốt lại phiên bản trước khi tiếp tục.
+
+**Cách chuyển việc.** Mỗi luồng cập nhật mục G8.1 của mình khi bắt đầu, khi có thay đổi chặn luồng khác và sau mỗi lần ghép. D cập nhật [bảng chung](status.md) cuối ngày và tại ba mốc bàn giao. Ghi một bản cho mỗi mã việc, kể cả khi chưa chạy được.
+
+```text
+Mã việc / mã nghiệm thu / người giữ / trạng thái / giờ UTC
+SHA nền / SHA tiêu chí / SHA phần việc / SHA sau ghép
+Đầu vào và phiên bản / lệnh tái hiện / kỳ vọng / kết quả thực
+Bằng chứng đã lọc / ca còn thiếu / lý do chặn / người nhận và việc kế tiếp
+```
+
+**Khi đo dài.** D tạo thư mục riêng bên ngoài checkout sạch. Sau khi chấm, chỉ đưa bằng chứng đã lọc vào `docs/evidence/g8.1/<sha>/<run-id>/`. Ghi `manifest.json`, `functional/`, `plans/`, `diagnosis/`, `legacy/`, `calibration/`, `compat/`, `sales/`, `perf/`, `back/` và [hồ sơ quyết định](g8.1/acceptance.md). Trong `diagnosis/` tách hẳn các lần chạy theo SHA và lần đo. Không dùng chúng để cộng điểm.
+
+Mỗi đường hoàn tất thêm một dòng `trials.jsonl` ở nhóm tương ứng. Cập nhật nguyên tử `progress.json` chung mỗi 30 giây, sau từng đường và khi dừng. Hiện tên nhóm, số hoàn thành trên 207, số đường trong nhóm, pha, cỡ trang, số phiên, thời gian UTC, thời gian đã chạy, dự kiến còn lại và lý do dừng. Nếu không có cập nhật trong 90 giây, kiểm tra trạng thái tiến trình và máy trước khi kết luận. D báo khi đổi nhóm hoặc bị chặn. A/B/C dùng bản sao để đối chiếu, không chạy build hoặc thử tải khác trên máy đo.
+
+## CHG-007
+
+**Đề xuất cho v0.7.1.** [ADR 0005](decisions/0005-g8.1.md) và [bảng thay đổi hợp đồng](contracts.md) quy định đúng ba thay đổi kỳ vọng G8. B/C/D xác nhận giới hạn Customers của ORD-08. A/D xác nhận chỗ cuối của ADM-08 và cửa sổ lỗi của PEER-08. A/C/D chốt giao diện log, TLS, kiểm NOCOUNT và cách lấy số liệu. Riêng BACK-08, giữ phép đo khôi phục bằng SqlClient và xác minh trực tiếp cờ trên một phiên khôi phục TDS độc lập cùng binary G7. D khóa danh sách 19 mã, 207 đường và băm phiên bản công cụ. Các ngưỡng G8 giữ nguyên.
+
+Chỉ đề xuất thay G7 trong lab khi có đủ 19 mã trên một ứng viên sạch. Cần ghi cả lần trượt, dừng dở và SHA từng phần. Đổi SHA ứng viên hoặc tiêu chí sau khi chấm đòi hỏi nghiệm thu lại. Staging và [Q-01, Q-03, Q-04](g4/inputs.md) tiếp tục mở.
+
 ## Điều phối G8
 
 **25-12-2026 · [Bàn giao A–D](status.md#bàn-giao-g8).** [12/13 mã](g8/results.md) đạt trên `b5d0933`. Tạm giữ G7. Không thay thế lượt PERF-08 đã chấm bằng kết quả chẩn đoán.

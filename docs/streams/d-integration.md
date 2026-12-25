@@ -19,8 +19,27 @@
 | D6 | Đã nghiệm thu trong lab | G5 trên main, mẫu A/B/C | [Kế hoạch G6](../g6.md) · Client, bộ chấm điểm và khôi phục G5 | PAGE-06, REG-06, LOAD-06, OPS-06, BACK-06 |
 | D7 | Đạt 12/12 tiêu chí lab trên `f31d5a7` | Đối chứng G6, CHG-005 và bàn giao A/B/C | [G7](../g7.md) · Ghép, đo tải và quay lui | COMPAT-07, OPS-07, REG-07, LOAD-07, BACK-07 |
 | D8 | Đã chấm 207 đường, còn PERF-08 | CHG-006, G7 và bàn giao A/B/C | [G8](../g8.md) · Kiểm bản ghép, chấm 207 đường, quay về G7 | COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
+| D81 | Kế hoạch, chưa triển khai | CHG-007, hồ sơ G8 và bàn giao A/B/C | [G8.1](../g8.1.md) · Tái hiện ba cặp, kiểm hồ sơ, điều phối 207 đường và chốt quyết định | PROOF-81, COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G8.1
+
+**Chưa triển khai.** D giữ tài liệu chung, hằng trong core, bộ chạy, client thử, mẫu cấu hình, image và CI. [G8 trên nhánh review](../g8/results.md) là nền. Chưa đổi mốc G7 hoặc trạng thái staging 0/11.
+
+| Việc | Thao tác và phụ thuộc | Điều kiện bàn giao |
+|---|---|---|
+| D81.1 · Ngày 1–2 | Khóa SHA [CHG-007](../coordination.md#chg-007), ghi phiên bản đối chứng và danh mục 19 mã. Kiểm lại điểm G8 trên bản sao. Chốt `posql_core::MAX_ROWS` với B/C, kiểu sự kiện và cách nhận profile với A/C. Dựng máy đo và chạy thử chính sách TLS trên hai image | A–C nhận commit chung, tệp mẫu manifest và quy trình so kết quả. Xác nhận lại 3 cặp cũ. Ghi quyết định kỹ thuật TLS hoặc báo sớm trở ngại cho A |
+| D81.2 · Ngày 3–5 và 9–10 | Thêm `tests/g81_diagnose.py` theo [hai lượt 30 đường](../g8.1/performance.md). Tách chi phí client, GC, máy, thời gian từng trang. Tổ chức thử từng thay đổi riêng theo bằng chứng | Giao A thời gian truyền, B mã mẫu, C chi phí theo trang và môi trường. Lưu cả hai thứ tự và mọi trường hợp chưa tái hiện. Lượt trước đo cần 9/9 cặp và cả hai hiệu chuẩn đạt |
+| D81.3 · Ngày 6–10 | Nhận V1–V5 theo từng SHA. Mở rộng [PageChecks](../../tests/clients/dotnet/PageChecks.cs), bộ thu profile và [lab G8](../../tests/g8_lab.py). Thêm ca `g81_lab.py`, client kiểm token sau quay lui, `g81_verify.py` và test bộ chấm. Ghép việc của C vào công cụ do D giữ | Kiểm SQL hai phía, kết quả từng client, dọn và NOCOUNT. Mẫu cấu hình có đủ năm biến chú thích. Có bảng phủ CI, lệnh chạy riêng, kết quả hai image và kiểm ca thiếu chứng cứ. Khóa một SHA sạch sau khi đủ điều kiện |
+| D81.4 · Ngày 11–15 | Chạy lại toàn bộ hồi quy và [BACK-08](../g8.1/acceptance.md). Ghim binary và băm, chạy 93 rồi 114 đường. Công bố tiến độ và lưu mọi lần dừng. Dùng bộ chấm độc lập trên bản sao | A/B/C xác nhận lại từng phần trước khi D tổng hợp 19 mã, lưu quyết định và [cập nhật tiến độ](../status.md#bàn-giao-g81). Nếu chưa đủ, giao việc theo mã trượt và giữ G7 |
+
+### Phạm vi bộ chạy D81
+
+- [Kiểm thử hiện hành](../../README.md) gồm fmt, Clippy, Rust và doc test, Python, [check.sh pg](../../.agents/skills/posql-db/scripts/check.sh), các ca PG chạy riêng, smoke G1–G3, G4–G8 đầy đủ, probe và quick. Kiểm ca bị bỏ qua trong lệnh thường theo [danh mục](../g8.1/acceptance.md). Giữ kết quả từng ca và ghi rõ thay đổi kỳ vọng giữa G8 và G8.1.
+- Bổ sung vào quy trình CI thủ công việc chạy [G5 lab](../../tests/g5_lab.py) với `--g4` trên bản `753cbb1`, `measure_compile` chạy riêng và [check-image, g4_image](../../deploy/README.md) cho hai cách dựng image. Giữ CI khi push ở chế độ nhanh. Job tổng hợp kiểm mọi job con, kể cả job bị bỏ qua. Giữ hai job tải nối tiếp trên máy ổn định ngoài CI nhanh.
+- Lệnh dựng và đo chung lấy từ [benchmark G8](../g8/benchmark.md#thực-thi-trên-bản-ghép). Khi triển khai, D ghi lệnh chính xác của bộ G8.1 mới, khóa SHA tiêu chí và chuẩn đầu ra trước khi chấm. Dùng lại công thức G8. Bộ chấm G8 cũ chỉ dùng để tái lập bằng chứng cũ. Nếu tách hàm đếm chung giữa G7 và G8, trước và sau phải cho cùng kết quả trên bản sao lịch sử.
+- Bàn giao riêng `diagnosis/before/`, `diagnosis/after/`, `diagnosis/pg.json`, `functional/coverage.json`, `back/nocount.json`, `load-result.json` và `decision.md`. Không tải MSSQL hoặc đưa bộ client MSSQL Rust cục bộ vào repo.
 
 ## Bàn giao G8
 

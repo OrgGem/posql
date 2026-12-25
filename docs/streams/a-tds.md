@@ -19,8 +19,22 @@
 | A6 | Đã nghiệm thu trong lab | Mẫu RPC B6.1 và CA của D | [Kế hoạch G6](../g6.md) · Byte từng trang, lỗi và hủy | TDS-06, CAN-06, REJ-06 |
 | A7 | Đã ghép tại `f31d5a7` | D7.1, lệnh S của B, metadata của C | [G7](../g7/results.md) · Trạng thái riêng từng phiên, BITN, hủy khi chờ khóa và ghi TLS | COMPAT-07, SES-07, TYPE-07, CAN-07, OPS-07 |
 | A8 | Đạt ADM, PEER, LIFE và CAN trên `b5d0933` | CHG-006, phiên PG của C và client của D | [G8](../g8.md) · Tách giới hạn trước đăng nhập và phiên đã xác thực, kiểm thời hạn, nguồn TCP và dọn phiên | ADM-08, PEER-08, LIFE-08, CAN-08 |
+| A81 | Kế hoạch G8.1, chưa chấm | CHG-007, giao diện log của D/C, bản G8 `b5d0933` | [Tiếp nhận và vận hành](../g8.1/operations.md) · Giữ phiên hiện hữu, kiểm giới hạn, TLS và thời gian ghi | LOG-81, FAIR-81, AUTH-81, TLS-81, PERF-08 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G8.1
+
+**[Kế hoạch](../g8.1.md) · CHG-007 · v0.7.1 đề xuất.** Bắt đầu từ `eaa4db2` với mã ứng viên G8 `b5d0933`. Giữ G7 `f31d5a7` làm mốc và đích quay lui. A giữ phần Rust và unit test của từng chính sách. D giữ phép thử tích hợp, cấu hình mẫu, image và hồ sơ bằng chứng. [Staging](../g4/acceptance.md) mở 0/11.
+
+| Việc | Tệp và việc cần làm | Giao cho luồng khác |
+|---|---|---|
+| A81.1 · V3 · LOG-81 | Thay ghi đồng bộ trong `main.rs` và `stream.rs`, chốt với C/D cách chuyển số liệu PG tới cùng bộ ghi có giới hạn. Kiểm bằng nơi nhận giả lập | D nhận định dạng, bộ đếm và cách xác nhận ghi xong khi chẩn đoán. C xác nhận đủ mẫu `profile=pg` |
+| A81.2 · V1 · FAIR-81 | Sửa `admission.rs`, `metrics.rs`, kiểm `health.rs`. Ưu tiên nguồn chưa giữ chỗ khi còn một chỗ P theo [điều kiện đã đề xuất](../g8.1/operations.md) | D nhận bảng quyết định 200/503, lý do từ chối và kết quả client hợp lệ. C kiểm số lần mở PG và trả chỗ |
+| A81.3 · V4 · AUTH-81 | Ghép vào `admission.rs` và `login.rs` sau A81.2. Dùng đồng hồ kiểm soát được để kiểm cửa sổ lỗi, thời gian tạm dừng và khôi phục | D nhận bảng khác biệt với v0.7 và kết quả cho IP dùng chung. B/C xác nhận phiên S cũ vẫn đọc đúng trang và giữ NOCOUNT |
+| A81.4 · V5 · TLS-81 | Chốt chính sách TLS của TDS với D, kiểm `config.rs` và `posql-tds/src/transport.rs`. Đối chiếu hàng đầu, thời gian mã hóa và ghi TLS trong `stream.rs` | D nhận kết quả binary và hai image, C nhận thời gian chờ hàng. Tách chẩn đoán khỏi [phép chấm PERF-08](../g8.1/performance.md) |
+
+**Tuần 1** chốt giao diện A81.1 và hành vi A81.2–A81.4 trước khi ghép, lấy số liệu G8 gốc cho ba cặp trượt. **Tuần 2** ghép theo từng SHA và chạy lại unit test, kiểm thử hai hồ sơ cùng D/C. **Tuần 3** A ký xác nhận theo [ma trận](../g8.1/acceptance.md) sau khi đối chiếu SHA và hồ sơ. Nếu mất mẫu chẩn đoán, chỗ không được trả, sai mã lỗi hoặc thay đổi kết quả, báo D và lưu ca chưa đạt trước khi tiếp tục.
 
 ## Bàn giao G8
 

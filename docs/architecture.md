@@ -1,5 +1,20 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
+## G8.1 · Đề xuất sau review
+
+[ADR 0005](decisions/0005-g8.1.md) giữ các ranh giới crate và hai hồ sơ G8. Trong [kế hoạch](g8.1.md), đường xử lý một lệnh và đường ghi sự kiện có vòng đời độc lập.
+
+```text
+Client SqlClient → P theo nguồn → TLS và LOGIN7 → kiểm lại nguồn → S → một phiên PG
+                    │                                                │
+                    └─ từ chối hoặc hết hạn → trả P                  ├─ compiler → QueryPlan
+                                                                     └─ PG → kênh hàng → TDS
+Server và PG → thử gửi sự kiện → hàng đợi hữu hạn → luồng ghi
+                      └─ đầy hoặc đóng → tăng bộ đếm mất log
+```
+
+[Luồng A](g8.1/operations.md) quản lý chỗ cuối và trạng thái IP. D và A cung cấp cách chuyển sự kiện PG qua giao diện dùng chung, tránh để crate PG phụ thuộc server. [B](g8.1/limits.md) dùng trần hàng trong core khi sinh SQL. [C](g8.1/postgres.md) giữ kiểm tra riêng khi nhận hàng thứ 1.001, hủy giao dịch và báo lỗi muộn. [D](g8.1/acceptance.md) đối chiếu từng phần trên cùng ứng viên. Trạng thái bên dưới mô tả các bản đã có.
+
 ## G8 · Tách chỗ bắt tay và chỗ phiên
 
 [ADR 0004](decisions/0004-g8.md) giữ năm crate và hai hồ sơ SQL của G7. Hai thay đổi nằm ở vòng đời kết nối và SQL gửi xuống PG. [Hợp đồng v0.7](contracts.md) áp dụng cho bản ghép G8. [G7 vẫn là mốc lab](g8/results.md).

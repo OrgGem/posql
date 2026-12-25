@@ -1,5 +1,7 @@
 # Kế hoạch triển khai và nghiệm thu
 
+**[G8.1 · Kế hoạch 3 tuần](g8.1.md).** 4 luồng, 16 đầu việc, [19 tiêu chí](g8.1/acceptance.md). Ưu tiên năm vấn đề review và [ba cặp PERF-08](g8.1/performance.md), kiểm trước khi chạy lại 207 đường. [Bàn giao theo luồng](status.md#bàn-giao-g81) và [quy tắc ghép](coordination.md#điều-phối-g81). Chưa triển khai. Giữ G7 trong lab và staging mở 0/11.
+
 **[G8 · 12/13 tiêu chí lab](g8/results.md).** Bốn luồng đã triển khai [16 đầu việc](g8.md), xác minh [thứ tự theo khóa](g8/order-by.md) và [tiếp nhận kết nối](g8/admission.md), chạy đủ [207 đường đo](g8/benchmark.md) trên `b5d0933`. [Bàn giao](status.md#bàn-giao-g8) giữ đối chứng G7. PERF-08 và 11 ca staging vẫn mở.
 
 **G7 · Đạt 12/12 tiêu chí lab trên `f31d5a7`.** Bốn luồng đã ghép lệnh phiên SqlClient, đọc và đếm đơn hàng trên PostgreSQL 17. Xem [kế hoạch](g7.md), [kết quả](g7/results.md), [mẫu chung](g7/workload.md), [12 tiêu chí](g7/acceptance.md), [phép đo](g7/benchmark.md) và [bàn giao](status.md). Giữ nguyên 0/11 ca staging.

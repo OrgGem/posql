@@ -1,0 +1,1090 @@
+{
+  "revision": "eaa4db29017c6a38c88d6703d9d0cae7b9e51d5d",
+  "scored": false,
+  "method": "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) in PostgreSQL; no TDS transport",
+  "sales": [
+    {
+      "mode": "auto",
+      "after": null,
+      "sql_digest": "1341cf42980064913dc8bc8d3e02275610cdc736f26a79ea851f3d9da642bc5b",
+      "generic": 0,
+      "custom": 13,
+      "plans": [
+        {
+          "root_rows": 256,
+          "execution_ms": 0.293,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.081,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.295,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.131,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.275,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.122,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.331,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.026,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.311,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.098,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.28,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.049,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.358,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        }
+      ]
+    },
+    {
+      "mode": "auto",
+      "after": 500000,
+      "sql_digest": "2a6471e7374f8f30f4c1575d2b38dce7b559bbb8958312fdb4e7472a15506bed",
+      "generic": 0,
+      "custom": 13,
+      "plans": [
+        {
+          "root_rows": 256,
+          "execution_ms": 0.31,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 0.978,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.259,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.173,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.268,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.087,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.263,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.212,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.299,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.051,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.28,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 1.318,
+          "root_hits": 4011,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 1000,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1000,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 256,
+          "execution_ms": 0.366,
+          "root_hits": 1029,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 1,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 256,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        }
+      ]
+    },
+    {
+      "mode": "force_generic_plan",
+      "after": null,
+      "sql_digest": "1341cf42980064913dc8bc8d3e02275610cdc736f26a79ea851f3d9da642bc5b",
+      "generic": 2,
+      "custom": 0,
+      "plans": [
+        {
+          "root_rows": 256,
+          "execution_ms": 5.394,
+          "root_hits": 3087,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Gather Merge",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 3,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 768,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 6.89,
+          "root_hits": 8154,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Gather Merge",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 677,
+              "loops": 3,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 2032,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        }
+      ]
+    },
+    {
+      "mode": "force_generic_plan",
+      "after": 500000,
+      "sql_digest": "2a6471e7374f8f30f4c1575d2b38dce7b559bbb8958312fdb4e7472a15506bed",
+      "generic": 2,
+      "custom": 0,
+      "plans": [
+        {
+          "root_rows": 256,
+          "execution_ms": 5.638,
+          "root_hits": 3086,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Gather Merge",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 256,
+              "loops": 3,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 768,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        },
+        {
+          "root_rows": 1000,
+          "execution_ms": 5.442,
+          "root_hits": 7482,
+          "temp_writes": 0,
+          "operations": [
+            "Limit",
+            "Gather Merge",
+            "Nested Loop",
+            "Index Scan",
+            "Index Scan"
+          ],
+          "scans": [
+            {
+              "operator": "Index Scan",
+              "relation": "orders",
+              "average_rows": 621,
+              "loops": 3,
+              "avg_filtered": 0
+            },
+            {
+              "operator": "Index Scan",
+              "relation": "customers",
+              "average_rows": 1,
+              "loops": 1864,
+              "avg_filtered": 0
+            }
+          ],
+          "sort_types": []
+        }
+      ]
+    }
+  ],
+  "customers": [
+    {
+      "case": "plain",
+      "limit": null,
+      "plan": {
+        "root_rows": 5000000,
+        "execution_ms": 298.433,
+        "root_hits": 12027,
+        "temp_writes": 0,
+        "operations": [
+          "Seq Scan"
+        ],
+        "scans": [
+          {
+            "operator": "Seq Scan",
+            "relation": "customers",
+            "average_rows": 5000000,
+            "loops": 1,
+            "avg_filtered": 0
+          }
+        ],
+        "sort_types": []
+      }
+    },
+    {
+      "case": "plain",
+      "limit": 1001,
+      "plan": {
+        "root_rows": 1001,
+        "execution_ms": 0.155,
+        "root_hits": 0,
+        "temp_writes": 0,
+        "operations": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "scans": [
+          {
+            "operator": "Seq Scan",
+            "relation": "customers",
+            "average_rows": 1001,
+            "loops": 1,
+            "avg_filtered": 0
+          }
+        ],
+        "sort_types": []
+      }
+    },
+    {
+      "case": "id",
+      "limit": 1000,
+      "plan": {
+        "root_rows": 1000,
+        "execution_ms": 0.194,
+        "root_hits": 8,
+        "temp_writes": 0,
+        "operations": [
+          "Limit",
+          "Index Scan"
+        ],
+        "scans": [
+          {
+            "operator": "Index Scan",
+            "relation": "customers",
+            "average_rows": 1000,
+            "loops": 1,
+            "avg_filtered": 0
+          }
+        ],
+        "sort_types": []
+      }
+    },
+    {
+      "case": "id",
+      "limit": 1001,
+      "plan": {
+        "root_rows": 1001,
+        "execution_ms": 0.16,
+        "root_hits": 12,
+        "temp_writes": 0,
+        "operations": [
+          "Limit",
+          "Index Scan"
+        ],
+        "scans": [
+          {
+            "operator": "Index Scan",
+            "relation": "customers",
+            "average_rows": 1001,
+            "loops": 1,
+            "avg_filtered": 0
+          }
+        ],
+        "sort_types": []
+      }
+    },
+    {
+      "case": "sort_key",
+      "limit": null,
+      "plan": {
+        "root_rows": 5000000,
+        "execution_ms": 1040.251,
+        "root_hits": 12186,
+        "temp_writes": 45606,
+        "operations": [
+          "Gather Merge",
+          "Sort",
+          "Seq Scan"
+        ],
+        "scans": [
+          {
+            "operator": "Seq Scan",
+            "relation": "customers",
+            "average_rows": 1666667,
+            "loops": 3,
+            "avg_filtered": 0
+          }
+        ],
+        "sort_types": [
+          "external merge"
+        ]
+      }
+    },
+    {
+      "case": "sort_key",
+      "limit": 1001,
+      "plan": {
+        "root_rows": 1001,
+        "execution_ms": 205.565,
+        "root_hits": 12282,
+        "temp_writes": 0,
+        "operations": [
+          "Limit",
+          "Gather Merge",
+          "Sort",
+          "Seq Scan"
+        ],
+        "scans": [
+          {
+            "operator": "Seq Scan",
+            "relation": "customers",
+            "average_rows": 1666667,
+            "loops": 3,
+            "avg_filtered": 0
+          }
+        ],
+        "sort_types": [
+          "top-N heapsort"
+        ]
+      }
+    }
+  ],
+  "pg": {
+    "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+    "settings": {
+      "server_version_num": "170012",
+      "shared_buffers": "128MB",
+      "work_mem": "4MB",
+      "jit": "on",
+      "plan_cache_mode": "auto",
+      "server_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+      "random_page_cost": "4",
+      "default_statistics_target": "100",
+      "max_parallel_workers_per_gather": "2",
+      "lc_collate": "en_US.utf8"
+    },
+    "cgroup": {
+      "cpu.max": "400000 100000",
+      "memory.max": "34359738368"
+    }
+  },
+  "sessions_after": 0
+}
