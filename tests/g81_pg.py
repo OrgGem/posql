@@ -12,7 +12,8 @@ import time
 
 from g4 import check, connections
 from g5_load import fixture, hashes, save
-from g7_pg import copy_with_test, git, lab_tls, plan_environment, sales_command, summarize
+from g7_pg import (PG_DIGEST, PG_SETTINGS, check_page, copy_with_test, git, lab_tls,
+                   plan_environment, sales_command, summarize)
 from smoke import ROOT, admin, postgres, running
 
 G8 = "b5d09333349d1d09e833607ef3f2cfa738d90a37"
@@ -141,7 +142,9 @@ def verify_limits(data, overflow, revision, *, require_clean=True):
     for doc in (data, overflow):
         check(doc["revision"] == revision and doc["passed"] is True
               and (not require_clean or doc["dirty"] is False), "wrong or incomplete PG run")
-    check(data["customers"] == ROWS and data["baseline"] == G8, "unexpected 5M fixture or baseline")
+    env = data["environment"]
+    check(data["customers"] == ROWS and data["baseline"] == G8 and env["digest"] == PG_DIGEST
+          and PG_SETTINGS.items() <= env["settings"].items(), "unexpected 5M fixture or baseline")
     for side in ("before", "after"):
         result = data[side]
         check(result["sessions_after"] == result["locks_after"] == 0 and result["tls"] is True
@@ -150,11 +153,8 @@ def verify_limits(data, overflow, revision, *, require_clean=True):
         check([p["label"] for p in result["explain"]] == list(CASES), "wrong LIMIT-81 cases")
         for page in result["explain"]:
             expected = limit_expectation(side, page["label"])
-            root = page["plan"]
-            check(all(page[k] == v for k, v in expected.items())
-                  and root["loops"] == 1 and root["rows"] == expected["expected_rows"]
-                  and (root["operation"] == "Limit") == expected["limited"],
-                  "wrong LIMIT-81 plan for " + page["label"])
+            check(all(page[k] == v for k, v in expected.items()), "wrong plan for " + page["label"])
+            check_page(page, expected["expected_rows"], limited=expected["limited"], scan_costs=True)
     check(overflow["transactions"] == expected_transactions(), "missing overflow transaction")
     return True
 

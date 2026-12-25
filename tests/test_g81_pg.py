@@ -40,6 +40,23 @@ class Direct(unittest.TestCase):
 
 
 class Limits(unittest.TestCase):
+    def test_stored_plans_are_checked_below_the_root(self):
+        # The unmodified G8 control is a useful known pair of real trees.
+        path = pg.ROOT / "docs/evidence/g8/b5d0933/lab-20261224/plans"
+        before = json.loads((path / "million-before.json").read_text())
+        after = json.loads((path / "million-after.json").read_text())
+        self.assertTrue(g7_pg.verify_million(before, after, pg.G8))
+        with self.assertRaises(RuntimeError):
+            g7_pg.verify_million(before, after, "a"*40)
+        right = after["explain"][0]["plan"]["children"][0]["children"][1]
+        right["operation"] = "Incremental Sort"
+        with self.assertRaises(RuntimeError):
+            g7_pg.verify_million(before, after, pg.G8)
+        after["explain"][0]["sort_nodes"] = 1
+        after["no_sort"] = False
+        with self.assertRaises(RuntimeError):
+            g7_pg.verify_million(before, after, pg.G8)
+
     def test_warmed_statement_counts_exclude_cold_session(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -88,6 +105,9 @@ class Limits(unittest.TestCase):
             self.assertEqual(child["workers"], 2)
             self.assertEqual(child["children"][0]["estimated_output"], 5000001)
             self.assertEqual(child["children"][0]["estimated_filtered"], 21)
+            child["children"][0]["estimated_output"] = 1001
+            with self.assertRaises(RuntimeError):
+                pg.check_page(dict(plan=plan, sort_nodes=0), 1001, scan_costs=True)
             with self.assertRaises(RuntimeError):
                 pg.summarize(folder, "sort_key", 1000, scan_costs=True)
 
