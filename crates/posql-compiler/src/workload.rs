@@ -17,7 +17,9 @@ pub(crate) fn j2() -> String {
     J1.replace("ORDER BY", "WHERE o.Id > @after ORDER BY")
 }
 
-pub(crate) fn for_each_sample(mut emit: impl FnMut(&str, SqlProfile, &str, &[(String, Option<i32>)])) {
+pub(crate) fn for_each_sample(
+    mut emit: impl FnMut(&str, SqlProfile, &str, &[(String, Option<i32>)]),
+) {
     // Distinct values identify the input bound to each PostgreSQL position.
     // As in the client, later pages declare the cursor before the page size.
     let take = ("@take".into(), Some(1000));
@@ -34,7 +36,12 @@ pub(crate) fn for_each_sample(mut emit: impl FnMut(&str, SqlProfile, &str, &[(St
     emit("compat_first", SalesV2, FIRST, first);
     emit("compat_next", SalesV2, NEXT, &next);
     emit("K1", SalesV2, K1, &[]);
-    emit("K2", SalesV2, &format!("{K1} WHERE o.Id > @after"), std::slice::from_ref(&after));
+    emit(
+        "K2",
+        SalesV2,
+        &format!("{K1} WHERE o.Id > @after"),
+        std::slice::from_ref(&after),
+    );
     emit("J1", SalesV2, J1, first);
     emit("J2", SalesV2, &j2(), &[after, take]);
 }

@@ -1,5 +1,8 @@
 //! G7 request and schema fixtures with SQL expectations from docs/g8/order-by.md.
-use crate::{classify, compile, workload::{J1, K1, j2}};
+use crate::{
+    classify, compile,
+    workload::{J1, K1, j2},
+};
 use posql_core::{
     Column, Command, Kind, MAPPING_VERSION, QueryPlan, SessionCommand, Source,
     SqlProfile::{CustomersV1, SalesV2},
@@ -322,9 +325,20 @@ fn only_verified_shapes_and_parameters_reach_sales_plans() {
     reject(&K1.replace(" AS Total", ""), &[]);
     reject(&K1.replace(" AS Total", " Total"), &[]);
     reject(&K1.replace("COUNT(*) AS Total", "Total = COUNT(*)"), &[]);
-    for expr in ["NULL", "-1", "1001", "1002", "2147483647", "2147483648", "@other"] {
+    for expr in [
+        "NULL",
+        "-1",
+        "1001",
+        "1002",
+        "2147483647",
+        "2147483648",
+        "@other",
+    ] {
         reject(&J1.replace("@take", expr), &[]);
-        reject(&j2().replace("@take", expr), &[("@after".into(), Some(256))]);
+        reject(
+            &j2().replace("@take", expr),
+            &[("@after".into(), Some(256))],
+        );
     }
     reject(J1, &[("@take".into(), Some(-1))]);
     reject(
