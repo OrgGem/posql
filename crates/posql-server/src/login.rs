@@ -37,7 +37,9 @@ async fn before<T>(
 
 async fn reject<T>(stream: &mut (impl AsyncWrite + Unpin), number: u32) -> io::Result<T> {
     tds::send(stream, &tds::error(number, false)).await?;
-    Err(io::Error::other("login denied"))
+    // Only a completed denial is a policy outcome. A failed write above
+    // retains its transport error for the session supervisor.
+    Err(io::ErrorKind::PermissionDenied.into())
 }
 
 async fn cooldown<T>(stream: &mut (impl AsyncWrite + Unpin), metrics: &Metrics) -> io::Result<T> {
@@ -185,6 +187,22 @@ mod tests {
     async fn response(mut peer: DuplexStream, expected: Vec<u8>) {
         assert_eq!(tds::receive(&mut peer).await.unwrap(), (4, expected));
         assert_eq!(peer.read(&mut [0; 1]).await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn completed_denial_is_distinct_from_a_failed_response_write() {
+        for number in [18456, 50002] {
+            let (peer, mut socket) = duplex(512);
+            let error = reject::<()>(&mut socket, number).await.unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+            drop(socket);
+            response(peer, tds::error(number, false)).await;
+
+            let (peer, mut socket) = duplex(512);
+            drop(peer);
+            let error = reject::<()>(&mut socket, number).await.unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
+        }
     }
 
     #[tokio::test(start_paused = true)]
