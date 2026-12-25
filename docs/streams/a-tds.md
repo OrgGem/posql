@@ -36,6 +36,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 **Cách đọc log.** Ngoài cửa sổ đo, D chờ `posql_log_queue_depth` về 0 và kiểm `posql_log_attempted_total` bằng tổng ba bộ đếm `posql_log_{written,dropped,errors}_total`. Độ sâu gồm chỗ vừa giữ, loại trừ sự kiện đang ghi. `written` chỉ tăng sau khi ghi và flush thành công. `posql_log_queue_peak` ghi mức cao nhất quan sát khi giữ chỗ. Khi rút phiên, chờ luồng ghi tối đa 200 ms trong hạn còn lại. Nếu nơi nhận vẫn dừng, có thể mất log cuối. Chẩn đoán thiếu mẫu cần chạy lại và giữ minh chứng lượt thiếu.
 
+**Kết quả riêng của A ở `7017dce`.** Đạt fmt, Clippy `--all-targets -- -D warnings` và 69 ca mặc định gồm 35 ca server, 34 ca TDS. Đã dùng bộ tiếp nhận TLS của dịch vụ trong [ví dụ đo phản hồi](../../crates/posql-tds/examples/response_bench.rs) và ca ghi TLS bị chặn. Mô phỏng chỗ cuối cho kết quả 10/10 lượt nguồn thứ ba thành công, đúng một trong hai lượt đồng thời nhận được chỗ. Thử đồng hồ tại hai biên 60 và 30 giây cùng các điểm cách biên 1 ms. Trong ca log có 6 sự kiện, 2 ghi thành công, 3 bị bỏ và 1 ghi lỗi. Ba ca `postgres_stalled_*` dùng PG tạm để D chạy riêng.
+
 **Xét bản ghép.** Giữ mô phỏng tách khỏi thử nghiệm với SqlClient và PG. Đối chiếu `profile=tds` với hàng đầu, thời gian mã hóa, ghi TLS và thời gian chờ hàng. Tắt chẩn đoán khi [chấm PERF-08](../g8.1/performance.md). Chỉ xác nhận theo [ma trận](../g8.1/acceptance.md) trên cùng một SHA đủ bằng chứng.
 
 ## Bàn giao G8
