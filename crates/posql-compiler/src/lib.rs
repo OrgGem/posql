@@ -3,7 +3,7 @@
 
 mod sales;
 
-use posql_core::{Column, Command, Kind, MAX_COLUMNS, QueryPlan, Source, SqlProfile};
+use posql_core::{Column, Command, Kind, MAX_COLUMNS, MAX_ROWS, QueryPlan, Source, SqlProfile};
 use sqlparser::{
     ast::{
         BinaryOperator, Expr, GroupByExpr, Ident, ObjectNamePart, OrderBy, OrderByKind,
@@ -20,7 +20,12 @@ use std::fmt::Write;
 type Result<T> = std::result::Result<T, &'static str>;
 const UNSUPPORTED: &str = "Unsupported SELECT feature";
 const INVALID_PARAM: &str = "Invalid integer parameter";
-const MAX_PAGE_SIZE: i32 = 1_000;
+const MAX_PAGE_SIZE: i32 = {
+    // Reserve one more SQL int value for detecting a response over the cap.
+    assert!(MAX_ROWS < i32::MAX as usize);
+    MAX_ROWS as i32
+};
+const CUSTOMER_FETCH_LIMIT: i32 = MAX_PAGE_SIZE + 1;
 const MAX_PARAMS: usize = 32;
 const MAX_TOKENS: usize = 256;
 
@@ -447,15 +452,21 @@ fn order_and_limit(
             });
         }
     }
-    if let Some(limit) = limit {
-        if !ordered_id {
-            return Err("TOP requires deterministic ORDER BY Id");
-        }
-        if ordered_sort_key && matches!(limit, Limit::Bind(_)) {
-            return Err(UNSUPPORTED);
-        }
-        limit.append(sql);
+    if limit.is_some() && !ordered_id {
+        return Err("TOP requires deterministic ORDER BY Id");
     }
+    if ordered_sort_key && matches!(limit, Some(Limit::Bind(_))) {
+        return Err(UNSUPPORTED);
+    }
+    // Keep one extra row so the executor can report overflow instead of
+    // silently truncating. Implicit limits never add an ORDER BY requirement.
+    let fetch = match limit {
+        Some(Limit::Constant(n)) => Limit::Constant(n.min(CUSTOMER_FETCH_LIMIT)),
+        Some(bind) => bind,
+        None if select.from.is_empty() => return Ok(()),
+        None => Limit::Constant(CUSTOMER_FETCH_LIMIT),
+    };
+    fetch.append(sql);
     Ok(())
 }
 
@@ -610,3 +621,5 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod workload;

@@ -282,4 +282,4 @@ pub(super) fn plan(
 }
 
 #[cfg(test)]
-pub(super) mod tests;
+mod tests;

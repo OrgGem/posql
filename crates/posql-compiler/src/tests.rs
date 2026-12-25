@@ -1,6 +1,8 @@
 use super::*;
+use workload::{CUSTOMERS, FIRST, NEXT};
 
-const CUSTOMERS: &str = "SELECT [Id], [Name] FROM dbo.Customers ORDER BY [Id]";
+const CUSTOMERS_SQL: &str =
+    "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers";
 const RANGE: &str = "SELECT Id, Name FROM dbo.Customers WHERE @lo <= Id AND Id < @hi ORDER BY Id";
 
 #[test]
@@ -104,7 +106,7 @@ fn null_order_is_per_key_and_never_rewrites_aliases() {
             plan.sql,
             format!(
                 "SELECT customer_id AS \"NULLS FIRST\", sort_key AS \"NULLS LAST\" \
-                 FROM ONLY public.customers WHERE sort_key IS NOT NULL{expected}"
+                 FROM ONLY public.customers WHERE sort_key IS NOT NULL{expected} LIMIT 1001"
             )
         );
         assert_eq!(plan.source, Source::Customers);
@@ -216,7 +218,7 @@ fn mapping_applies_even_to_nonprojected_fields() {
     assert_eq!(plan.mapping_version, "customers-v1");
     assert_eq!(
         plan.sql,
-        "SELECT 1 AS \"Value\" FROM ONLY public.customers WHERE sort_key > $1::integer ORDER BY customer_id ASC"
+        "SELECT 1 AS \"Value\" FROM ONLY public.customers WHERE sort_key > $1::integer ORDER BY customer_id ASC LIMIT 1001"
     );
 }
 
@@ -250,7 +252,7 @@ fn customer_range_binds_in_expression_order_even_for_nulls() {
         assert_eq!(plan.params, [lo, hi]);
         assert_eq!(
             plan.sql,
-            "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY customer_id ASC"
+            format!("{CUSTOMERS_SQL} WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY customer_id ASC LIMIT 1001")
         );
         assert_eq!(plan.mapping_version, "customers-v1");
         assert_eq!(plan.source, Source::Customers);
@@ -270,7 +272,7 @@ fn nullable_sort_key_only_filters_when_requested() {
         assert_eq!(
             plan.sql,
             format!(
-                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE sort_key {test} ORDER BY customer_id ASC"
+                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE sort_key {test} ORDER BY customer_id ASC LIMIT 1001"
             )
         );
         // Comments and brackets must not change binding or create extra predicates.
@@ -288,7 +290,7 @@ fn nullable_sort_key_only_filters_when_requested() {
         assert_eq!(
             plan.sql,
             format!(
-                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id <= $1::integer AND sort_key {test} ORDER BY customer_id ASC"
+                "SELECT customer_id AS \"Id\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id <= $1::integer AND sort_key {test} ORDER BY customer_id ASC LIMIT 1001"
             )
         );
     }
@@ -317,50 +319,115 @@ fn invalid_range_member_rejects_whole_query() {
     assert!(compile("SELECT 1 WHERE SortKey IS NULL", &[]).is_err());
 }
 
-#[test]
-fn workload_read_preserves_explicit_and_unbounded_shapes() {
-    // D changes fixture size (0/1/16/256/1000/1001), never the query.
-    // A silent LIMIT here would turn a late 50002 into apparent success.
-    let all = compile(CUSTOMERS, &[]).unwrap();
-    assert_eq!(
-        compile("SELECT Id, Name FROM dbo.Customers ORDER BY Id", &[]).unwrap(),
-        all
-    );
-    assert_eq!(
-        all.sql,
-        "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers ORDER BY customer_id ASC"
-    );
-    assert_eq!(
-        all.columns,
-        [
+// Check the SQLBatch/RPC adapter as well as the original Customers API.
+fn expect_customers(
+    sql: &str,
+    inputs: &[(String, Option<i32>)],
+    tail: &str,
+    params: &[Option<i32>],
+) {
+    let expected = QueryPlan {
+        mapping_version: "customers-v1",
+        source: Source::Customers,
+        sql: format!("{CUSTOMERS_SQL} {tail}"),
+        params: params.to_vec(),
+        columns: vec![
             Column {
                 name: "Id".into(),
                 kind: Kind::Int,
-                nullable: false
+                nullable: false,
             },
             Column {
                 name: "Name".into(),
                 kind: Kind::NVarChar,
-                nullable: true
-            }
-        ]
-    );
-    assert_eq!(all.mapping_version, "customers-v1");
-    assert_eq!(all.source, Source::Customers);
-    assert!(all.params.is_empty());
+                nullable: true,
+            },
+        ],
+    };
+    assert_eq!(compile(sql, inputs).unwrap(), expected, "{sql}");
+    for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
+        assert_eq!(
+            classify(profile, !inputs.is_empty(), sql, inputs),
+            Ok(Command::Query(expected.clone())),
+            "{profile:?} {sql}"
+        );
+    }
+}
+
+#[test]
+fn missing_top_preserves_order_and_reads_one_extra_row() {
+    for (sql, tail) in [
+        ("SELECT Id, Name FROM dbo.Customers", "LIMIT 1001"),
+        (CUSTOMERS, "ORDER BY customer_id ASC LIMIT 1001"),
+        (
+            "SELECT Id, Name FROM dbo.Customers ORDER BY SortKey",
+            "ORDER BY sort_key ASC NULLS FIRST LIMIT 1001",
+        ),
+    ] {
+        expect_customers(sql, &[], tail, &[]);
+    }
+    for lo in [Some(7), None] {
+        expect_customers(
+            "SELECT Id, Name FROM dbo.Customers WHERE Id > @lo ORDER BY SortKey DESC, Id",
+            &[("@lo".into(), lo)],
+            "WHERE customer_id > $1::integer ORDER BY sort_key DESC NULLS LAST, customer_id ASC LIMIT 1001",
+            &[lo],
+        );
+    }
 
     let ids = compile("SELECT [Id] FROM dbo.Customers ORDER BY [Id]", &[]).unwrap();
     assert_eq!(
         ids.sql,
-        "SELECT customer_id AS \"Id\" FROM ONLY public.customers ORDER BY customer_id ASC"
+        "SELECT customer_id AS \"Id\" FROM ONLY public.customers ORDER BY customer_id ASC LIMIT 1001"
     );
-    assert_eq!(ids.columns, all.columns[..1]);
+    assert_eq!(ids.columns, compile(CUSTOMERS, &[]).unwrap().columns[..1]);
     assert_eq!(ids.source, Source::Customers);
-    for n in [0, 1, 16, 256, 1000, 1001] {
-        let sql = format!("SELECT TOP ({n}) [Id], [Name] FROM [dbo].[Customers] ORDER BY [Id]");
-        let mut expected = all.clone();
-        expected.sql.push_str(&format!(" LIMIT {n}"));
-        assert_eq!(compile(&sql, &[]).unwrap(), expected);
+
+    let alias = compile("SELECT Id AS [\"LIMIT 1001\"] FROM dbo.Customers", &[]).unwrap();
+    assert_eq!(
+        alias.sql,
+        "SELECT customer_id AS \"\"\"LIMIT 1001\"\"\" FROM ONLY public.customers LIMIT 1001"
+    );
+}
+
+#[test]
+fn constant_top_preserves_short_pages_and_caps_only_oversized_reads() {
+    for n in [0, 1, 16, 256, 999, 1000, 1001, 1002, i32::MAX] {
+        for top in [n.to_string(), format!("({n})")] {
+            for order in ["ASC", "DESC"] {
+                let sql = format!("SELECT TOP {top} [Id], [Name] FROM [dbo].[Customers] ORDER BY [Id] {order}");
+                let tail = format!("ORDER BY customer_id {order} LIMIT {}", n.min(1001));
+                expect_customers(&sql, &[], &tail, &[]);
+            }
+        }
+    }
+    expect_customers(
+        "SELECT TOP (2147483647) Id, Name FROM dbo.Customers ORDER BY SortKey, Id DESC",
+        &[],
+        "ORDER BY sort_key ASC NULLS FIRST, customer_id DESC LIMIT 1001",
+        &[],
+    );
+}
+
+#[test]
+fn explicit_top_still_requires_valid_size_and_order_before_capping() {
+    for sql in [
+        "SELECT TOP 0 Id FROM dbo.Customers",
+        "SELECT TOP (1001) Id FROM dbo.Customers",
+        "SELECT TOP 1002 Id FROM dbo.Customers ORDER BY SortKey",
+        "SELECT TOP 2147483647 Name AS Id FROM dbo.Customers ORDER BY Id",
+        "SELECT TOP 2147483648 Id FROM dbo.Customers ORDER BY Id",
+        "SELECT TOP (2147483648) Id FROM dbo.Customers ORDER BY Id",
+        "SELECT TOP (-1) Id FROM dbo.Customers ORDER BY Id",
+        "SELECT TOP (1001 + 1) Id FROM dbo.Customers ORDER BY Id",
+        "SELECT TOP 1002 PERCENT Id FROM dbo.Customers ORDER BY Id",
+        "SELECT TOP 1002 WITH TIES Id FROM dbo.Customers ORDER BY Id",
+        "SELECT TOP 1002 1 AS [Value]",
+    ] {
+        assert!(compile(sql, &[]).is_err(), "{sql}");
+        for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
+            assert!(classify(profile, false, sql, &[]).is_err(), "{profile:?} {sql}");
+        }
     }
 }
 
@@ -383,7 +450,7 @@ fn repeated_rpc_must_rebind_after_null_or_reordered_inputs() {
         let plan = compile(sql, &params).unwrap();
         assert_eq!(
             plan.sql,
-            "SELECT $1::integer AS \"Cận\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY sort_key DESC NULLS LAST, customer_id ASC"
+            "SELECT $1::integer AS \"Cận\", customer_name AS \"Name\" FROM ONLY public.customers WHERE $1::integer <= customer_id AND customer_id < $2::integer ORDER BY sort_key DESC NULLS LAST, customer_id ASC LIMIT 1001"
         );
         assert_eq!(plan.params, expected);
         assert!(plan.columns[0].nullable);
@@ -409,13 +476,10 @@ fn aliases_must_not_change_ordered_keys() {
     );
 }
 
-const FIRST: &str = "SELECT TOP (@take) Id, Name FROM dbo.Customers ORDER BY Id ASC";
-const NEXT: &str = "SELECT TOP (@take) Id, Name FROM dbo.Customers WHERE Id > @last ORDER BY Id";
-
 #[test]
 fn page_size_is_a_typed_bind_checked_on_every_request() {
     let all = compile(CUSTOMERS, &[]).unwrap();
-    let sql = format!("{} LIMIT $1::integer", all.sql);
+    let sql = format!("{CUSTOMERS_SQL} ORDER BY customer_id ASC LIMIT $1::integer");
     for take in [Some(16), None, Some(-1), Some(0), Some(1001), Some(1000)] {
         let result = compile(FIRST, &[("@Take".into(), take)]);
         if matches!(take, Some(0..=1000)) {
@@ -439,28 +503,26 @@ fn page_size_is_a_typed_bind_checked_on_every_request() {
 fn page_parameter_positions_follow_tsql_even_when_values_match() {
     for (last, take) in [
         (Some(256), Some(256)),
+        (Some(256), Some(1000)),
         (Some(256), Some(16)),
         (Some(i32::MIN), Some(1)),
         (Some(i32::MAX), Some(1000)),
         (None, Some(256)),
     ] {
         let inputs = [("@LAST".into(), last), ("@take".into(), take)];
-        let plan = compile(NEXT, &inputs).unwrap();
-        assert_eq!(plan.params, [take, last]);
-        assert_eq!(
-            plan.sql,
-            "SELECT customer_id AS \"Id\", customer_name AS \"Name\" FROM ONLY public.customers WHERE customer_id > $2::integer ORDER BY customer_id ASC LIMIT $1::integer"
+        expect_customers(
+            NEXT,
+            &inputs,
+            "WHERE customer_id > $2::integer ORDER BY customer_id ASC LIMIT $1::integer",
+            &[take, last],
         );
-        for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
-            assert_eq!(
-                classify(profile, true, NEXT, &inputs),
-                Ok(Command::Query(plan.clone()))
-            );
-        }
     }
     for take in [None, Some(-1), Some(1001)] {
         let params = [("@last".into(), Some(1)), ("@take".into(), take)];
         assert_eq!(compile(NEXT, &params), Err(INVALID_PARAM));
+        for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
+            assert_eq!(classify(profile, true, NEXT, &params), Err(INVALID_PARAM));
+        }
     }
     let sql = "SELECT TOP (@take) Id FROM dbo.Customers WHERE Id > @TAKE ORDER BY Id";
     let plan = compile(sql, &[("@take".into(), Some(2))]).unwrap();
@@ -531,6 +593,9 @@ fn page_requires_a_single_unquoted_parameter_and_unambiguous_id_order() {
     ] {
         let sql = format!("SELECT TOP (@take) Id FROM dbo.Customers {tail}");
         assert!(compile(&sql, &params).is_err(), "{sql}");
+        for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
+            assert!(classify(profile, true, &sql, &params).is_err(), "{profile:?} {sql}");
+        }
     }
     for alias in ["iD", "customer_id"] {
         let sql = format!("SELECT TOP (@take) Name AS [{alias}] FROM dbo.Customers ORDER BY Id");
@@ -584,14 +649,14 @@ fn all_rpc_slots_can_be_bound_in_reverse_order_and_reused() {
 // Run explicitly with --release --ignored --nocapture. Keep the measurements
 // independent of PostgreSQL, the TDS encoder and tracing in the gateway.
 #[test]
-#[ignore = "G5/G7 compiler diagnostics, run with --release --ignored --nocapture"]
+#[ignore = "G5/G8.1 compiler diagnostics, run with --release --ignored --nocapture"]
 fn measure_compile() {
     use std::{hint::black_box, time::Instant};
 
     const N: usize = 20_000;
     let binds = [("@hi".into(), Some(257)), ("@lo".into(), Some(1))];
     for (shape, sql, params) in [
-        ("literal", "SELECT 1 AS [Value]", &[][..]),
+        ("literal", workload::SMALL, &[][..]),
         ("customers", CUSTOMERS, &[][..]),
         ("range", RANGE, &binds[..]),
     ] {
@@ -631,19 +696,10 @@ fn measure_compile() {
 
     // Include the profile dispatch and JOIN grammar separately. Keep the
     // historical G5 measurements above on the original compile API.
-    let take = ("@take".into(), Some(256));
-    let next = [("@last".into(), Some(512)), take.clone()];
-    let after = [("@after".into(), Some(512)), take.clone()];
-    let j2 = sales::tests::j2();
-    for (shape, sql, params) in [
-        ("customers", NEXT, &next[..]),
-        ("K1", sales::tests::K1, &[][..]),
-        ("J1", sales::tests::J1, std::slice::from_ref(&take)),
-        ("J2", &j2, &after[..]),
-    ] {
+    workload::for_each_sample(|shape, profile, sql, params| {
         let run = || {
             classify(
-                SqlProfile::SalesV2,
+                profile,
                 !params.is_empty(),
                 black_box(sql),
                 black_box(params),
@@ -663,6 +719,6 @@ fn measure_compile() {
         }
         values.sort_unstable();
         let [p50, p95, p99] = [50, 95, 99].map(|p| values[N * p / 100 - 1]);
-        println!("B7 {shape} classify n={N} p50/p95/p99={p50}/{p95}/{p99} ns");
-    }
+        println!("B81 {shape} classify n={N} p50/p95/p99={p50}/{p95}/{p99} ns");
+    });
 }
