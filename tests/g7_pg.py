@@ -259,7 +259,7 @@ def exercise(cid, pg):
     return ids
 
 
-def summarize(folder, label, expected):
+def summarize(folder, label, expected, *, require_limit=True, scan_costs=False):
     # Keep all branches, timing-independent counters and sort details. Raw SQL,
     # literals, relation names and filters never leave the temporary directory.
     def visit(node):
@@ -272,12 +272,23 @@ def summarize(folder, label, expected):
                  "invalid EXPLAIN counters")
         if "Sort Method" in node:
             out.update(sort=node["Sort Method"], sort_kib=node["Sort Space Used"])
+        if scan_costs:
+            out.update(temp_read=node["Temp Read Blocks"], temp_written=node["Temp Written Blocks"],
+                       workers=node.get("Workers Launched", 0))
+            g4.check(all(type(out[k]) is int and out[k] >= 0
+                         for k in ("temp_read", "temp_written", "workers")), "invalid block or worker count")
+            if out["operation"].endswith(" Scan"):
+                # Actual Rows is the average per loop, rounded by PostgreSQL.
+                # Parallel participants are already reflected in Actual Loops.
+                out.update(estimated_output=out["rows"]*out["loops"],
+                           estimated_filtered=out["removed"]*out["loops"])
         return out
 
     [statement] = json.loads((folder / (label + ".json")).read_text())
     plan = visit(statement["Plan"])
     g4.check(plan["rows"] == expected and plan["loops"] == 1, "wrong EXPLAIN rows or loops")
-    g4.check(label == "count" or (plan["operation"] == "Limit" and len(plan["children"]) == 1),
+    g4.check(not require_limit or label == "count" or
+             (plan["operation"] == "Limit" and len(plan["children"]) == 1),
              "expected page Limit with one child")
     return dict(label=label, plan=plan, sort_nodes=sort_count(plan))
 
@@ -334,26 +345,32 @@ def baseline_copy(source, dest):
     """Read only the pinned tree. The temporary copy gains one test module."""
     g4.check(git(source, "rev-parse", "HEAD") == G7 and not git(source, "status", "--porcelain"),
              "expected a clean G7 f31d5a7 checkout")
-    archive = sp.check_output(["git", "-C", source, "archive", "--format=zip", G7,
+    return copy_with_test(source, dest, G7, PLAN_MODULE)
+
+
+def copy_with_test(source, dest, revision, relative_module):
+    """Apply exactly one additional test to a read-only archive of G7 or G8."""
+    archive = sp.check_output(["git", "-C", source, "archive", "--format=zip", revision,
                                "Cargo.lock", "Cargo.toml", "rust-toolchain.toml", "crates"])
     with zipfile.ZipFile(io.BytesIO(archive)) as base:
         base.extractall(dest)
-        module = dest / PLAN_MODULE
-        module.parent.mkdir()
-        module.write_bytes((ROOT / PLAN_MODULE).read_bytes())
+        module = dest / relative_module
+        module.parent.mkdir(exist_ok=True)
+        g4.check(not module.exists(), "expected a new test module")
+        module.write_bytes((ROOT / relative_module).read_bytes())
         sales = module.parent.with_suffix(".rs")
-        addition = b"\nmod plans;\n"
+        addition = f"\nmod {module.stem};\n".encode()
         with sales.open("ab") as stream:
             stream.write(addition)
         for name in base.namelist():
             path = dest / name
             if path.is_file():
                 expected = base.read(name) + (addition if path == sales else b"")
-                g4.check(path.read_bytes() == expected, "unexpected G7 source change")
+                g4.check(path.read_bytes() == expected, "unexpected baseline source change")
     return hashlib.sha256(addition + module.read_bytes()).hexdigest()
 
 
-def plan_environment(cid):
+def plan_environment(cid, *, customers_only=False):
     image = docker("inspect", "-f", "{{.Image}}", cid)
     digests = json.loads(docker("image", "inspect", "-f", "{{json .RepoDigests}}", image))
     g4.check(any(d.endswith("@" + PG_DIGEST) for d in digests), "unexpected PG image")
@@ -369,7 +386,8 @@ def plan_environment(cid):
     cgroup = Path("/sys/fs/cgroup")
     limits = {name: (cgroup / name).read_text().strip()
               for name in ("cpu.max", "memory.max") if (cgroup / name).is_file()}
-    ids = admin(cid, "SELECT 'public.customers'::regclass::oid, 'public.orders'::regclass::oid;")
+    ids = admin(cid, "SELECT 'public.customers'::regclass::oid;" if customers_only else
+                "SELECT 'public.customers'::regclass::oid, 'public.orders'::regclass::oid;")
     cpu = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text()
                 .splitlines() if line.startswith("model name")), None)
     return dict(version=settings["server_version"], settings=settings, image=image, cpu=cpu,

@@ -5,6 +5,7 @@ use posql_core::Command;
 use std::{env, fs, path::Path};
 use tokio_postgres::{Config, SimpleQueryMessage, error::SqlState};
 
+mod limits;
 mod plans;
 
 const JOIN: &str = "FROM dbo.Customers AS c INNER JOIN dbo.Orders AS o ON c.Id = o.CustomerId";
