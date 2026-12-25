@@ -175,7 +175,7 @@ def check_gateway_log(content):
         check(marker not in content, "SQL or customer data in gateway log")
 
 
-def check_cancel(cid, service, profile):
+def check_cancel(cid, service, profile, *, resume_log=None):
     # Start both clients on valid TLS. Then rotate only the PG endpoint
     # BEFORE the query, so a separate CancelRequest must validate it again.
     ok = profile == "good"
@@ -201,9 +201,11 @@ def check_cancel(cid, service, profile):
                 synchronize(step)
                 send(client, "CONTINUE")
             check(client.wait(timeout=10) == 0 and not steps, "cancel client failed")
+        if resume_log is not None:
+            resume_log()
         expected = "pg_cancel_sent=" + str(ok).lower()
-        check(expected + " cause=attention" in service.log.read_text()[offset:],
-              "unexpected PG cancellation outcome")
+        eventually(lambda: expected + " cause=attention" in service.log.read_text()[offset:],
+                   "unexpected PG cancellation outcome")
         independent()
     connections(cid, 0)
     if not ok:

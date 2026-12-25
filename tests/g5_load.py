@@ -107,6 +107,28 @@ def metrics(port):
         con.close()
 
 
+def profile_boundary(port, snapshot):
+    """Wait only outside a profile window, while clients are paused.
+
+    Older synchronous baselines have no writer counters. Their profile
+    contents are still checked by the caller, just as for the new server.
+    """
+    if "posql_log_attempted_total" not in snapshot:
+        return
+    minimum = snapshot["posql_queries_started_total"] * 3
+    deadline = time.monotonic() + 3
+    while True:
+        data = metrics(port)
+        lost = data["posql_log_dropped_total"] + data["posql_log_errors_total"]
+        require(lost == 0, f"incomplete diagnostic log: {lost} events lost")
+        attempted = data["posql_log_attempted_total"]
+        written = data["posql_log_written_total"]
+        if attempted == written and written >= minimum and not data["posql_log_queue_depth"]:
+            return
+        require(time.monotonic() < deadline, f"diagnostic writer lag: {written}/{attempted}")
+        time.sleep(.01)
+
+
 def settled(port, count, size):
     # DONE can reach the client just before Rust records completion and rows.
     deadline = time.monotonic() + 2
@@ -232,6 +254,8 @@ def environment(cid):
                 .splitlines() if line.startswith("model name")), None)
     return dict(os=platform.freedesktop_os_release()["PRETTY_NAME"], kernel=platform.release(),
                 cpu=cpu, cpu_count=os.cpu_count(), cpu_max=resource("cpu.max"),
+                cpu_affinity=sorted(os.sched_getaffinity(0)),
+                pg_same_affinity=os.environ.get("POSQL_LAB_PIN_PG") == "1",
                 memory_max=resource("memory.max"), rustc=version("rustc", "--version"),
                 dotnet_sdk=version("dotnet", "--version"), sqlclient="6.1.8",
                 postgres=admin(cid, "SHOW server_version;"),

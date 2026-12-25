@@ -10,7 +10,7 @@ from g4 import HOST, check, connections, held, identity, install_pg_certs, probe
 from smoke import CLIENT, docker, lab_env, postgres
 
 
-def verify(image, *, sales=False):
+def verify(image, *, sales=False, tls_out=None):
     image_id = docker("image", "inspect", "--format", "{{.Id}}", image)
     sp.run(["dotnet", "restore", "--locked-mode", CLIENT], check=True)
     sp.run(["dotnet", "build", "--no-restore", CLIENT], check=True)
@@ -51,6 +51,7 @@ def verify(image, *, sales=False):
             "--read-only", "--cap-drop=ALL", "--security-opt", "no-new-privileges",
             "--mount", f"type=bind,src={mount},dst=/run/posql,readonly",
             "-e", "POSQL_MODE=staging", "-e", "POSQL_BIND=0.0.0.0",
+            "-e", "POSQL_HEALTH_PORT=8080",
             "-e", "POSQL_USER=lab", "-e", "POSQL_PFX=/run/posql/gateway.pfx",
             "-e", "POSQL_PASSWORD_FILE=/run/posql/gateway",
             "-e", "POSQL_PFX_PASSWORD_FILE=/run/posql/pfx",
@@ -70,6 +71,20 @@ def verify(image, *, sales=False):
                     probe(client, "replay")
                 read()
             connections(cid, 0)
+            if tls_out is not None:
+                from g81_lab import tls_evidence
+                from g5_load import save
+
+                # Observe the same two SqlClient connections from the PG
+                # namespace. The image never publishes the health listener.
+                raw = docker("exec", cid, "bash", "-ec",
+                             "exec 3<> /dev/tcp/127.0.0.1/8080; "
+                             "printf 'GET /metrics HTTP/1.1\\r\\nHost: localhost\\r\\n"
+                             "Connection: close\\r\\n\\r\\n' >&3; cat <&3")
+                evidence = tls_evidence(raw)
+                check(sum(evidence["suites"].values()) >= 2, "both SqlClient connections required")
+                save(tls_out, dict(image=image_id, profile="sales-v2" if sales else "customers-v1",
+                                   **evidence))
             docker("stop", "--time", "15", gateway)
             check(docker("inspect", "-f", "{{.State.ExitCode}}", gateway) == "0",
                   "gateway did not stop cleanly")
@@ -83,5 +98,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image")
     parser.add_argument("--sales", action="store_true", help="exercise sales-v2 on fixture F")
+    parser.add_argument("--tls-out", type=Path, help="require G8.1 negotiated suite counters")
     args = parser.parse_args()
-    verify(args.image, sales=args.sales)
+    verify(args.image, sales=args.sales, tls_out=args.tls_out)

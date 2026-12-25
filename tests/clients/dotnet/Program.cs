@@ -71,10 +71,12 @@ try
                 await Customers(new(all, db), (1, null), (2, "Huế"), (3, "Đà Nẵng"));
                 await CustomerRanges(db);
                 break;
+            case ["probe", "page-boundary" or "page-large-top" or "page-implicit"]:
             case ["probe", "page-check" or "page-reject" or "page-fault" or "page-overflow" or "page-no-top"]:
                 phase = args[1];
                 PageChecks.Run(db, phase);
-                if (phase is "page-fault" or "page-overflow" or "page-no-top") await CheckClosed(db);
+                if (phase is "page-fault" or "page-overflow" or "page-no-top" or "page-large-top" or "page-implicit")
+                    await CheckClosed(db);
                 break;
             case ["probe", "read"]:
                 phase = "rollback read";

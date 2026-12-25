@@ -102,15 +102,22 @@ def phase(client, observer, pids, progress, name, seconds, workers):
     while not select.select([client.stdout], [], [], 1)[0]:
         active = observer("""
             SELECT coalesce(string_agg(a.pid::text, ',' ORDER BY a.pid)
-                       FILTER (WHERE a.backend_type='client backend' AND s.ssl), ''),
-                   count(*) FILTER (WHERE a.backend_type='client backend'),
+                       FILTER (WHERE a.backend_type='client backend'), ''),
+                   count(*) FILTER (WHERE a.backend_type='client backend' AND s.ssl),
                    count(*) FILTER (WHERE a.backend_type='parallel worker')
             FROM pg_stat_activity a LEFT JOIN pg_stat_ssl s USING (pid)
             WHERE a.usename='posql_reader';
         """)
-        encrypted, total, parallel = active.split("|")
-        require(encrypted == ",".join(map(str, pids)) and int(total) == len(pids),
-                "changed PG backend, missing TLS or session budget")
+        clients, encrypted, parallel = active.split("|")
+        observed = tuple(int(pid) for pid in clients.split(",") if pid)
+        checks = dict(same_backends=observed == pids, all_tls=int(encrypted) == len(observed),
+                      budget=len(observed) == len(pids))
+        if not all(checks.values()):
+            detail = dict(phase=name, observed_utc=lab.iso(), expected=len(pids), clients=len(observed),
+                          encrypted=int(encrypted), workers=int(parallel), **checks)
+            if isinstance(progress, Progress):
+                save(progress.file.parent/"observer-error.json", detail)
+            raise RuntimeError("PG observer mismatch: " + json.dumps(detail))
         workers.append(int(parallel))
         left = end-time.monotonic()
         require(left >= -30, "load client exceeded deadline")

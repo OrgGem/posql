@@ -52,6 +52,26 @@ internal static class PageChecks
     {
         switch (mode)
         {
+            case "page-boundary":
+                // L has 2,501 Customers. An unbounded query can be exactly full.
+                foreach (int count in new[] { 0, 1, 999, 1000 })
+                {
+                    foreach (string top in new[] { "", " TOP (2147483647)" })
+                    {
+                        string sql = $"SELECT{top} Id, Name FROM dbo.Customers WHERE Id > @last ORDER BY Id";
+                        Page(Command(db, sql, ("@last", 2501 - count)), 2502 - count, count);
+                    }
+                }
+                Page(Command(db, First, ("@take", 1)), 1, 1);
+                break;
+            case "page-large-top":
+            case "page-implicit":
+                int? last = Page(Command(db, First, ("@take", 256)), 1, 256);
+                string limit = mode == "page-implicit" ? "" : " TOP (2147483647)";
+                var overflow = Command(db,
+                    $"SELECT{limit} Id, Name FROM dbo.Customers WHERE Id > @last ORDER BY Id", ("@last", last));
+                ExpectLateError(overflow, last, 257, 1001, 1000);
+                break;
             case "page-check":
                 Page(new("SELECT TOP (0) Id, Name FROM dbo.Customers ORDER BY Id", db), 1, 0);
                 Page(new("SELECT TOP (1000) Id, Name FROM dbo.Customers ORDER BY Id", db), 1, 1000);

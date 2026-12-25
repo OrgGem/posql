@@ -161,6 +161,8 @@ def measure(observer, pg, creds, folder, files, step, progress):
                     "warmup failed")
             if port:
                 before = settled(port, step)
+                if log:
+                    lab.profile_boundary(port, before)
             # Direct costs refer to the standalone client, never to the PostgreSQL daemon.
             process = server or client
             cpu = gateway_cpu_seconds(process)
@@ -173,6 +175,8 @@ def measure(observer, pg, creds, folder, files, step, progress):
             require(elapsed >= progress.duration, "short measurement")
             if port:
                 after = settled(port, step)
+                if log:
+                    lab.profile_boundary(port, after)
             require(tls_sessions(observer, count) == pids, "backend changed")
             progress.update("saving")
             raw, _ = client.communicate("DUMP\n", timeout=30)

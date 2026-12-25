@@ -49,8 +49,14 @@ def postgres(*, publish_tds=False, parallel_lab=False):
     ports = ["-p", "127.0.0.1::1433"] if publish_tds else []
     # Ten parallel joins on M need more than Docker's default 64 MiB /dev/shm.
     shared_memory = ["--shm-size=512m"] if parallel_lab else []
+    # Optional isolated load runner. Apply the same CPU set to the PG
+    # processes as the launcher, gateway and client. No host-wide changes.
+    pg_command = []
+    if os.environ.get("POSQL_LAB_PIN_PG") == "1":
+        cpus = ",".join(map(str, sorted(os.sched_getaffinity(0))))
+        pg_command = ["taskset", "-c", cpus, "docker-entrypoint.sh", "postgres"]
     cid = docker("run", "-d", "--pull=never", *shared_memory, "-p", "127.0.0.1::5432", *ports,
-                 "-e", "POSTGRES_PASSWORD", IMAGE, POSTGRES_PASSWORD=secrets.token_hex(24))
+                 "-e", "POSTGRES_PASSWORD", IMAGE, *pg_command, POSTGRES_PASSWORD=secrets.token_hex(24))
     try:
         port = docker("port", cid, "5432/tcp").rsplit(":", 1)[1]
         for _ in range(60):

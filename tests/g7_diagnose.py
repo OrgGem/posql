@@ -102,6 +102,7 @@ def measure(observer, pg, credentials, folder, binary, config):
             else:
                 before = g7_load.settled(port, dict(path="g7", clients=count,
                                                    workload=case, rows=size))
+            g5_load.profile_boundary(port, before)
             offset = log.seek(0, 2)
             start = cpu()
             g5_load.send(client, "MEASURE")
@@ -116,6 +117,7 @@ def measure(observer, pg, credentials, folder, binary, config):
             require(time.monotonic() < deadline, "session leak")
             time.sleep(.05)
         after = g5_load.metrics(port)
+        g5_load.profile_boundary(port, after)
         samples = percentiles(dump, count, kinds)
         n = samples["large" if case == "reg" else "walk"]["n"]
         require(n > 0, "empty diagnostic window")

@@ -15,14 +15,14 @@ def read(folder, name):
     return json.loads((folder/name).read_text())
 
 
-def check_run(folder, module, mode, revision, digest, workloads=None):
+def check_run(folder, module, mode, revision, digest, workloads=None, *, criteria=None):
     m = read(folder, "manifest.json")
     progress = read(folder, "progress.json")
     extra = (workloads,) if workloads else ()
     expected = list(module.schedule(mode, *extra))
     revisions = {g6_load: g6_load.G5, g7_load: g7_load.G6, g8_load: G7}
     require(m["revision"] == revision and m["baseline"] == revisions[module]
-            and m["criteria"] == module.CRITERIA and not m["dirty"] and not m["profile"],
+            and m["criteria"] == (criteria or module.CRITERIA) and not m["dirty"] and not m["profile"],
             "wrong revision or unlocked measurements")
     require(m["sha256"] == digest, "binary or client mismatch")
     require(m["mode"] == mode and m["schedule"] == expected
@@ -41,10 +41,15 @@ def check_run(folder, module, mode, revision, digest, workloads=None):
     return m, rows, dict(paths=len(rows), passed=result["passed"], violations=result["violations"])
 
 
-def verify(root, perf):
+# Preserve independent replay of the archived v0.7 score.
+G8_CRITERIA = "f8a4a66073f72bd949982721ad41db5ec5fe468c"
+
+
+def verify(root, perf, *, criteria=G8_CRITERIA):
+    require(criteria in (CRITERIA, G8_CRITERIA), "unknown plan")
     lab = read(root/"functional", "lab.json")
     revision, files = lab["revision"], lab["sha256"]
-    require(lab["passed"] and lab["baseline"] == G7 and lab["criteria"] == CRITERIA,
+    require(lab["passed"] and lab["baseline"] == G7 and lab["criteria"] == criteria,
             "functional run missing")
     results = {}
     for module, prefix, modes, slot in (
@@ -71,7 +76,7 @@ def verify(root, perf):
     for i, folder in enumerate(perf):
         tasks = g8_load.WORKLOADS if len(perf) == 1 else (g8_load.WORKLOADS[i],)
         digest = {key: files[key] for key in ("g7", "g8", "client")}
-        manifest, rows, decision = check_run(folder, g8_load, "perf", revision, digest, tasks)
+        manifest, rows, decision = check_run(folder, g8_load, "perf", revision, digest, tasks, criteria=criteria)
         common = {k: manifest[k] for k in (
             "cpu", "cpu_count", "cpu_max", "memory_max", "kernel", "image", "postgres", "pg_settings",
             "tool_sha256", "shm_mib", "max_sessions", "max_preauth", "per_ip", "tls", "dotnet_sdk", "mapping")}
@@ -84,7 +89,7 @@ def verify(root, perf):
     gates = {"REG-08": all(results[k]["passed"] for k in (
         "legacy/calibration", "legacy/reg", "legacy/pages", "calibration", "compat")),
              "LOAD-08": results["sales"]["passed"], "PERF-08": combined["passed"]}
-    return dict(revision=revision, criteria=CRITERIA, sha256=files, paths=207, series=results,
+    return dict(revision=revision, criteria=criteria, sha256=files, paths=207, series=results,
                 gates=gates, passed=all(gates.values()), median_p95=combined["median_p95"])
 
 
@@ -93,7 +98,8 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--perf", type=Path, nargs="+", help="full folder or customers, sales, million")
     args = parser.parse_args()
-    report = verify(args.root, args.perf or [args.root/"perf"])
+    report = verify(args.root, args.perf or [args.root/"perf"],
+                    criteria=read(args.root/"functional", "lab.json")["criteria"])
     save(args.root/"load-result.json", report)
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report["passed"] else 1)

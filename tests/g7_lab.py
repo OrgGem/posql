@@ -170,7 +170,7 @@ def cancel(cid, service, *, disconnect=False, no_count=False, bad_ca=False):
                 g4.send(victim, "CONTINUE")
                 check(victim.wait(timeout=5) == 0, "SqlClient cancel")
             expected = f"pg_cancel_sent={str(not bad_ca).lower()} cause={action}"
-            check(expected in service.log.read_text()[offset:], "unexpected PG cancel channel")
+            eventually(lambda: expected in service.log.read_text()[offset:], "unexpected PG cancel channel")
         read()
     connections(cid, 0)
     if bad_ca:

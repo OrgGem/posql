@@ -100,6 +100,8 @@ def measure_pages(observer, pg, creds, folder, binaries, step, progress):
             require(lab.phase(client, observer, count, progress, "warmup", progress.warm) == "WARMED",
                     "warmup failed")
             before = page_counters(port, count, pages)
+            if progress.mode == "probe":
+                lab.profile_boundary(port, before)
             cpu = gateway_cpu_seconds(server)
             lab.send(client, "MEASURE")
             result = lab.phase(client, observer, count, progress, "measure", progress.duration).split()
@@ -107,6 +109,8 @@ def measure_pages(observer, pg, creds, folder, binaries, step, progress):
             require(len(result) == 2 and result[0] == "FINISHED", "page measurement failed")
             elapsed = int(result[1])/1_000_000
             after = page_counters(port, count, pages)
+            if progress.mode == "probe":
+                lab.profile_boundary(port, after)
             require(elapsed >= progress.duration and sessions(observer) == count, "short page run")
             progress.update("saving")
             raw, _ = client.communicate("DUMP\n", timeout=30)

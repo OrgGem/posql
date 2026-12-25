@@ -18,7 +18,7 @@ from load import DOTNET
 from smoke import admin, lab_env, postgres
 
 G7 = "f31d5a7104647da5bb353f3414889f4907f4f028"
-CRITERIA = "f8a4a66073f72bd949982721ad41db5ec5fe468c"
+CRITERIA = "d601ffd30f1efee84bd48c2fef3efdb4b839f529"
 PROFILES = ("customers-v1", "sales-v2")
 
 
