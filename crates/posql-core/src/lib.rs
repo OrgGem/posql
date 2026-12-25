@@ -65,3 +65,21 @@ pub enum Value {
     Bit(bool),
     Null,
 }
+
+/// Maximum rows delivered to a client in one response.
+pub const MAX_ROWS: usize = 1_000;
+
+/// Adapters only send sanitized events to the optional process-wide sink.
+/// The sink must consume the borrowed arguments immediately, without waiting.
+pub type EventSink = fn(std::fmt::Arguments<'_>);
+static EVENT_SINK: std::sync::OnceLock<EventSink> = std::sync::OnceLock::new();
+
+pub fn install_event_sink(sink: EventSink) -> Result<(), EventSink> {
+    EVENT_SINK.set(sink)
+}
+
+pub fn emit_event(event: std::fmt::Arguments<'_>) {
+    if let Some(sink) = EVENT_SINK.get() {
+        sink(event);
+    }
+}
