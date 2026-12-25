@@ -25,6 +25,7 @@ const MAX_PAGE_SIZE: i32 = {
     assert!(MAX_ROWS < i32::MAX as usize);
     MAX_ROWS as i32
 };
+const CUSTOMER_FETCH_LIMIT: i32 = MAX_PAGE_SIZE + 1;
 const MAX_PARAMS: usize = 32;
 const MAX_TOKENS: usize = 256;
 
@@ -451,15 +452,21 @@ fn order_and_limit(
             });
         }
     }
-    if let Some(limit) = limit {
-        if !ordered_id {
-            return Err("TOP requires deterministic ORDER BY Id");
-        }
-        if ordered_sort_key && matches!(limit, Limit::Bind(_)) {
-            return Err(UNSUPPORTED);
-        }
-        limit.append(sql);
+    if limit.is_some() && !ordered_id {
+        return Err("TOP requires deterministic ORDER BY Id");
     }
+    if ordered_sort_key && matches!(limit, Some(Limit::Bind(_))) {
+        return Err(UNSUPPORTED);
+    }
+    // Keep one extra row so the executor can report overflow instead of
+    // silently truncating. Implicit limits never add an ORDER BY requirement.
+    let fetch = match limit {
+        Some(Limit::Constant(n)) => Limit::Constant(n.min(CUSTOMER_FETCH_LIMIT)),
+        Some(bind) => bind,
+        None if select.from.is_empty() => return Ok(()),
+        None => Limit::Constant(CUSTOMER_FETCH_LIMIT),
+    };
+    fetch.append(sql);
     Ok(())
 }
 
