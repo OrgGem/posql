@@ -63,6 +63,13 @@ async fn measure(client: &Client, duration: Duration, record: bool, size: usize)
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if env::args().skip(1).eq(["--sql"]) {
+        // Only the fixed lab statements. Preserve every byte, including LF.
+        for (name, sql) in ["small", "large"].into_iter().zip(QUERIES) {
+            print!("{name}\0{sql}\0");
+        }
+        return Ok(());
+    }
     let mut args = env::args().skip(1);
     let count: usize = args.next().ok_or("clients")?.parse()?;
     let warmup = Duration::from_secs(args.next().ok_or("warmup")?.parse()?);
