@@ -160,6 +160,11 @@ impl Admission {
             metrics.preauth_rejected.inc();
             return None;
         }
+        // A final slot for a peer without a pending handshake. Preserve the
+        // small, single-peer lab configurations and the existing reject order.
+        let reserved = self.limits.preauth >= 3
+            && self.limits.per_ip < self.limits.preauth
+            && state.preauth + 1 == self.limits.preauth;
         let ip = ip.to_canonical();
         let peer = state.peer(ip, Instant::now(), metrics);
         if matches!(peer.history, Some(History::Cooldown { .. })) {
@@ -168,6 +173,10 @@ impl Admission {
         }
         if peer.active >= self.limits.per_ip {
             metrics.peer_limit_rejected.inc();
+            return None;
+        }
+        if reserved && peer.active != 0 {
+            metrics.preauth_reserved_rejected.inc();
             return None;
         }
         peer.active += 1;
@@ -278,9 +287,95 @@ mod tests {
 
     const A: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
     const B: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 2));
+    const C: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 3));
 
     fn limits() -> Limits {
         Limits::load(|_| Ok(None)).unwrap()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn fair_last_slot_accepts_ten_new_promotions_and_preserves_pending_permits() {
+        let metrics = Metrics::default();
+        let gate = Admission::new(limits());
+        let accept = |ip| gate.accept(ip, Instant::now(), &metrics);
+        // History alone does not consume a reservation. The two pending
+        // groups account for 16 and 15 permits, respectively.
+        accept(C).unwrap().failed_login().unwrap();
+        let pending: Vec<_> = (0..31)
+            .map(|n| accept(if n < 16 { A } else { B }).unwrap())
+            .collect();
+        assert!(accept(A).is_none());
+        for _ in 0..10 {
+            assert!(gate.accepting());
+            assert!(accept(B).is_none());
+            let mut next = accept(C).unwrap();
+            assert!(!gate.accepting());
+            assert!(next.promote().unwrap());
+            assert_eq!(gate.snapshot().preauth, 31);
+            assert_eq!(gate.snapshot().sessions, 1);
+        }
+        assert_eq!(metrics.preauth_reserved_rejected.get(), 10);
+        assert_eq!(metrics.peer_limit_rejected.get(), 1);
+        assert_eq!(metrics.preauth_rejected.get(), 0);
+        drop(pending);
+        assert_eq!((gate.snapshot().preauth, gate.snapshot().sessions), (0, 0));
+    }
+
+    #[test]
+    fn fair_last_slot_can_be_claimed_only_once_by_concurrent_new_peers() {
+        let metrics = Metrics::default();
+        let gate = Admission::new(Limits {
+            preauth: 3,
+            per_ip: 2,
+            ..limits()
+        });
+        let accept = |ip| gate.accept(ip, Instant::now(), &metrics);
+        let pending = [accept(A).unwrap(), accept(B).unwrap()];
+        assert!(accept(A).is_none());
+        let barrier = std::sync::Barrier::new(2);
+        let attempt = |ip| {
+            barrier.wait();
+            accept(ip)
+        };
+        let winners = std::thread::scope(|s| {
+            let first = s.spawn(|| attempt(C));
+            let second = attempt(Ipv4Addr::new(192, 0, 2, 4).into());
+            [first.join().unwrap(), second]
+        });
+        assert_eq!(winners.iter().flatten().count(), 1);
+        assert_eq!(gate.snapshot().preauth, 3);
+        assert_eq!(metrics.preauth_reserved_rejected.get(), 1);
+        assert_eq!(metrics.preauth_rejected.get(), 1);
+        drop((winners, pending));
+        assert_eq!(gate.snapshot().peer_entries, 0);
+    }
+
+    #[test]
+    fn fair_reservation_preserves_small_and_single_peer_limits() {
+        for (preauth, per_ip) in [(1, 1), (2, 1), (2, 2), (3, 1), (3, 3)] {
+            let metrics = Metrics::default();
+            let gate = Admission::new(Limits {
+                preauth,
+                per_ip,
+                ..limits()
+            });
+            let pending: Vec<_> = [A, B, C]
+                .into_iter()
+                .take(preauth)
+                .map(|ip| {
+                    gate.accept(
+                        if per_ip == preauth { A } else { ip },
+                        Instant::now(),
+                        &metrics,
+                    )
+                    .unwrap()
+                })
+                .collect();
+            assert_eq!(gate.snapshot().preauth, preauth);
+            assert_eq!(metrics.preauth_reserved_rejected.get(), 0);
+            drop(pending);
+            assert!(gate.accepting());
+        }
     }
 
     #[tokio::test(start_paused = true)]

@@ -62,6 +62,7 @@ impl Histogram {
 #[derive(Default)]
 pub struct Metrics {
     pub preauth_rejected: Counter,
+    pub preauth_reserved_rejected: Counter,
     pub peer_limit_rejected: Counter,
     pub cooldown_rejected: Counter,
     pub peer_evictions: Counter,
@@ -126,6 +127,7 @@ impl Metrics {
         }
         for (key, counter) in [
             ("preauth_rejected", &self.preauth_rejected),
+            ("preauth_reserved_rejected", &self.preauth_reserved_rejected),
             ("peer_limit_rejected", &self.peer_limit_rejected),
             ("cooldown_rejected", &self.cooldown_rejected),
             ("peer_evictions", &self.peer_evictions),
