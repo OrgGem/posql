@@ -56,7 +56,7 @@ where
         permit.first_deadline(),
         &mut shutdown,
         &metrics.prelogin_timeouts,
-        options,
+        async { options.await.inspect_err(|_| metrics.prelogin_errors.inc()) },
     )
     .await?;
     before(
@@ -64,8 +64,12 @@ where
         &mut shutdown,
         &metrics.login_timeouts,
         async {
-            let mut stream = secure(options).await?;
-            let (kind, login) = tds::receive(&mut stream).await?;
+            let mut stream = secure(options)
+                .await
+                .inspect_err(|_| metrics.tls_errors.inc())?;
+            let (kind, login) = tds::receive(&mut stream)
+                .await
+                .inspect_err(|_| metrics.login_read_errors.inc())?;
             let status = if kind == 0x10 {
                 auth.check(&login)
             } else {

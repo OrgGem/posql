@@ -2,13 +2,14 @@
 mod admission;
 mod config;
 mod health;
+mod logging;
 mod login;
 mod metrics;
 mod stream;
 use admission::{Admission, Permit};
 use config::Settings;
 use metrics::Metrics;
-use posql_core::{Column, Command, Kind, SessionCommand, SqlProfile, Value};
+use posql_core::{Column, Command, Kind, SessionCommand, SqlProfile, Value, emit_event};
 use posql_postgres::Session;
 use posql_tds as tds;
 use std::{
@@ -90,18 +91,20 @@ async fn requests(
             let decoded = (*PROFILE).then(Instant::now);
             let result = posql_compiler::classify(profile, q.rpc, &q.sql, &q.params);
             if let Some(t) = decoded {
-                eprintln!(
+                emit_event(format_args!(
                     "session={id} request={request} profile=compile decode_us={} compile_us={}",
                     t.duration_since(started).as_micros(),
                     t.elapsed().as_micros(),
-                );
+                ));
             }
             result
         });
         match command {
             Err(reason) => {
                 metrics.queries_rejected.inc();
-                eprintln!("session={id} request={request} rejected={reason}");
+                emit_event(format_args!(
+                    "session={id} request={request} rejected={reason}"
+                ));
                 timeout(
                     write_timeout,
                     tds::send(&mut output, &tds::error(50001, kind == 3)),
@@ -179,6 +182,7 @@ async fn session_command(
 #[tokio::main]
 async fn main() -> io::Result<()> {
     let settings = Settings::load()?;
+    let log = logging::install()?;
     let listener = TcpListener::bind(settings.listen).await?;
     let health = match settings.health_port {
         Some(port) => Some(TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?),
@@ -225,7 +229,7 @@ async fn main() -> io::Result<()> {
                 break Err(io::Error::other("supervisor stopped"));
             }
             Some(done) = sessions.join_next(), if !sessions.is_empty() => {
-                if done.is_err() { eprintln!("session task failed"); }
+                if done.is_err() { emit_event(format_args!("session task failed")); }
             }
             connection = listener.accept() => {
                 let start = tokio::time::Instant::now();
@@ -239,11 +243,9 @@ async fn main() -> io::Result<()> {
                 id = id.wrapping_add(1);
                 let service = gateway.clone();
                 sessions.spawn(async move {
-                    if let Err(err) = service.serve(socket, id, permit).await
-                        && err.kind() != io::ErrorKind::UnexpectedEof
-                    {
-                        eprintln!("session={id} ended kind={:?}", err.kind());
-                    }
+                    // Stage counters are independent of logging and do not emit
+                    // one line for each transport error or normal disconnect.
+                    let _ = service.serve(socket, id, permit).await;
                 });
             }
         }
@@ -251,20 +253,24 @@ async fn main() -> io::Result<()> {
     let deadline = tokio::time::Instant::now() + gateway.settings.limits.drain;
     gateway.admission.drain();
     drop(listener);
-    eprintln!("draining sessions={}", sessions.len());
+    emit_event(format_args!("draining sessions={}", sessions.len()));
     // Observe each completion without letting one panicking session abort the drain.
     let finish = async {
         while let Some(done) = sessions.join_next().await {
             if done.is_err() {
-                eprintln!("session task failed while draining");
+                emit_event(format_args!("session task failed while draining"));
             }
         }
     };
     if tokio::time::timeout_at(deadline, finish).await.is_err() {
-        eprintln!("drain deadline reached remaining={}", sessions.len());
+        emit_event(format_args!(
+            "drain deadline reached remaining={}",
+            sessions.len()
+        ));
         sessions.shutdown().await;
     }
     supervisor.shutdown().await;
+    log.drain(deadline).await;
     result
 }
 

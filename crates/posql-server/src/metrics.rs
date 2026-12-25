@@ -18,7 +18,7 @@ impl Counter {
         self.0.fetch_add(n, Relaxed);
     }
 
-    fn get(&self) -> u64 {
+    pub fn get(&self) -> u64 {
         self.0.load(Relaxed)
     }
 }
@@ -66,6 +66,9 @@ pub struct Metrics {
     pub cooldown_rejected: Counter,
     pub peer_evictions: Counter,
     pub prelogin_timeouts: Counter,
+    pub prelogin_errors: Counter,
+    pub tls_errors: Counter,
+    pub login_read_errors: Counter,
     pub login_timeouts: Counter,
     pub sessions_rejected: Counter,
     pub login_failures: Counter,
@@ -108,12 +111,28 @@ impl Metrics {
         ] {
             writeln!(out, "posql_{name} {value}").unwrap();
         }
+        if let Some(log) = crate::logging::active() {
+            writeln!(out, "posql_log_queue_depth {}", log.depth()).unwrap();
+            writeln!(out, "posql_log_queue_peak {}", log.peak()).unwrap();
+            for (key, counter) in [
+                ("attempted", &log.attempted),
+                ("written", &log.written),
+                ("dropped", &log.dropped),
+                ("errors", &log.errors),
+            ] {
+                writeln!(out, "# TYPE posql_log_{key}_total counter").unwrap();
+                writeln!(out, "posql_log_{key}_total {}", counter.get()).unwrap();
+            }
+        }
         for (key, counter) in [
             ("preauth_rejected", &self.preauth_rejected),
             ("peer_limit_rejected", &self.peer_limit_rejected),
             ("cooldown_rejected", &self.cooldown_rejected),
             ("peer_evictions", &self.peer_evictions),
             ("prelogin_timeouts", &self.prelogin_timeouts),
+            ("prelogin_errors", &self.prelogin_errors),
+            ("tls_errors", &self.tls_errors),
+            ("login_read_errors", &self.login_read_errors),
             ("login_timeouts", &self.login_timeouts),
             ("sessions_rejected", &self.sessions_rejected),
             ("login_failures", &self.login_failures),

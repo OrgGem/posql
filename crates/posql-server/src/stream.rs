@@ -1,7 +1,7 @@
 //! Run one query with independent control and data paths. Both live in this
 //! session's task. Cancelling the data path drops the executor and transaction.
 use crate::metrics::Metrics;
-use posql_core::{QueryPlan, Value};
+use posql_core::{QueryPlan, Value, emit_event};
 use posql_postgres::Session;
 use posql_tds::{ResponseStats, ResponseWriter};
 use std::{
@@ -191,17 +191,16 @@ pub async fn run(
         delivery = timeout(RESPONSE_TIMEOUT, pump(&mut writer, pg, plan, metrics, &mut timing)) => match delivery {
             Ok(Ok(Delivery::Complete(count))) => {
                 if let Some(t) = timing {
-                    eprintln!(
+                    emit_event(format_args!(
                         "session={id} request={request} profile=tds rows={count} packets={} bytes={} first_us={} total_us={} encode_us={} write_us={} row_wait_us={}",
                         stats.packets, stats.bytes, t.first.as_micros(), t.total.as_micros(),
                         stats.encode.as_micros(), stats.write.as_micros(), t.wait.as_micros(),
-                    );
+                    ));
                 }
-                eprintln!("session={id} request={request} pg=ok rpc={rpc} rows={count}");
                 return Ok(Next::Read(count));
             }
             Ok(Ok(Delivery::Failed(reason))) => {
-                eprintln!("session={id} request={request} pg=error reason={reason}");
+                emit_event(format_args!("session={id} request={request} pg=error reason={reason}"));
                 return Ok(Next::Close);
             }
             Ok(Err(err)) => Err(err),
@@ -217,10 +216,10 @@ pub async fn run(
     };
     let sent = matches!(timeout(CANCEL_TIMEOUT, pg.send_cancel()).await, Ok(true));
     metrics.cancellation(sent);
-    eprintln!(
+    emit_event(format_args!(
         "session={id} request={request} pg_cancel_sent={sent} cause={cause} write_pending={}",
         writer.is_none()
-    );
+    ));
     interrupt?;
     if let Some(writer) = writer {
         timeout(CANCEL_TIMEOUT, writer.attention()).await??;
