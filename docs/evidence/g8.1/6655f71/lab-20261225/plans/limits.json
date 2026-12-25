@@ -1,0 +1,1034 @@
+{
+  "revision": "6655f710a0b465c594d0e7177f12e2fce4388e12",
+  "dirty": false,
+  "passed": true,
+  "baseline": "b5d09333349d1d09e833607ef3f2cfa738d90a37",
+  "customers": 5000000,
+  "test_patch_sha256": "ec90f9da6abaece549f1be30a9bbe469d01a45c0e70e81a8693732955d93af3d",
+  "environment": {
+    "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "settings": {
+      "server_version_num": "170012",
+      "shared_buffers": "128MB",
+      "work_mem": "4MB",
+      "jit": "on",
+      "plan_cache_mode": "auto",
+      "server_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+      "random_page_cost": "4",
+      "default_statistics_target": "100",
+      "max_parallel_workers_per_gather": "2",
+      "lc_collate": "en_US.utf8"
+    },
+    "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "digest": "sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8",
+    "machine": "x86_64",
+    "cpu_count": 5,
+    "cgroup": {
+      "cpu.max": "400000 100000",
+      "memory.max": "34359738368"
+    },
+    "relation_oids": [
+      16385
+    ]
+  },
+  "before": {
+    "explain": [
+      {
+        "label": "plain",
+        "expected_rows": 5000000,
+        "bind_types": [],
+        "sql_sha256": "3429e3d938f19a04d45682ab17002b81722d2972648037d9568e7fe63c10e0be",
+        "limited": false,
+        "plan": {
+          "operation": "Seq Scan",
+          "rows": 5000000,
+          "loops": 1,
+          "hits": 12015,
+          "reads": 23767,
+          "removed": 0,
+          "children": [],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0,
+          "estimated_output": 5000000,
+          "estimated_filtered": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "id",
+        "expected_rows": 5000000,
+        "bind_types": [],
+        "sql_sha256": "54399670ae22e8aa579cd2e9f07baabefac327910c10250b360cbcb1e46a4f40",
+        "limited": false,
+        "plan": {
+          "operation": "Index Scan",
+          "rows": 5000000,
+          "loops": 1,
+          "hits": 4,
+          "reads": 49442,
+          "removed": 0,
+          "children": [],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0,
+          "estimated_output": 5000000,
+          "estimated_filtered": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "sort_key",
+        "expected_rows": 5000000,
+        "bind_types": [],
+        "sql_sha256": "d68b0f5cb2625e0747baf2ead2936d1ada629b6e8ce208789083a569dd56dbeb",
+        "limited": false,
+        "plan": {
+          "operation": "Gather Merge",
+          "rows": 5000000,
+          "loops": 1,
+          "hits": 11925,
+          "reads": 23969,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Sort",
+              "rows": 1666667,
+              "loops": 3,
+              "hits": 11925,
+              "reads": 23969,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Seq Scan",
+                  "rows": 1666667,
+                  "loops": 3,
+                  "hits": 11821,
+                  "reads": 23961,
+                  "removed": 0,
+                  "children": [],
+                  "temp_read": 0,
+                  "temp_written": 0,
+                  "workers": 0,
+                  "estimated_output": 5000001,
+                  "estimated_filtered": 0
+                }
+              ],
+              "sort": "external merge",
+              "sort_kib": 59728,
+              "temp_read": 45516,
+              "temp_written": 45608,
+              "workers": 0
+            }
+          ],
+          "temp_read": 45516,
+          "temp_written": 45608,
+          "workers": 2
+        },
+        "sort_nodes": 1
+      },
+      {
+        "label": "tail1000",
+        "expected_rows": 1000,
+        "bind_types": [
+          "int4"
+        ],
+        "sql_sha256": "3ccd2e5c7bbf4478eb0e73b286733c8c882751b613b6f6bb292fecdeb8de8183",
+        "limited": false,
+        "plan": {
+          "operation": "Index Scan",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 15,
+          "reads": 0,
+          "removed": 0,
+          "children": [],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0,
+          "estimated_output": 1000,
+          "estimated_filtered": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "tail1001",
+        "expected_rows": 1001,
+        "bind_types": [
+          "int4"
+        ],
+        "sql_sha256": "3ccd2e5c7bbf4478eb0e73b286733c8c882751b613b6f6bb292fecdeb8de8183",
+        "limited": false,
+        "plan": {
+          "operation": "Index Scan",
+          "rows": 1001,
+          "loops": 1,
+          "hits": 15,
+          "reads": 0,
+          "removed": 0,
+          "children": [],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0,
+          "estimated_output": 1001,
+          "estimated_filtered": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top0",
+        "expected_rows": 0,
+        "bind_types": [],
+        "sql_sha256": "e9e014a464ac0f787cd686010b20bd90412b31224e47110edc24bea754995180",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 0,
+          "loops": 1,
+          "hits": 0,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 0,
+              "loops": 0,
+              "hits": 0,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 0,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top1",
+        "expected_rows": 1,
+        "bind_types": [],
+        "sql_sha256": "4bf684d1a2c12cf59b974687a07b95ff342ab0130c865e479d81560c63c09959",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "hits": 1,
+          "reads": 3,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1,
+              "loops": 1,
+              "hits": 1,
+              "reads": 3,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top256",
+        "expected_rows": 256,
+        "bind_types": [],
+        "sql_sha256": "ec92aec9c3189e19125c5b0e4be08e790499b889377997901b92dc61dac6fd16",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 256,
+          "loops": 1,
+          "hits": 4,
+          "reads": 1,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 256,
+              "loops": 1,
+              "hits": 4,
+              "reads": 1,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 256,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top999",
+        "expected_rows": 999,
+        "bind_types": [],
+        "sql_sha256": "ecb1061006f2c7b8604494834757d3f76e7c0157c80c621350deed297955dc86",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 999,
+          "loops": 1,
+          "hits": 5,
+          "reads": 7,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 999,
+              "loops": 1,
+              "hits": 5,
+              "reads": 7,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 999,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top1000",
+        "expected_rows": 1000,
+        "bind_types": [],
+        "sql_sha256": "8941ba9a1568c1314415ccf3ff507f71916ca4e1ec931629e9f24e9dd01939af",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1000,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top1001",
+        "expected_rows": 1001,
+        "bind_types": [],
+        "sql_sha256": "ae4fd2eb67daf0719cbdf74e69404f6c11a5de08e0ea2f428a40078a3ce40bd9",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1001,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1001,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1001,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top1002",
+        "expected_rows": 1002,
+        "bind_types": [],
+        "sql_sha256": "c5f50a6544c8364efc5e96efed0f1f49b85466a38286b34a5fef0464123cc6c4",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1002,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1002,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1002,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top2147483647",
+        "expected_rows": 5000000,
+        "bind_types": [],
+        "sql_sha256": "1f4cf0b9c3d8f13e929253f7e121331334bab61ec795fcf3341ab1872e8f6107",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 5000000,
+          "loops": 1,
+          "hits": 12,
+          "reads": 49434,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 5000000,
+              "loops": 1,
+              "hits": 12,
+              "reads": 49434,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 5000000,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "rpc",
+        "expected_rows": 1000,
+        "bind_types": [
+          "int4"
+        ],
+        "sql_sha256": "016be1e874603272357aadef52c3829b8c993bf31d092ae4192b436e87ebdd08",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 0,
+          "reads": 12,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 0,
+              "reads": 12,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1000,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      }
+    ],
+    "sessions_after": 0,
+    "locks_after": 0,
+    "cleanup_ms": 195.16691399621777,
+    "tls": true
+  },
+  "after": {
+    "explain": [
+      {
+        "label": "plain",
+        "expected_rows": 1001,
+        "bind_types": [],
+        "sql_sha256": "56a68cbe73d653650b284c78f6ceeb831588edd488aa57ca553eba958d0b356b",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1001,
+          "loops": 1,
+          "hits": 7,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Seq Scan",
+              "rows": 1001,
+              "loops": 1,
+              "hits": 7,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1001,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "id",
+        "expected_rows": 1001,
+        "bind_types": [],
+        "sql_sha256": "ae4fd2eb67daf0719cbdf74e69404f6c11a5de08e0ea2f428a40078a3ce40bd9",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1001,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1001,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1001,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "sort_key",
+        "expected_rows": 1001,
+        "bind_types": [],
+        "sql_sha256": "0a88dad140d76c4369c00056e1cdba8cf129a9b29c46fc199012e9d98b04e3f3",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1001,
+          "loops": 1,
+          "hits": 11856,
+          "reads": 24038,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Gather Merge",
+              "rows": 1001,
+              "loops": 1,
+              "hits": 11856,
+              "reads": 24038,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Sort",
+                  "rows": 1001,
+                  "loops": 3,
+                  "hits": 11856,
+                  "reads": 24038,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Seq Scan",
+                      "rows": 1666667,
+                      "loops": 3,
+                      "hits": 11745,
+                      "reads": 24037,
+                      "removed": 0,
+                      "children": [],
+                      "temp_read": 0,
+                      "temp_written": 0,
+                      "workers": 0,
+                      "estimated_output": 5000001,
+                      "estimated_filtered": 0
+                    }
+                  ],
+                  "sort": "top-N heapsort",
+                  "sort_kib": 119,
+                  "temp_read": 0,
+                  "temp_written": 0,
+                  "workers": 0
+                }
+              ],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 2
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 1
+      },
+      {
+        "label": "tail1000",
+        "expected_rows": 1000,
+        "bind_types": [
+          "int4"
+        ],
+        "sql_sha256": "c4179ecb0a85e61a43f88489422d9eb08147455d1659b7bc958edcc15742a2a7",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 15,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 15,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1000,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "tail1001",
+        "expected_rows": 1001,
+        "bind_types": [
+          "int4"
+        ],
+        "sql_sha256": "c4179ecb0a85e61a43f88489422d9eb08147455d1659b7bc958edcc15742a2a7",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1001,
+          "loops": 1,
+          "hits": 15,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1001,
+              "loops": 1,
+              "hits": 15,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1001,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top0",
+        "expected_rows": 0,
+        "bind_types": [],
+        "sql_sha256": "e9e014a464ac0f787cd686010b20bd90412b31224e47110edc24bea754995180",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 0,
+          "loops": 1,
+          "hits": 0,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 0,
+              "loops": 0,
+              "hits": 0,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 0,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top1",
+        "expected_rows": 1,
+        "bind_types": [],
+        "sql_sha256": "4bf684d1a2c12cf59b974687a07b95ff342ab0130c865e479d81560c63c09959",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "hits": 4,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1,
+              "loops": 1,
+              "hits": 4,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top256",
+        "expected_rows": 256,
+        "bind_types": [],
+        "sql_sha256": "ec92aec9c3189e19125c5b0e4be08e790499b889377997901b92dc61dac6fd16",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 256,
+          "loops": 1,
+          "hits": 5,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 256,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 256,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top999",
+        "expected_rows": 999,
+        "bind_types": [],
+        "sql_sha256": "ecb1061006f2c7b8604494834757d3f76e7c0157c80c621350deed297955dc86",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 999,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 999,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 999,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top1000",
+        "expected_rows": 1000,
+        "bind_types": [],
+        "sql_sha256": "8941ba9a1568c1314415ccf3ff507f71916ca4e1ec931629e9f24e9dd01939af",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1000,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top1001",
+        "expected_rows": 1001,
+        "bind_types": [],
+        "sql_sha256": "ae4fd2eb67daf0719cbdf74e69404f6c11a5de08e0ea2f428a40078a3ce40bd9",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1001,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1001,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1001,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top1002",
+        "expected_rows": 1001,
+        "bind_types": [],
+        "sql_sha256": "ae4fd2eb67daf0719cbdf74e69404f6c11a5de08e0ea2f428a40078a3ce40bd9",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1001,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1001,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1001,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "top2147483647",
+        "expected_rows": 1001,
+        "bind_types": [],
+        "sql_sha256": "ae4fd2eb67daf0719cbdf74e69404f6c11a5de08e0ea2f428a40078a3ce40bd9",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1001,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1001,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1001,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "rpc",
+        "expected_rows": 1000,
+        "bind_types": [
+          "int4"
+        ],
+        "sql_sha256": "016be1e874603272357aadef52c3829b8c993bf31d092ae4192b436e87ebdd08",
+        "limited": true,
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": [],
+              "temp_read": 0,
+              "temp_written": 0,
+              "workers": 0,
+              "estimated_output": 1000,
+              "estimated_filtered": 0
+            }
+          ],
+          "temp_read": 0,
+          "temp_written": 0,
+          "workers": 0
+        },
+        "sort_nodes": 0
+      }
+    ],
+    "sessions_after": 0,
+    "locks_after": 0,
+    "cleanup_ms": 194.1406630212441,
+    "tls": true
+  }
+}

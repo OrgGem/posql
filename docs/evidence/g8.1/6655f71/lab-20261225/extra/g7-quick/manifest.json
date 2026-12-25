@@ -1,0 +1,121 @@
+{
+  "started_utc": "2026-12-25T05:08:09+00:00",
+  "mode": "quick",
+  "revision": "6655f710a0b465c594d0e7177f12e2fce4388e12",
+  "baseline": "22b6e86a3d5fd38b75696ad086e4bab64a502e25",
+  "criteria": "7e0c527edb626ce1980fdfceba5b42456d813642",
+  "sha256": {
+    "g6": "739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969",
+    "g7": "62ad3229e2033c92c00c4310032b07d0d004ecdee5cf562146235c3f57149e7c",
+    "direct": "60b047c0203f63eb2f9e3878c9b6333f8f9b12751a7d9344a222c28dec104b4e",
+    "client": "b44076a8af841c88d359a42cb59ae6d3386b94d9fde4fd05eb074b37c25b9cd3"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "cpu_affinity": [
+    0,
+    1,
+    2
+  ],
+  "pg_same_affinity": true,
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": false,
+  "warmup_s": 1,
+  "duration_s": 2,
+  "schedule": [
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g6"
+    },
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "path": "direct"
+    }
+  ],
+  "tls": "TDS TLS and verified PostgreSQL TLS on loopback",
+  "fixture": "L",
+  "mapping": {
+    "g6": "customers-v1",
+    "g6_a": "customers-v1",
+    "g6_b": "customers-v1",
+    "g7": "sales-v2",
+    "direct": "independent PostgreSQL"
+  },
+  "profile": false,
+  "max_sessions": "clients"
+}

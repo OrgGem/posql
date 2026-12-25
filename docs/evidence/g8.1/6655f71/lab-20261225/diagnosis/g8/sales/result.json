@@ -1,0 +1,69 @@
+{
+  "scored": false,
+  "passed": false,
+  "pairs": [
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "first": "g7",
+      "source_index": 7,
+      "p95": 0.8851230291447683,
+      "rate": 1.2133084158040754,
+      "passed": true
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 2,
+      "first": "g8",
+      "source_index": 9,
+      "p95": 0.8661607035296952,
+      "rate": 1.1833173989514936,
+      "passed": true
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 3,
+      "first": "g7",
+      "source_index": 11,
+      "p95": 1.256989425898245,
+      "rate": 1.0516760049088085,
+      "passed": false
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "first": "g8",
+      "source_index": 13,
+      "p95": 0.806025904538188,
+      "rate": 1.241256408747079,
+      "passed": true
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "first": "g7",
+      "source_index": 15,
+      "p95": 0.7578046244959677,
+      "rate": 1.284001683079218,
+      "passed": true
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "first": "g8",
+      "source_index": 17,
+      "p95": 0.7671877640016413,
+      "rate": 1.2604161919465162,
+      "passed": true
+    }
+  ],
+  "criteria": "d601ffd30f1efee84bd48c2fef3efdb4b839f529",
+  "workload": "sales",
+  "paths": 18
+}

@@ -1,0 +1,251 @@
+{
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "settings": {
+    "server_version_num": "170012",
+    "shared_buffers": "128MB",
+    "work_mem": "4MB",
+    "jit": "on",
+    "plan_cache_mode": "auto",
+    "server_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "random_page_cost": "4",
+    "default_statistics_target": "100",
+    "max_parallel_workers_per_gather": "2",
+    "lc_collate": "en_US.utf8"
+  },
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "digest": "sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8",
+  "machine": "x86_64",
+  "cpu_count": 5,
+  "cgroup": {
+    "cpu.max": "400000 100000",
+    "memory.max": "34359738368"
+  },
+  "relation_oids": [
+    16385,
+    16392
+  ],
+  "revision": "6655f710a0b465c594d0e7177f12e2fce4388e12",
+  "dirty": false,
+  "test_patch_sha256": "39c63a24ad4157bc813363047407f4299d89d562e295820beb0b7c32b399ce31",
+  "customers": 500000,
+  "orders": 1000000,
+  "driver_sha256": "3fba9f795a16a8639d89a202add642fcb53db7b2c59b0a52152a115f7cdeeeb8",
+  "passed": true,
+  "explain": [
+    {
+      "label": "first256",
+      "plan": {
+        "operation": "Limit",
+        "rows": 256,
+        "loops": 1,
+        "hits": 1029,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 256,
+            "loops": 1,
+            "hits": 1029,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 256,
+                "loops": 1,
+                "hits": 5,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 256,
+                "hits": 1024,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0,
+      "sql_sha256": "1341cf42980064913dc8bc8d3e02275610cdc736f26a79ea851f3d9da642bc5b",
+      "page_sha256": "e0fe73106609e17a59c923b5d2a314c9966d541d3f8e00c53e998d0c1ad72e48",
+      "custom_plans": [
+        1,
+        2
+      ],
+      "generic_plans": [
+        0,
+        0
+      ]
+    },
+    {
+      "label": "first1000",
+      "plan": {
+        "operation": "Limit",
+        "rows": 1000,
+        "loops": 1,
+        "hits": 4011,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 1000,
+            "loops": 1,
+            "hits": 4011,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 1000,
+                "loops": 1,
+                "hits": 11,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 1000,
+                "hits": 4000,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0,
+      "sql_sha256": "1341cf42980064913dc8bc8d3e02275610cdc736f26a79ea851f3d9da642bc5b",
+      "page_sha256": "6371a8b9d715d52ce942e4f54639794d2484d29e66df337a02b40e76efdbd9f4",
+      "custom_plans": [
+        3,
+        4
+      ],
+      "generic_plans": [
+        0,
+        0
+      ]
+    },
+    {
+      "label": "middle256",
+      "plan": {
+        "operation": "Limit",
+        "rows": 256,
+        "loops": 1,
+        "hits": 1029,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 256,
+            "loops": 1,
+            "hits": 1029,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 256,
+                "loops": 1,
+                "hits": 5,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 256,
+                "hits": 1024,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0,
+      "sql_sha256": "2a6471e7374f8f30f4c1575d2b38dce7b559bbb8958312fdb4e7472a15506bed",
+      "page_sha256": "81123456935b2de7b1347c4e98ecb3d5cd8aa9581c49b243067e60e7b95d54d5",
+      "custom_plans": [
+        1,
+        2
+      ],
+      "generic_plans": [
+        0,
+        0
+      ]
+    },
+    {
+      "label": "middle1000",
+      "plan": {
+        "operation": "Limit",
+        "rows": 1000,
+        "loops": 1,
+        "hits": 4011,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 1000,
+            "loops": 1,
+            "hits": 4011,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 1000,
+                "loops": 1,
+                "hits": 11,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 1000,
+                "hits": 4000,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0,
+      "sql_sha256": "2a6471e7374f8f30f4c1575d2b38dce7b559bbb8958312fdb4e7472a15506bed",
+      "page_sha256": "498e1dc23a75dfa0bdab068b5d9aa868049204ada1e4be01e0d8a292c7407d33",
+      "custom_plans": [
+        3,
+        4
+      ],
+      "generic_plans": [
+        0,
+        0
+      ]
+    }
+  ],
+  "no_sort": true,
+  "tls": true,
+  "sessions_after": 0,
+  "locks_after": 0,
+  "rows_verified": true,
+  "reuse": true
+}

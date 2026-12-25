@@ -1,0 +1,30 @@
+{
+  "revision": "6655f710a0b465c594d0e7177f12e2fce4388e12",
+  "criteria": "d601ffd30f1efee84bd48c2fef3efdb4b839f529",
+  "sha256": {
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "62ad3229e2033c92c00c4310032b07d0d004ecdee5cf562146235c3f57149e7c"
+  },
+  "profiles": {
+    "customers-v1": {
+      "version": "TLSv1.2",
+      "suites": {
+        "posql_tls_ecdhe_rsa_aes128_gcm_total": 0,
+        "posql_tls_ecdhe_rsa_aes256_gcm_total": 6,
+        "posql_tls_ecdhe_ecdsa_aes128_gcm_total": 0,
+        "posql_tls_ecdhe_ecdsa_aes256_gcm_total": 0
+      },
+      "policy": "5d224cbd54dd6cf36f06ff9e99b58f3c726423629e7c021165c7403e616d390b"
+    },
+    "sales-v2": {
+      "version": "TLSv1.2",
+      "suites": {
+        "posql_tls_ecdhe_rsa_aes128_gcm_total": 0,
+        "posql_tls_ecdhe_rsa_aes256_gcm_total": 6,
+        "posql_tls_ecdhe_ecdsa_aes128_gcm_total": 0,
+        "posql_tls_ecdhe_ecdsa_aes256_gcm_total": 0
+      },
+      "policy": "5d224cbd54dd6cf36f06ff9e99b58f3c726423629e7c021165c7403e616d390b"
+    }
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "started_utc": "2026-12-25T05:25:40+00:00",
+  "mode": "perf",
+  "revision": "d0eda5edbcb3f6691927b5e5340e3ca348845620",
+  "baseline": "f31d5a7104647da5bb353f3414889f4907f4f028",
+  "criteria": "d601ffd30f1efee84bd48c2fef3efdb4b839f529",
+  "sha256": {
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "62ad3229e2033c92c00c4310032b07d0d004ecdee5cf562146235c3f57149e7c",
+    "client": "bbbb8d1779311b9eacd222ea9bfac39965e9093dc6fd7147aa93f92b8796ad84"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "cpu_affinity": [
+    0,
+    1,
+    2
+  ],
+  "pg_same_affinity": true,
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": false,
+  "profile": false,
+  "tool_sha256": {
+    "g8_load.py": "23cbcb3fec959e8236d2fc00663ff2ea9e5f7af21e25cae12f6395c6b69a20d4",
+    "g8_lab.py": "22eeb6a11e6a3d97d8b8db10257fde1d2cf96c2c64ad2317641a9451865b4ae0",
+    "g7_pg.py": "1146e1d60983b54423479439fb8a60ee687eaeea6b8568634ef2a0c66d278539",
+    "g7_load.py": "88ae18ef8194e28dae9151cc0a870d239d0a5f60a53ba084ed02f32aa4caf2e3",
+    "g5_load.py": "14c50f2b436f9cddbd07c420e1cc8ebce28077a7c607e74c5cbf0138e19796bb",
+    "load.py": "19040798b1e4a89f5aa1b97cf3b88bb1fa62126a0bde6f91ff92fd2dafde76da"
+  },
+  "warmup_s": 15,
+  "duration_s": 60,
+  "schedule": [
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7_a",
+      "calibration": true,
+      "source_index": 1
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g7_b",
+      "calibration": true,
+      "source_index": 2
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g7_b",
+      "calibration": true,
+      "source_index": 3
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 2,
+      "path": "g7_a",
+      "calibration": true,
+      "source_index": 4
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g7_a",
+      "calibration": true,
+      "source_index": 5
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 256,
+      "clients": 10,
+      "trial": 3,
+      "path": "g7_b",
+      "calibration": true,
+      "source_index": 6
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7",
+      "calibration": false,
+      "source_index": 19
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g8",
+      "calibration": false,
+      "source_index": 20
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 2,
+      "path": "g8",
+      "calibration": false,
+      "source_index": 21
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 2,
+      "path": "g7",
+      "calibration": false,
+      "source_index": 22
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 3,
+      "path": "g7",
+      "calibration": false,
+      "source_index": 23
+    },
+    {
+      "workload": "customers",
+      "position": "walk",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 3,
+      "path": "g8",
+      "calibration": false,
+      "source_index": 24
+    }
+  ],
+  "tls": "TDS and PostgreSQL verified",
+  "shm_mib": 512,
+  "max_sessions": 16,
+  "max_preauth": 32,
+  "per_ip": 16,
+  "mapping": {
+    "customers": "customers-v1",
+    "sales": "sales-v2",
+    "million": "sales-v2"
+  }
+}

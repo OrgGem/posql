@@ -1,0 +1,39 @@
+{
+  "scored": false,
+  "passed": true,
+  "pairs": [
+    {
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "first": "g7",
+      "source_index": 19,
+      "p95": 0.9371592274281489,
+      "rate": 1.076792712077421,
+      "passed": true
+    },
+    {
+      "rows": 1000,
+      "clients": 1,
+      "trial": 2,
+      "first": "g8",
+      "source_index": 21,
+      "p95": 0.9040550325850832,
+      "rate": 1.1014836509442576,
+      "passed": true
+    },
+    {
+      "rows": 1000,
+      "clients": 1,
+      "trial": 3,
+      "first": "g7",
+      "source_index": 23,
+      "p95": 0.9830190365537581,
+      "rate": 1.0400785917135178,
+      "passed": true
+    }
+  ],
+  "criteria": "d601ffd30f1efee84bd48c2fef3efdb4b839f529",
+  "workload": "customers",
+  "paths": 12
+}

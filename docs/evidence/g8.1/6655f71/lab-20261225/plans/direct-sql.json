@@ -1,0 +1,44 @@
+{
+  "revision": "6655f710a0b465c594d0e7177f12e2fce4388e12",
+  "sha256": {
+    "pg_load": "4da28ed8e7dcf41faefe87c85325648797025700591b7416c371a091f33caca3",
+    "sales_load": "60b047c0203f63eb2f9e3878c9b6333f8f9b12751a7d9344a222c28dec104b4e"
+  },
+  "samples": {
+    "small": {
+      "binary": "pg_load",
+      "bytes": 19,
+      "sha256": "4eae9974273c3779feb0faf1b496e6a59e5c79bcdc6f29a9f0e8ef776102c949",
+      "bind_types": []
+    },
+    "large": {
+      "binary": "pg_load",
+      "bytes": 99,
+      "sha256": "5c9271684f97dce859a31235b586efcab3925b7e3cb069b2cb1f16fb9c429434",
+      "bind_types": []
+    },
+    "K1": {
+      "binary": "sales_load",
+      "bytes": 139,
+      "sha256": "645ad565f49d80cb71140da75bc1af0cffa40389577085602ed0cd1df1f759df",
+      "bind_types": []
+    },
+    "J1": {
+      "binary": "sales_load",
+      "bytes": 297,
+      "sha256": "6f4acc4664941ab8b7c61cb30575eb1ac235bb18093908e876e60de110928640",
+      "bind_types": [
+        "int4"
+      ]
+    },
+    "J2": {
+      "binary": "sales_load",
+      "bytes": 328,
+      "sha256": "b90f0f35cabd48538e825dfb97918bd7bbaaf513ba10eea5df7a8fd5d0ebf2c7",
+      "bind_types": [
+        "int4",
+        "int4"
+      ]
+    }
+  }
+}
