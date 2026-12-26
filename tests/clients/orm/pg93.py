@@ -96,6 +96,8 @@ def exercise(cid, pg):
 def run():
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
         pg, *_ = g7_lab.secure_pg(cid, pg, Path(tmp))
+        # Verify connection-level server_encoding even before schema validation.
+        admin(cid, "CREATE DATABASE latin93 TEMPLATE template0 ENCODING 'LATIN1' LOCALE 'C';")
         declare_schema(cid)
         fx.products(cid)
         admin(cid, f"""ALTER TABLE public.products RENAME TO "Products.3";
@@ -107,9 +109,11 @@ def run():
             "sha256": hashes(dict(runner=Path(__file__), fixture=Path(fx.__file__), ddl=fx.DDL, cases=fx.CASES,
                                   rust=ROOT / "crates/posql-postgres/src/catalog_lab/typed.rs",
                                   catalog=fx.CATALOG)),
-            "PG-93": dict(replaced=True, dotted_name=True, invalid_then_restored=list(CHANGES),
+            "PG-93": dict(non_utf8_rejected=True, replaced=True, dotted_name=True, invalid_then_restored=list(CHANGES),
                           origin_rejections=True, empty_results=True),
-            "CACHE-93": dict(reuse_with_null=True, invalidated=["n", "p", "s", "tinyint/smallint", "OID"]),
+            "CACHE-93": dict(reuse_with_null=True, invalidated=["n", "p", "s", "tinyint/smallint", "OID", "computed_origin", "epoch"]),
+            "compiler_pg": dict(three_valued_logic=True, nullable_arms_on_empty=True, cast_overflow=True,
+                                decimal_rounding=True, integer_overflow=True, stale_epoch_rejected=True),
             "adapter": dict(max_decimal_precision=38, datetime2_scales=list(range(7)),
                             timezones=["UTC", "Asia/Ho_Chi_Minh"], rows=[1000,1001],
                             exact_row_bytes=1 << 20, projection_width=32),

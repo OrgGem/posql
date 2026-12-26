@@ -22,22 +22,33 @@
 | C81 | Đã kiểm chức năng trên `44854f0` | Hằng dùng chung của D, SQL của B, bộ ghi của A | [G8.1](../g8.1/postgres.md) · Kiểm giới hạn đầu ra, lỗi muộn, băm SQL và chi phí PG | LIMIT-81, LOG-81, PROOF-81, DATA-08, PLAN-08, REG-08, LOAD-08, PERF-08 |
 | C91 | Đã kiểm bản ghép `4271fb7` | Catalog TOML của B/D, tham số int và metadata từ B | [Đọc một bảng](../g9.md) · Kiểm vai trò, cấu trúc và OID khi có khóa. Giữ nguyên hợp đồng G8.1 cho hai hồ sơ cũ | R01–R03, Regions, quyền và độ đúng khi dùng lại statement |
 | C92 | Đã kiểm PG 17.12 và bản ghép | Kiểu bind của D, kế hoạch có nguồn của B, vòng đời phiên của A | [G9.2](../g9.2.md) · Bind chuỗi, đếm, nối hai bảng, xác minh trước khi đổi catalog | R04–R06, nạp lại, thu hồi quyền và hủy |
-| C93.1–C93.4 | Kế hoạch, chưa chạy | Kiểu dùng chung của D, catalog và biểu thức của B, quy tắc truyền hàng của A | [G9.3](../g9.3.md) · Kiểm miền, bind, nguồn kết quả, cache và dọn giao dịch | R01–R14, MAP-93, PG-93, CACHE-93, LIVE-93, STREAM-93 |
+| C93.1–C93.4 | Đã kiểm adapter, giao D nghiệm thu bản ghép | Kiểu dùng chung của D, catalog và biểu thức của B, quy tắc truyền hàng của A | [G9.3](../g9.3.md) · Kiểm miền, bind, nguồn kết quả, cache và dọn giao dịch | R01–R14, MAP-93, PG-93, CACHE-93, LIVE-93, STREAM-93 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.3
 
-**Kế hoạch Rust, chưa triển khai.** [Giới hạn G9.3](../g9.3.md#giới-hạn-kế-hoạch-và-review) · [ADR 0009](../decisions/0009-g93.md) · [Nghiệm thu](../g9.3/acceptance.md). Dự kiến tách `g93/c-postgres` từ SHA kế hoạch do D chốt. Chỉ đọc `review/g93/c-postgres`, xử lý góp ý trên nhánh nguồn.
+**26-12-2026 · Đã kiểm riêng adapter Rust qua TLS trên PostgreSQL 17.12.** Nhánh `g93/c-postgres` xuất phát từ `plan/g9.3@ef93624`. Nhận kiểu D `2d7ba6d`, [DDL](../../tests/clients/orm/products.sql) cùng dữ liệu `3d98282` và catalog với compiler B `99df4fe`. Mã C tại `ee93b21` và `553ce04`, kiểm tích hợp tại `b71de08` và `605abac`. [Phạm vi](../g9.3.md#giới-hạn-kế-hoạch-và-review) · [ADR 0009](../decisions/0009-g93.md) · [Nghiệm thu](../g9.3/acceptance.md).
 
-| Mã và ca | Công việc dự kiến và bàn giao |
+| Mã và ca | Đã kiểm và phần bàn giao |
 |---|---|
-| C93.1 · MAP-93 | Nhận TOML theo từng đợt từ B và DDL lab từ D. Trong [catalog.rs](../../crates/posql-postgres/src/catalog.rs), kiểm toàn bộ snapshot khi khởi động, kiểm readiness và nạp lại. Khi đọc, khóa bảng `ONLY` trong giao dịch chỉ đọc, xác minh quyền, OID, attnum, typmod và CHECK đã validate đúng cột, kể cả cột chỉ dùng để lọc. Giao B/D mẫu được duyệt và ca sai cột, `NOT VALID`, nới điều kiện |
-| C93.2 · NUM-93, TIME-93, BYTES-93 | Từ `TypeSpec` của D và [lệnh R07–R14](../g9.3/linq.md), tách kiểu lưu, bind và kết quả trong [lib.rs](../../crates/posql-postgres/src/lib.rs). Theo S1–S5 kiểm INT2 có hai miền, INT8, BOOL, NUMERIC chính xác tới 38 chữ số, ngày giờ dân sự, UUID, BYTEA, UTF-16 và số gần đúng hữu hạn. Giao A/D giá trị chuẩn, NULL, biên và ca tràn |
-| C93.3 · PG-93, CACHE-93 | Nhận nguồn cột, slot và phép tính từ B. Kiểm cả tập rỗng, phân biệt cột gốc với CAST, COALESCE, CASE. Trong [prepared.rs](../../crates/posql-postgres/src/prepared.rs), so dữ liệu và lượt prepare khi đổi giá trị, kiểu, n/p/s, biểu thức, OID và epoch. Giao B/D ca sai nguồn, mất quyền và khôi phục trên phiên đã đọc |
-| C93.4 · LIVE-93, STREAM-93 | Phối hợp A/D kiểm [giao dịch](../../crates/posql-postgres/src/transaction.rs) qua TLS với client chậm, ATTENTION, SIGHUP và SIGTERM. Kiểm 1.000/1.001 hàng, 1 MiB và 32 cột rộng. Giao A lỗi thực thi để trả 50002, D bằng chứng không có thành công giả, rollback hoặc loại kết nối và không còn phiên hay khóa PG sau dọn |
+| C93.1 · MAP-93 | [Kiểm catalog](../../crates/posql-postgres/src/catalog.rs) xác minh schema, quyền và miền của mọi cột đã khai báo ở bảng được khóa, gồm cột chỉ lọc hoặc không chiếu trong COUNT. Đã thay bảng dưới tên vật lý có dấu chấm và kiểm mười lần làm sai rồi khôi phục schema, ràng buộc hoặc quyền. Probe và lệnh đọc trên phiên cũ cùng từ chối khi có sai khác |
+| C93.2 · NUM-93, TIME-93, BYTES-93 | [Codec](../../crates/posql-postgres/src/codec.rs) tách kiểu bind, lưu và trả về. Đã kiểm NUMERIC tới 38 chữ số, làm tròn ±1,235, từ chối tràn sau làm tròn, ngày và timestamp scale 0–6 ở UTC và Asia/Ho_Chi_Minh, GUID, BYTEA 0–8.000 byte, chuỗi 4.000 đơn vị UTF-16, số gần đúng gồm ±0 và số dưới chuẩn |
+| C93.3 · PG-93, CACHE-93 | [Cache từng phiên](../../crates/posql-postgres/src/prepared.rs) dùng lại statement khi đổi giá trị hoặc NULL cùng kiểu. Đã quan sát prepare lại khi đổi n, p, s, miền INT2, OID và phép tính dù cùng SQL. Hai phiên khác epoch từ chối kế hoạch chéo. Đã kiểm CASE, CAST, COALESCE, ISNULL, biểu thức số nguyên, logic ba trị và nguồn giả cả khi rỗng |
+| C93.4 · LIVE-93, STREAM-93 | Đã kiểm 1.000 hàng, báo lỗi khi có hàng 1.001. Với 32 cột, 256 hàng vừa đúng 1 MiB, hàng kế bị từ chối. Phiên đọc trở lại rỗi, không giao dịch hoặc khóa còn giữ trước mỗi lần sửa DDL. Không còn phiên PG khi kết thúc. A/D xác minh riêng hành vi ATTENTION, token TDS, NOCOUNT, SIGHUP và SIGTERM trên bản ghép |
 
-**Điều kiện chuyển đợt.** C dự kiến chạy test Rust riêng với feature `catalog-lab` trên PG 17.12 qua TLS do D điều phối bằng `tests/clients/orm/pg93.py`. Dừng mở kiểu nếu chưa chứng minh được miền trước khi đọc, mất độ chính xác, sai metadata hoặc còn giao dịch treo. Giữ hồi quy format 1–2, hoãn PERF-08 và để mở staging 0/11.
+**Giới hạn bàn giao.** Mẫu [CHECK](../../crates/posql-postgres/src/domains.rs) đối chiếu biểu thức đầy đủ và các phụ thuộc đã ghi nhận, chốt cho PostgreSQL 17.12. Khi cần các mẫu này, phiên bản khác hoặc CHECK khác dạng dù tương đương đều bị từ chối. Cột `legacy_nvarchar = true` giữ kiểm chiều dài khi giải mã. Cột mới phải có CHECK giới hạn UTF-16. C kiểm kiểu và cờ NULL của phép chiếu so với `OutputOrigin`, nguồn và slot mỗi biểu thức, OID, typmod và giá trị thực. B chịu trách nhiệm suy kiểu và khả năng NULL của từng nhánh CASE vì PG không trả lại cây biểu thức. SQL phải do compiler sinh.
+
+**Xử lý [review G9.2 luồng C](https://github.com/OrgGem/posql/blob/353a2b446f3f610d69e3f0bb5447f5d82c3c2763/REVIEW.md).** Báo cáo đúng nguồn `2e535fb`, không có lỗi chặn. C đã chạy lại [pg92.py](../../tests/clients/orm/pg92.py) trong Docker với PG thật. Đã chuyển kiểm `server_encoding` từ vòng lặp từng bảng sang [lúc mở từng kết nối](../../crates/posql-postgres/src/backend.rs) format 2–3 qua ParameterStatus. Ca LATIN1 xác nhận cả probe và kết nối phiên đều bị từ chối, không thay đổi format 1.
+
+**Chạy lại.** Cần Docker với image lab `postgres:17-bookworm` đúng PostgreSQL 17.12. [Bộ điều phối](../../tests/clients/orm/pg93.py) tạo fixture biệt lập, gọi [test Rust](../../crates/posql-postgres/src/catalog_lab/typed.rs) và xác minh dọn phiên. Đã đạt 28 test Rust thường của crate, Clippy với feature, PG-92 và PG-93. Không cộng các ca adapter vào điểm ba client. Hoãn PERF-08, staging mở 0/11.
+
+```sh
+cargo clippy --locked -p posql-postgres --features catalog-lab --all-targets -- -D warnings
+cargo test --locked -p posql-postgres --features catalog-lab --lib
+python3 tests/clients/orm/pg92.py
+python3 tests/clients/orm/pg93.py --out /tmp/pg93.json
+```
 
 ## Bàn giao G9.2
 

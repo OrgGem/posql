@@ -91,9 +91,10 @@ impl Backend {
     }
 
     pub(crate) async fn open(&self) -> Result<(Client, JoinHandle<()>), &'static str> {
+        let require_utf8 = self.catalog.as_ref().is_some_and(|s| s.format() >= 2);
         match &self.tls {
-            Some(tls) => open(&self.config, tls.clone()).await,
-            None => open(&self.config, NoTls).await,
+            Some(tls) => open(&self.config, tls.clone(), require_utf8).await,
+            None => open(&self.config, NoTls, require_utf8).await,
         }
     }
 }
@@ -119,6 +120,7 @@ fn trusted_roots(pem: &[u8]) -> Result<MakeTlsConnector, &'static str> {
 async fn open<T: MakeTlsConnect<Socket>>(
     config: &Config,
     tls: T,
+    require_utf8: bool,
 ) -> Result<(Client, JoinHandle<()>), &'static str>
 where
     T::Stream: Send + 'static,
@@ -127,6 +129,12 @@ where
         .connect(tls)
         .await
         .map_err(|_| "PostgreSQL connection failed")?;
+    // Database encoding cannot change during a session. Check the startup
+    // ParameterStatus once on every connection (including health probes),
+    // before it can execute a query. Missing evidence also fails closed.
+    if require_utf8 && connection.parameter("server_encoding") != Some("UTF8") {
+        return Err("PostgreSQL catalog requires UTF8");
+    }
     let driver = tokio::spawn(async move {
         // Failures surface via Client. Do not forward raw PostgreSQL errors.
         let _ = connection.await;

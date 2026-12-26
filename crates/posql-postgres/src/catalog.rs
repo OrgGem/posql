@@ -15,8 +15,7 @@ const INVALID: &str = "PostgreSQL schema or permissions mismatch";
 const CHECK: &str = r#"
     SELECT t.oid, a.attname::text, a.atttypid, a.atttypmod, NOT a.attnotnull,
            a.attcollation = 'pg_catalog."default"'::regcollation,
-           cardinality(k.conkey), array_position(k.conkey, a.attnum), a.attnum,
-           current_setting('server_encoding') = 'UTF8'
+           cardinality(k.conkey), array_position(k.conkey, a.attnum), a.attnum
     FROM pg_catalog.pg_namespace n
     JOIN pg_catalog.pg_class t ON t.relnamespace = n.oid
     JOIN pg_catalog.pg_constraint k ON k.conrelid = t.oid AND k.contype = 'p'
@@ -154,7 +153,6 @@ async fn verify<'a>(
             || row.try_get::<_, bool>(5).map_err(|_| INVALID)? != (ty == Type::VARCHAR)
             || row.try_get::<_, i32>(6).map_err(|_| INVALID)? != table.primary_key.len() as i32
             || row.try_get::<_, Option<i32>>(7).map_err(|_| INVALID)? != key_position
-            || (snapshot.format() >= 2 && !row.try_get::<_, bool>(9).map_err(|_| INVALID)?)
         {
             return Err(INVALID);
         }
@@ -331,6 +329,13 @@ pub(super) fn check_types(plan: &QueryPlan, statement: &Statement) -> bool {
             })
 }
 
+fn distinct<T: PartialEq>(items: &[T]) -> bool {
+    items
+        .iter()
+        .enumerate()
+        .all(|(i, value)| !items[..i].contains(value))
+}
+
 fn outputs(
     format_three: bool,
     plan: &QueryPlan,
@@ -373,11 +378,19 @@ fn outputs(
                 ref columns,
                 ref slots,
             } => {
+                // B owns the typed tree, including the nullability of each
+                // CASE arm. PostgreSQL reports neither those arms nor their
+                // dependencies. Require the independent projection schema,
+                // every input ID/slot and the physical result to agree.
                 if !format_three
                     || second.is_some()
                     || kind != column.kind
                     || nullable != column.nullable
                     || (columns.is_empty() && slots.is_empty())
+                    || columns.len() > seen.len()
+                    || !distinct(columns)
+                    || slots.len() > spec.params.len()
+                    || !distinct(slots)
                     || columns.iter().any(|id| !seen.contains(id))
                     || slots.iter().any(|n| !(1..=spec.params.len()).contains(n))
                     || !match op {
@@ -393,7 +406,8 @@ fn outputs(
                                 | Kind::Bit
                                 | Kind::Decimal { .. }
                         ),
-                        ComputeOp::Case | ComputeOp::Coalesce | ComputeOp::IsNull => true,
+                        ComputeOp::Case | ComputeOp::IsNull => !matches!(kind, Kind::VarBinary(_)),
+                        ComputeOp::Coalesce => true,
                     }
                 {
                     return Err(MISMATCH);
