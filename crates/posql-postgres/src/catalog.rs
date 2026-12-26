@@ -252,9 +252,11 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
             matches!(snapshot.format(), 2..=4)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
+                // v4 joins always carry occurrence dependencies, including
+                // R06. Never downgrade a v4 join to the older two-source path.
+                && (snapshot.format() != 4 || spec.join.is_none())
                 && spec.relation.as_ref().is_none_or(|r| {
                     snapshot.format() == 4
-                        && spec.join.is_none()
                         && r.valid_shape()
                         && matches!(plan.source, Source::Catalog { table_id, .. }
                             if r.tables.first() == Some(&table_id))
@@ -593,6 +595,36 @@ mod tests {
             lock_sql(tables.iter().rev().chain(tables)),
             lock_sql(tables)
         );
+    }
+
+    #[test]
+    fn r06_keeps_legacy_shape_only_before_format_four() {
+        let sql = "SELECT c.Id,r.Id AS RegionId,r.Code,r.Active FROM dbo.Customers c
+                 LEFT JOIN dbo.Regions r ON c.RegionId=r.Id WHERE c.Id <= @n ORDER BY c.Id";
+        let compile = |catalog: &CatalogSnapshot| {
+            posql_compiler::compile_catalog_typed(
+                catalog,
+                sql,
+                &[("@n".into(), BindValue::Int(Some(4)))],
+            )
+            .unwrap()
+        };
+        let v3 =
+            CatalogSnapshot::parse(include_str!("../../posql-catalog/src/lab-v3.toml")).unwrap();
+        let old = compile(&v3);
+        assert!(valid_plan(Some(&v3), &old));
+        let edge = old.catalog.as_ref().unwrap().join.unwrap();
+        let v4 =
+            CatalogSnapshot::parse(include_str!("../../posql-catalog/src/lab-v4.toml")).unwrap();
+        let mut plan = compile(&v4);
+        assert!(valid_plan(Some(&v4), &plan));
+        let spec = plan.catalog.as_ref().unwrap();
+        assert!(spec.join.is_none());
+        assert_eq!(spec.relation.as_ref().unwrap().tables, [10, 20]);
+        plan.catalog.as_mut().unwrap().join = Some(edge);
+        assert!(!valid_plan(Some(&v4), &plan));
+        plan.catalog.as_mut().unwrap().relation = None;
+        assert!(!valid_plan(Some(&v4), &plan));
     }
 
     #[test]
