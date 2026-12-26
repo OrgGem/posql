@@ -419,3 +419,22 @@ impl Resolver<'_, '_> {
         Ok(slot)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn constants_and_named_references_share_32_distinct_slots() {
+        // Isolate the slot limit from the node cap hit by 33 comparisons.
+        let named = [("@n".into(), BindValue::Int(None))];
+        let mut binds = Bindings::new(&named, true);
+        assert_eq!(binds.named("@n").unwrap().0, 1);
+        for i in 2..=32 {
+            assert_eq!(binds.push(BindValue::Int(Some(1))).unwrap().0, i);
+        }
+        assert_eq!(binds.named("@N").unwrap().0, 1);
+        assert!(binds.push(BindValue::Int(Some(1))).is_err());
+        assert_eq!(binds.finish().unwrap().len(), 32);
+    }
+}

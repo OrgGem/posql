@@ -441,3 +441,195 @@ fn extension_depends_on_the_approved_mapping_in_both_join_directions() {
         assert!(adjusted.sql.contains(r#"ONLY "log.ist"."New. ""Rows""""#));
     }
 }
+
+fn repeated_filter(n: usize) -> String {
+    vec!["Id > 1"; n].join(" AND ")
+}
+
+#[test]
+fn cte_and_root_share_all_bind_and_node_budgets() {
+    let statement = |n| {
+        format!(
+            "WITH A AS (SELECT Id FROM dbo.Orders o WHERE {}), B AS (SELECT Id FROM A a WHERE {}) SELECT Id FROM B b WHERE {}",
+            repeated_filter(11),
+            repeated_filter(11),
+            repeated_filter(n)
+        )
+    };
+    // 3 projections + 32 comparisons (3 nodes each) + 29 ANDs = 128.
+    let sql = statement(10);
+    let plan = query(&sql).unwrap();
+    assert_eq!(
+        plan.catalog.unwrap().params,
+        vec![BindValue::Int(Some(1)); 32]
+    );
+    assert!(query(&format!("{sql} ORDER BY Id")).is_err()); // node 129
+    assert!(query(&statement(11)).is_err());
+    // Check depth and node counters independently of parser recursion.
+    let mut budget = Budget::default();
+    for _ in 0..128 {
+        budget.charge(16).unwrap();
+    }
+    assert!(budget.charge(1).is_err());
+    assert!(Budget::default().charge(17).is_err());
+    let statement = |leaves| {
+        format!(
+            "WITH A AS (SELECT Id FROM dbo.Orders o WHERE {}) SELECT Id FROM A a",
+            repeated_filter(leaves)
+        )
+    };
+    assert!(query(&statement(15)).is_ok());
+    assert!(query(&statement(16)).is_err());
+}
+
+#[test]
+fn occurrence_depth_and_scope_budgets_are_distinct() {
+    let clause = "EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerId = c.Id)";
+    let statement = |n| {
+        format!(
+            "SELECT c.Id FROM dbo.Customers c WHERE {}",
+            vec![clause; n].join(" AND ")
+        )
+    };
+    let valid = query(&statement(5)).unwrap();
+    assert_eq!(scoped(&valid).tables, [10, 40, 40, 40, 40, 40]);
+    assert_eq!(valid.catalog.unwrap().params.len(), 5);
+    assert!(query(&statement(6)).is_err());
+    assert!(arg(R30, None).is_ok());
+    let grandchild = " AND EXISTS (SELECT 1 FROM dbo.Products p WHERE p.Id = [o0].[ProductId])";
+    let too_deep = R30.replace(">= @n", &format!(">= @n{grandchild}"));
+    assert!(arg(&too_deep, None).is_err());
+}
+
+#[test]
+fn projection_and_order_limits_apply_per_select() {
+    let keys = |n| {
+        (0..n)
+            .map(|i| format!("Id AS Key{i}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let root = |n| {
+        format!(
+            "SELECT {} FROM dbo.Customers c WHERE EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerId = c.Id)",
+            keys(n)
+        )
+    };
+    assert_eq!(query(&root(32)).unwrap().columns.len(), 32);
+    assert!(query(&root(33)).is_err());
+    let cte = |n, m| {
+        format!(
+            "WITH L AS (SELECT {} FROM dbo.Customers c) SELECT Key0 FROM L l ORDER BY {}",
+            keys(n),
+            (0..m)
+                .map(|i| format!("Key{i}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    assert!(query(&cte(32, 8)).is_ok());
+    assert!(query(&cte(32, 9)).is_err());
+    assert!(query(&cte(33, 8)).is_err());
+}
+
+#[test]
+fn scoped_request_size_and_token_ceiling_are_global() {
+    let select = R27.replace("@n", "2");
+    let padded = format!("{}{}", select, " ".repeat(8192 - select.len()));
+    assert!(query(&padded).is_ok());
+    assert!(query(&(padded + " ")).is_err());
+    let tokens = |sql: &str| {
+        request_tokens(sql, &[] as &[(String, i32)])
+            .unwrap()
+            .into_iter()
+            .filter(|t| !matches!(t.token, Token::Whitespace(_)))
+            .count()
+    };
+    let mut near = format!(
+        "WITH A AS (SELECT Id FROM dbo.Orders o WHERE {}), B AS (SELECT Id FROM A a WHERE {}) SELECT Id FROM B b WHERE {}",
+        repeated_filter(11),
+        repeated_filter(11),
+        repeated_filter(10)
+    );
+    // At the lexer boundary isolate the token ceiling from node and
+    // depth limits with trailing statement terminators.
+    let n = tokens(&near);
+    near.push_str(&";".repeat(256 - n));
+    assert_eq!(tokens(&near), 256);
+    assert!(request_tokens(&(near + ";"), &[] as &[(String, i32)]).is_err());
+}
+
+#[test]
+fn scoped_values_require_exact_integer_binds_and_preserve_typed_null() {
+    let catalog = CatalogSnapshot::parse(V5).unwrap();
+    for sql in [R27, R28, R29, R30, R31, R32, R33, R34, T1, T2] {
+        assert!(query(sql).is_err());
+        let value = BindValue::new(Kind::SmallInt, posql_core::Value::Null).unwrap();
+        assert!(compile_catalog_typed(&catalog, sql, &[("@n".into(), value)]).is_err());
+        for args in [
+            [("@n".into(), None), ("@unused".into(), None)],
+            [("@N".into(), None), ("@n".into(), Some(0))],
+        ] {
+            assert!(compile_catalog(&catalog, sql, &args).is_err());
+        }
+        let nullable = arg(sql, None).unwrap();
+        let args = &nullable.catalog.as_ref().unwrap().params;
+        assert_eq!(
+            args.iter()
+                .filter(|v| matches!(v, BindValue::Int(None)))
+                .count(),
+            1
+        );
+    }
+    for n in [i32::MIN, i32::MAX] {
+        let plan = query(&R27.replace("@n", &n.to_string())).unwrap();
+        assert_eq!(plan.catalog.unwrap().params[0], BindValue::Int(Some(n)));
+    }
+    for v in [
+        "-2147483649",
+        "2147483648",
+        "'1'",
+        "@x",
+        "NULL",
+        "1.5",
+        "1 + 1",
+    ] {
+        assert!(query(&R27.replace("@n", v)).is_err(), "{v}");
+    }
+}
+
+#[test]
+fn no_fallback_or_flat_clause_mixing_for_scoped_shapes() {
+    let sql = "SELECT c.Id FROM dbo.Customers c WHERE EXISTS (SELECT 1 FROM dbo.Orders o WHERE c.Id=o.CustomerId)";
+    for statement in [
+        sql.replace("c.Id FROM", "TOP 1 c.Id FROM"),
+        sql.replace("c.Id FROM", "DISTINCT c.Id FROM"),
+        sql.replace("c.Id FROM", "c.Name FROM"),
+        sql.replace("c.Id FROM", "c.Id AS A, c.Id AS a FROM"),
+        sql.replace("c.Id FROM", "c.Id INTO temp FROM"),
+        sql.replace("c WHERE", "c JOIN dbo.Regions r ON c.RegionId=r.Id WHERE"),
+        sql.replace("dbo.Orders o", "dbo.Orders o WITH (NOLOCK)"),
+        sql.replace(
+            "c.Id=o.CustomerId",
+            "o.Id>0 AND (c.Id=o.CustomerId OR o.Id<10)",
+        ),
+        sql.replace(
+            "c.Id=o.CustomerId",
+            "c.Id=o.CustomerId AND o.Id IN (SELECT p.OrderId FROM dbo.Payments p)",
+        ),
+        sql.replace("c.Id FROM", "c.Id AS RegionId FROM") + " ORDER BY RegionId",
+        format!("{sql} OFFSET 2 ROWS"),
+        format!("{sql} UNION ALL {sql}"),
+        format!("{sql} GROUP BY c.Id"),
+        format!("{sql} ORDER BY c.Id, Id"),
+        format!("{sql} ORDER BY c.Id NULLS LAST"),
+        format!("{sql}; SELECT 1"),
+    ] {
+        assert!(query(&statement).is_err(), "{statement}");
+    }
+    assert!(query(&sql.replace("(SELECT", "( /* alias */ SELECT")).is_ok());
+    // Parentheses around flat expressions and a quoted identifier do not
+    // send a legacy statement down the scoped path.
+    let flat = query("SELECT Id AS [SELECT] FROM dbo.Customers WHERE (Id > 1)").unwrap();
+    assert!(flat.catalog.unwrap().scoped.is_none());
+}
