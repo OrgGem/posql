@@ -4,14 +4,15 @@
 mod catalog;
 mod sales;
 
-pub use catalog::compile_catalog;
+pub use catalog::{compile_catalog, compile_catalog_typed};
 
 use posql_core::{Column, Command, Kind, MAX_COLUMNS, MAX_ROWS, QueryPlan, Source, SqlProfile};
 use sqlparser::{
     ast::{
-        BinaryOperator, Expr, GroupByExpr, Ident, ObjectNamePart, OrderBy, OrderByKind,
-        OrderBySort, Query, Select, SelectFlavor, SelectItem, SetExpr, Statement, TableAlias,
-        TableFactor, TableWithJoins, Top, TopQuantity, Value,
+        BinaryOperator, Expr, Function, FunctionArg, FunctionArgumentList, FunctionArguments,
+        GroupByExpr, Ident, ObjectNamePart, OrderBy, OrderByKind, OrderBySort, Query, Select,
+        SelectFlavor, SelectItem, SetExpr, Statement, TableAlias, TableFactor, TableWithJoins, Top,
+        TopQuantity, Value,
     },
     dialect::MsSqlDialect,
     keywords::Keyword,
@@ -331,6 +332,36 @@ fn customers(from: &[TableWithJoins]) -> Result<bool> {
     }
 }
 
+/// COUNT and ISNULL have different argument lists but neither admits modifiers.
+fn function<'a>(expr: &'a Expr, expected: &str) -> Result<&'a [FunctionArg]> {
+    let Expr::Function(Function {
+        name,
+        uses_odbc_syntax: false,
+        parameters: FunctionArguments::None,
+        args:
+            FunctionArguments::List(FunctionArgumentList {
+                duplicate_treatment: None,
+                args,
+                clauses,
+            }),
+        within_group,
+        filter: None,
+        null_treatment: None,
+        over: None,
+    }) = expr
+    else {
+        return Err(UNSUPPORTED);
+    };
+    if !matches!(name.0.as_slice(), [ObjectNamePart::Identifier(id)]
+        if id.quote_style.is_none() && id.value.eq_ignore_ascii_case(expected))
+        || !clauses.is_empty()
+        || !within_group.is_empty()
+    {
+        return Err(UNSUPPORTED);
+    }
+    Ok(args)
+}
+
 fn simple_select(query: &Query) -> Result<&Select> {
     if query.limit_clause.is_some() || query.fetch.is_some() {
         return Err(UNSUPPORTED);
@@ -530,7 +561,7 @@ pub fn compile(sql: &str, params: &[(String, Option<i32>)]) -> Result<QueryPlan>
     plan(&statements, params)
 }
 
-fn request_tokens(sql: &str, params: &[(String, Option<i32>)]) -> Result<Vec<TokenWithSpan>> {
+fn request_tokens<T>(sql: &str, params: &[(String, T)]) -> Result<Vec<TokenWithSpan>> {
     if sql.len() > 8192 || params.len() > MAX_PARAMS {
         return Err(UNSUPPORTED);
     }

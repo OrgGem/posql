@@ -5,7 +5,10 @@ mod health;
 mod logging;
 mod login;
 mod metrics;
+mod reload;
 mod stream;
+#[cfg(test)]
+mod typed_rpc;
 use admission::{Admission, Permit};
 use config::{QuerySurface, Settings};
 use metrics::Metrics;
@@ -51,13 +54,18 @@ impl Gateway {
                 self.metrics.tls_accepted(suite);
                 Ok(stream)
             },
-            async || Session::connect(&self.settings.backend).await,
+            async || {
+                // Pin after authentication and admission, before any PG I/O.
+                let pinned = self.settings.active.pin();
+                let pg = Session::connect(&pinned.backend).await?;
+                Ok((pg, pinned))
+            },
         )
         .await;
-        let Some((stream, pg)) = login_outcome(established)? else {
+        let Some((stream, pg, pinned)) = login_outcome(established)? else {
             return Ok(());
         };
-        requests(stream, pg, id, self.settings.surface.clone(), &self.metrics).await
+        requests(stream, pg, id, pinned, &self.metrics).await
     }
 }
 
@@ -94,85 +102,98 @@ async fn requests(
     stream: impl AsyncRead + AsyncWrite + Unpin,
     mut pg: impl stream::Backend,
     id: u64,
-    surface: QuerySurface,
+    pinned: Arc<reload::Generation>,
     metrics: &Metrics,
 ) -> io::Result<()> {
+    let surface = &pinned.surface;
     let mut no_count = false;
 
     let (reader, mut output) = tokio::io::split(stream);
     let mut input = tokio::io::BufReader::new(reader);
-    let write_timeout = Duration::from_secs(10);
     for request in 1_u64.. {
-        let Some((kind, packet)) = next_request(&mut input).await? else {
+        let frame = tokio::select! {
+            biased;
+            _ = pinned.retired() => break,
+            frame = next_request(&mut input) => frame?,
+        };
+        let Some((kind, packet)) = frame else {
             break;
         };
+        // A frame and a reload can arrive in the same poll. This final check
+        // orders the start of *every* command against publication.
+        if !pinned.admits() {
+            break;
+        }
         if kind == stream::ATTENTION && packet.is_empty() {
             // Late arrival after the previous DONE. No active PG command.
-            timeout(
-                write_timeout,
-                tds::ResponseWriter::new(&mut output, false).attention(),
-            )
-            .await??;
+            pinned
+                .local_reply(tds::ResponseWriter::new(&mut output, false).attention())
+                .await?;
             break;
         }
         if !matches!(kind, 1 | 3) {
             metrics.queries_rejected.inc();
-            timeout(
-                write_timeout,
-                tds::send(&mut output, &tds::error(50001, false)),
-            )
-            .await??;
+            pinned
+                .local_reply(tds::send(&mut output, &tds::error(50001, false)))
+                .await?;
             break;
         }
         let started = Instant::now();
-        let decoded_request = match &surface {
-            QuerySurface::Legacy(_) => tds::decode(kind, &packet),
-            QuerySurface::Catalog(_) => tds::decode_catalog(kind, &packet),
+        let mut decoded = None;
+        let mut compiled = || {
+            decoded = (*PROFILE).then(Instant::now);
         };
-        let command = decoded_request.and_then(|q| {
-            let decoded = (*PROFILE).then(Instant::now);
-            let result = match &surface {
-                QuerySurface::Legacy(profile) => {
-                    posql_compiler::classify(*profile, q.rpc, &q.sql, &q.params)
-                }
-                // This exact initialization batch requests the supported defaults.
-                // Acknowledge locally and never forward a session batch to PostgreSQL.
-                QuerySurface::Catalog(_)
-                    if request == 1 && !q.rpc && tds::is_catalog_init(&q.sql) =>
-                {
-                    Ok(Command::Session(SessionCommand::SetNoCount(false)))
-                }
-                QuerySurface::Catalog(catalog) => {
-                    posql_compiler::compile_catalog(catalog, &q.sql, &q.params).map(Command::Query)
-                }
-            };
-            if let Some(t) = decoded {
-                emit_event(format_args!(
-                    "session={id} request={request} profile=compile decode_us={} compile_us={}",
-                    t.duration_since(started).as_micros(),
-                    t.elapsed().as_micros(),
-                ));
+        let init = |rpc: bool, sql: &str| request == 1 && !rpc && tds::is_catalog_init(sql);
+        let command = match surface {
+            QuerySurface::Legacy(profile) => tds::decode(kind, &packet).and_then(|q| {
+                compiled();
+                posql_compiler::classify(*profile, q.rpc, &q.sql, &q.params)
+            }),
+            QuerySurface::Catalog(catalog) if catalog.format() == 2 => {
+                tds::decode_catalog_typed(kind, &packet).and_then(|q| {
+                    compiled();
+                    if init(q.rpc, &q.sql) {
+                        return Ok(Command::Session(SessionCommand::SetNoCount(false)));
+                    }
+                    posql_compiler::compile_catalog_typed(catalog, &q.sql, &q.params)
+                        .map(Command::Query)
+                })
             }
-            result
-        });
+            QuerySurface::Catalog(catalog) => tds::decode_catalog(kind, &packet).and_then(|q| {
+                compiled();
+                if init(q.rpc, &q.sql) {
+                    return Ok(Command::Session(SessionCommand::SetNoCount(false)));
+                }
+                posql_compiler::compile_catalog(catalog, &q.sql, &q.params).map(Command::Query)
+            }),
+        };
+        if let Some(t) = decoded {
+            emit_event(format_args!(
+                "session={id} request={request} profile=compile decode_us={} compile_us={}",
+                t.duration_since(started).as_micros(),
+                t.elapsed().as_micros(),
+            ));
+        }
         match command {
             Err(reason) => {
                 metrics.queries_rejected.inc();
                 emit_event(format_args!(
                     "session={id} request={request} rejected={reason}"
                 ));
-                timeout(
-                    write_timeout,
-                    tds::send(&mut output, &tds::error(50001, kind == 3)),
-                )
-                .await??;
+                if !pinned
+                    .local_reply(tds::send(&mut output, &tds::error(50001, kind == 3)))
+                    .await?
+                {
+                    break;
+                }
             }
             Ok(Command::Session(command)) => {
-                timeout(
-                    write_timeout,
-                    session_command(&mut output, &mut no_count, command),
-                )
-                .await??;
+                if !pinned
+                    .local_reply(session_command(&mut output, &mut no_count, command))
+                    .await?
+                {
+                    break;
+                }
                 metrics.session_commands.inc();
             }
             Ok(Command::Query(plan)) => {
@@ -187,6 +208,7 @@ async fn requests(
                         id,
                         request,
                         no_count,
+                        generation: Some(&pinned),
                         metrics,
                     },
                 )
@@ -237,14 +259,17 @@ async fn session_command(
 
 #[tokio::main]
 async fn main() -> io::Result<()> {
+    let signals = reload::Reload::install()?;
     let settings = Settings::load()?;
     // Only publish the immutable startup snapshot after its complete probe
     // transaction has committed. No TDS or health socket exists on failure.
-    if matches!(settings.surface, QuerySurface::Catalog(_)) {
-        timeout(Duration::from_secs(10), settings.backend.probe())
+    let startup = settings.active.pin();
+    if matches!(startup.surface, QuerySurface::Catalog(_)) {
+        timeout(Duration::from_secs(10), startup.backend.probe())
             .await?
             .map_err(|_| io::Error::other("Catalog verification failed"))?;
     }
+    drop(startup);
     let log = logging::install()?;
     let listener = TcpListener::bind(settings.listen).await?;
     let health = match settings.health_port {
@@ -269,6 +294,7 @@ async fn main() -> io::Result<()> {
         tokio::signal::ctrl_c().await
     };
     tokio::pin!(shutdown);
+    gateway.settings.active.initialize_metrics(&gateway.metrics);
     println!("PoSQL listening on {}", listener.local_addr()?);
     let mut supervisor = JoinSet::new();
     let admission = gateway.admission.clone();
@@ -282,12 +308,17 @@ async fn main() -> io::Result<()> {
         println!("PoSQL health on {}", health.local_addr()?);
         supervisor.spawn(health::serve(health, gateway.clone()));
     }
+    let mut reload = Box::pin(signals.next(&gateway));
     let mut sessions = JoinSet::new();
     let mut id = 0_u64;
     let result = loop {
         tokio::select! {
             biased;
             result = &mut shutdown => break result,
+            (signals, candidate) = &mut reload => {
+                gateway.settings.active.finish(candidate, gateway.settings.limits.drain, &gateway.metrics);
+                reload.set(signals.next(&gateway));
+            }
             Some(_) = supervisor.join_next(), if !supervisor.is_empty() => {
                 break Err(io::Error::other("supervisor stopped"));
             }
@@ -312,8 +343,10 @@ async fn main() -> io::Result<()> {
             }
         }
     };
+    drop(reload); // no detached candidate may publish after shutdown
     let deadline = tokio::time::Instant::now() + gateway.settings.limits.drain;
     gateway.admission.drain();
+    gateway.settings.active.shutdown(deadline);
     drop(listener);
     emit_event(format_args!("draining sessions={}", sessions.len()));
     // Observe each completion without letting one panicking session abort the drain.
@@ -393,7 +426,7 @@ mod tests {
         }
     }
 
-    async fn batch(peer: &mut DuplexStream, sql: &str) -> Vec<u8> {
+    async fn send_batch(peer: &mut DuplexStream, sql: &str) {
         // SQLBatch with the required ALL_HEADERS transaction descriptor.
         let mut body = vec![
             22, 0, 0, 0, 18, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
@@ -402,9 +435,80 @@ mod tests {
         let [hi, lo] = ((body.len() + 8) as u16).to_be_bytes();
         peer.write_all(&[1, 1, hi, lo, 0, 0, 1, 0]).await.unwrap();
         peer.write_all(&body).await.unwrap();
+    }
+
+    async fn batch(peer: &mut DuplexStream, sql: &str) -> Vec<u8> {
+        send_batch(peer, sql).await;
         let (kind, response) = tds::receive(peer).await.unwrap();
         assert_eq!(kind, 4);
         response
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn admitted_query_finishes_once_during_drain_then_closes() {
+        use tokio::io::AsyncReadExt;
+        struct Running(Arc<reload::Generation>);
+        impl stream::Backend for Running {
+            async fn execute(
+                &mut self,
+                _: &QueryPlan,
+                rows: mpsc::Sender<Vec<Value>>,
+            ) -> Result<usize, &'static str> {
+                self.0
+                    .retire(tokio::time::Instant::now() + Duration::from_secs(2));
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                rows.send(vec![Value::Int(1)]).await.unwrap();
+                Ok(1)
+            }
+
+            async fn send_cancel(&mut self) -> bool {
+                panic!("completed inside drain")
+            }
+        }
+        let pinned = reload::fixture(QuerySurface::Legacy(SqlProfile::SalesV2));
+        let metrics = Metrics::default();
+        let (mut client, server) = duplex(1024);
+        let (result, ()) = tokio::join!(
+            requests(server, Running(pinned.clone()), 1, pinned, &metrics),
+            async {
+                assert!(
+                    batch(&mut client, TOTAL)
+                        .await
+                        .ends_with(&select_done(Some(1)))
+                );
+                assert_eq!(client.read(&mut [0; 1]).await.unwrap(), 0);
+            }
+        );
+        result.unwrap();
+        assert_eq!(metrics.queries_started.get(), 1);
+        assert_eq!(metrics.rows.get(), 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn retirement_closes_idle_and_rejects_already_buffered_frames() {
+        use tokio::io::AsyncReadExt;
+        for queued in [false, true] {
+            let calls = Cell::new(0);
+            let metrics = Metrics::default();
+            let pinned = reload::fixture(QuerySurface::Legacy(SqlProfile::SalesV2));
+            let (mut peer, server) = duplex(1024);
+            if queued {
+                send_batch(&mut peer, TOTAL).await;
+                pinned.retire(tokio::time::Instant::now());
+            }
+            let start = tokio::time::Instant::now();
+            let (result, ()) = tokio::join!(biased;
+                requests(server, Orders { calls: &calls, overflow: false }, 1, pinned.clone(), &metrics),
+                async {
+                    if !queued { pinned.retire(tokio::time::Instant::now()); }
+                }
+            );
+            result.unwrap();
+            assert_eq!(tokio::time::Instant::now(), start);
+            assert_eq!(peer.read(&mut [0; 1]).await.unwrap(), 0);
+            assert_eq!(calls.get(), 0);
+            assert_eq!(metrics.queries_started.get(), 0);
+        }
     }
 
     fn select_done(rows: Option<u64>) -> Vec<u8> {
@@ -463,7 +567,7 @@ mod tests {
                     overflow: false,
                 },
                 1,
-                QuerySurface::Legacy(SqlProfile::SalesV2),
+                reload::fixture(QuerySurface::Legacy(SqlProfile::SalesV2)),
                 &metrics,
             )
         };
@@ -517,7 +621,7 @@ mod tests {
                     overflow: false,
                 },
                 id,
-                QuerySurface::Legacy(SqlProfile::SalesV2),
+                reload::fixture(QuerySurface::Legacy(SqlProfile::SalesV2)),
                 &metrics,
             )
         };
@@ -598,7 +702,7 @@ mod tests {
                     overflow: true
                 },
                 1,
-                QuerySurface::Legacy(SqlProfile::SalesV2),
+                reload::fixture(QuerySurface::Legacy(SqlProfile::SalesV2)),
                 &metrics
             ),
             async {

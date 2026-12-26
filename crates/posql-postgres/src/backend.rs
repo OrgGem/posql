@@ -1,7 +1,7 @@
 //! Database transport policy shared by queries, health checks and cancellation.
 
 use posql_catalog::CatalogSnapshot;
-use posql_core::{Source, SqlProfile};
+use posql_core::SqlProfile;
 use postgres_native_tls::MakeTlsConnector;
 use std::sync::Arc;
 use tokio::task::JoinHandle;
@@ -75,12 +75,8 @@ impl Backend {
         if let Some(snapshot) = self.catalog.as_deref() {
             return crate::catalog::probe(&mut session, snapshot).await;
         }
-        let source = match self.sql_profile {
-            SqlProfile::CustomersV1 => Source::Customers,
-            SqlProfile::SalesV2 => Source::CustomersOrders,
-        };
         let (tx, _) = session
-            .checked_tables(source, &mut None, &mut crate::profile::Profile::default())
+            .checked_tables(None, &mut None, &mut crate::profile::Profile::default())
             .await?;
         let result = tx
             .client()

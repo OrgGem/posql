@@ -31,6 +31,7 @@ pub struct Context<'a> {
     pub request: u64,
     pub no_count: bool,
     pub metrics: &'a Metrics,
+    pub generation: Option<&'a crate::reload::Generation>,
 }
 
 #[derive(Default)]
@@ -170,6 +171,7 @@ pub async fn run(
         id,
         request,
         no_count,
+        generation,
         metrics,
     }: Context<'_>,
 ) -> io::Result<Next> {
@@ -180,8 +182,19 @@ pub async fn run(
         response.profile(&mut stats);
     }
     let mut writer = Some(response);
+    let mut retired = false;
     let interrupt = tokio::select! {
         biased;
+        _ = async {
+            if let Some(generation) = generation {
+                generation.expired().await;
+            } else {
+                std::future::pending::<()>().await;
+            }
+        } => {
+            retired = true;
+            Err(io::ErrorKind::Interrupted.into())
+        },
         // This branch stays live even when pump is stalled writing to TLS.
         incoming = input.fill_buf() => match incoming {
             Ok([]) => Err(io::ErrorKind::UnexpectedEof.into()),
@@ -210,6 +223,7 @@ pub async fn run(
 
     let cause = match &interrupt {
         Ok(()) => "attention",
+        Err(_) if retired => "retired",
         Err(err) if err.kind() == io::ErrorKind::TimedOut => "timeout",
         Err(err) if err.kind() == io::ErrorKind::InvalidData => "protocol",
         Err(_) => "disconnect",
@@ -220,6 +234,10 @@ pub async fn run(
         "session={id} request={request} pg_cancel_sent={sent} cause={cause} write_pending={}",
         writer.is_none()
     ));
+    if retired {
+        // No ATTENTION was received and a token may be partially written.
+        return Ok(Next::Cancelled);
+    }
     interrupt?;
     if let Some(writer) = writer {
         timeout(CANCEL_TIMEOUT, writer.attention()).await??;
@@ -393,6 +411,49 @@ mod tests {
         }
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn retiring_partial_packet_cancels_on_deadline_without_appending_done() {
+        let (mut client, server) = duplex(8);
+        let (read, mut write) = tokio::io::split(server);
+        let mut input = BufReader::new(read);
+        let mut pg = PendingQuery::default();
+        let plan = posql_compiler::compile("SELECT 1 AS [Value]", &[]).unwrap();
+        let metrics = Metrics::default();
+        let pinned = crate::reload::fixture(crate::QuerySurface::Legacy(
+            posql_core::SqlProfile::CustomersV1,
+        ));
+        let context = Context {
+            generation: Some(&pinned),
+            id: 1,
+            request: 1,
+            no_count: false,
+            metrics: &metrics,
+        };
+        let (result, deadline) = tokio::join!(
+            run(&mut input, &mut write, &mut pg, &plan, false, context),
+            async {
+                // First packet is in flight. Leave less than a header's space
+                // for the writer and withhold both reads and ATTENTION.
+                assert_eq!(client.read_u8().await.unwrap(), 4);
+                let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+                pinned.retire(deadline);
+                deadline
+            }
+        );
+        assert_eq!(result.unwrap(), Next::Cancelled);
+        assert_eq!(pg.cancellations, 1);
+        assert_eq!(tokio::time::Instant::now(), deadline);
+        drop((input, write));
+        let mut tail = vec![];
+        client.read_to_end(&mut tail).await.unwrap();
+        assert!(tail.len() <= 8);
+        assert!(
+            metrics
+                .render(Default::default())
+                .contains("posql_cancellations_total 1\n")
+        );
+    }
+
     async fn interrupt(
         capacity: usize,
         control: &[u8],
@@ -408,6 +469,7 @@ mod tests {
         let plan = posql_compiler::compile("SELECT 1 AS [Value]", &[]).unwrap();
         let metrics = Metrics::default();
         let context = Context {
+            generation: None,
             id: 1,
             request: 2,
             no_count: false,
@@ -606,6 +668,7 @@ mod tests {
             pending: Some(signal),
         };
         let context = Context {
+            generation: None,
             id: 3,
             request: 4,
             no_count,
@@ -763,3 +826,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod count_overflow;

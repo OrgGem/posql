@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# Enable only for the disposable format 2 PostgreSQL lab.
+catalog-lab = []
+
 [dependencies]
 posql-core.workspace = true
 posql-catalog.workspace = true

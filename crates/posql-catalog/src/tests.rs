@@ -44,7 +44,7 @@ fn digest_identifies_the_policy_and_ignores_declaration_order() {
 #[test]
 fn rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches() {
     for (old, new) in [
-        ("format = 1", "format = 2"),
+        ("format = 1", "format = 3"),
         ("catalog-v1", "sales-v2"),
         ("Sales", "Other"),
         ("select", "insert"),
@@ -70,4 +70,174 @@ fn rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches() {
         assert!(CatalogSnapshot::parse(&bad).is_err(), "{old} -> {new}");
     }
     assert!(CatalogSnapshot::parse(&" ".repeat(MAX_BYTES + 1)).is_err());
+}
+
+const V2: &str = include_str!("lab-v2.toml");
+
+#[test]
+fn format_two_validates_declared_relationships_and_text_policy() {
+    let parse = CatalogSnapshot::parse;
+    let lab = parse(V2).unwrap();
+    assert_eq!(lab.format(), 2);
+    assert_eq!(lab.joins(), &[([10, 103], [20, 201])]);
+    assert!(lab.by_id(10).unwrap().column("Name").unwrap().text_equality);
+    assert!(!lab.by_id(20).unwrap().column("Code").unwrap().text_equality);
+    for (old, new) in [
+        ("format = 2", "format = 1"),
+        ("eq_cs_as_space", "case_insensitive"),
+        ("[10, 103]", "[10, 102]"),
+        ("[10, 103]", "[10, 201]"),
+        ("[20, 201]", "[20, 202]"),
+        ("[20, 201]", "[10, 101]"),
+        ("[20, 201]", "[30, 201]"),
+    ] {
+        let bad = V2.replace(old, new);
+        assert_ne!(bad, V2);
+        assert!(parse(&bad).is_err(), "{old} -> {new}");
+    }
+    assert!(parse(&format!("{V2}\n[[joins]]\nfrom=[10,103]\nto=[20,201]")).is_err());
+    let no_join = SAMPLE.replace("format = 1", "format = 2");
+    let projected = V2.replace("eq_cs_as_space", "project");
+    assert_ne!(lab.digest(), parse(&projected).unwrap().digest());
+    assert_ne!(
+        parse(&projected).unwrap().digest(),
+        parse(&no_join).unwrap().digest()
+    );
+    assert_ne!(
+        parse(&no_join).unwrap().digest(),
+        parse(SAMPLE).unwrap().digest()
+    );
+    assert!(parse(&SAMPLE.replace("project", "eq_cs_as_space")).is_err());
+}
+
+fn rename_column(src: &str, old: &str, new: &str) -> String {
+    src.replace(
+        &format!("name = \"{old}\""),
+        &format!("name = \"{new}\", rename_from = \"{old}\""),
+    )
+}
+
+#[test]
+fn reload_stages_changes_without_mutating_live_history() {
+    let first = CatalogSnapshot::parse(V2).unwrap();
+    let renamed = rename_column(V2, "Name", "DisplayName");
+    let second = first.reload(&renamed).unwrap();
+    assert_eq!(first.epoch(), 1);
+    assert_eq!(second.epoch(), 2);
+    assert!(first.by_id(10).unwrap().column("Name").is_some());
+    assert!(second.by_id(10).unwrap().column("Name").is_none());
+    assert_eq!(
+        second.by_id(10).unwrap().column("DisplayName").unwrap().id,
+        102
+    );
+    assert_eq!(second.reload(&renamed).unwrap().epoch(), 2);
+    let clean = V2.replace("\"Name\"", "\"DisplayName\"");
+    assert_eq!(second.reload(&clean).unwrap().digest(), second.digest());
+    let third = second
+        .reload(&rename_column(&clean, "DisplayName", "FullName"))
+        .unwrap();
+    assert_eq!(third.epoch(), 3);
+    let clean = V2.replace("\"Name\"", "\"FullName\"");
+    assert!(
+        third
+            .reload(&rename_column(&clean, "FullName", "nAmE"))
+            .is_err()
+    );
+    let additional=clean.replace("id = 103,", "id = 104, name = \"SortKey\", column = \"sort_key\", pg = \"int4\", tds = \"int\", nullable = true },\n { id = 103,");
+    assert_eq!(third.reload(&additional).unwrap().epoch(), 4);
+    assert!(
+        third
+            .reload(&additional.replace("SortKey", "NAME"))
+            .is_err()
+    );
+    let moved = V2.replace(
+        "logical = [\"dbo\", \"Regions\"]",
+        "logical = [\"dbo\", \"Areas\"]\nrename_from = [\"dbo\", \"Regions\"]",
+    );
+    let areas = first.reload(&moved).unwrap();
+    assert_eq!(areas.table("dbo", "Areas").unwrap().id, 20);
+    assert_eq!(areas.reload(&moved).unwrap().epoch(), areas.epoch());
+    assert!(areas.reload(V2).is_err());
+}
+
+#[test]
+fn reload_refuses_incompatible_changes_or_invalid_renames() {
+    let first = CatalogSnapshot::parse(V2).unwrap();
+    assert!(CatalogSnapshot::parse(SAMPLE).unwrap().reload(V2).is_err());
+    assert!(first.reload(SAMPLE).is_err());
+    for (old, new) in [
+        ("posql_reader", "another"),
+        ("id = 1,", "id = 3,"),
+        ("id = 2,", "id = 4,"),
+        ("id = 102", "id = 999"),
+        ("eq_cs_as_space", "project"),
+        ("customer_name", "other"),
+        ("nullable = true", "nullable = false"),
+        ("Regions", "Zones"),
+        (
+            "name = \"Name\"",
+            "name = \"Title\", rename_from = \"Wrong\"",
+        ),
+        ("[10, 103]", "[10, 101]"),
+    ] {
+        let candidate = V2.replace(old, new);
+        assert_ne!(candidate, V2);
+        assert!(first.reload(&candidate).is_err(), "{old} -> {new}");
+    }
+}
+
+#[test]
+fn reordered_join_and_table_declarations_keep_the_canonical_digest_and_epoch() {
+    let (tables, first_join) = V2.split_once("[[joins]]").unwrap();
+    let second_join = "\nfrom=[10,101]\nto=[20,201]\n";
+    let source = format!("{V2}\n[[joins]]{second_join}");
+    let [header, customers, regions]: [&str; 3] = tables
+        .split("[[tables]]")
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    let reordered = format!(
+        "{header}[[tables]]{regions}\n[[tables]]{customers}\n[[joins]]{second_join}[[joins]]{first_join}"
+    );
+    let current = CatalogSnapshot::parse(&source).unwrap();
+    let next = current.reload(&reordered).unwrap();
+    assert_eq!(current.digest(), next.digest());
+    assert_eq!(current.epoch(), next.epoch());
+    assert!(current.reload(V2).is_err());
+    assert_ne!(
+        current.digest(),
+        CatalogSnapshot::parse(V2).unwrap().digest()
+    );
+}
+
+#[test]
+fn reload_adds_tables_but_never_removes_or_reassigns_a_retired_name() {
+    const TABLE: &str = r#"
+[[tables]]
+id=30
+logical=["dbo","Cities"]
+physical=["public","cities"]
+primary_key=[301]
+permissions=["select"]
+columns=[{id=301,name="Id",column="city_id",pg="int4",tds="int",nullable=false}]
+"#;
+    let current = CatalogSnapshot::parse(V2).unwrap();
+    let added = current.reload(&format!("{V2}{TABLE}")).unwrap();
+    assert_eq!(added.table("dbo", "Cities").unwrap().id, 30);
+    assert!(added.reload(V2).is_err());
+    let renamed = V2.replace(
+        "logical = [\"dbo\", \"Regions\"]",
+        "logical=[\"dbo\",\"Areas\"]\nrename_from=[\"dbo\",\"Regions\"]",
+    );
+    let areas = current.reload(&renamed).unwrap();
+    let clean = V2.replace("Regions", "Areas");
+    for bad in [
+        TABLE.replace("Cities", "rEgIoNs"),
+        TABLE.replace("301", "201"),
+        TABLE.replace("id=30\n", "id=20\n"),
+        TABLE.replace("id=30\n", "id=30\nrename_from=[\"dbo\",\"Other\"]\n"),
+        TABLE.replace("name=\"Id\"", "name=\"Id\",rename_from=\"CityId\""),
+    ] {
+        assert!(areas.reload(&format!("{clean}{bad}")).is_err(), "{bad}");
+    }
 }

@@ -88,9 +88,9 @@ impl Login {
     }
 }
 
-pub struct Request {
+pub struct Request<T = Option<i32>> {
     pub sql: String,
-    pub params: Vec<(String, Option<i32>)>,
+    pub params: Vec<(String, T)>,
     pub rpc: bool,
 }
 
@@ -102,6 +102,14 @@ pub fn decode(kind: u8, data: &[u8]) -> Result<Request, &'static str> {
 /// The SQL and all arguments still have to pass the catalog compiler.
 pub fn decode_catalog(kind: u8, data: &[u8]) -> Result<Request, &'static str> {
     decode_message(kind, data, rpc::decode_catalog)
+}
+
+/// Only for catalog format 2. Legacy profiles stay on the int-only path.
+pub fn decode_catalog_typed(
+    kind: u8,
+    data: &[u8],
+) -> Result<Request<posql_core::BindValue>, &'static str> {
+    decode_message(kind, data, rpc::decode_catalog_typed)
 }
 
 /// Exact default preamble emitted by Tedious 18.6.1. The server checks that
@@ -128,11 +136,11 @@ pub fn is_catalog_init(sql: &str) -> bool {
     ])
 }
 
-fn decode_message(
+fn decode_message<T>(
     kind: u8,
     data: &[u8],
-    decode_rpc: impl FnOnce(&[u8]) -> Result<rpc::Rpc, &'static str>,
-) -> Result<Request, &'static str> {
+    decode_rpc: impl FnOnce(&[u8]) -> Result<rpc::Rpc<T>, &'static str>,
+) -> Result<Request<T>, &'static str> {
     // ALL_HEADERS with a single transaction descriptor, no transaction,
     // one outstanding request. Do not silently ignore other session state.
     const HEADERS: [u8; 22] = [

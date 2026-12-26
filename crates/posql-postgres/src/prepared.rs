@@ -1,6 +1,6 @@
 //! Exactly one catalog statement and at most one generated table SELECT per
 //! PostgreSQL session. No bind values, rows or permission decisions are cached.
-use posql_core::{QueryPlan, Source};
+use posql_core::{BindValue, CatalogJoin, CatalogPlan, QueryPlan, Source};
 use tokio_postgres::{GenericClient, Statement, types::Type};
 
 const MAX_SQL_BYTES: usize = 8 * 1024;
@@ -17,11 +17,66 @@ pub(super) struct Relations {
     pub joined: Option<u32>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum BindKind {
+    Int,
+    NVarChar(u16),
+}
+
+impl BindKind {
+    fn of(value: &BindValue) -> Self {
+        match value {
+            BindValue::Int(_) => Self::Int,
+            BindValue::NVarChar { units, .. } => Self::NVarChar(*units),
+        }
+    }
+
+    fn pg_type(self) -> Type {
+        match self {
+            Self::Int => Type::INT4,
+            Self::NVarChar(_) => Type::TEXT,
+        }
+    }
+}
+
+struct TypedKey {
+    epoch: u64,
+    join: Option<CatalogJoin>,
+    binds: Box<[BindKind]>,
+}
+
+impl TypedKey {
+    fn new(spec: &CatalogPlan) -> Self {
+        Self {
+            epoch: spec.epoch,
+            join: spec.join,
+            binds: spec.params.iter().map(BindKind::of).collect(),
+        }
+    }
+
+    fn matches(&self, spec: &CatalogPlan, bind_types: &[Type]) -> bool {
+        self.epoch == spec.epoch
+            && self.join == spec.join
+            && self
+                .binds
+                .iter()
+                .copied()
+                .eq(spec.params.iter().map(BindKind::of))
+            && self
+                .binds
+                .iter()
+                .copied()
+                .map(BindKind::pg_type)
+                .eq(bind_types.iter().cloned())
+    }
+}
+
 struct Key {
     source: Source,
     relations: Relations,
     mapping_version: &'static str,
     sql: Box<str>,
+    typed: Option<TypedKey>,
 }
 
 impl Key {
@@ -31,6 +86,7 @@ impl Key {
             relations,
             mapping_version: plan.mapping_version,
             sql: plan.sql.as_str().into(),
+            typed: plan.catalog.as_deref().map(TypedKey::new),
         })
     }
 
@@ -39,8 +95,14 @@ impl Key {
             && self.relations == relations
             && self.mapping_version == plan.mapping_version
             && self.sql.as_ref() == plan.sql
-            && bind_types.len() == plan.params.len()
-            && bind_types.iter().all(|t| *t == Type::INT4)
+            && match (&self.typed, plan.catalog.as_deref()) {
+                (Some(key), Some(spec)) => key.matches(spec, bind_types),
+                (None, None) => {
+                    bind_types.len() == plan.params.len()
+                        && bind_types.iter().all(|t| *t == Type::INT4)
+                }
+                _ => false,
+            }
     }
 }
 
@@ -57,8 +119,17 @@ impl Prepared {
         {
             return Ok((statement.clone(), true));
         }
+        let bind_types = match plan.catalog.as_deref() {
+            Some(spec) => spec
+                .params
+                .iter()
+                .map(BindKind::of)
+                .map(BindKind::pg_type)
+                .collect(),
+            None => vec![Type::INT4; plan.params.len()],
+        };
         let statement = client
-            .prepare_typed(&plan.sql, &vec![Type::INT4; plan.params.len()])
+            .prepare_typed(&plan.sql, &bind_types)
             .await
             .map_err(|_| "PostgreSQL prepare failed")?;
         if let Some(ids) = relations {
@@ -152,6 +223,69 @@ mod tests {
             plan.source = changed;
             assert!(!key.matches(IDS, &plan, &[Type::INT4]));
         }
+    }
+
+    #[test]
+    fn typed_cache_tracks_epoch_join_and_declarations_not_values() {
+        let mut plan = plan();
+        plan.source = Source::Catalog {
+            table_id: 10,
+            digest: [1; 32],
+        };
+        plan.mapping_version = posql_core::CATALOG_MAPPING_VERSION;
+        plan.params.clear();
+        let join = CatalogJoin {
+            table_id: 20,
+            from_column: 103,
+            to_column: 201,
+            left: true,
+        };
+        let text = |units| BindValue::NVarChar { units, value: None };
+        plan.catalog = Some(Box::new(CatalogPlan {
+            epoch: 1,
+            join: Some(join),
+            params: vec![BindValue::Int(None), text(50)],
+            outputs: Vec::new(),
+        }));
+        let ids = Relations {
+            first: 11,
+            joined: Some(42),
+        };
+        let key = Key::new(ids, &plan).unwrap();
+        let types = [Type::INT4, Type::TEXT];
+        let hit = |p: &QueryPlan| key.matches(ids, p, &types);
+        assert!(hit(&plan));
+        assert!(!key.matches(ids, &plan, &[Type::TEXT, Type::INT4]));
+        let mut changed = plan.clone();
+        changed.catalog.as_mut().unwrap().params = vec![
+            BindValue::Int(Some(3)),
+            BindValue::NVarChar {
+                units: 50,
+                value: Some("X".into()),
+            },
+        ];
+        assert!(hit(&changed));
+        for other in [text(51), BindValue::Int(None)] {
+            changed.catalog.as_mut().unwrap().params[1] = other;
+            assert!(!hit(&changed));
+        }
+        for other in [
+            None,
+            Some(CatalogJoin {
+                left: false,
+                ..join
+            }),
+            Some(CatalogJoin {
+                table_id: 30,
+                ..join
+            }),
+        ] {
+            let mut changed = plan.clone();
+            changed.catalog.as_mut().unwrap().join = other;
+            assert!(!hit(&changed));
+        }
+        plan.catalog.as_mut().unwrap().epoch += 1;
+        assert!(!hit(&plan));
     }
 
     #[test]

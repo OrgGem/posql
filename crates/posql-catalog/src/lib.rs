@@ -7,10 +7,17 @@ use std::collections::HashSet;
 
 pub const MAX_BYTES: usize = 256 * 1024;
 const INVALID: &str = "Invalid catalog";
+pub type Join = ([u32; 2], [u32; 2]);
 type Result<T> = std::result::Result<T, &'static str>;
 
 #[derive(Debug)]
 pub struct CatalogSnapshot {
+    format: u32,
+    epoch: u64,
+    database_id: u32,
+    role_id: u32,
+    joins: Vec<Join>,
+    retired: HashSet<reload::Name>,
     role: String,
     tables: Vec<Table>,
     digest: [u8; 32],
@@ -18,6 +25,7 @@ pub struct CatalogSnapshot {
 
 #[derive(Debug)]
 pub struct Table {
+    rename_from: Option<[String; 2]>,
     pub id: u32,
     pub logical: [String; 2],
     pub physical: [String; 2],
@@ -27,6 +35,8 @@ pub struct Table {
 
 #[derive(Debug)]
 pub struct MappedColumn {
+    rename_from: Option<String>,
+    pub text_equality: bool,
     pub id: u32,
     pub name: String,
     pub column: String,
@@ -68,6 +78,14 @@ struct File {
     database: Database,
     role: Role,
     tables: Vec<TableSpec>,
+    joins: Option<Vec<JoinSpec>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct JoinSpec {
+    from: [u32; 2],
+    to: [u32; 2],
 }
 
 #[derive(Deserialize)]
@@ -87,6 +105,7 @@ struct Role {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TableSpec {
+    rename_from: Option<[String; 2]>,
     id: u32,
     logical: [String; 2],
     physical: [String; 2],
@@ -98,6 +117,7 @@ struct TableSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ColumnSpec {
+    rename_from: Option<String>,
     id: u32,
     name: String,
     column: String,
@@ -119,8 +139,15 @@ fn logical(s: &str) -> bool {
 }
 
 impl ColumnSpec {
-    fn validate(self) -> Result<MappedColumn> {
-        if self.id == 0 || !logical(&self.name) || !physical(&self.column) {
+    fn validate(self, format: u32) -> Result<MappedColumn> {
+        if self.id == 0
+            || !logical(&self.name)
+            || !physical(&self.column)
+            || self
+                .rename_from
+                .as_ref()
+                .is_some_and(|s| format != 2 || !logical(s))
+        {
             return Err(INVALID);
         }
         let kind = match (
@@ -134,9 +161,16 @@ impl ColumnSpec {
             ("varchar(50)", "nvarchar(50)", Some("pg_catalog.default"), Some("project")) => {
                 Kind::NVarChar
             }
+            ("varchar(50)", "nvarchar(50)", Some("pg_catalog.default"), Some("eq_cs_as_space"))
+                if format == 2 =>
+            {
+                Kind::NVarChar
+            }
             _ => return Err(INVALID),
         };
         Ok(MappedColumn {
+            rename_from: self.rename_from,
+            text_equality: self.text_ops.as_deref() == Some("eq_cs_as_space"),
             id: self.id,
             name: self.name,
             column: self.column,
@@ -147,8 +181,12 @@ impl ColumnSpec {
 }
 
 impl TableSpec {
-    fn validate(self, column_ids: &mut HashSet<u32>) -> Result<Table> {
+    fn validate(self, format: u32, column_ids: &mut HashSet<u32>) -> Result<Table> {
         if self.id == 0
+            || self
+                .rename_from
+                .as_ref()
+                .is_some_and(|pair| format != 2 || pair.iter().any(|s| !logical(s)))
             || self.permissions != ["select"]
             || self.logical.iter().any(|s| !logical(s))
             || self.physical.iter().any(|s| !physical(s))
@@ -163,7 +201,7 @@ impl TableSpec {
         let mut fields = HashSet::new();
         let mut columns = Vec::new();
         for raw in self.columns {
-            let c = raw.validate()?;
+            let c = raw.validate(format)?;
             if !column_ids.insert(c.id)
                 || !names.insert(c.name.to_ascii_lowercase())
                 || !fields.insert(c.column.clone())
@@ -184,6 +222,7 @@ impl TableSpec {
             }
         }
         Ok(Table {
+            rename_from: self.rename_from,
             id: self.id,
             logical: self.logical,
             physical: self.physical,
@@ -199,7 +238,8 @@ impl CatalogSnapshot {
             return Err(INVALID);
         }
         let file: File = toml::from_str(input).map_err(|_| INVALID)?;
-        if file.format != 1
+        if !matches!(file.format, 1 | 2)
+            || (file.format == 1 && file.joins.is_some())
             || file.profile != CATALOG_MAPPING_VERSION
             || file.database.id == 0
             || file.database.name != "Sales"
@@ -215,7 +255,7 @@ impl CatalogSnapshot {
         let mut relations = HashSet::new();
         let mut tables = Vec::new();
         for raw in file.tables {
-            let table = raw.validate(&mut column_ids)?;
+            let table = raw.validate(file.format, &mut column_ids)?;
             if !table_ids.insert(table.id)
                 || !names.insert(table.logical.each_ref().map(|s| s.to_ascii_lowercase()))
                 || !relations.insert(table.physical.clone())
@@ -225,12 +265,51 @@ impl CatalogSnapshot {
             tables.push(table);
         }
         tables.sort_by(|a, b| a.physical.cmp(&b.physical));
-        let digest = fingerprint(&file.database, &file.role, &tables);
-        Ok(Self {
+        let mut joins = Vec::new();
+        for JoinSpec { from, to } in file.joins.unwrap_or_default() {
+            if from[0] == to[0]
+                || !tables.iter().any(|t| {
+                    t.id == from[0]
+                        && t.columns
+                            .iter()
+                            .any(|c| c.id == from[1] && c.kind == Kind::Int)
+                })
+                || !tables
+                    .iter()
+                    .any(|t| t.id == to[0] && t.primary_key == [to[1]])
+            {
+                return Err(INVALID);
+            }
+            joins.push((from, to));
+        }
+        joins.sort_unstable();
+        if joins.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(INVALID);
+        }
+        let digest = fingerprint(file.format, &file.database, &file.role, &tables, &joins);
+        let mut snapshot = Self {
+            format: file.format,
+            epoch: 1,
+            database_id: file.database.id,
+            role_id: file.role.id,
+            joins,
+            retired: HashSet::new(),
             role: file.role.postgres,
             tables,
             digest,
-        })
+        };
+        snapshot.remember_renames()?;
+        Ok(snapshot)
+    }
+
+    pub fn format(&self) -> u32 {
+        self.format
+    }
+    pub fn epoch(&self) -> u64 {
+        self.epoch
+    }
+    pub fn joins(&self) -> &[Join] {
+        &self.joins
     }
 
     pub fn tables(&self) -> &[Table] {
@@ -256,13 +335,25 @@ impl CatalogSnapshot {
 
 // Canonical representation, independent of TOML whitespace, field order and
 // declaration order. Key order is significant. Bump the domain on policy changes.
-fn fingerprint(db: &Database, role: &Role, tables: &[Table]) -> [u8; 32] {
+fn fingerprint(
+    format: u32,
+    db: &Database,
+    role: &Role,
+    tables: &[Table],
+    joins: &[Join],
+) -> [u8; 32] {
     fn string(hash: &mut Sha256, value: &str) {
         hash.update((value.len() as u32).to_be_bytes());
         hash.update(value.as_bytes());
     }
     let mut hash = Sha256::new();
-    hash.update(b"catalog-v1:1:select:int4:bool:varchar50:default:project");
+    if format == 1 {
+        hash.update(b"catalog-v1:1:select:int4:bool:varchar50:default:project");
+    } else {
+        hash.update(
+            b"catalog-v1:2:select:int4:bool:varchar50:default:project:eq_cs_as_space:fk-pk",
+        );
+    }
     hash.update(db.id.to_be_bytes());
     string(&mut hash, &db.name);
     hash.update(role.id.to_be_bytes());
@@ -288,10 +379,23 @@ fn fingerprint(db: &Database, role: &Role, tables: &[Table]) -> [u8; 32] {
                 Kind::NVarChar => 3,
             };
             hash.update([kind, c.nullable as u8]);
+            if format == 2 {
+                hash.update([c.text_equality as u8]);
+            }
+        }
+    }
+    if format == 2 {
+        hash.update((joins.len() as u32).to_be_bytes());
+        for (from, to) in joins {
+            for id in from.iter().chain(to) {
+                hash.update(id.to_be_bytes())
+            }
         }
     }
     hash.finalize().into()
 }
+
+mod reload;
 
 #[cfg(test)]
 mod tests;

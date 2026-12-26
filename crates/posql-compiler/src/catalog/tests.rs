@@ -323,3 +323,313 @@ fn mixed_paging_and_predicates_keep_rpc_and_literal_slots_distinct() {
         );
     }
 }
+
+const V2: &str = include_str!("../../../posql-catalog/src/lab-v2.toml");
+const R04: &str =
+    "SELECT [c].[Id] FROM [dbo].[Customers] AS [c] WHERE [c].[Name] = @name ORDER BY [c].[Id]";
+const R06: &str = "SELECT c.Id, r.Id AS RegionId, r.Code, r.Active
+FROM dbo.Customers AS c LEFT JOIN dbo.Regions AS r ON c.RegionId = r.Id
+WHERE c.Id <= @max ORDER BY c.Id";
+
+fn typed(sql: &str, params: &[(&str, BindValue)]) -> Result<QueryPlan> {
+    let catalog = CatalogSnapshot::parse(V2).unwrap();
+    let params: Vec<_> = params
+        .iter()
+        .map(|(n, v)| ((*n).to_owned(), v.clone()))
+        .collect();
+    compile_catalog_typed(&catalog, sql, &params)
+}
+
+fn nvarchar(units: u16, s: Option<&str>) -> BindValue {
+    BindValue::NVarChar {
+        units,
+        value: s.map(str::to_owned),
+    }
+}
+
+#[test]
+fn format_two_keeps_r01_r02_r03_plans_with_typed_parameters() {
+    for (sql, params) in [
+        (KEY, vec![("@id", None)]),
+        (TAKE, vec![("@p", Some(2))]),
+        (SKIP, vec![("@p1", Some(2)), ("@p", Some(1))]),
+    ] {
+        let old = compile(sql, &params).unwrap();
+        let params: Vec<_> = params
+            .iter()
+            .map(|(n, v)| (*n, BindValue::Int(*v)))
+            .collect();
+        let new = typed(sql, &params).unwrap();
+        assert!(old.catalog.is_none());
+        assert_eq!(new.sql, old.sql);
+        assert_eq!(new.columns, old.columns);
+        assert!(new.params.is_empty());
+        let deps = new.catalog.unwrap();
+        assert_eq!(deps.epoch, 1);
+        assert_eq!(deps.join, None);
+        assert_eq!(
+            deps.params,
+            old.params
+                .into_iter()
+                .map(BindValue::Int)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(deps.outputs.len(), old.columns.len());
+    }
+    let legacy = CatalogSnapshot::parse(LAB).unwrap();
+    assert!(compile_catalog_typed(&legacy, "SELECT Id FROM dbo.Customers", &[]).is_err());
+    assert!(compile("SELECT COUNT(*) FROM dbo.Customers", &[]).is_err());
+    assert!(compile(R06, &[("@max", Some(1))]).is_err());
+}
+
+#[test]
+fn r04_validates_utf16_without_truncating_or_changing_data() {
+    for arg in [
+        nvarchar(1, None),
+        nvarchar(1, Some("")),
+        nvarchar(1, Some("ế")),
+        nvarchar(50, Some("Huế \t  ")),
+        nvarchar(50, Some(&"🦀".repeat(25))),
+        nvarchar(4000, Some(&"🦀".repeat(2000))),
+    ] {
+        let plan = typed(R04, &[("@NAME", arg.clone())]).unwrap();
+        assert_eq!(plan.catalog.unwrap().params, [arg]);
+        assert_eq!(
+            plan.sql,
+            r#"SELECT t0."customer_id" AS "v0" FROM ONLY "public"."customers" AS t0 WHERE (pg_catalog.rtrim(t0."customer_name"::text, ' ') COLLATE pg_catalog."C") = (pg_catalog.rtrim($1::text, ' ') COLLATE pg_catalog."C") ORDER BY t0."customer_id" ASC LIMIT 1001"#
+        );
+    }
+    for arg in [
+        nvarchar(0, None),
+        nvarchar(4001, None),
+        nvarchar(1, Some("🦀")),
+        nvarchar(50, Some("a\0b")),
+        nvarchar(50, Some(&"a".repeat(51))),
+        BindValue::Int(None),
+    ] {
+        assert!(typed(R04, &[("@name", arg)]).is_err());
+    }
+    for op in ["IS NULL", "IS NOT NULL"] {
+        let query = format!("SELECT Name FROM dbo.Customers WHERE Name {op}");
+        let plan = typed(&query, &[]).unwrap();
+        assert!(!plan.sql.contains("rtrim"));
+        assert!(
+            plan.sql
+                .ends_with(&format!("WHERE t0.\"customer_name\" {op} LIMIT 1001"))
+        );
+        assert!(
+            typed(
+                &format!("SELECT Code FROM dbo.Regions WHERE Code {op}"),
+                &[]
+            )
+            .is_err()
+        );
+    }
+}
+
+#[test]
+fn mixed_bind_order_tracks_first_use_and_repeated_names() {
+    let query = "SELECT TOP (@n) Name FROM dbo.Customers WHERE (@name = Name AND Id > 2) AND Name = @Name ORDER BY Id";
+    let arg = nvarchar(50, Some("Huế"));
+    let plan = typed(
+        query,
+        &[("@NAME", arg.clone()), ("@N", BindValue::Int(Some(4)))],
+    )
+    .unwrap();
+    assert_eq!(
+        plan.catalog.unwrap().params,
+        [BindValue::Int(Some(4)), arg, BindValue::Int(Some(2))]
+    );
+    assert_eq!(plan.sql.matches("$2::text").count(), 2);
+    assert!(plan.sql.contains(" > $3::integer"));
+    assert!(plan.sql.ends_with(" LIMIT $1::integer"));
+    let p = nvarchar(50, Some("a"));
+    for query in [
+        "SELECT Id FROM dbo.Customers WHERE Name LIKE @p",
+        "SELECT Id FROM dbo.Customers WHERE Name <> @p",
+        "SELECT Id FROM dbo.Customers WHERE Name >= @p",
+        "SELECT Id FROM dbo.Customers WHERE Name = @p ORDER BY Name",
+        "SELECT Id FROM dbo.Customers WHERE Name = @p AND Id = @p",
+        "SELECT Id FROM dbo.Customers WHERE Name = [@p]",
+        "SELECT Id FROM dbo.Regions WHERE Code = @p",
+        TAKE,
+    ] {
+        assert!(typed(query, &[("@p", p.clone())]).is_err(), "{query}");
+    }
+    assert!(typed(R04, &[]).is_err());
+    assert!(typed(R04, &[("@name", p.clone()), ("@NAME", p.clone())]).is_err());
+    assert!(typed(R04, &[("@name", p.clone()), ("@unused", p)]).is_err());
+    assert!(typed("SELECT Id FROM dbo.Customers WHERE Name = N'Huế'", &[]).is_err());
+}
+
+#[test]
+fn r05_only_plain_count_star_yields_a_single_computed_column() {
+    let plan = typed(
+        "SELECT COUNT(*) FROM [dbo].[Customers] AS [c] WHERE [c].[RegionId] = @region",
+        &[("@region", BindValue::Int(Some(2)))],
+    )
+    .unwrap();
+    assert_eq!(
+        plan.sql,
+        r#"SELECT count(*)::integer AS "v0" FROM ONLY "public"."customers" AS t0 WHERE t0."region_id" = $1::integer"#
+    );
+    assert_eq!(plan.catalog.unwrap().outputs, [OutputOrigin::CountStar]);
+    assert_eq!(
+        plan.columns,
+        [Column {
+            name: String::new(),
+            kind: Kind::Int,
+            nullable: true
+        }]
+    );
+    assert_eq!(
+        typed("SELECT count(*) AS Total FROM dbo.Regions", &[])
+            .unwrap()
+            .columns[0]
+            .name,
+        "Total"
+    );
+    for query in [
+        "SELECT COUNT(Id) FROM dbo.Customers",
+        "SELECT dbo.COUNT(*) FROM dbo.Customers",
+        "SELECT COUNT_BIG(*) FROM dbo.Customers",
+        "SELECT COUNT(*) OVER () FROM dbo.Customers",
+        "SELECT COUNT(*), Id FROM dbo.Customers",
+        "SELECT COUNT(DISTINCT Id) FROM dbo.Customers",
+        "SELECT DISTINCT COUNT(*) FROM dbo.Customers",
+        "SELECT COUNT(*) FROM dbo.Customers GROUP BY Id",
+        "SELECT COUNT(*) FROM dbo.Customers ORDER BY Id",
+        "SELECT TOP (1) COUNT(*) FROM dbo.Customers ORDER BY Id",
+        "SELECT COUNT(*) FROM dbo.Customers c INNER JOIN dbo.Regions r ON c.RegionId = r.Id",
+    ] {
+        assert!(typed(query, &[]).is_err(), "{query}");
+    }
+}
+
+#[test]
+fn r06_sources_follow_logical_occurrence_and_left_join_extends_nullability() {
+    for left in [false, true] {
+        let join = if left { "LEFT" } else { "INNER" };
+        let sql = R06.replace("LEFT", join);
+        let params = [("@max", BindValue::Int(Some(4)))];
+        let plan = typed(&sql, &params).unwrap();
+        assert_eq!(
+            plan.sql,
+            format!(
+                r#"SELECT t0."customer_id" AS "v0", t1."region_id" AS "v1", t1."region_code" AS "v2", t1."is_active" AS "v3" FROM ONLY "public"."customers" AS t0 {join} JOIN ONLY "public"."regions" AS t1 ON t0."region_id" = t1."region_id" WHERE t0."customer_id" <= $1::integer ORDER BY t0."customer_id" ASC LIMIT 1001"#
+            )
+        );
+        let swapped = sql
+            .replace("c.RegionId = r.Id", "r.Id = RegionId")
+            .replace("c.", "[cust].")
+            .replace("AS c ", "AS [cust] ");
+        assert_eq!(typed(&swapped, &params).unwrap(), plan);
+        let deps = plan.catalog.unwrap();
+        assert_eq!(
+            deps.join,
+            Some(CatalogJoin {
+                table_id: 20,
+                from_column: 103,
+                to_column: 201,
+                left
+            })
+        );
+        assert_eq!(
+            deps.outputs,
+            [(0, 101), (1, 201), (1, 202), (1, 203)].map(|(occurrence, column_id)| {
+                OutputOrigin::Mapped {
+                    occurrence,
+                    column_id,
+                }
+            })
+        );
+        assert_eq!(
+            plan.columns
+                .iter()
+                .map(|c| (c.name.as_str(), c.kind, c.nullable))
+                .collect::<Vec<_>>(),
+            [
+                ("Id", Kind::Int, false),
+                ("RegionId", Kind::Int, left),
+                ("Code", Kind::NVarChar, left),
+                ("Active", Kind::Bit, left)
+            ]
+        );
+    }
+    let other = V2
+        .replace("\"customers\"", "\"zz_clients\"")
+        .replace("\"region_code\"", "\"a_code\"");
+    let catalog = CatalogSnapshot::parse(&other).unwrap();
+    let plan =
+        compile_catalog_typed(&catalog, R06, &[("@max".into(), BindValue::Int(Some(4)))]).unwrap();
+    assert!(plan.sql.contains(
+        r#"FROM ONLY "public"."zz_clients" AS t0 LEFT JOIN ONLY "public"."regions" AS t1"#
+    ));
+    assert!(plan.sql.contains(r#"t1."a_code" AS "v2""#));
+}
+
+#[test]
+fn r06_rejects_unapproved_names_and_relationships_everywhere() {
+    for (old, new) in [
+        ("LEFT JOIN", "RIGHT JOIN"),
+        ("LEFT JOIN", "FULL JOIN"),
+        ("c.Id,", "Id,"),
+        ("r.Id AS RegionId", "r.Id"),
+        ("ORDER BY c.Id", "ORDER BY Id"),
+        ("ORDER BY c.Id", "ORDER BY r.Id"),
+        ("ORDER BY c.Id", "ORDER BY c.Hidden"),
+        ("WHERE c.Id", "WHERE Id"),
+        ("WHERE c.Id", "WHERE r.Id"),
+        ("WHERE c.Id", "WHERE c.Hidden"),
+        ("WHERE c.Id", "WHERE @max"),
+        ("WHERE c.Id", "WHERE 1"),
+        ("WHERE c.Id", "WHERE 1 = 1 AND c.Id"),
+        ("c.RegionId = r.Id", "c.Hidden = r.Id"),
+        ("c.RegionId = r.Id", "c.Id = r.Id"),
+        ("c.RegionId = r.Id", "c.RegionId = r.Id AND c.Id = 1"),
+        ("AS c LEFT", "LEFT"),
+        ("AS r ON", "AS C ON"),
+        ("Regions", "Customers"),
+        ("WHERE", "INNER JOIN dbo.Customers x ON x.Id = r.Id WHERE"),
+        ("SELECT", "SELECT TOP (1)"),
+    ] {
+        let sql = R06.replace(old, new);
+        assert_ne!(sql, R06);
+        assert!(
+            typed(&sql, &[("@max", BindValue::Int(Some(1)))]).is_err(),
+            "{sql}"
+        );
+    }
+    let inner = R06.replace("LEFT JOIN", "INNER JOIN");
+    assert!(typed(&inner.replace("c.Id <= @max", "1 = 1"), &[]).is_err());
+    let reversed = inner.replace("c.Id <= @max", "@max >= c.Id");
+    assert!(typed(&reversed, &[("@max", BindValue::Int(Some(1)))]).is_ok());
+    // The left-column requirement only applies to JOIN predicates.
+    assert!(typed("SELECT Id FROM dbo.Customers WHERE 1 = 1", &[]).is_ok());
+    let no_join = V2.split("[[joins]]").next().unwrap();
+    let catalog = CatalogSnapshot::parse(no_join).unwrap();
+    assert!(
+        compile_catalog_typed(&catalog, R06, &[("@max".into(), BindValue::Int(Some(1)))]).is_err()
+    );
+}
+
+#[test]
+fn reload_changes_logical_names_and_epoch_without_remapping_the_physical_column() {
+    let first = CatalogSnapshot::parse(V2).unwrap();
+    let next = first
+        .reload(&V2.replace(
+            "name = \"Name\"",
+            "name = \"Title\", rename_from = \"Name\"",
+        ))
+        .unwrap();
+    let old = "SELECT Name FROM dbo.Customers";
+    let new = "SELECT Title FROM dbo.Customers";
+    let a = compile_catalog_typed(&first, old, &[]).unwrap();
+    let b = compile_catalog_typed(&next, new, &[]).unwrap();
+    assert_eq!(a.sql, b.sql);
+    assert_ne!(a.source, b.source);
+    assert_eq!(a.catalog.unwrap().epoch, 1);
+    assert_eq!(b.catalog.unwrap().epoch, 2);
+    assert!(compile_catalog_typed(&first, new, &[]).is_err());
+    assert!(compile_catalog_typed(&next, old, &[]).is_err());
+}
