@@ -1,0 +1,76 @@
+{
+  "milestone": "G9.5",
+  "status": "planned",
+  "clients": ["linq", "dapper", "tedious"],
+  "targets": {"combinations": 102, "variants_per_client": 140, "variants": 420},
+  "existing": [
+    {"file":"../../tests/clients/orm/cases.json","sha256":"f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e","cases":10},
+    {"file":"../g9.2/cases.json","sha256":"1cd99b3894df255457fac71b0abcf4e7c2714cf1bda6225a1e68e181cc5b1287","cases":18},
+    {"file":"../g9.3/cases.json","sha256":"d4e34a6deca955e2bcf8a5716c8c8e898c440e2d8636cedfece8edd032688630","cases":32},
+    {"file":"../g9.4/cases.json","sha256":"3fe061421febc4c3bdfc57ac959110c1ed9459e9bb313ff482faef2f5e94cbcd","cases":48}
+  ],
+  "fixture": {
+    "from": {
+      "Customers":{"file":"../g9.2/cases.json","path":"fixture.Customers"},
+      "Regions":{"file":"../g9.2/cases.json","path":"fixture.Regions"},
+      "Products":{"file":"../g9.3/cases.json","path":"fixture"},
+      "Orders":{"file":"../g9.4/cases.json","path":"fixture.Orders"},
+      "OrderLines":{"file":"../g9.4/cases.json","path":"fixture.OrderLines"},
+      "Payments":{"file":"../g9.4/cases.json","path":"fixture.Payments"}
+    },
+    "Shipments": {
+      "columns":["Id","OrderId","DeliveredDay"],
+      "rows":[
+        [201,101,5],
+        [202,101,null],
+        [203,102,null],
+        [204,104,9],
+        [205,106,4]
+      ]
+    }
+  },
+  "queries": {
+    "R27":{"params":["n"],"columns":["CustomerId"],"comparison":"ordered"},
+    "R28":{"params":["n"],"columns":["OrderId"],"comparison":"ordered"},
+    "R29":{"params":["n"],"columns":["ProductId"],"comparison":"ordered"},
+    "R30":{"params":["n"],"columns":["CustomerId"],"comparison":"ordered"},
+    "R31":{"params":["n"],"columns":["OrderId","LineCount"],"comparison":"ordered"},
+    "R32":{"params":["n"],"columns":["OrderId"],"comparison":"ordered"},
+    "R33":{"params":["n"],"columns":["OrderId"],"comparison":"ordered"},
+    "R34":{"params":["n"],"columns":["OrderId","LastDay"],"comparison":"ordered"}
+  },
+  "cases":[
+    {"id":"R27.01","args":[0],"rows":[]},
+    {"id":"R27.02","args":[1],"rows":[[1]]},
+    {"id":"R27.03","args":[4],"rows":[[1],[2],[3],[4]]},
+    {"id":"R27.04","args":[9],"rows":[[1],[2],[3],[4]]},
+    {"id":"R28.01","args":[100],"rows":[]},
+    {"id":"R28.02","args":[103],"rows":[]},
+    {"id":"R28.03","args":[104],"rows":[[104]]},
+    {"id":"R28.04","args":[106],"rows":[[104]]},
+    {"id":"R29.01","args":[0],"rows":[]},
+    {"id":"R29.02","args":[1],"rows":[[1]]},
+    {"id":"R29.03","args":[5],"rows":[[1],[2],[3],[4]]},
+    {"id":"R29.04","args":[6],"rows":[[1],[2],[3],[4],[6]]},
+    {"id":"R30.01","args":[1],"rows":[[1],[2],[4]]},
+    {"id":"R30.02","args":[2],"rows":[[1],[2],[4]]},
+    {"id":"R30.03","args":[3],"rows":[[2]]},
+    {"id":"R30.04","args":[4],"rows":[]},
+    {"id":"R31.01","args":[100],"rows":[]},
+    {"id":"R31.02","args":[101],"rows":[[101,2]]},
+    {"id":"R31.03","args":[104],"rows":[[101,2],[102,1],[103,2],[104,0]]},
+    {"id":"R31.04","args":[106],"rows":[[101,2],[102,1],[103,2],[104,0],[105,1],[106,1]]},
+    {"id":"R32.01","args":[1],"rows":[[101],[102],[103],[105],[106]]},
+    {"id":"R32.02","args":[2],"rows":[[101],[103],[106]]},
+    {"id":"R32.03","args":[3],"rows":[[103]]},
+    {"id":"R32.04","args":[4],"rows":[]},
+    {"id":"R33.01","args":[3],"rows":[]},
+    {"id":"R33.02","args":[4],"rows":[[106]]},
+    {"id":"R33.03","args":[5],"rows":[[101],[106]]},
+    {"id":"R33.04","args":[9],"rows":[[101],[104],[106]]},
+    {"id":"R34.01","args":[100],"rows":[]},
+    {"id":"R34.02","args":[101],"rows":[[101,5]]},
+    {"id":"R34.03","args":[104],"rows":[[101,5],[102,null],[103,null],[104,9]]},
+    {"id":"R34.04","args":[106],"rows":[[101,5],[102,null],[103,null],[104,9],[105,null],[106,4]]}
+  ]
+}

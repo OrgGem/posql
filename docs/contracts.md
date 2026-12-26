@@ -4,6 +4,18 @@
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
+## v0.12 · CHG-012
+
+**Dự thảo cho [G9.5](g9.5.md)**, chỉ khi chọn format 5. Hợp đồng đang chạy của format 4 vẫn là [v0.11](#v011--chg-011). [Quyết định đề xuất](decisions/0011-g95.md) · [Điểm bàn giao](coordination.md#chg-012) · [Đối chiếu metadata và slot](g9.5/acceptance.md#metadata-và-tham-số).
+
+| Biên | Điều kiện trước khi ghép |
+|---|---|
+| A → B | Một SQLBatch hoặc RPC đã giải mã, một tập bind có kiểu kể cả NULL, snapshot bất biến. Không phát sinh lệnh cho từng dòng ngoài |
+| D → A/B/C | `ScopedPlan` phân biệt SELECT cha, tương quan, IN, scalar, CTE và nguồn từng cột. Loại trừ đồng thời `join` hoặc `relation`. Lệnh phẳng giữ dạng của G9.4 |
+| B → C | Một SQL có bind, thứ tự slot toàn câu, nguồn vật lý có thứ tự, cạnh FK, phụ thuộc và nguồn đầu ra. Không chuyển AST thô. C kiểm độc lập cả nguồn không trả hàng |
+| C → A | Một schema cuối đã xác minh. COUNT int có cờ nullable, MAX và scalar rỗng có thể NULL. Không tự chọn một hàng khi scalar trả nhiều. Chỉ giới hạn trên kết quả cuối |
+| A/C → D | 50001 khi từ chối lệnh đủ khung trước PG. 50002 cho lỗi thực thi gồm cardinality và tràn kết quả. Ghi riêng trạng thái ATTENTION, rollback, đóng phiên và tài nguyên còn lại |
+
 ## v0.11 · CHG-011
 
 **Áp dụng từ [G9.4](g9.4/results.md) với catalog format 4.** Giữ v0.10 với binary G9.3. [ADR 0010](decisions/0010-g94.md) · [Sáu bảng](g9.4/fixture.md) · [Điểm bàn giao](coordination.md#chg-011) · [Kiểm giao diện](g9.4/acceptance.md#metadata-và-tham-số).

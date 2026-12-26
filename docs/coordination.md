@@ -2,7 +2,7 @@
 
 ## Điều phối G9
 
-**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.4](status.md#đồng-bộ-review-g94) và [kết quả đồng bộ G9.3](status.md#đồng-bộ-review-g93). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
+**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.5](status.md#đồng-bộ-review-g95) và [kết quả đồng bộ G9.4](status.md#đồng-bộ-review-g94). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
 
 [Hướng sản phẩm](roadmap.md) · [Lịch theo chức năng](g9.md) · [Bằng chứng ban đầu](g9/baseline.md) · [Cấu trúc Rust](architecture.md#g9--kiến-trúc-rust)
 
@@ -15,9 +15,18 @@
 | G9.2 | A/B/C giao bind chuỗi, JOIN, COUNT, đổi catalog còn phiên cũ | D kiểm R01–R06, thay schema, thu hồi quyền và hoàn tác cấu hình |
 | [G9.3](g9.3.md) | D khóa kiểu và dữ liệu, A/B/C giao từng họ kiểu, cây biểu thức và chứng minh miền vật lý | D kiểm R01–R14, điều kiện dừng theo S0–S6 và đường lui về format 2 |
 | [G9.4](g9.4.md) | D phát hành core, A kiểm TDS, B phân giải và C xác minh toàn bộ nguồn dưới khóa | D đối chiếu 324 ca, kiểm riêng giới hạn, hai image và quay lui G9.3. Bàn giao [BENCH-94](g9.4/performance.md) riêng từ S0 |
-| G9.5 | A/B/C mở từng hàng của [ma trận](g9/coverage.md) | D kiểm đủ giá trị, kiểu, lỗi, hủy, dọn và ca ngoài phạm vi trước khi mở hàng kế |
+| [G9.5](g9.5.md) | A/B/C kiểm phạm vi tên, slot, kiểu, quyền và vòng đời truy vấn lồng. D giao kiểu chung và đối chứng | D kiểm 420 ca, 16 lần CTE, thêm bảng không đổi binary, quay lui và [BENCH-95](g9.5/performance.md) |
 
 Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
+
+### CHG-012
+
+**[G9.5 · Đề xuất](g9.5.md)** · [v0.12](contracts.md#v012--chg-012) · [ADR 0011](decisions/0011-g95.md) · [Sổ bàn giao](status.md#bàn-giao-g95). D khóa SHA kế hoạch và giao commit core build được, A/B/C ghi commit phụ thuộc vào sổ trước khi nhận. Không tự ghép cả nhánh khác để lấy một kiểu dùng chung. Khi cần thay giao diện, D cập nhật ví dụ, ca từ chối và trạng thái các nhánh bị ảnh hưởng.
+
+Mỗi bước S0–S6 có một dòng tổng hợp và một bản ghi cho từng lỗi. Ghi `bước / mã việc và ca / chủ trì / SHA nguồn, phụ thuộc và bản ghép / client / digest và epoch / kiểu, slot, phạm vi, nguồn / kỳ vọng / quan sát tại tầng đầu tiên sai / lệnh lab / bằng chứng / quyết định / người nhận`. Với phép đo ghi thêm profile, mã mốc, hash A/B, nhóm, số mẫu và kết luận. Không lưu bind thực của ứng dụng.
+
+- A và B xác nhận lệnh nhận trên dây trước khi D kết luận lỗi parser. B và C xác nhận schema kể cả khi rỗng trước khi A chốt token. C và A xác nhận rút phiên trước khi D chuyển binary.
+- D kiểm đủ 12 cặp [nguồn và review](branch-review.md#kiểm-tra-từ-github) khi nhận việc, mỗi 15 phút, trước và sau push, trước ghép và bàn giao. Đổi hành vi, SHA hoặc dữ liệu thì đánh dấu lại các ca cần chạy. Review thiếu vẫn là đang chờ.
 
 ### CHG-011
 

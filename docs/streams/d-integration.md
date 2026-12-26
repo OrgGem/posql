@@ -24,8 +24,21 @@
 | D92.1–D92.4 | Đã kiểm trên bản ghép | [Hợp đồng](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
 | D93.1–D93.4 | Đã kiểm bản ghép trong lab | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
 | D94.1–D94.5 | [Đã ghép S6](../g9.4/results.md) | Gốc `d29c78c`, chương trình đo Rust và ba client | [Core, ứng dụng, bộ đo Rust và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
+| D95.1–D95.5 | Đề xuất | [CHG-012](../coordination.md#chg-012) | [Core, ứng dụng và bản ghép](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.5
+
+[Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95). Nhánh dự kiến `g95/d-integration` lấy SHA kế hoạch khi chốt. Đọc `review/g95/d-integration`, ghi riêng SHA phụ thuộc. Chưa triển khai.
+
+| Mã việc | Thực hiện | Bàn giao và kiểm lại |
+|---|---|---|
+| D95.1 · S0 · BASE-95 | Khóa SHA phát triển, commit giao diện Rust tối thiểu build được, digest, phiên bản và dữ liệu. Xác minh lại G9.4 trước khi đổi format. | A/B/C nhận cùng commit, ví dụ input, nguồn, slot và output. Chặn ghép nếu 324 ca cũ đổi hành vi. |
+| D95.2 · S1–S4 · PRED-95, SCALAR-95 | Chạy ba client theo thứ tự 372, 396, 396, 420 ca. Từ S3 thêm 16 lần CTE bằng hai client. S4 thêm bảng qua cấu hình, kiểm hash cùng binary. | Giao cho luồng sở hữu ca tái hiện nhỏ nhất và nơi sai đầu tiên. Không thay phép đọc bằng tính toán ở client. |
+| D95.3 · S5 · BACK-95 | Dựng reader dài, đổi cấu hình, thử ngắt, rút phiên, quay về G9.4 và chạy lại 324 ca. Kiểm cả hai database lab. | A/C xác nhận hết giao dịch. B kiểm digest v4. D lưu hash, OID và bằng chứng readiness. |
+| D95.4 · S6 · LAB-95 | Ghép tại `g95/integration`, ghi SHA từng nguồn, chạy lại workspace, fixture, 53 bước, các nhóm ngoài ma trận, hai image × năm format. Xác minh bộ hồ sơ từ clone sạch. | Giao sổ ca, review, hướng dẫn lặp, việc chưa đạt và quyết định riêng về chức năng, đo và tương thích. |
+| D95.5 · S0–S6 · BENCH-95 | Duy trì CLI Rust và worker lab, kiểm đủ 14 hồ sơ BENCH-94, khóa lịch mới, nhóm hiệu chuẩn theo bước. S0 có 90 lượt. S5 thử resume. S6 có 681 lượt. | A/B/C nhận thời gian, số mẫu, trạng thái từng nhóm và cách lặp lại. Không chạy PERF-08 hoặc 207 đường. |
 
 ## Bàn giao G9.4
 

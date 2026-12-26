@@ -1,0 +1,17 @@
+# Appendix to the six-table lab TOML. The compiler control uses format 4.
+# The proposed runtime uses format 5 and the same table / column IDs.
+[[tables]]
+id = 70
+logical = ["dbo", "Shipments"]
+physical = ["public", "shipments"]
+primary_key = [701]
+permissions = ["select"]
+columns = [
+  { id = 701, name = "Id", column = "shipment_id", pg = "int4", tds = "int", nullable = false },
+  { id = 702, name = "OrderId", column = "order_id", pg = "int4", tds = "int", nullable = false },
+  { id = 703, name = "DeliveredDay", column = "delivered_day", pg = "int4", tds = "int", nullable = true }
+]
+
+[[joins]]
+from = [70, 702]
+to = [40, 401]

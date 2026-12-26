@@ -2,6 +2,8 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
+**[Kế hoạch G9.5 · Truy vấn lồng bằng Rust](docs/g9.5.md)** trên nền [năm nhánh G9.4 đã push](docs/status.md#đồng-bộ-review-g94). Mục tiêu tiếp theo là 420 ca trên ba client, thêm 16 ca CTE độc lập và thử mở rộng catalog bằng cấu hình. [Kiểm tra đầu vào](docs/g9.5/acceptance.md) · [Kế hoạch đo từ S0](docs/g9.5/performance.md) · [Sổ nhánh](docs/status.md#đồng-bộ-review-g95).
+
 **[G9.4 · Đọc hóa đơn qua TDS bằng Rust](docs/g9.4/results.md)** đã kiểm **324/324 biến thể** trên sáu bảng với EF Core LINQ, Dapper và Tedious. Format 4 hỗ trợ JOIN gồm cả tự nối, nhóm, HAVING, DISTINCT và các phép tập hợp có giới hạn. Xem [cách chạy](docs/g9.4/runbook.md), [BENCH-94](docs/performance/README.md), [nhánh và review](docs/status.md#đồng-bộ-review-g94) và [bàn giao](docs/status.md#bàn-giao-g94). Gateway vẫn chỉ đọc trong lab. Hoãn 207 đường PERF-08, staging mở 0/11.
 
 **[G9.3 · Đọc dữ liệu có kiểu bằng Rust](docs/g9.3/results.md).** PoSQL nhận TDS qua TLS, phân giải T-SQL theo catalog rồi gửi SQL đã tham số hóa tới PostgreSQL. Trong lab, EF Core LINQ, Dapper và Tedious đọc đúng **180/180 biến thể** trên Customers, Regions và Products. Mỗi client chạy 14 nghiệp vụ từ tra cứu và phân trang đến lọc khoảng ngày, so giá và tính giá trị mặc định cho cột NULL.

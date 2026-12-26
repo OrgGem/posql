@@ -2,6 +2,8 @@
 
 ## G9 · Kiến trúc Rust
 
+**[G9.5 · Đề xuất](g9.5.md#kiến-trúc-và-thư-mục)** mở format 5. [ADR 0011](decisions/0011-g95.md) tách phạm vi tên, liên kết tương quan và bảng vật lý. Cùng một cây đã kiểm sinh một câu PostgreSQL có bind và một schema kết quả. CTE không có quyền riêng. C xác minh nguồn tới bảng cơ sở trước metadata. [Giao diện Rust](contracts.md#v012--chg-012).
+
 **[G9.4](g9.4.md#kiến-trúc-và-thư-mục)** giữ sáu crate Rust của dịch vụ. Thêm [`posql-bench`](g9.4/performance.md#công-cụ-và-trách-nhiệm) vào workspace để điều phối lab từ S0. Công cụ chạy ngoài gateway và không đi vào image dịch vụ. [ADR 0010](decisions/0010-g94.md) phân biệt nguồn theo bí danh SQL với bảng vật lý duy nhất cần khóa. Hai nhánh tập hợp có phạm vi tên riêng, dùng chung các slot và một giao dịch chỉ đọc. [Hợp đồng v0.11](contracts.md#v011--chg-011) chỉ áp dụng khi chọn format 4.
 
 **[G9.3](g9.3.md#kiến-trúc-và-ranh-giới-thư-mục)** giữ sáu crate và bổ sung thông tin kiểu, nguồn biểu thức và miền vật lý xuyên suốt từ TDS tới PostgreSQL. [ADR 0009](decisions/0009-g93.md) áp dụng trong [CHG-010](contracts.md#v010--chg-010). [Format 3](g9.3/runbook.md) giữ kiểu của tham số NULL, nguồn biểu thức và danh sách cột phụ thuộc, kiểm ràng buộc trên PG 17.12 trước khi trả metadata. [Bản ghép G9.2](g9.2/results.md) vẫn dùng hợp đồng v0.9.

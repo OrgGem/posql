@@ -1,6 +1,8 @@
 # Kế hoạch triển khai và nghiệm thu
 
-**Giới hạn tài liệu** — Đây là mục lục các mốc. Khi review một kế hoạch, chỉ xét thay đổi của mốc đang làm theo [khối giới hạn ở đầu kế hoạch](g9.4.md#giới-hạn-kế-hoạch-và-review). Từ G9.2, dùng [mẫu chung](branch-review.md#mẫu-đầu-kế-hoạch) và đăng ký cả nhánh kế hoạch lẫn nhánh code trước khi tách luồng.
+**Giới hạn tài liệu** — Đây là mục lục các mốc. Khi review một kế hoạch, chỉ xét thay đổi của mốc đang làm theo [khối giới hạn ở đầu kế hoạch](g9.5.md#giới-hạn-kế-hoạch-và-review). Từ G9.2, dùng [mẫu chung](branch-review.md#mẫu-đầu-kế-hoạch) và đăng ký cả nhánh kế hoạch lẫn nhánh code trước khi tách luồng.
+
+**[G9.5 · Truy vấn lồng và bảng thứ bảy](g9.5.md)** đang lập kế hoạch. [Bốn luồng và lịch ghép](g9.5.md#trình-tự-ghép) · [ADR 0011](decisions/0011-g95.md) · [Kiểm dữ liệu](g9.5/fixture.md) · [Điều kiện nghiệm thu](g9.5/acceptance.md) · [BENCH-95](g9.5/performance.md) · [Sổ nhánh](status.md#đồng-bộ-review-g95).
 
 **[G9.4 · Bốn luồng Rust](g9.4.md)** đã ghép tại `4183949`. [Nghiệm thu chức năng](g9.4/results.md) gồm 78 tổ hợp, 324 biến thể qua ba client, 53 bước hồi quy và hai image trên bốn format. [Hồ sơ BENCH-94](g9.4/results.md#bench-94) được đánh giá riêng. Tiếp tục hoãn 207 đường PERF-08 và để mở staging.
 

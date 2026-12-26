@@ -24,8 +24,21 @@
 | B92.1–B92.4 | Đã kiểm hai crate Rust và bản ghép | [ADR 0008](../decisions/0008-g92.md), hợp đồng Rust của D và mẫu truy vấn do client sinh | Bind có kiểu, so sánh chuỗi theo chính sách, COUNT, JOIN và kiểm thay đổi catalog | [R01–R06 và nạp nóng](../g9.2/acceptance.md) |
 | B93.1–B93.4 | Đã kiểm hai crate Rust | [ADR 0009](../decisions/0009-g93.md), kiểu của D và bind của A | Catalog format 3, cây biểu thức, SQL và nguồn cột | [R01–R14, MAP-93, EXPR-93, LIMIT-93](../g9.3/acceptance.md) |
 | B94.1–B94.5 | Đã kiểm hai crate Rust tại `b97d787` | [ADR 0010](../decisions/0010-g94.md), core của D, bind của A | [Catalog, phân giải và phát SQL](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
+| B95.1–B95.5 | Đề xuất | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.5
+
+[Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95). Nhánh dự kiến `g95/b-compiler` lấy SHA kế hoạch khi chốt. Đọc `review/g95/b-compiler`, ghi riêng SHA phụ thuộc. Chưa triển khai.
+
+| Mã việc | Thực hiện | Bàn giao và kiểm lại |
+|---|---|---|
+| B95.1 · S0 · MAP-95 | Định nghĩa format 5 qua danh sách phiên bản tường minh. Kiểm digest cũ, cấu hình sáu và bảy bảng. Thử parser trước khi bật compiler. | D nhận cấu hình đã kiểm, C xác nhận PK/FK và nguồn. Giữ kết quả của preflight trên v4. |
+| B95.2 · S1 · SCOPE-95 | Tạo phạm vi theo SELECT, điều kiện tồn tại, IN và NOT IN. Tách cột của cha khỏi cột cục bộ. Giữ một bộ đếm và một bảng slot. | A nhận metadata. C nhận cạnh có hướng và mọi cột phụ thuộc kể cả khi nhánh rỗng. D kiểm R27–R30 và NULL của Payments. |
+| B95.3 · S2–S3 · SCALAR-95, CTE-95 | Phân giải COUNT, MAX và cột đơn có thể trả nhiều hàng. Xử lý định nghĩa CTE theo thứ tự. Kiểm ordinal, alias trùng, cột chưa công bố, chu kỳ và DML. | C đối chiếu SQL với nguồn thực. A nhận cấp NULL và nhãn ngoài. D kiểm đúng 21000 khi PG báo nhiều hàng. |
+| B95.4 · S4–S6 · EXT-95, LIMIT-95 | Dùng lại resolver cho bảng có ID khác. Tạo ca hai anh em trùng alias, kiểm cận và vượt ngân sách nhiều tầng, từ chối trộn với JOIN hoặc set. | D nhận AST tối thiểu, lý do 50001, hash cấu hình và bằng chứng không đổi binary. |
+| B95.5 · S0–S6 · BENCH-95 | Chụp riêng parse, phân giải, phát SQL, số scope, số slot và chữ ký trên dữ liệu tổng hợp. Không ghi SQL ứng dụng thật. | C nhận SQL mẫu thực phát để kiểm custom/generic plan. D phân biệt mốc mới và thay đổi từ compiler. |
 
 ## Bàn giao G9.4
 

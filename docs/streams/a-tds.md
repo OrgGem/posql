@@ -27,8 +27,21 @@
 | A92.4 · Ngày 9–11 | Đã kiểm Rust và bản ghép | B kiểm bản mới, C xác nhận COMMIT | Nạp lại, rút phiên cũ và giao D lịch kiểm tranh chấp | SIGHUP, ATTENTION, SIGTERM |
 | A93.1–A93.4 | Đã kiểm Rust và STREAM-93 trong lab | D giao kiểu và mẫu RPC, B giao schema, C giao hàng và lỗi | [Bind, byte TDS và vòng đời phiên](#bàn-giao-g93) | R01–R14 và các nhóm kiểm riêng |
 | A94.1–A94.5 | Đã kiểm Rust, RPC và TLS trong lab | D giao core, B giao cột, C giao dạng lỗi | [TDS, RPC, metadata và phiên](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
+| A95.1–A95.5 | Đề xuất | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.5
+
+[Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95). Nhánh dự kiến `g95/a-tds` lấy SHA kế hoạch khi chốt. Đọc `review/g95/a-tds`, ghi riêng SHA phụ thuộc. Chưa triển khai.
+
+| Mã việc | Thực hiện | Bàn giao và kiểm lại |
+|---|---|---|
+| A95.1 · S0 · BASE-95 | Kiểm RPC và SQLBatch khi chọn v5. Tách thời gian kết nối, giải mã và lệnh. Dùng fake executor để chắc chắn lệnh bị từ chối không chạy PG. | B nhận danh sách kiểu và cờ phiên. D nhận hành vi v1–4 trước khi mở mới. |
+| A95.2 · S1–S2 · META-95 | Lập vector byte độc lập cho R27–R32, gồm COUNT rỗng, ID bắt buộc, một bind int và nhiều slot hằng. Thử sai tên, trùng và NULL có kiểu. | B đối chiếu thứ tự bind. D nhận metadata, NOCOUNT hai trạng thái và lỗi 50001 còn dùng được phiên. |
+| A95.3 · S3–S4 · CTE-95 | T1/T2 từng câu riêng. Kiểm cả SQLBatch dùng hằng và RPC. Đọc R33/R34, phân biệt NULL và 0. Giữ phiên cũ khi đổi tên cột với đồ thị bất biến. | D nhận đúng một bộ kết quả, không lộ tên CTE nội bộ. C xác nhận epoch và kiểu khi rỗng. |
+| A95.4 · S5–S6 · STREAM-95 | Kiểm lỗi scalar nhiều dòng, đọc chậm, cận byte, ATTENTION, ngắt và SIGTERM cùng C. Không báo DONE thành công sau lỗi. | D nhận số phiên, token lỗi, thứ tự hủy và dọn. Dừng nếu làm hỏng phiên khác. |
+| A95.5 · S0–S6 · BENCH-95 | Đo riêng decode, hàng đầu, ghi TLS và DONE. Không suy thời gian hàng đầu từ EF ToListAsync. Tắt quan sát chi tiết trong lượt chấm. | C nhận thời gian chờ hàng. D nhận đối chứng cho R16/R17 và các ca lồng. |
 
 ## Bàn giao G9.4
 
