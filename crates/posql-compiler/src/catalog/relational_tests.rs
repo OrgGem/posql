@@ -215,3 +215,131 @@ fn six_sources_and_eight_order_keys_are_the_boundary() {
     assert!(query(eight).is_ok());
     assert!(query(&format!("{eight},o.Id")).is_err());
 }
+const R19:&str = "SELECT [o].[OrderId], COALESCE(SUM([o].[Quantity]), 0) AS [Units], COALESCE(SUM([o].[LineTotal]), 0.0) AS [Total], MIN([o].[Quantity]) AS [Low], MAX([o].[Quantity]) AS [High]
+FROM [dbo].[OrderLines] AS [o]
+WHERE [o].[OrderId] <= @n
+GROUP BY [o].[OrderId]
+ORDER BY [o].[OrderId]";
+const R20: &str = "SELECT [o].[CustomerId], COUNT(*) AS [Orders]
+FROM [dbo].[Orders] AS [o]
+GROUP BY [o].[CustomerId]
+HAVING COUNT(*) >= @n
+ORDER BY [o].[CustomerId]";
+
+#[test]
+fn ef_sums_keep_decimal_zero_exact_and_having_counts_after_grouping() {
+    use posql_core::{ComputeOp, Value};
+    let p = bound(R19).unwrap();
+    assert!(shape(&p).grouped);
+    assert_eq!(nulls(&p), [false, false, false, true, true]);
+    let money = Kind::Decimal {
+        precision: 38,
+        scale: 2,
+    };
+    let c = p.catalog.as_ref().unwrap();
+    assert_eq!(
+        c.params,
+        [
+            BindValue::Int(Some(0)),
+            BindValue::new(money, Value::Decimal(0)).unwrap(),
+            BindValue::Int(None)
+        ]
+    );
+    assert_eq!(
+        c.outputs[2],
+        OutputOrigin::Computed {
+            op: ComputeOp::SumOrZero,
+            kind: money,
+            nullable: false,
+            columns: vec![(0, 505)],
+            slots: vec![2]
+        }
+    );
+    assert!(p.sql.contains(
+        r#"COALESCE(sum(t0."line_total")::numeric(38,2), $2::numeric(38,2))::numeric(38,2)"#
+    ));
+    assert!(p.sql.ends_with(r#"WHERE t0."order_id" <= $3::integer GROUP BY t0."order_id" ORDER BY t0."order_id" ASC LIMIT 1001"#));
+    let counted = bound(R20).unwrap();
+    assert_eq!(nulls(&counted), [false, true]);
+    assert_eq!(
+        counted.catalog.as_ref().unwrap().outputs[1],
+        OutputOrigin::CountStar
+    );
+    assert!(
+        counted.sql.contains(
+            r#"GROUP BY t0."customer_id" HAVING count(*)::integer >= $1::integer ORDER BY"#
+        )
+    );
+    assert_eq!(counted.sql.matches("count(*)::integer").count(), 2);
+    for sql in [R19, R20] {
+        assert!(read(V3, sql, &[("@n".into(), BindValue::Int(None))]).is_err());
+    }
+}
+
+#[test]
+fn aggregate_lineage_includes_inputs_referenced_only_from_having_or_where() {
+    let sql = "SELECT c.Id, COUNT(o.Id) AS K, SUM(l.Quantity) AS Q, COUNT(*) AS RowsInGroup
+               FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId
+               LEFT JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE c.RegionId IS NOT NULL
+               GROUP BY c.Id HAVING MAX(l.LineNo)>@n AND COUNT(l.ProductId)>0 ORDER BY Q DESC,c.Id";
+    let p = bound(sql).unwrap();
+    assert!(shape(&p).grouped);
+    let cat = p.catalog.as_ref().unwrap();
+    assert_eq!(cat.params, [BindValue::Int(None), BindValue::Int(Some(0))]);
+    for key in [(0, 103), (2, 502), (2, 503)] {
+        assert!(cat.dependencies.contains(&key));
+    }
+    assert!(p.sql.contains(r#"count(t1."order_id")::integer"#));
+    assert!(
+        p.sql
+            .contains(r#"ORDER BY "v2" DESC NULLS LAST, t0."customer_id" ASC"#)
+    );
+    assert_eq!(p.sql.matches("LIMIT").count(), 1);
+    let single=query("SELECT SUM(Stock) AS A, MIN(Published) AS B, MAX(Updated) AS C, COALESCE(SUM(Sku),0) AS D FROM dbo.Products").unwrap();
+    assert!(!shape(&single).grouped);
+    assert_eq!(nulls(&single), [true, true, true, false]);
+    assert_eq!(single.columns[0].kind, Kind::Int);
+    assert!(single.sql.contains(r#"max(t0."updated_at")::timestamp(3)"#));
+    assert_eq!(single.catalog.unwrap().params[0].kind(), Kind::BigInt);
+    let key = query(
+        "SELECT COALESCE(RegionId,0) AS K, COUNT(*) AS C FROM dbo.Customers GROUP BY RegionId",
+    )
+    .unwrap();
+    assert!(key.sql.contains(" GROUP BY "));
+}
+
+#[test]
+fn grouping_scope_checks_columns_inside_scalars_and_rejects_all_unsafe_aggregates() {
+    for sql in [
+        "SELECT Id,CustomerId FROM dbo.Orders GROUP BY Id",
+        "SELECT COUNT(*) AS C,CustomerId FROM dbo.Orders",
+        "SELECT Id,COALESCE(CustomerId,1) AS Q FROM dbo.Orders GROUP BY Id",
+        "SELECT Id,CASE WHEN PreviousOrderId IS NULL THEN 1 ELSE 2 END AS Q FROM dbo.Orders GROUP BY Id",
+        "SELECT Id FROM dbo.Orders GROUP BY Id ORDER BY CustomerId",
+        "SELECT Id FROM dbo.Orders GROUP BY Id HAVING CustomerId>0",
+        "SELECT Id FROM dbo.Orders GROUP BY Id HAVING COUNT(Secret)>0",
+        "SELECT Id FROM dbo.Orders GROUP BY Id HAVING 1=1",
+        "SELECT Id FROM dbo.Orders GROUP BY Id HAVING COUNT(*)>Id",
+        "SELECT Id FROM dbo.Orders GROUP BY Id, Id",
+        "SELECT Label FROM dbo.Products GROUP BY Label",
+        "SELECT SUM(Tier) OVER () AS X FROM dbo.Products",
+        "SELECT SUM(Active) AS X FROM dbo.Products",
+        "SELECT MAX(Label) AS X FROM dbo.Products",
+        "SELECT MIN(Ratio) AS X FROM dbo.Products",
+        "SELECT SUM(MIN(Id)) AS X FROM dbo.Products",
+        "SELECT COUNT(DISTINCT Id) AS X FROM dbo.Products",
+        "SELECT COUNT(*) AS X FROM dbo.Products GROUP BY ROLLUP(Id)",
+        "SELECT COALESCE(SUM(Price),1) AS X FROM dbo.Products",
+        "SELECT COALESCE(SUM(Price),0.00) AS X FROM dbo.Products",
+        "SELECT COALESCE(SUM(Id),0.0) AS X FROM dbo.Products",
+        "SELECT TOP 3 Id FROM dbo.Products GROUP BY Id ORDER BY Id",
+        "SELECT TOP 2 COUNT(*) AS X FROM dbo.Products ORDER BY Id",
+        "SELECT Id, COUNT(*) FROM dbo.Products GROUP BY Id",
+    ] {
+        assert!(query(sql).is_err(), "{sql}");
+    }
+    let eight =
+        "SELECT Id FROM dbo.Products GROUP BY Id,Sku,Tier,Stock,Active,Price,Published,Updated";
+    assert!(query(eight).is_ok());
+    assert!(query(&format!("{eight},Id")).is_err());
+}

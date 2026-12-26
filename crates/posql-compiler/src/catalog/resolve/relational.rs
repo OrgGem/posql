@@ -1,6 +1,11 @@
 //! Format 4 relational planning. Resolve every client identifier to a field
 //! and every literal to a typed position before the PostgreSQL emission pass.
+mod group;
+mod having;
 mod sources;
+
+use group::{Aggregate, GroupScope};
+use having::Having;
 
 use super::{Bindings, Relation, identifier, typed::ExprScope};
 use crate::catalog::{
@@ -18,7 +23,15 @@ use sqlparser::ast::{Expr, OrderBy, OrderByKind, OrderBySort, Query, Select, Sel
 use std::fmt::Write;
 
 pub(in crate::catalog) fn applies(query: &Query) -> bool {
-    matches!(query.body.as_ref(), SetExpr::Select(s) if s.from.iter().any(|t| !t.joins.is_empty()))
+    match query.body.as_ref() {
+        SetExpr::Select(s) => {
+            s.from.iter().any(|t| !t.joins.is_empty())
+                || s.having.is_some()
+                || !matches!(&s.group_by, sqlparser::ast::GroupByExpr::Expressions(v,_) if v.is_empty())
+                || s.projection.iter().any(group::projected)
+        }
+        _ => false,
+    }
 }
 
 pub(in crate::catalog) fn compile(
@@ -26,7 +39,12 @@ pub(in crate::catalog) fn compile(
     query: &Query,
     params: &[(String, BindValue)],
 ) -> Result<QueryPlan> {
-    let select = crate::simple_select(query)?;
+    if query.limit_clause.is_some() || query.fetch.is_some() {
+        return Err(UNSUPPORTED);
+    }
+    let SetExpr::Select(select) = crate::query_body(query)? else {
+        return Err(UNSUPPORTED);
+    };
     let mut binds = Bindings::new(params, true);
     let plan = BoundSelect::resolve(catalog, select, query.order_by.as_ref(), &mut binds)?;
     let params = binds.finish()?;
@@ -36,6 +54,7 @@ pub(in crate::catalog) fn compile(
 enum Value<'a> {
     Field(FieldRef<'a>),
     Scalar(Scalar<'a>),
+    Aggregate(Aggregate<'a>),
 }
 
 struct Item<'a> {
@@ -45,7 +64,7 @@ struct Item<'a> {
 
 impl<'a> Item<'a> {
     fn resolve(
-        scope: &Visible<'_, 'a, '_>,
+        scope: &GroupScope<'_, 'a, '_>,
         item: &SelectItem,
         binds: &mut Bindings<'_>,
     ) -> Result<Self> {
@@ -64,6 +83,20 @@ impl<'a> Item<'a> {
                     nullable: field.column.nullable || scope.extended(field.occurrence),
                 },
                 value: Value::Field(field),
+            })
+        } else if let Some(agg) = Aggregate::parse(scope.input, expr, binds, 1)? {
+            let name = match alias {
+                Some(name) => name,
+                None if agg.count_star() => "",
+                None => return Err(UNSUPPORTED),
+            };
+            Ok(Self {
+                column: Column {
+                    name: name.to_owned(),
+                    kind: agg.kind,
+                    nullable: agg.nullable(),
+                },
+                value: Value::Aggregate(agg),
             })
         } else {
             let scalar = scope.scalar(expr, binds, 1)?;
@@ -204,6 +237,8 @@ struct BoundSelect<'a> {
     joins: Vec<(RelationJoin, Condition<'a>)>,
     filter: Option<Condition<'a>>,
     order: Vec<Sort<'a>>,
+    keys: Vec<FieldRef<'a>>,
+    having: Option<Having<'a>>,
 }
 
 impl<'a> BoundSelect<'a> {
@@ -213,14 +248,27 @@ impl<'a> BoundSelect<'a> {
         order: Option<&OrderBy>,
         binds: &mut Bindings<'_>,
     ) -> Result<Self> {
-        if select.top.is_some() {
+        if select.top.is_some() || select.distinct.is_some() {
             return Err(UNSUPPORTED);
         }
         let sources = Sources::parse(catalog, &select.from, 0)?;
         let scope = sources.scope();
+        // Grouping keys cannot consume slots, resolve them first so that
+        // nested CASE and COALESCE use the same restricted column scope.
+        let keys = group::keys(&scope, crate::validate_select(select)?, binds)?;
+        let grouped = !keys.is_empty()
+            || select.having.is_some()
+            || select.projection.iter().any(group::projected);
+        let projected = GroupScope {
+            input: &scope,
+            keys: grouped.then_some(keys.as_slice()),
+        };
         let mut items: Vec<Item> = Vec::with_capacity(select.projection.len());
         for expr in &select.projection {
-            let item = Item::resolve(&scope, expr, binds)?;
+            let item = Item::resolve(&projected, expr, binds)?;
+            if item.column.name.is_empty() && select.projection.len() != 1 {
+                return Err(UNSUPPORTED);
+            }
             if items
                 .iter()
                 .any(|i| i.column.name.eq_ignore_ascii_case(&item.column.name))
@@ -235,7 +283,20 @@ impl<'a> BoundSelect<'a> {
             .as_ref()
             .map(|e| scope.condition(e, binds, 1))
             .transpose()?;
+        let having = select
+            .having
+            .as_ref()
+            .map(|e| Having::resolve(e, &projected, binds, 1))
+            .transpose()?;
         let order = resolve_order(order, &scope, &items, binds)?;
+        for sort in &order {
+            if let SortBy::Field(field) = sort.key
+                && grouped
+                && !keys.iter().any(|key| key.id() == field.id())
+            {
+                return Err("ORDER BY outside GROUP BY");
+            }
+        }
         let tables = sources.list.iter().map(|r| r.table).collect();
         Ok(Self {
             tables,
@@ -243,6 +304,8 @@ impl<'a> BoundSelect<'a> {
             joins,
             filter,
             order,
+            keys,
+            having,
         })
     }
 
@@ -251,7 +314,7 @@ impl<'a> BoundSelect<'a> {
             tables: self.tables.iter().map(|t| t.id).collect(),
             joins: self.joins.iter().map(|(edge, _)| *edge).collect(),
             set: None,
-            grouped: false,
+            grouped: !self.keys.is_empty(),
             distinct: false,
         };
         let mut out = Emitter::default();
@@ -271,6 +334,10 @@ impl<'a> BoundSelect<'a> {
                 }
                 Value::Scalar(expr) => {
                     expr.computed(&mut out.sql, &mut out.inputs, &mut out.budget)?
+                }
+                Value::Aggregate(agg) => {
+                    agg.emit(&mut out, 1)?;
+                    agg.origin()
                 }
             };
             write!(out.sql, r#" AS "v{i}""#).unwrap();
@@ -295,6 +362,15 @@ impl<'a> BoundSelect<'a> {
             on.emit(&mut out.sql, &mut out.inputs, &mut out.budget, 1)?;
         }
         out.filter(self.filter.as_ref())?;
+        for (i, key) in self.keys.iter().enumerate() {
+            out.budget.charge(1)?;
+            out.sql.push_str(if i == 0 { " GROUP BY " } else { ", " });
+            key.emit(&mut out.sql, &mut out.inputs);
+        }
+        if let Some(having) = &self.having {
+            out.sql.push_str(" HAVING ");
+            having.emit(&mut out, 1)?;
+        }
         out.order(&self.order)?;
         out.finish(catalog, relation, params)
     }

@@ -372,6 +372,17 @@ fn simple_select(query: &Query) -> Result<&Select> {
 // Validate the common SELECT envelope. Callers check paging in their own
 // grammar so the two historical profiles still reject OFFSET/FETCH.
 fn select_shape(query: &Query) -> Result<&Select> {
+    let SetExpr::Select(select) = query_body(query)? else {
+        return Err(UNSUPPORTED);
+    };
+    let groups = validate_select(select)?;
+    if select.distinct.is_some() || !groups.is_empty() || select.having.is_some() {
+        return Err(UNSUPPORTED);
+    }
+    Ok(select)
+}
+
+fn query_body(query: &Query) -> Result<&SetExpr> {
     let Query {
         with: None,
         body,
@@ -387,13 +398,19 @@ fn select_shape(query: &Query) -> Result<&Select> {
     else {
         return Err(UNSUPPORTED);
     };
-    let SetExpr::Select(select) = body.as_ref() else {
+    if !locks.is_empty() || !pipe_operators.is_empty() {
         return Err(UNSUPPORTED);
-    };
+    }
+    Ok(body)
+}
+
+// The caller checks DISTINCT, GROUP BY, HAVING, paging and the query-level
+// clauses for the chosen grammar. All profiles reject the same escape hatches.
+fn validate_select(select: &Select) -> Result<&[Expr]> {
     let Select {
         select_token: _,
         optimizer_hints,
-        distinct: None,
+        distinct: _,
         select_modifiers: None,
         top: _,
         top_before_distinct: _,
@@ -409,23 +426,20 @@ fn select_shape(query: &Query) -> Result<&Select> {
         cluster_by,
         distribute_by,
         sort_by,
-        having: None,
+        having: _,
         named_window,
         qualify: None,
         window_before_qualify: _,
         value_table_mode: None,
         flavor: SelectFlavor::Standard,
-    } = select.as_ref()
+    } = select
     else {
         return Err(UNSUPPORTED);
     };
     if !(1..=MAX_COLUMNS).contains(&projection.len())
-        || !locks.is_empty()
-        || !pipe_operators.is_empty()
         || !optimizer_hints.is_empty()
         || !lateral_views.is_empty()
         || !connect_by.is_empty()
-        || !groups.is_empty()
         || !modifiers.is_empty()
         || !cluster_by.is_empty()
         || !distribute_by.is_empty()
@@ -434,7 +448,7 @@ fn select_shape(query: &Query) -> Result<&Select> {
     {
         return Err(UNSUPPORTED);
     }
-    Ok(select)
+    Ok(groups)
 }
 
 fn order_and_limit(
