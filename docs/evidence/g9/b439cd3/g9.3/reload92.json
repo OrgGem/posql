@@ -1,0 +1,70 @@
+{
+  "format": 2,
+  "sha256": {
+    "gateway": "eb4b174dbfe62a6eb6209b1b30a80f6949da2ab940db13aac6cf282e2c9f3d34",
+    "catalog": "a65aa221a114759e2ed0d02280179c5a98bc8aa12751a14a5580d06299a2e5bb",
+    "cases": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+    "client": "2fd695fc5056f33653307bb10e04ae6134b1c34ff59e8c2ab7658d300bdb2f43",
+    "tedious": "834d00d05d50ed2b83486eab1353bf61d14b917f89b02f5fd0c93e04439faf05",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "harness": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+    "cases92": "1cd99b3894df255457fac71b0abcf4e7c2714cf1bda6225a1e68e181cc5b1287",
+    "catalog92": "41d9a2d786a29d2f06f7efc4394bc5bb44d16f7ca8247346d1a626b9c3943268",
+    "tedious92": "f52d10e993056d3c6eda45e4b09caa496fe3ad56b29dfd502e1eca6913ef08c3",
+    "connection92": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "harness92": "7ce7ab5bcb7a33cb052df4519edd26b918049f0b2eb8a1e47bc8f867ff83ca6f",
+    "image_runner": "6bd1ac985fba9bacae3f2bb36023f5714fc246e0f815d7699f91d14c46102ea2",
+    "reload": "9989f86456282a3043dd330e3313bfffbbaba6ff80b3d48b3ef500dc7df15171",
+    "session": "9e0079d8711bb468e100de0b600e33ac5fe0aaba23e188f55a3313c832df247f",
+    "boundaries": "d7b334e6ff25515741a87a86f89b731b42f8c6c0d4d1eb9f47a50ac740213b76",
+    "catalog93": "dba0a5b8c6dfbaa6b982b5fd9747009c10478a70653a76658acf817bdd4e5a3b"
+  },
+  "revision": "b439cd317a5bc35feec65fae0b802e215885a976",
+  "rejected": [
+    "syntax",
+    "role",
+    "id",
+    "physical",
+    "policy",
+    "rename",
+    "missing_column",
+    "missing_table",
+    "version",
+    "probe_timeout"
+  ],
+  "drift": [
+    "dropped_fk",
+    "pending_fk",
+    "left",
+    "right",
+    "collation",
+    "write"
+  ],
+  "bounds": {
+    "nullInt": true,
+    "extremes": true,
+    "duplicateInit": 50001,
+    "recovered": true,
+    "top": 1000,
+    "partial": 1000,
+    "overflow": 50002,
+    "closed": true
+  },
+  "disabled": true,
+  "epochs": [
+    1,
+    2,
+    3
+  ],
+  "unchanged": true,
+  "idle_closed": true,
+  "active_completed": true,
+  "login_resumed": true,
+  "signals_coalesced": true,
+  "prevented_reuse": true,
+  "cancelled": true,
+  "disconnect": true,
+  "shutdown_during_probe": true,
+  "sessions_after": 0
+}

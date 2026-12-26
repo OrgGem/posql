@@ -1,0 +1,220 @@
+{
+  "sha256": {
+    "gateway": "eb4b174dbfe62a6eb6209b1b30a80f6949da2ab940db13aac6cf282e2c9f3d34",
+    "catalog": "dba0a5b8c6dfbaa6b982b5fd9747009c10478a70653a76658acf817bdd4e5a3b",
+    "cases": "d4e34a6deca955e2bcf8a5716c8c8e898c440e2d8636cedfece8edd032688630",
+    "ddl": "87642e324a596b74b61880216d28989d76e9e335fc2cc4b7253037af96880cb2",
+    "fixture": "5c47d49e5a89a89251c89ba7445d3c420efb8a86e32d603df2fccd0d9984cdf6",
+    "runner": "90ecd49a531e372330d48c161bead852fd692a3750859e0d3cba18497987b755",
+    "client": "699b13b562ee3248ccbd64566349d2b409505da3d1cf02eef0af1f845f009d24",
+    "connection": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "peer": "9e0079d8711bb468e100de0b600e33ac5fe0aaba23e188f55a3313c832df247f",
+    "peer_runner": "9989f86456282a3043dd330e3313bfffbbaba6ff80b3d48b3ef500dc7df15171"
+  },
+  "format": 3,
+  "clients": {
+    "bytes": {
+      "mode": "bytes",
+      "reports": [
+        {
+          "last": 10215,
+          "rpc": false,
+          "noCount": false,
+          "rows": 215,
+          "rowBytes": 1048575,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              215,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 10216,
+          "rpc": true,
+          "noCount": true,
+          "rows": 215,
+          "rowBytes": 1048576,
+          "slow": true,
+          "done": [
+            [
+              "in",
+              null,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 10216,
+          "rpc": false,
+          "noCount": false,
+          "rows": 215,
+          "rowBytes": 1048576,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              215,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 10217,
+          "rpc": true,
+          "noCount": false,
+          "rows": 214,
+          "rowBytes": 1044962,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "rows": {
+      "mode": "rows",
+      "reports": [
+        {
+          "last": 11000,
+          "rpc": true,
+          "noCount": false,
+          "rows": 1000,
+          "rowBytes": 24000,
+          "slow": false,
+          "done": [
+            [
+              "in",
+              1000,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 11000,
+          "rpc": false,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 24000,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              null,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 11001,
+          "rpc": false,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 24000,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              null,
+              false
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "early": {
+      "mode": "early",
+      "reports": [
+        {
+          "last": 10001,
+          "rpc": true,
+          "noCount": false,
+          "rows": 0,
+          "rowBytes": 0,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "recover": {
+      "mode": "recover",
+      "reports": [
+        {
+          "last": 10001,
+          "rpc": false,
+          "noCount": false,
+          "rows": 1,
+          "rowBytes": 24,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              1,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        }
+      ],
+      "transport": []
+    }
+  },
+  "revision": "b439cd317a5bc35feec65fae0b802e215885a976",
+  "dirty": false,
+  "independent_join_reads": 5,
+  "sessions_after": 0,
+  "expected_failures": 3
+}

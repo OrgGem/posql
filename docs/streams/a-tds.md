@@ -31,6 +31,8 @@ Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu m�
 
 ## Bàn giao G9.3
 
+**[Bản ghép `b439cd3`](../g9.3/results.md).** D xác minh [192 tham số RPC](../evidence/g9/b439cd3/g9.3/types.json) cùng xử lý hàng trên binary lab. [Kiểm luồng TLS](../evidence/g9/b439cd3/g9.3/stream93.json) dùng binary Release. Tiếp tục giữ kiểm lỗi sau khi đã trả một phần kết quả.
+
 **Đã triển khai bằng Rust trên `g93/a-tds`.** Nền [kế hoạch](../g9.3.md#giới-hạn-kế-hoạch-và-review) `ef93624`, giao diện `2d7ba6d`, catalog `99e98eb`, fixture `3d98282`, compiler và nhận dạng NOCOUNT `0f41b35`. Mã và test A tại `7d200ba`, `8b696b2`, `c124994`, `6752f59` và `4d09496`. Xem [ADR 0009](../decisions/0009-g93.md), [tiêu chí](../g9.3/acceptance.md) và [sổ ghép của D](../status.md#bàn-giao-g93).
 
 | Việc | Giao diện đã bàn giao | Kiểm chứng riêng của A |

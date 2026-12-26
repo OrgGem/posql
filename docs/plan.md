@@ -2,7 +2,7 @@
 
 **Giới hạn tài liệu** — Đây là mục lục các mốc. Khi review một kế hoạch, chỉ xét thay đổi của mốc đang làm theo [khối giới hạn ở đầu kế hoạch](g9.3.md#giới-hạn-kế-hoạch-và-review). Từ G9.2, dùng [mẫu chung](branch-review.md#mẫu-đầu-kế-hoạch) và đăng ký cả nhánh kế hoạch lẫn nhánh code trước khi tách luồng.
 
-**[G9.3 · Kế hoạch bốn luồng Rust](g9.3.md).** Dự kiến bảy bước mở kiểu và biểu thức cho truy vấn ORM. Xem [ADR 0009](decisions/0009-g93.md), [các ca R07–R14](g9.3/cases.json), [tiêu chí](g9.3/acceptance.md) và [bàn giao từng luồng](status.md#bàn-giao-g93). Chưa triển khai, hoãn PERF-08 và giữ staging mở 0/11.
+**[G9.3 · Kế hoạch bốn luồng Rust](g9.3.md).** [Bản ghép Rust](g9.3/results.md) đạt 42/42 tổ hợp và 180/180 biến thể trên ba client. Xem [ADR 0009](decisions/0009-g93.md), [các ca R07–R14](g9.3/cases.json), [tiêu chí](g9.3/acceptance.md) và [bàn giao từng luồng](status.md#bàn-giao-g93). Hoãn PERF-08 và giữ staging mở 0/11.
 
 **[G9.2 · Bốn luồng Rust](g9.2.md).** [Bản ghép](g9.2/results.md) đã kiểm 18/18 tổ hợp và 84/84 biến thể cho đọc, lọc tên, đếm và JOIN hai bảng. [Kiểm nạp lại catalog và quay lui](g9.2/runbook.md) có tiêu chí riêng. Hoãn PERF-08, staging mở 0/11.
 

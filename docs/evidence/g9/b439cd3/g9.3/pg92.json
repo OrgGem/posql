@@ -1,0 +1,62 @@
+{
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "sessions_after": 0,
+  "rust": "catalog_lab::postgres_format_two",
+  "sha256": {
+    "runner": "2179b250988e38dbcf650918ebb4f2341c6cf8c0f852a1135f00e3741a852cdd",
+    "fixture": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+    "rust": "b09b212e9c14faf78680f1da11028ce9a741452fea2695936be0d4156cfdde15",
+    "catalog": "41d9a2d786a29d2f06f7efc4394bc5bb44d16f7ca8247346d1a626b9c3943268"
+  },
+  "COUNT-92": {
+    "counts": [
+      0,
+      1,
+      1001
+    ],
+    "cast": "22003",
+    "overflow": "simulated",
+    "invalid_rejected": [
+      "NULL",
+      "negative",
+      "physical_origin"
+    ]
+  },
+  "CACHE-92": {
+    "reuse": true,
+    "types": [
+      "INT4",
+      "TEXT"
+    ],
+    "units": [
+      50,
+      4000
+    ],
+    "epochs": [
+      1,
+      2
+    ],
+    "stale_rejected": true,
+    "text_truncation": false
+  },
+  "PG-92": {
+    "replaced": [
+      "right",
+      "left"
+    ],
+    "reversed_lock_order": true,
+    "invalid_then_restored": [
+      "fk_missing",
+      "fk_unvalidated",
+      "fk_target",
+      "fk_column",
+      "left_select",
+      "right_select",
+      "collation",
+      "inherited_write",
+      "right_null"
+    ],
+    "empty_origin_checks": true
+  }
+}

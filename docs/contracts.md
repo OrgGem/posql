@@ -1,4 +1,4 @@
-# Hợp đồng tích hợp Rust v0.9
+# Hợp đồng tích hợp Rust v0.10
 
 **Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ mặc định là `customers-v1`.
 
@@ -6,7 +6,14 @@
 
 ## v0.10 · CHG-010
 
-**Đề xuất, chưa có hiệu lực.** [G9.3](g9.3.md) thêm lựa chọn TOML format 3 cho `catalog-v1`. Theo [ADR 0009](decisions/0009-g93.md), giữ thông tin độ dài, precision, scale và khả năng NULL từ khai báo RPC đến metadata kết quả. `QueryPlan` ghi chữ ký từng slot, nguồn biểu thức và cột phụ thuộc, kể cả khi chỉ dùng để lọc. PostgreSQL phải xác minh kiểu và miền dữ liệu trước khi đọc. Chỉ bật từng họ kiểu theo [CHG-010](coordination.md#chg-010) sau khi kiểm trên cả ba client. [v0.9](#v09--chg-009) vẫn là hợp đồng của G9.2. Đổi phiên bản format cần khởi động lại.
+**Đã kiểm trong lab trên `b439cd3`.** [G9.3](g9.3.md) thêm lựa chọn TOML format 3 cho `catalog-v1`. Theo [ADR 0009](decisions/0009-g93.md), giữ thông tin độ dài, precision, scale và khả năng NULL từ khai báo RPC đến metadata kết quả. `QueryPlan` ghi chữ ký từng slot, nguồn biểu thức và cột phụ thuộc, kể cả khi chỉ dùng để lọc. PostgreSQL phải xác minh kiểu và miền dữ liệu trước khi đọc. Chỉ bật từng họ kiểu theo [CHG-010](coordination.md#chg-010) sau khi kiểm trên cả ba client. [v0.9](#v09--chg-009) vẫn là hợp đồng của G9.2. Đổi phiên bản format cần khởi động lại.
+
+| Giao diện | Hành vi đã kiểm trên format 3 |
+|---|---|
+| [Core](../crates/posql-core/src/types.rs) và [TDS](streams/a-tds.md#bàn-giao-g93) | `TypeSpec` dùng lại enum `Kind`. `TypedValue` mang cả kiểu của NULL. Tối đa 32 tham số. Kiểm TYPE_INFO, độ dài, p, s và miền trước khi gọi compiler. Nhận `SET NOCOUNT ON/OFF` ở SQLBatch riêng |
+| [Catalog và compiler](streams/b-compiler.md#bàn-giao-g93) | Một bảng cho biểu thức mới, tối đa 16 phần tử IN, 32 slot gồm hằng, 32 cột, 128 nút biểu thức và độ sâu 16. Giữ riêng phép JOIN hai bảng R06. `OutputOrigin::Computed` giữ nguồn theo ID và slot. Metadata phải sẵn sàng dù không có hàng |
+| [PostgreSQL](streams/c-postgres.md#bàn-giao-g93) | Kiểm UTF-8 lúc kết nối, xác minh ràng buộc theo [mẫu PG 17.12](../crates/posql-postgres/src/domains.rs) và chữ ký cache theo kiểu cùng epoch. Dùng kế hoạch chung trong giao dịch một bảng có bind để giữ ngữ nghĩa CASE |
+| [Ứng dụng](g9.3/runbook.md) | Sai cú pháp hoặc bind trả 50001 trước executor nếu khung hợp lệ. Lỗi khi thực thi, quá 1.000 hàng hoặc quá 1 MiB dữ liệu ROW trả 50002. Bỏ kết quả dở, kết nối lại. [Ma trận](g9.3/results.md) tách ca đọc đúng khỏi ca lỗi phải từ chối |
 
 ## v0.9 · CHG-009
 

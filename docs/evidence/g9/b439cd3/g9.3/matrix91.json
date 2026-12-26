@@ -1,0 +1,483 @@
+{
+  "revision": "b439cd317a5bc35feec65fae0b802e215885a976",
+  "dirty": false,
+  "sha256": {
+    "gateway": "eb4b174dbfe62a6eb6209b1b30a80f6949da2ab940db13aac6cf282e2c9f3d34",
+    "catalog": "a65aa221a114759e2ed0d02280179c5a98bc8aa12751a14a5580d06299a2e5bb",
+    "cases": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+    "client": "2fd695fc5056f33653307bb10e04ae6134b1c34ff59e8c2ab7658d300bdb2f43",
+    "tedious": "834d00d05d50ed2b83486eab1353bf61d14b917f89b02f5fd0c93e04439faf05",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "harness": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f"
+  },
+  "profile": "catalog-v1",
+  "scored_performance": false,
+  "dotnet": "10.0.405",
+  "node": "v24.22.3",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "startup_denied": [
+    "missing_table",
+    "wrong_role"
+  ],
+  "remap": {
+    "stale_config_refused": true,
+    "sha256": {
+      "remapped": "8a02bd81eef14ea6ad4257524f54f03fe8c0e84f78e2deb4d372511f142979a7"
+    },
+    "checked_reads": 11
+  },
+  "clients": {
+    "linq": {
+      "reads": [
+        {
+          "code": "R01",
+          "args": [
+            2
+          ],
+          "verifiedRows": 1,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R01",
+          "args": [
+            1
+          ],
+          "verifiedRows": 1,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R01",
+          "args": [
+            99
+          ],
+          "verifiedRows": 0,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R02",
+          "args": [
+            0
+          ],
+          "verifiedRows": 0,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT TOP(@p) [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R02",
+          "args": [
+            1
+          ],
+          "verifiedRows": 1,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT TOP(@p) [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R02",
+          "args": [
+            3
+          ],
+          "verifiedRows": 3,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT TOP(@p) [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R03",
+          "args": [
+            0,
+            2
+          ],
+          "verifiedRows": 2,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+            "types": [
+              "Int32",
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R03",
+          "args": [
+            1,
+            2
+          ],
+          "verifiedRows": 2,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+            "types": [
+              "Int32",
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R03",
+          "args": [
+            2,
+            2
+          ],
+          "verifiedRows": 1,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p ROWS ONLY",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R03",
+          "args": [
+            3,
+            2
+          ],
+          "verifiedRows": 0,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+            "types": [
+              "Int32",
+              "Int32"
+            ]
+          }
+        }
+      ],
+      "select_hits": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    "dapper": {
+      "reads": [
+        {
+          "code": "R01",
+          "args": [
+            2
+          ],
+          "verifiedRows": 1,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c WHERE c.Id = @id",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R01",
+          "args": [
+            1
+          ],
+          "verifiedRows": 1,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c WHERE c.Id = @id",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R01",
+          "args": [
+            99
+          ],
+          "verifiedRows": 0,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c WHERE c.Id = @id",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R02",
+          "args": [
+            0
+          ],
+          "verifiedRows": 0,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT TOP (@n) c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R02",
+          "args": [
+            1
+          ],
+          "verifiedRows": 1,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT TOP (@n) c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R02",
+          "args": [
+            3
+          ],
+          "verifiedRows": 3,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT TOP (@n) c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id",
+            "types": [
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R03",
+          "args": [
+            0,
+            2
+          ],
+          "verifiedRows": 2,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+            "types": [
+              "Int32",
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R03",
+          "args": [
+            1,
+            2
+          ],
+          "verifiedRows": 2,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+            "types": [
+              "Int32",
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R03",
+          "args": [
+            2,
+            2
+          ],
+          "verifiedRows": 1,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+            "types": [
+              "Int32",
+              "Int32"
+            ]
+          }
+        },
+        {
+          "code": "R03",
+          "args": [
+            3,
+            2
+          ],
+          "verifiedRows": 0,
+          "metadata": true,
+          "command": {
+            "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+            "types": [
+              "Int32",
+              "Int32"
+            ]
+          }
+        }
+      ],
+      "select_hits": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "tedious": {
+      "reads": [
+        {
+          "code": "R01",
+          "args": [
+            2
+          ],
+          "verifiedRows": 1,
+          "metadata": true
+        },
+        {
+          "code": "R01",
+          "args": [
+            1
+          ],
+          "verifiedRows": 1,
+          "metadata": true
+        },
+        {
+          "code": "R01",
+          "args": [
+            99
+          ],
+          "verifiedRows": 0,
+          "metadata": true
+        },
+        {
+          "code": "R02",
+          "args": [
+            0
+          ],
+          "verifiedRows": 0,
+          "metadata": true
+        },
+        {
+          "code": "R02",
+          "args": [
+            1
+          ],
+          "verifiedRows": 1,
+          "metadata": true
+        },
+        {
+          "code": "R02",
+          "args": [
+            3
+          ],
+          "verifiedRows": 3,
+          "metadata": true
+        },
+        {
+          "code": "R03",
+          "args": [
+            0,
+            2
+          ],
+          "verifiedRows": 2,
+          "metadata": true
+        },
+        {
+          "code": "R03",
+          "args": [
+            1,
+            2
+          ],
+          "verifiedRows": 2,
+          "metadata": true
+        },
+        {
+          "code": "R03",
+          "args": [
+            2,
+            2
+          ],
+          "verifiedRows": 1,
+          "metadata": true
+        },
+        {
+          "code": "R03",
+          "args": [
+            3,
+            2
+          ],
+          "verifiedRows": 0,
+          "metadata": true
+        },
+        {
+          "code": "Regions",
+          "args": [],
+          "verifiedRows": 2,
+          "metadata": true
+        }
+      ],
+      "select_hits": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0
+      ]
+    }
+  },
+  "guard": {
+    "rejected": 10,
+    "recovered": true
+  },
+  "live": {
+    "rejected": [
+      "hidden_write",
+      "missing_key",
+      "type",
+      "select"
+    ],
+    "replacement_oid": true,
+    "sessions_after": 0
+  },
+  "passed": true,
+  "combinations": 9,
+  "variants": 30
+}

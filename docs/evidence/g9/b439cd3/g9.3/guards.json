@@ -1,0 +1,40 @@
+{
+  "wire": {
+    "full": {
+      "id": "full",
+      "verifiedRows": 6,
+      "metadata": true,
+      "done": [
+        [
+          "done",
+          6,
+          false
+        ]
+      ]
+    },
+    "empty": {
+      "id": "empty",
+      "verifiedRows": 0,
+      "metadata": true,
+      "done": [
+        [
+          "done",
+          0,
+          false
+        ]
+      ]
+    },
+    "rejected": 11,
+    "recovered": true,
+    "skippedOverflow": true,
+    "typedNulls": 13
+  },
+  "rechecked_in": {
+    "UTC": true,
+    "Asia/Ho_Chi_Minh": false
+  },
+  "observed_utc_executions": 19,
+  "rust_tests": "../regression/functional/coverage.json",
+  "stream": "stream93.json",
+  "full_results": "matrix.json"
+}

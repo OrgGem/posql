@@ -1,0 +1,585 @@
+{
+  "revision": "b439cd317a5bc35feec65fae0b802e215885a976",
+  "dirty": false,
+  "sha256": {
+    "gateway": "eb4b174dbfe62a6eb6209b1b30a80f6949da2ab940db13aac6cf282e2c9f3d34",
+    "observer": "7d6fc2843a6694b82d11be236f6566a2921e76554404553a829b97b92d2e2065",
+    "client_script": "cdfbd54acca01af9c3f4cfb9639234be8f45fc330cc10e4432041e0c17946d2d",
+    "connection": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "catalog": "dba0a5b8c6dfbaa6b982b5fd9747009c10478a70653a76658acf817bdd4e5a3b",
+    "catalog92": "41d9a2d786a29d2f06f7efc4394bc5bb44d16f7ca8247346d1a626b9c3943268",
+    "ddl": "87642e324a596b74b61880216d28989d76e9e335fc2cc4b7253037af96880cb2",
+    "cases": "d4e34a6deca955e2bcf8a5716c8c8e898c440e2d8636cedfece8edd032688630",
+    "fixture": "5c47d49e5a89a89251c89ba7445d3c420efb8a86e32d603df2fccd0d9984cdf6",
+    "runner": "e23f26fa3c58dfd9f007e47322b2f74bb14ffc0dadf015dc6ab9e3a4a4b65546",
+    "schema": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+    "driver": "7ce7ab5bcb7a33cb052df4519edd26b918049f0b2eb8a1e47bc8f867ff83ca6f"
+  },
+  "baseline_sha256": "dedbb8cded69cc97fd5029bdd09f6dcce0a603461dc7f75d50d10c9bcb9c08c2",
+  "started_utc": "2026-12-26T11:50:35.793566+00:00",
+  "transport": "Tedious SQLBatch",
+  "base": {
+    "g92_format2": {
+      "cases": {
+        "before": {
+          "verifiedRows": 3,
+          "metadata": true,
+          "done": true
+        },
+        "or": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "not": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "in": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "between": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "cast": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "convert": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "case": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "coalesce": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "isnull": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "add": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "subtract": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "products": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "after": {
+          "verifiedRows": 3,
+          "metadata": true,
+          "done": true
+        }
+      },
+      "metrics": {
+        "started": 2,
+        "rejected": 12,
+        "failed": 0
+      }
+    },
+    "g93_format2": {
+      "cases": {
+        "before": {
+          "verifiedRows": 3,
+          "metadata": true,
+          "done": true
+        },
+        "or": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "not": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "in": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "between": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "cast": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "convert": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "case": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "coalesce": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "isnull": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "add": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "subtract": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "products": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "after": {
+          "verifiedRows": 3,
+          "metadata": true,
+          "done": true
+        }
+      },
+      "metrics": {
+        "started": 2,
+        "rejected": 12,
+        "failed": 0
+      }
+    },
+    "g93_format3": {
+      "cases": {
+        "before": {
+          "verifiedRows": 3,
+          "metadata": true,
+          "done": true
+        },
+        "or": {
+          "verifiedRows": 2,
+          "metadata": true,
+          "done": true
+        },
+        "not": {
+          "verifiedRows": 2,
+          "metadata": true,
+          "done": true
+        },
+        "in": {
+          "verifiedRows": 2,
+          "metadata": true,
+          "done": true
+        },
+        "between": {
+          "verifiedRows": 2,
+          "metadata": true,
+          "done": true
+        },
+        "cast": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "convert": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "case": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "coalesce": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "isnull": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "add": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "subtract": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "products": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "after": {
+          "verifiedRows": 3,
+          "metadata": true,
+          "done": true
+        }
+      },
+      "metrics": {
+        "started": 14,
+        "rejected": 0,
+        "failed": 0
+      }
+    }
+  },
+  "mapping": {
+    "catalog": {
+      "unknown_format": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Invalid catalog",
+        "catalog_sha256": "5023613febf8b97eb7395fba0c6ee848f8d264450043f7c9f1b951a0e1e157aa"
+      },
+      "duplicate_id": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Invalid catalog",
+        "catalog_sha256": "0663352832248992bf466186fd5a1ec6d38a86971bc2eeacb692a99bd888e87f"
+      },
+      "precision": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Invalid catalog",
+        "catalog_sha256": "f5566363b0fbad0dfe77ad0803fd5e24268c5b8cd45d617ae7dced46b6408e88"
+      },
+      "scale": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Invalid catalog",
+        "catalog_sha256": "24597750fe9378f9549c7a2eacbcfe8b995a613b7ade5b9274eab5358078c67f"
+      },
+      "datetime2": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Invalid catalog",
+        "catalog_sha256": "c02821598a21b10a9a3f588d5bb14cd9f916eec42e16d9e3a94274c1f5b0461e"
+      },
+      "nvarchar": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Invalid catalog",
+        "catalog_sha256": "ca602c5527538d453f554c8585a5ee010eb99f6f6656792d63e2562ea24fb4eb"
+      },
+      "varbinary": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Invalid catalog",
+        "catalog_sha256": "89c5640930daec9c89904f91cb000051a8e2867e48f154ee192c2f02f492d9d1"
+      },
+      "wrong_column": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Catalog verification failed",
+        "catalog_sha256": "a4c4d6838b6b77c18ddce97d4634f09f298a9621396d0666cbca94f7fdfef91e"
+      },
+      "wrong_table": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Catalog verification failed",
+        "catalog_sha256": "1878b091aa1abca99c955ad5ec5deb3d72a7f57ecd15287b79a732df5d467ba3"
+      }
+    },
+    "physical": {
+      "missing_check": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Catalog verification failed",
+        "ready": [
+          503,
+          200
+        ]
+      },
+      "weaker_check": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Catalog verification failed",
+        "ready": [
+          503,
+          200
+        ]
+      },
+      "wrong_column_check": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Catalog verification failed",
+        "ready": [
+          503,
+          200
+        ]
+      },
+      "unvalidated_fk": {
+        "exit_code": 1,
+        "published": false,
+        "reason": "Catalog verification failed",
+        "ready": [
+          503,
+          200
+        ]
+      }
+    }
+  },
+  "expressions": {
+    "truth_and_guards": {
+      "cases": {
+        "truth_TT": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true,
+          "and": "T",
+          "or": "T"
+        },
+        "truth_TF": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true,
+          "and": "F",
+          "or": "T"
+        },
+        "truth_TU": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true,
+          "and": "U",
+          "or": "T"
+        },
+        "truth_FT": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true,
+          "and": "F",
+          "or": "T"
+        },
+        "truth_FF": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true,
+          "and": "F",
+          "or": "F"
+        },
+        "truth_FU": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true,
+          "and": "F",
+          "or": "U"
+        },
+        "truth_UT": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true,
+          "and": "U",
+          "or": "T"
+        },
+        "truth_UF": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true,
+          "and": "F",
+          "or": "U"
+        },
+        "truth_UU": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true,
+          "and": "U",
+          "or": "U"
+        },
+        "group_left": {
+          "verifiedRows": 3,
+          "metadata": true,
+          "done": true
+        },
+        "group_right": {
+          "verifiedRows": 2,
+          "metadata": true,
+          "done": true
+        },
+        "not_in_null": {
+          "verifiedRows": 0,
+          "metadata": true,
+          "done": true
+        },
+        "inclusive": {
+          "verifiedRows": 3,
+          "metadata": true,
+          "done": true
+        },
+        "typed_nulls": {
+          "verifiedRows": 2,
+          "metadata": true,
+          "done": true
+        },
+        "near_min": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "near_max": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        },
+        "narrow": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "divide": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "function": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "hidden_case": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "different_domains": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "hidden_where": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "openjson": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "join": {
+          "error": 50001,
+          "verifiedRows": 0
+        },
+        "after": {
+          "verifiedRows": 1,
+          "metadata": true,
+          "done": true
+        }
+      },
+      "metrics": {
+        "started": 17,
+        "rejected": 8,
+        "failed": 0
+      }
+    },
+    "underflow": {
+      "cases": {
+        "underflow": {
+          "error": 50002,
+          "verifiedRows": 0
+        }
+      },
+      "metrics": {
+        "started": 1,
+        "rejected": 0,
+        "failed": 1
+      }
+    },
+    "overflow": {
+      "cases": {
+        "overflow": {
+          "error": 50002,
+          "verifiedRows": 0
+        }
+      },
+      "metrics": {
+        "started": 1,
+        "rejected": 0,
+        "failed": 1
+      }
+    }
+  },
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "limits": {
+    "cases": {
+      "tokens_256": {
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": true
+      },
+      "tokens_257": {
+        "error": 50001,
+        "verifiedRows": 0
+      },
+      "bytes_8192": {
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": true
+      },
+      "bytes_8193": {
+        "error": 50001,
+        "verifiedRows": 0
+      },
+      "in_16": {
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": true
+      },
+      "in_17": {
+        "error": 50001,
+        "verifiedRows": 0
+      },
+      "binds_32": {
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": true
+      },
+      "binds_33": {
+        "error": 50001,
+        "verifiedRows": 0
+      },
+      "columns_32": {
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": true
+      },
+      "columns_33": {
+        "error": 50001,
+        "verifiedRows": 0
+      },
+      "depth_16": {
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": true
+      },
+      "depth_17": {
+        "error": 50001,
+        "verifiedRows": 0
+      },
+      "nodes_128": {
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": true
+      },
+      "nodes_129": {
+        "error": 50001,
+        "verifiedRows": 0
+      },
+      "after": {
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": true
+      }
+    },
+    "metrics": {
+      "started": 8,
+      "rejected": 7,
+      "failed": 0
+    }
+  },
+  "sessions_after": 0,
+  "finished_utc": "2026-12-26T11:50:53.291073+00:00"
+}

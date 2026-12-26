@@ -28,6 +28,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Bàn giao G9.3
 
+**[Bản ghép `b439cd3`](../g9.3/results.md).** Bản sửa `bb9747b` đã qua [PG-93](../evidence/g9/b439cd3/g9.3/pg93.json) và [ca TDS](../evidence/g9/b439cd3/g9.3/guards.json) trên cùng nguồn. [Phép thử phiên còn đọc](../evidence/g9/b439cd3/g9.3/overlap93.json) xác nhận rút phiên và hủy trên PostgreSQL thật.
+
 **26-12-2026 · Đã kiểm riêng adapter Rust qua TLS trên PostgreSQL 17.12.** Nhánh `g93/c-postgres` xuất phát từ `plan/g9.3@ef93624`. Nhận kiểu D `2d7ba6d`, [DDL](../../tests/clients/orm/products.sql) cùng dữ liệu `3d98282` và catalog với compiler B `99df4fe`. Mã C tại `ee93b21` và `553ce04`, kiểm tích hợp tại `b71de08` và `605abac`. [Phạm vi](../g9.3.md#giới-hạn-kế-hoạch-và-review) · [ADR 0009](../decisions/0009-g93.md) · [Nghiệm thu](../g9.3/acceptance.md).
 
 | Mã và ca | Đã kiểm và phần bàn giao |

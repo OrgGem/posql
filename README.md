@@ -2,13 +2,13 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
-**[G9.2 · Truy vấn đọc bằng Rust](docs/g9.2/results.md).** PoSQL nhận TDS qua TLS, phân giải T-SQL theo catalog và truy vấn PostgreSQL bằng tham số. EF Core LINQ, Dapper và Tedious đã đọc đúng 84/84 biến thể trong lab, gồm tra cứu, phân trang, lọc tên, `COUNT(*)` và `INNER` hoặc `LEFT JOIN` theo một khóa ngoại đã khai báo. [Cách chạy](docs/g9.2/runbook.md) · [Kiến trúc](docs/architecture.md) · [Bàn giao](docs/status.md#bàn-giao-g92).
+**[G9.3 · Đọc dữ liệu có kiểu bằng Rust](docs/g9.3/results.md).** PoSQL nhận TDS qua TLS, phân giải T-SQL theo catalog rồi gửi SQL đã tham số hóa tới PostgreSQL. Trong lab, EF Core LINQ, Dapper và Tedious đọc đúng **180/180 biến thể** trên Customers, Regions và Products. Mỗi client chạy 14 nghiệp vụ từ tra cứu và phân trang đến lọc khoảng ngày, so giá và tính giá trị mặc định cho cột NULL.
 
-**[Kế hoạch G9.3](docs/g9.3.md)** mở rộng kiểu, điều kiện và phép chiếu trong sáu crate Rust. [Tám lệnh do EF Core sinh](docs/g9.3/linq.md) và [32 ca mới](docs/g9.3/cases.json) dùng để thiết kế. Chưa triển khai format 3. [Phân công A–D](docs/status.md#bàn-giao-g93) · [Tiêu chí nghiệm thu](docs/g9.3/acceptance.md).
+Chọn `POSQL_SQL_PROFILE=catalog-v1` và trỏ `POSQL_CATALOG_FILE` tới [TOML format 3](crates/posql-catalog/src/lab-v3.toml) sau khi kiểm quyền và ràng buộc. Xem [cách chạy và quay lui](docs/g9.3/runbook.md), [các lệnh LINQ](docs/g9.3/linq.md), [kiến trúc](docs/architecture.md), [bằng chứng](docs/g9.3/acceptance.md) và [bàn giao A–D](docs/status.md#bàn-giao-g93).
 
 **Trước khi sử dụng với ứng dụng** hãy kiểm tra quy tắc so chuỗi. Catalog mẫu phân biệt hoa thường, dấu và cách mã hóa Unicode, chỉ bỏ dấu cách U+0020 cuối chuỗi khi so bằng. Nếu ứng dụng đang dùng collation không phân biệt hoa thường của SQL Server, kết quả có thể khác. Chỉ bật `text_ops = "eq_cs_as_space"` cho cột đã xác nhận quy tắc này.
 
-Mặc định vẫn là `customers-v1`. Chọn `catalog-v1` với [TOML format 2](crates/posql-catalog/src/lab-v2.toml) để mở [phạm vi G9.2](docs/contracts.md#v09--chg-009). [Format 1](docs/g9/results.md) giữ phạm vi đọc G9.1. Chưa hỗ trợ ghi, migrations, JOIN tổng quát hoặc thay thế SQL Server cho mọi ứng dụng. [Các mốc G9](docs/g9.md) · [Lộ trình G9–G15](docs/roadmap.md).
+Mặc định vẫn là `customers-v1`. Cùng hồ sơ `catalog-v1` có thể dùng [TOML format 2](crates/posql-catalog/src/lab-v2.toml) để mở [phạm vi G9.2](docs/contracts.md#v09--chg-009). [Format 1](docs/g9/results.md) giữ phạm vi đọc G9.1. Chưa hỗ trợ ghi, migrations, JOIN tổng quát hoặc thay thế SQL Server cho mọi ứng dụng. [Các mốc G9](docs/g9.md) · [Lộ trình G9–G15](docs/roadmap.md).
 
 **[G8.1 · Chốt kiểm thử chức năng](docs/g8.1/results.md).** Đã xử lý hai góp ý về số liệu sau bản review `6655f71`. Đạt 53/53 bước chức năng, hồi quy và chẩn đoán trên `44854f0`. Tạm hoãn 207 đường để ưu tiên G9. PERF-08 vẫn mở, giữ G7 làm mốc lab, staging mở 0/11.
 

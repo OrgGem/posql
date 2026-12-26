@@ -1,0 +1,184 @@
+{
+  "postgres": {
+    "conditional_overflow_checked": true,
+    "three_valued_logic": true,
+    "nullable_arms_on_empty": true,
+    "cast_overflow": true,
+    "decimal_rounding": true,
+    "integer_overflow": true,
+    "stale_epoch_rejected": true
+  },
+  "reference": "../../../../g9.3/cases.json",
+  "fixture": "tests/clients/orm/products.sql",
+  "linq": {
+    "R07": {
+      "sql": "SELECT [p].[Id], [p].[Sku], [p].[Tier], [p].[Stock], [p].[Active]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Sku] = @sku\nORDER BY [p].[Id]",
+      "types": [
+        {
+          "name": "@sku",
+          "type": "BigInt",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": false
+        }
+      ]
+    },
+    "R08": {
+      "sql": "SELECT [p].[Id], [p].[Price], [p].[Active]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Price] >= @min AND [p].[Active] = @flag\nORDER BY [p].[Id]",
+      "types": [
+        {
+          "name": "@min",
+          "type": "Decimal",
+          "size": 0,
+          "precision": 12,
+          "scale": 2,
+          "nullable": false
+        },
+        {
+          "name": "@flag",
+          "type": "Bit",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": true
+        }
+      ]
+    },
+    "R09": {
+      "sql": "SELECT [p].[Id], [p].[Published], [p].[Updated]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Published] >= @from AND [p].[Updated] < @before\nORDER BY [p].[Id]",
+      "types": [
+        {
+          "name": "@from",
+          "type": "Date",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": true
+        },
+        {
+          "name": "@before",
+          "type": "DateTime2",
+          "size": 0,
+          "precision": 0,
+          "scale": 3,
+          "nullable": false
+        }
+      ]
+    },
+    "R10": {
+      "sql": "SELECT [p].[Id], [p].[ExternalId], [p].[Tag], COALESCE([p].[Tag], @fallback) AS [Effective]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[ExternalId] = @guid\nORDER BY [p].[Id]",
+      "types": [
+        {
+          "name": "@fallback",
+          "type": "VarBinary",
+          "size": 16,
+          "precision": 0,
+          "scale": 0,
+          "nullable": true
+        },
+        {
+          "name": "@guid",
+          "type": "UniqueIdentifier",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": true
+        }
+      ]
+    },
+    "R11": {
+      "sql": "SELECT [p].[Id]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] IN (@ids1, @ids2, @ids3) AND ([p].[Tier] = @tier OR [p].[Active] IS NULL)\nORDER BY [p].[Id]",
+      "types": [
+        {
+          "name": "@ids1",
+          "type": "Int",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": false
+        },
+        {
+          "name": "@ids2",
+          "type": "Int",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": false
+        },
+        {
+          "name": "@ids3",
+          "type": "Int",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": false
+        },
+        {
+          "name": "@tier",
+          "type": "TinyInt",
+          "size": 1,
+          "precision": 0,
+          "scale": 0,
+          "nullable": false
+        }
+      ]
+    },
+    "R12": {
+      "sql": "SELECT [p].[Id], CAST([p].[Id] AS bigint) AS [Wide], COALESCE([p].[Stock], @unit) AS [Quantity], CASE\n    WHEN [p].[Active] = CAST(1 AS bit) THEN 1\n    ELSE 0\nEND AS [State]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+      "types": [
+        {
+          "name": "@unit",
+          "type": "SmallInt",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": false
+        },
+        {
+          "name": "@n",
+          "type": "Int",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": false
+        }
+      ]
+    },
+    "R13": {
+      "sql": "SELECT [p].[Id], [p].[Label]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Label] = @label\nORDER BY [p].[Id]",
+      "types": [
+        {
+          "name": "@label",
+          "type": "NVarChar",
+          "size": 80,
+          "precision": 0,
+          "scale": 0,
+          "nullable": true
+        }
+      ]
+    },
+    "R14": {
+      "sql": "SELECT [p].[Id], [p].[Weight], [p].[Ratio]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Weight] <= @max AND [p].[Ratio] >= @lower\nORDER BY [p].[Id]",
+      "types": [
+        {
+          "name": "@max",
+          "type": "Real",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": true
+        },
+        {
+          "name": "@lower",
+          "type": "Float",
+          "size": 0,
+          "precision": 0,
+          "scale": 0,
+          "nullable": false
+        }
+      ]
+    }
+  },
+  "rust_tests": "../regression/functional/coverage.json"
+}

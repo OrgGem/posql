@@ -1,0 +1,67 @@
+{
+  "started_utc": "2026-12-26T11:49:37+00:00",
+  "mode": "probe",
+  "revision": "b439cd317a5bc35feec65fae0b802e215885a976",
+  "baseline": "22b6e86a3d5fd38b75696ad086e4bab64a502e25",
+  "criteria": "7e0c527edb626ce1980fdfceba5b42456d813642",
+  "sha256": {
+    "g6": "739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969",
+    "g7": "eb4b174dbfe62a6eb6209b1b30a80f6949da2ab940db13aac6cf282e2c9f3d34",
+    "direct": "2baba70c4e30d512dcacd816fd3c3bb679c10c7f20fcc99bb734bcf1a71b30ea",
+    "client": "23d7e29f0101896c1356c23875e27376e4dd5dfeabb20d852117472d80fb304b"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "pg_same_affinity": true,
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": false,
+  "warmup_s": 1,
+  "duration_s": 2,
+  "schedule": [
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7"
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "path": "g7"
+    }
+  ],
+  "tls": "TDS TLS and verified PostgreSQL TLS on loopback",
+  "fixture": "L",
+  "mapping": {
+    "g6": "customers-v1",
+    "g6_a": "customers-v1",
+    "g6_b": "customers-v1",
+    "g7": "sales-v2",
+    "direct": "independent PostgreSQL"
+  },
+  "profile": true,
+  "max_sessions": "clients"
+}

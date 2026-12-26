@@ -28,6 +28,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Bàn giao G9.3
 
+**[Bản ghép `b439cd3`](../g9.3/results.md).** D xác nhận cả [ma trận chuẩn](../evidence/g9/b439cd3/g9.3/matrix.json) và [ánh xạ khác](../evidence/g9/b439cd3/g9.3/alternate.json) đều đạt 180 ca. Khi mở rộng JOIN cần giữ ID phụ thuộc trên mọi bảng và cờ NULL sau phép nối.
+
 **26-12-2026 · Đã kiểm riêng trên `g93/b-compiler` tại `a9a7993`.** Nền [`plan/g9.3`](../g9.3.md#giới-hạn-kế-hoạch-và-review) tại `ef93624`, giao diện [CHG-010](../coordination.md#chg-010) tại `2d7ba6d`. B giao mã nguồn và test cho D ghép trên `g93/integration`. [Nghiệm thu ba client](../g9.3/acceptance.md) và kết quả PostgreSQL thật do D tổng hợp riêng trên SHA bản ghép.
 
 | Việc | Kết quả tại B | Bàn giao |

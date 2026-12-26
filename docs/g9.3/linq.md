@@ -2,6 +2,8 @@
 
 **Phạm vi khảo sát** — [Giới hạn review](../g9.3.md#giới-hạn-kế-hoạch-và-review) · [Ca kỳ vọng](cases.json) · [Kiểm khi triển khai](acceptance.md). Ngày 26-12-2026, D dùng .NET SDK 10.0.405, EF Core SQL Server 10.0.6, SqlClient 6.1.8 và [lockfile của lab](../../tests/clients/orm/efcore/packages.lock.json). Tạo `DbCommand` ngoại tuyến cho một mẫu mỗi mã, với cùng kiểu nhưng có thể khác giá trị của ca .01. Không mở socket, không đăng nhập, không thực thi SQL qua gateway. Mục đích là biết provider phát toán tử, tên và kiểu tham số nào trước khi chốt compiler Rust.
 
+Sau khi ghép, [client EF Core](../../tests/clients/orm/efcore/ProductReads.cs) đã thực thi qua TLS. [Ma trận thực chạy](../evidence/g9/b439cd3/g9.3/matrix.json) lưu SQL từ interceptor cùng metadata khai báo và kết quả kiểm hàng. Các lệnh dưới đây vẫn giữ nguyên ở thời điểm khảo sát.
+
 ## Cách dựng lại trong ứng dụng thử
 
 Dùng `UseSqlServer()`, ánh xạ `Product` vào `dbo.Products` với tên thuộc tính trùng tên cột logic. Đặt `HasPrecision(12,2)` trên Price, `HasPrecision(3)` trên Updated, `HasMaxLength(16)` trên Tag và `HasMaxLength(80)` trên Label. [Hợp đồng kiểu](../decisions/0009-g93.md#ánh-xạ-bảng-products) ghi kiểu CLR và khả năng NULL. Khởi điểm `Set<Product>().AsNoTracking()`. Dùng biến local được bắt qua lambda cho mọi đối số trong bảng. Mỗi truy vấn gọi `Where`, `OrderBy(p => p.Id)` rồi `Select`. Thứ tự và tên trường đầu ra theo `queries` trong JSON. Gọi `CreateDbCommand()`, đọc `CommandText` và thuộc tính của từng `SqlParameter`. Không lấy chuỗi hiển thị `DECLARE` làm SQLBatch.

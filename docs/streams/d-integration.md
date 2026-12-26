@@ -22,7 +22,7 @@
 | D81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hồ sơ G8 và bàn giao A/B/C | [G8.1](../g8.1.md) · Tái hiện ba cặp, kiểm hồ sơ, điều phối 207 đường và chốt quyết định | PROOF-81, COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 | D91 | Đã kiểm ứng dụng qua ba đường client | A91, B91, C91 | [Bằng chứng](../g9/results.md) · Ba nghiệp vụ đọc, lỗi và hồi quy | R01–R03 |
 | D92.1–D92.4 | Đã kiểm trên bản ghép | [Hợp đồng](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
-| D93.1–D93.4 | Đã ghép, chờ kết quả S6 | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
+| D93.1–D93.4 | Đã kiểm bản ghép trong lab | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -38,6 +38,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 | D93.4 · S6 | Cố định SHA và hash, kiểm 42 tổ hợp, 180 biến thể, các nhóm ngoài ma trận, 53 bước, `g93.py --image` với hai image và ba format | Lưu hồ sơ riêng theo SHA, kiểm từ clone sạch rồi cập nhật runbook, trạng thái và bàn giao A/B/C/D. Chưa đủ bằng chứng thì ghi phần thiếu. Hoãn PERF-08 và giữ staging mở 0/11 |
 
 **Bàn giao từ D cho A/B/C.** Giao diện Rust ở `2d7ba6d`, DDL và dữ liệu ở `3d98282`, ba ứng dụng và bộ quan sát ở `0a9f914`, kiểm tên vật lý và giờ dân sự ở `b91e5d9`. Bộ cũ G9.2 xác nhận 84 ca đọc và 96 ca Products bị từ chối. A nhận khác biệt độ rộng NUMERICN giữa SqlClient và Tedious. B đã sửa R09 của Dapper khi không có dấu cách trước tham số. C xác nhận CHECK trên PG 17.12 và hai múi giờ. Lưu ý cho ứng dụng Node chạy UTC+7, xem phần thời gian trong hướng dẫn G9.3.
+
+**Kết quả S6.** D bàn giao `6b21f3a` cho `g93/integration`. Trên `b439cd3`, [180/180 biến thể](../g9.3/results.md) đạt với ba client trên schema gốc và sau đổi tên vật lý. D xác nhận lại 192 tham số qua binary có chẩn đoán, thử nhánh CASE bỏ qua phép tràn, 13 NULL có kiểu và metadata ở UTC cùng UTC+7. [Bộ 53 bước](../evidence/g9/b439cd3/regression/manifest.json) và [hai image](../evidence/g9/b439cd3/g9.3/images.json) kiểm cùng SHA. Duy trì bộ kiểm trên mỗi thay đổi giao diện. [Hướng dẫn tái hiện](../g9.3/runbook.md) · [Tự kiểm hồ sơ](../g9.3/verify.py).
 
 **Review D và bản ghép G9.2.** `b5c579f` và `03e2dae` khớp `35758ae` và `e20e141`, không có điểm chặn. Lỗi kiểm readiness image đã sửa ở `35758ae`. Reviewer thiếu Docker và PG nên D chạy lại PG-92, hai vòng reload, hai image và bộ 53 bước trên bản ghép mới. Tra kết quả đã xác minh tại [bảng chung](../status.md#bàn-giao-g93).
 

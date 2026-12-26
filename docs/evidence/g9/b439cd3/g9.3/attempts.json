@@ -1,0 +1,59 @@
+{
+  "phase": "development and verification",
+  "notes": [
+    {
+      "stage": "R09 Dapper",
+      "observation": "50001 on Updated<@before",
+      "corrected": "1ddf528",
+      "replayed_in": "matrix.json"
+    },
+    {
+      "stage": "R09.04 Tedious",
+      "observation": "EPARAM at UTC+7 with UTC parsing and year 9999",
+      "corrected": "b91e5d9",
+      "replayed_in": "matrix.json"
+    },
+    {
+      "stage": "Docker VFS",
+      "observation": "Out of disk while building source image, exit 102. Concurrent repeat of overlap92 could not start the disposable PG container.",
+      "failed_repeat_log_sha256": "11cb6becec46070a90f575d9a483da1a28a2675299864cb5889a5be6c833b634",
+      "action": "Cleared this lab's temporary Rust dev artifacts and three old PoSQL intermediate cache layers. Resumed at source-build and overlap92 with unchanged controls and revision.",
+      "replayed_in": [
+        "confirmation.json",
+        "../regression/functional/coverage.json"
+      ]
+    },
+    {
+      "stage": "initial lab wrapper",
+      "observation": "All 23 individual command logs and PASS all clients present. Parent shell returned 1.",
+      "action": "Fresh output directory, independently repeat 23 commands",
+      "replayed_in": "confirmation.json"
+    },
+    {
+      "stage": "BACK-93 observer",
+      "observation": "Initial json_agg expanded to multiple lines before starting the gateway",
+      "corrected": "Use jsonb_agg for the snapshot",
+      "replayed_in": "back.json"
+    },
+    {
+      "stage": "conditional",
+      "revision": "37b529b834c905420906b259cda7646eb9987f95",
+      "observation": "PostgreSQL tried a constant overflow in an unselected arm",
+      "corrected": [
+        "bb9747b",
+        "6b21f3a"
+      ],
+      "action": "Stopped previous run during G4 after S3. No evidence from that trial counted for final revision.",
+      "prior_log_sha256": {
+        "apps.log": "7c142c387b19b6b3947689d00da5e2e567fabda53a72f7f1bbcda8ddb5868962",
+        "regression.log": "a676aeff95eb0bc5cd34c5e01812ea733cfbb6217dd7b7b60c45163d74f27fd3"
+      },
+      "replayed_in": [
+        "pg93.json",
+        "matrix.json"
+      ]
+    }
+  ],
+  "revision": "b439cd317a5bc35feec65fae0b802e215885a976",
+  "history": "../regression/functional/coverage.json"
+}

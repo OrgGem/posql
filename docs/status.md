@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**26-12-2026 · [G9.3 đang lập kế hoạch](g9.3.md)** — Đã đẩy [bốn luồng và bản ghép G9.2](#đồng-bộ-review-g92) lên GitHub. Đề xuất đọc dữ liệu Products bằng Rust trên nền `e20e141`. Đã đối chiếu ngoại tuyến tám lệnh EF và 32 ca dữ liệu mới. Chưa chạy G9.3 qua TDS. [Bàn giao](#bàn-giao-g93) · [Sổ nhánh mới](#đồng-bộ-review-g93). PERF-08 tiếp tục hoãn, staging mở 0/11.
+**26-12-2026 · [G9.3 trong lab](g9.3/results.md)**. Đã push [kế hoạch](https://github.com/OrgGem/posql/tree/plan/g9.3). Bản ghép Rust `b439cd3` đạt 42/42 tổ hợp, 180/180 biến thể và 53/53 bước hồi quy. Đã kiểm khôi phục G9.2, ba format trên hai image và dữ liệu khi đổi ánh xạ vật lý. [Bàn giao](#bàn-giao-g93) · [Review](#đồng-bộ-review-g93) · [Chạy lại](g9.3/runbook.md). PERF-08 tiếp tục hoãn, staging mở 0/11.
 
 **26-12-2026 · [G9.2 trong lab](g9.2/results.md)** — Bản ghép Rust `addb279` đạt 18/18 tổ hợp và 84/84 biến thể qua EF Core LINQ, Dapper và Tedious. Đã kiểm 5/5 câu LINQ lịch sử, thêm cột, đổi tên và khôi phục từ binary G9.1. Đạt 53/53 bước hồi quy. [Bàn giao từng luồng](#bàn-giao-g92) · [Đồng bộ review](#đồng-bộ-review-g92) · [Chạy lại](g9.2/runbook.md). PERF-08 hoãn, staging mở 0/11.
 
@@ -46,33 +46,35 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G8 · ORDER BY và tiếp nhận | [12/13 tiêu chí lab](g8/results.md), giữ G7 | [16 đầu việc](g8.md), [CHG-006](coordination.md), [ADR 0004](decisions/0004-g8.md), [ma trận](g8/acceptance.md). Giữ G7 trong lab |
 | G8.1 · Review và PERF-08 | [Đã kiểm chức năng, hoãn chấm](g8.1/results.md) | [16 đầu việc](g8.1.md), [CHG-007](coordination.md#chg-007), [ADR 0005](decisions/0005-g8.1.md), [tiêu chí](g8.1/acceptance.md). Giữ G7 |
 | G9 · Đọc qua ORM | [G9.2 đạt 18/18 tổ hợp trong lab](g9.2/results.md) | [Kế hoạch](g9.md), [ma trận](g9/coverage.md), [ca thực tế trong lab](g9/baseline.md) |
-| G9.3 · Kiểu và biểu thức | [Kế hoạch bốn luồng](g9.3.md) | [Mục tiêu 42 tổ hợp, 180 biến thể](g9.3/acceptance.md) trên ba client. Chưa nghiệm thu |
+| G9.3 · Kiểu và biểu thức | [Kế hoạch bốn luồng](g9.3.md) | [Đã kiểm 42 tổ hợp, 180 biến thể](g9.3/results.md) qua ba client. Chỉ đọc trong lab |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Đồng bộ review G9.3
 
-[Giới hạn](g9.3.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Ngày 26-12-2026 lúc 10:52:43 UTC, GitHub chưa có sáu cặp ref sau. Kế hoạch đang ở local trên nền `g92/integration@e20e141e522e614944cc1b1bc2b7eddb0a43efdd`. D ghi SHA kế hoạch khi chốt, rồi dùng chính SHA đó làm nền cho bốn nhánh code và bản ghép. Chưa tách các nhánh triển khai. Khi làm việc, D kiểm cả sáu cặp và các phản hồi G9.2 còn thiếu.
+[Giới hạn](g9.3.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Kế hoạch `ef93624169b96b6d6eb88852cd3f826038a6595f` xuất phát từ `g92/integration@e20e141`, đã push và đối chiếu SHA trên GitHub. Kiểm sáu cặp G9.3 và sáu cặp G9.2 lúc **2026-12-26T12:08:34Z**. Chưa có báo cáo cho kế hoạch mới. Bốn nhánh code và bản ghép đang ở local, chưa có ref trên GitHub để review. Không suy ra kết quả review từ trạng thái này.
 
-| Chủ trì | Nguồn dự kiến | Review chỉ đọc | Phạm vi và phụ thuộc |
-|---|---|---|---|
-| D và A/B/C | `plan/g9.3` | `review/plan/g9.3` | Phạm vi, ADR 0009, kế hoạch, dữ liệu và điều kiện kiểm |
-| A | `g93/a-tds` | `review/g93/a-tds` | Kiểu chung D, schema B, lỗi C |
-| B | `g93/b-compiler` | `review/g93/b-compiler` | Kiểu D, tham số A, miền vật lý C |
-| C | `g93/c-postgres` | `review/g93/c-postgres` | Kiểu D, nguồn và SQL B, chi phí hàng A |
-| D | `g93/d-integration` | `review/g93/d-integration` | Core, ca độc lập, ứng dụng, kiểm riêng A/B/C |
-| D | `g93/integration` | `review/g93/integration` | Ghép A–D theo đợt, hồi quy, hồ sơ và quay lui |
+| Luồng | Nguồn | Review chỉ đọc | SHA mã đã ghép | Phụ thuộc |
+|---|---|---|---|---|
+| D và A/B/C | [`plan/g9.3`](https://github.com/OrgGem/posql/tree/plan/g9.3) | `review/plan/g9.3` | `ef93624` | Phạm vi, ADR 0009, tiêu chí |
+| A | `g93/a-tds` | `review/g93/a-tds` | `4875771` | Kiểu D, catalog và NOCOUNT của B |
+| B | `g93/b-compiler` | `review/g93/b-compiler` | `9079542` | Kiểu D, tham số A, miền dữ liệu C |
+| C | `g93/c-postgres` | `review/g93/c-postgres` | `bb9747b` | Kiểu D, nguồn và SQL của B, chi phí hàng A |
+| D | `g93/d-integration` | `review/g93/d-integration` | `6b21f3a` | Core, fixture, ba ứng dụng, kiểm liên luồng |
+| D | `g93/integration` | `review/g93/integration` | `b439cd3` | Bản khóa để chạy lab. Commit sau chỉ bổ sung tài liệu và bằng chứng |
+
+Khi tiếp tục, kiểm lại sáu cặp trước và sau push được phép, trước ghép, lúc bàn giao và mỗi 15 phút trong phiên. Trên bản tích hợp, đối chiếu báo cáo với SHA đầu nhánh chứa cả tài liệu. Tách SHA đó khỏi SHA gateway đã đo. Không chỉnh sửa hay ghép nhánh review.
 
 ## Bàn giao G9.3
 
-**Chờ chốt S0** · [Đề xuất CHG-010](coordination.md#chg-010) · [Lịch S0–S6](g9.3.md#trình-tự-ghép) · [Ca cần kiểm](g9.3/acceptance.md). Chưa có SHA giao diện hoặc ứng viên triển khai. Cập nhật khi nhận hoặc bàn giao thay đổi thực chất.
+[CHG-010](coordination.md#chg-010) · [S0–S6](g9.3.md#trình-tự-ghép) · [Kết quả](g9.3/results.md) · [Manifest](evidence/g9/b439cd3/g9.3/manifest.json). Bốn luồng cùng xuất phát từ `ef93624`. Core `2d7ba6d`, fixture `3d98282` và catalog `99e98eb`. SHA gateway và runner `b439cd317a5bc35feec65fae0b802e215885a976`. Các bộ quan sát bổ sung lưu riêng mã băm trong manifest.
 
-| Luồng | Việc đầu tiên | Bằng chứng chuyển giao |
+| Luồng | Đã kiểm khi ghép | Việc cần giữ khi mở rộng |
 |---|---|---|
-| [A93.1–4](streams/a-tds.md#bàn-giao-g93) | So khai báo và TYPE_INFO từng driver, kể cả NULL | Mẫu byte, metadata, token cuối, lỗi và dọn phiên |
-| [B93.1–4](streams/b-compiler.md#bàn-giao-g93) | Cố định định dạng cột, kiểu và khả năng từng phiên bản | Schema, slot theo thứ tự, nguồn biểu thức và SQL tham số hóa |
-| [C93.1–4](streams/c-postgres.md#bàn-giao-g93) | Kiểm miền vật lý ở PG 17.12 trước khi mở phép lọc | Ràng buộc, OID, typmod, miền giá trị, rollback và cache |
-| [D93.1–4](streams/d-integration.md#bàn-giao-g93) | Xác minh nền G9.2, khóa bộ ca và giao diện chung | SHA từng nhánh nhận, kết quả ba client theo đợt, bằng chứng và tình trạng chặn |
+| [A93.1–4](streams/a-tds.md#bàn-giao-g93) | [192 tham số](evidence/g9/b439cd3/g9.3/types.json), 13 NULL có kiểu, metadata rỗng, NOCOUNT và lỗi muộn | Tách độ rộng token đầu vào của từng driver khỏi độ rộng đầu ra. Không suy scale 7 từ datetime2(3) |
+| [B93.1–4](streams/b-compiler.md#bàn-giao-g93) | [42 tổ hợp](evidence/g9/b439cd3/g9.3/matrix.json), R09 dạng `<@`, tên vật lý có chấm và khoảng trắng, biểu thức theo ba giá trị logic | Giữ chữ ký slot, nguồn, NULL và chính sách chuỗi khi mở rộng nhiều bảng. Đối chiếu lịch sử tên trong Git khi khởi động lại |
+| [C93.1–4](streams/c-postgres.md#bàn-giao-g93) | [PG-93 và CACHE-93](evidence/g9/b439cd3/g9.3/pg93.json), 10 ca làm sai rồi phục hồi, CASE không tính trước nhánh bỏ qua | Mẫu CHECK gắn với PG 17.12. Kiểm phiên bản đích và kế hoạch chung nếu độ chọn lọc thay đổi theo bind |
+| [D93.1–4](streams/d-integration.md#bàn-giao-g93) | [Hồi quy](evidence/g9/b439cd3/regression/manifest.json), [hai image](evidence/g9/b439cd3/g9.3/images.json), reload và quay lui. Kiểm hồ sơ bằng `python3 docs/g9.3/verify.py` | Giữ 180 ca làm nền. Tách số ca lab khỏi độ phủ ứng dụng. Tiếp nhận review theo đúng SHA, giữ PERF-08 hoãn và staging 0/11 |
 
 ## Đồng bộ review G9.2
 
@@ -81,13 +83,13 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | Nguồn GitHub | Nhánh đọc báo cáo | SHA nguồn | Trạng thái |
 |---|---|---|---|
 | [`plan/g9.2`](https://github.com/OrgGem/posql/tree/plan/g9.2) | `review/plan/g9.2` | [`6c91e36`](https://github.com/OrgGem/posql/commit/6c91e369ce1d76b615f045b80fa88892c5298aff) | [`45236ca`](https://github.com/OrgGem/posql/blob/45236caeee85348da79ded3f609320c1013b134c/REVIEW.md) khớp `6c91e36`, không có điểm chặn |
-| [`g92/a-tds`](https://github.com/OrgGem/posql/tree/g92/a-tds) | `review/g92/a-tds` | [`7e3a882`](https://github.com/OrgGem/posql/commit/7e3a8826672a0bc9980db12b4e285ffcaa955faf) | Chưa có báo cáo |
-| [`g92/b-compiler`](https://github.com/OrgGem/posql/tree/g92/b-compiler) | `review/g92/b-compiler` | [`aaaf091`](https://github.com/OrgGem/posql/commit/aaaf091453fd638015c5c828cab42681ad6f52ec) | Chưa có báo cáo |
-| [`g92/c-postgres`](https://github.com/OrgGem/posql/tree/g92/c-postgres) | `review/g92/c-postgres` | [`2e535fb`](https://github.com/OrgGem/posql/commit/2e535fb3cd97602ee48ad848b74b210fb78195f7) | Chưa có báo cáo |
-| [`g92/d-integration`](https://github.com/OrgGem/posql/tree/g92/d-integration) | `review/g92/d-integration` | [`35758ae`](https://github.com/OrgGem/posql/commit/35758ae7bf0f824fea3aec2d633b25e1bc288cbc) | Chưa có báo cáo |
-| [`g92/integration`](https://github.com/OrgGem/posql/tree/g92/integration) | `review/g92/integration` | [`e20e141`](https://github.com/OrgGem/posql/commit/e20e141e522e614944cc1b1bc2b7eddb0a43efdd) | Chưa có báo cáo |
+| [`g92/a-tds`](https://github.com/OrgGem/posql/tree/g92/a-tds) | `review/g92/a-tds` | [`7e3a882`](https://github.com/OrgGem/posql/commit/7e3a8826672a0bc9980db12b4e285ffcaa955faf) | [`8394ead`](https://github.com/OrgGem/posql/blob/8394ead70c5bede258bafc56b8a4986921d3a937/REVIEW.md) khớp, giữ opt-in và ưu tiên hạn rút phiên |
+| [`g92/b-compiler`](https://github.com/OrgGem/posql/tree/g92/b-compiler) | `review/g92/b-compiler` | [`aaaf091`](https://github.com/OrgGem/posql/commit/aaaf091453fd638015c5c828cab42681ad6f52ec) | [`aef9001`](https://github.com/OrgGem/posql/blob/aef9001bd0c93de75e6ce5decf006893d28e47d7/REVIEW.md) khớp, ghi giới hạn lịch sử tên và digest trong hướng dẫn |
+| [`g92/c-postgres`](https://github.com/OrgGem/posql/tree/g92/c-postgres) | `review/g92/c-postgres` | [`2e535fb`](https://github.com/OrgGem/posql/commit/2e535fb3cd97602ee48ad848b74b210fb78195f7) | [`353a2b4`](https://github.com/OrgGem/posql/blob/353a2b446f3f610d69e3f0bb5447f5d82c3c2763/REVIEW.md) khớp, đã bỏ kiểm encoding lặp mỗi bảng ở `553ce04`, kiểm LATIN1 |
+| [`g92/d-integration`](https://github.com/OrgGem/posql/tree/g92/d-integration) | `review/g92/d-integration` | [`35758ae`](https://github.com/OrgGem/posql/commit/35758ae7bf0f824fea3aec2d633b25e1bc288cbc) | [`b5c579f`](https://github.com/OrgGem/posql/blob/b5c579faf8cdace7966f87ac1fb09ae0c76f5f57/REVIEW.md) khớp, giữ sửa kiểm readiness `35758ae`, kiểm hai image |
+| [`g92/integration`](https://github.com/OrgGem/posql/tree/g92/integration) | `review/g92/integration` | [`e20e141`](https://github.com/OrgGem/posql/commit/e20e141e522e614944cc1b1bc2b7eddb0a43efdd) | [`03e2dae`](https://github.com/OrgGem/posql/blob/03e2dae0e6b858caa7795c72b33a090141f82bea/REVIEW.md) khớp, chạy lại PG, Docker, reload và hồi quy tại lab |
 
-**Đã xử lý một lượt góp ý từ kế hoạch.** Khi có review mới, cần đối chiếu lại cả nhánh và SHA. Không chuyển kết luận của bản kế hoạch sang mã thực thi.
+**Đã đối chiếu cả sáu báo cáo G9.2.** [Hướng dẫn G9.3](g9.3/runbook.md#trước-khi-bật-format-3) bổ sung điều kiện vận hành từ các luồng. Không có góp ý chặn trong phạm vi đã review. Khi có review mới, cần đối chiếu lại cả nhánh và SHA. Không chuyển kết luận của bản kế hoạch sang mã thực thi.
 
 | Mục | Xử lý và giới hạn |
 |---|---|

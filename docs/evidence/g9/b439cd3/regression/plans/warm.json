@@ -1,0 +1,218 @@
+{
+  "scored": false,
+  "warmups_per_shape": 10,
+  "explain": [
+    {
+      "label": "warm-first256",
+      "plan": {
+        "operation": "Limit",
+        "rows": 256,
+        "loops": 1,
+        "hits": 1029,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 256,
+            "loops": 1,
+            "hits": 1029,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 256,
+                "loops": 1,
+                "hits": 5,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 256,
+                "hits": 1024,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0,
+      "sql_sha256": "1341cf42980064913dc8bc8d3e02275610cdc736f26a79ea851f3d9da642bc5b",
+      "page_sha256": "e0fe73106609e17a59c923b5d2a314c9966d541d3f8e00c53e998d0c1ad72e48",
+      "custom_plans": [
+        11,
+        12
+      ],
+      "generic_plans": [
+        0,
+        0
+      ]
+    },
+    {
+      "label": "warm-first1000",
+      "plan": {
+        "operation": "Limit",
+        "rows": 1000,
+        "loops": 1,
+        "hits": 4011,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 1000,
+            "loops": 1,
+            "hits": 4011,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 1000,
+                "loops": 1,
+                "hits": 11,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 1000,
+                "hits": 4000,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0,
+      "sql_sha256": "1341cf42980064913dc8bc8d3e02275610cdc736f26a79ea851f3d9da642bc5b",
+      "page_sha256": "6371a8b9d715d52ce942e4f54639794d2484d29e66df337a02b40e76efdbd9f4",
+      "custom_plans": [
+        13,
+        14
+      ],
+      "generic_plans": [
+        0,
+        0
+      ]
+    },
+    {
+      "label": "warm-middle256",
+      "plan": {
+        "operation": "Limit",
+        "rows": 256,
+        "loops": 1,
+        "hits": 1029,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 256,
+            "loops": 1,
+            "hits": 1029,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 256,
+                "loops": 1,
+                "hits": 5,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 256,
+                "hits": 1024,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0,
+      "sql_sha256": "2a6471e7374f8f30f4c1575d2b38dce7b559bbb8958312fdb4e7472a15506bed",
+      "page_sha256": "81123456935b2de7b1347c4e98ecb3d5cd8aa9581c49b243067e60e7b95d54d5",
+      "custom_plans": [
+        11,
+        12
+      ],
+      "generic_plans": [
+        0,
+        0
+      ]
+    },
+    {
+      "label": "warm-middle1000",
+      "plan": {
+        "operation": "Limit",
+        "rows": 1000,
+        "loops": 1,
+        "hits": 4011,
+        "reads": 0,
+        "removed": 0,
+        "children": [
+          {
+            "operation": "Nested Loop",
+            "rows": 1000,
+            "loops": 1,
+            "hits": 4011,
+            "reads": 0,
+            "removed": 0,
+            "children": [
+              {
+                "operation": "Index Scan",
+                "rows": 1000,
+                "loops": 1,
+                "hits": 11,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              },
+              {
+                "operation": "Index Scan",
+                "rows": 1,
+                "loops": 1000,
+                "hits": 4000,
+                "reads": 0,
+                "removed": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "sort_nodes": 0,
+      "sql_sha256": "2a6471e7374f8f30f4c1575d2b38dce7b559bbb8958312fdb4e7472a15506bed",
+      "page_sha256": "498e1dc23a75dfa0bdab068b5d9aa868049204ada1e4be01e0d8a292c7407d33",
+      "custom_plans": [
+        13,
+        14
+      ],
+      "generic_plans": [
+        0,
+        0
+      ]
+    }
+  ],
+  "no_sort": true,
+  "revision": "b439cd317a5bc35feec65fae0b802e215885a976",
+  "dirty": false,
+  "plan_cache_mode": "auto"
+}

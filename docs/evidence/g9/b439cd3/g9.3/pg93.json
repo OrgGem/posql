@@ -1,0 +1,76 @@
+{
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "sessions_after": 0,
+  "rust": "catalog_lab::typed::postgres_format_three",
+  "sha256": {
+    "runner": "4ec3c588a7655e1a6116f1327b79a9ee62bf8fa8263f31e57b6d35a977890ed1",
+    "fixture": "5c47d49e5a89a89251c89ba7445d3c420efb8a86e32d603df2fccd0d9984cdf6",
+    "ddl": "87642e324a596b74b61880216d28989d76e9e335fc2cc4b7253037af96880cb2",
+    "cases": "d4e34a6deca955e2bcf8a5716c8c8e898c440e2d8636cedfece8edd032688630",
+    "rust": "15f98ca0d17361eedb2897b61ee327cab7272fb55f82527bd73c5b4b450337c1",
+    "catalog": "dba0a5b8c6dfbaa6b982b5fd9747009c10478a70653a76658acf817bdd4e5a3b"
+  },
+  "PG-93": {
+    "non_utf8_rejected": true,
+    "replaced": true,
+    "dotted_name": true,
+    "invalid_then_restored": [
+      "not_valid",
+      "other_column",
+      "weakened",
+      "length",
+      "utf16",
+      "scale",
+      "timestamp_precision",
+      "nullable",
+      "select_revoked",
+      "inherited_write"
+    ],
+    "origin_rejections": true,
+    "empty_results": true
+  },
+  "CACHE-93": {
+    "reuse_with_null": true,
+    "invalidated": [
+      "n",
+      "p",
+      "s",
+      "tinyint/smallint",
+      "OID",
+      "computed_origin",
+      "epoch"
+    ]
+  },
+  "compiler_pg": {
+    "conditional_overflow_checked": true,
+    "three_valued_logic": true,
+    "nullable_arms_on_empty": true,
+    "cast_overflow": true,
+    "decimal_rounding": true,
+    "integer_overflow": true,
+    "stale_epoch_rejected": true
+  },
+  "adapter": {
+    "max_decimal_precision": 38,
+    "datetime2_scales": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "timezones": [
+      "UTC",
+      "Asia/Ho_Chi_Minh"
+    ],
+    "rows": [
+      1000,
+      1001
+    ],
+    "exact_row_bytes": 1048576,
+    "projection_width": 32
+  }
+}

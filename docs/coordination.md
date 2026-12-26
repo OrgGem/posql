@@ -20,7 +20,7 @@ Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, m�
 
 ### CHG-010
 
-**Đề xuất G9.3** · [v0.10](contracts.md#v010--chg-010) · [ADR 0009](decisions/0009-g93.md) · [Thứ tự ghép](g9.3.md#trình-tự-ghép) · [Bàn giao](status.md#bàn-giao-g93). Thay đổi ảnh hưởng sáu crate Rust. D ghi SHA kế hoạch được duyệt và commit chuyển giao diện vào bảng chung trước khi triển khai từng họ kiểu.
+**G9.3 · Đã ghép bốn luồng** · [v0.10](contracts.md#v010--chg-010) · [ADR 0009](decisions/0009-g93.md) · [Thứ tự ghép](g9.3.md#trình-tự-ghép) · [Bàn giao](status.md#bàn-giao-g93). Thay đổi ảnh hưởng sáu crate Rust. Nền `ef93624`, giao diện `2d7ba6d`, bản ghép `b439cd3`. [Hồ sơ](g9.3/results.md) và [cách kiểm](g9.3/runbook.md) nối sang các SHA bàn giao.
 
 - D sở hữu kiểu logic, giá trị có thể NULL, xuất xứ biểu thức, workspace và lockfile. A xác nhận khả năng biểu diễn cả hai chiều của kiểu TDS. B xác nhận luật phân giải, suy kiểu, ngữ nghĩa NULL và SQL đích. C xác nhận OID, typmod, ràng buộc và chi phí mỗi hàng. Cần cả bốn xác nhận trước khi bật một phép mới.
 - Khi bàn giao ghi mã việc, mã ca, SHA nguồn và phụ thuộc, phiên bản và digest catalog, kiểu vào, kiểu ra, lệnh tái hiện, kết quả mong đợi và quan sát, bằng chứng và chủ trì bước kế. Nếu lỗi, nêu tầng phát hiện đầu tiên. Duy trì dữ liệu tổng hợp, không ghi thông tin đăng nhập hoặc truy vấn thật.

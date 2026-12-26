@@ -1,6 +1,6 @@
 # G9.3 · Điều kiện nghiệm thu đường đọc có kiểu
 
-**Giới hạn review** — [Phạm vi](../g9.3.md#giới-hạn-kế-hoạch-và-review) · [ADR đề xuất](../decisions/0009-g93.md) · [Mẫu lệnh ngoại tuyến](linq.md). Chỉ kiểm khả năng tái hiện và tính đủ của tiêu chí. Trạng thái tất cả ca G9.3 qua TDS là **chưa chạy**.
+**Giới hạn review** — [Phạm vi](../g9.3.md#giới-hạn-kế-hoạch-và-review) · [ADR 0009](../decisions/0009-g93.md) · [Mẫu lệnh ngoại tuyến](linq.md). Xem [kết quả đã chạy](results.md) và [hướng dẫn kiểm độc lập](runbook.md) trên `b439cd3`. Giữ mẫu số và dữ liệu đã chốt ở `ef93624`.
 
 ## Dữ liệu và cách tính
 
@@ -21,7 +21,7 @@
 ## Bằng chứng từ ứng dụng
 
 1. D dùng LINQ và thực thi `ToListAsync()`. Interceptor ghi lệnh lab thực thi, tên tham số, SqlDbType, Size, Precision, Scale, khả năng NULL và thứ tự. Không lưu giá trị thật. Thấy đủ các phép chiếu ở server trong command, một tập kết quả, một lần thực thi. Kiểm DTO hoặc scalar thật. Không cho phép tính cột tại client hoặc lấy SQL viết tay làm bằng chứng LINQ.
-2. Dapper cần khai báo tường minh cỡ và kiểu. R09 dùng DateTime với `DbType.Date` hoặc `SqlDbType.Date`, không dựa vào suy luận DateOnly. Chọn DateTime2 scale 3. R10 đặt cỡ fallback 16 byte cả khi rỗng. Nếu cần bộ chuyển đổi riêng, kiểm lại SqlParameter thực tế. Tedious chỉ định precision, scale, length cả khi NULL, bật `useUTC: true` và đọc bigint không qua Number. Dựng ngày từ chuỗi ISO đầy đủ có Z cho JS rồi so thành phần UTC. Tránh `Date.UTC(1, ...)` tự đổi năm 0001 thành 1901. Đọc lệnh R11 với ba tham số riêng. R10 và R12 có bind ở SELECT trước WHERE.
+2. Dapper cần khai báo tường minh cỡ và kiểu. R09 dùng DateTime với `DbType.Date` hoặc `SqlDbType.Date`, không dựa vào suy luận DateOnly. Chọn DateTime2 scale 3. R10 đặt cỡ fallback 16 byte cả khi rỗng. Nếu cần bộ chuyển đổi riêng, kiểm lại SqlParameter thực tế. Tedious chỉ định precision, scale, length cả khi NULL, đọc bigint không qua Number. Ở UTC dùng `useUTC: true` và ngày ISO có Z. Ở Asia/Ho_Chi_Minh dùng `useUTC: false`, ISO không Z và kiểm thành phần giờ địa phương. Xem [lý do và phạm vi](runbook.md#mẫu-ứng-dụng). Tránh `Date.UTC(1, ...)` tự đổi năm 0001 thành 1901. Đọc lệnh R11 với ba tham số riêng. R10 và R12 có bind ở SELECT trước WHERE.
 3. So metadata trước hàng đầu kể cả tập rỗng. Kiểm tên, thứ tự, kiểu, bề rộng, precision, scale và nullable từ `GetSchemaTable()` và sự kiện `columnMetadata`, kết hợp vector byte độc lập. Kiểm token DONE, DONEINPROC, DONEPROC, NOCOUNT và lỗi qua kênh hỗ trợ quan sát. Chặn việc đếm thành công khi chỉ đọc được phần đầu của luồng.
 4. Kiểm riêng độ chính xác. Tedious trả decimal qua Number, dùng giá trị đại diện đã biết chính xác ở đơn vị nhỏ nhất và đối chiếu thêm byte đầu vào, đầu ra. Dùng bigint ngoài ±(2^53−1), cả min và max int64. Kiểm đúng 32 bit của REAL và 64 bit của FLOAT(53) trước khi so hiển thị. Dữ liệu độ chính xác ngoài khả năng của driver phải ghi rõ đường chứng minh khác.
 

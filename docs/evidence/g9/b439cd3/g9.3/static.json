@@ -1,0 +1,350 @@
+{
+  "scored": false,
+  "sha256": {
+    "client": "2fd695fc5056f33653307bb10e04ae6134b1c34ff59e8c2ab7658d300bdb2f43",
+    "gateway": "eb4b174dbfe62a6eb6209b1b30a80f6949da2ab940db13aac6cf282e2c9f3d34",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "node": "ec9b19dd1fd7292a4d02d1ace7758508248519a5a447fae2b900a3ae38db56d1",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630"
+  },
+  "fixture_rows": 10,
+  "profiles": {
+    "customers-v1": {
+      "dotnet": {
+        "cases": [
+          {
+            "label": "raw-value",
+            "client": "EF Core raw",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT 1 AS [Value]\n",
+              "types": []
+            }
+          },
+          {
+            "label": "raw-page",
+            "client": "EF Core raw",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT TOP (3) Id AS [Value] FROM dbo.Customers ORDER BY Id\n",
+              "types": []
+            }
+          },
+          {
+            "label": "raw-id",
+            "client": "EF Core raw",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT Id AS [Value] FROM dbo.Customers WHERE Id = @id\n",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "label": "linq-id",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "label": "linq-page",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT TOP(@p) [c].[Id]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "label": "linq-offset",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "label": "linq-string",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name",
+              "types": [
+                "String"
+              ]
+            }
+          },
+          {
+            "label": "linq-count",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]",
+              "types": []
+            }
+          },
+          {
+            "label": "dapper-page",
+            "client": "Dapper",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT TOP (3) Id AS [Value] FROM dbo.Customers ORDER BY Id",
+              "types": []
+            }
+          },
+          {
+            "label": "dapper-id",
+            "client": "Dapper",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT Id AS [Value] FROM dbo.Customers WHERE Id = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          }
+        ],
+        "sessions_after": 0,
+        "counters": {
+          "queries_started": 5,
+          "queries_rejected": 5,
+          "login_failures": 0,
+          "login_read_errors": 0,
+          "prelogin_errors": 0,
+          "tls_errors": 0,
+          "session_io_errors": 0,
+          "session_commands": 0
+        }
+      },
+      "tedious": {
+        "cases": [
+          {
+            "label": "tedious-page",
+            "client": "Tedious",
+            "phase": "query",
+            "startupErrors": [
+              50001
+            ],
+            "queryMatched": true,
+            "matched": false,
+            "error": null
+          },
+          {
+            "label": "tedious-id",
+            "client": "Tedious",
+            "phase": "query",
+            "startupErrors": [
+              50001
+            ],
+            "queryMatched": false,
+            "matched": false,
+            "error": 50001
+          }
+        ],
+        "sessions_after": 0,
+        "counters": {
+          "queries_started": 1,
+          "queries_rejected": 3,
+          "login_failures": 0,
+          "login_read_errors": 0,
+          "prelogin_errors": 0,
+          "tls_errors": 0,
+          "session_io_errors": 0,
+          "session_commands": 0
+        }
+      }
+    },
+    "sales-v2": {
+      "dotnet": {
+        "cases": [
+          {
+            "label": "raw-value",
+            "client": "EF Core raw",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT 1 AS [Value]\n",
+              "types": []
+            }
+          },
+          {
+            "label": "raw-page",
+            "client": "EF Core raw",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT TOP (3) Id AS [Value] FROM dbo.Customers ORDER BY Id\n",
+              "types": []
+            }
+          },
+          {
+            "label": "raw-id",
+            "client": "EF Core raw",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT Id AS [Value] FROM dbo.Customers WHERE Id = @id\n",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "label": "linq-id",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "label": "linq-page",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT TOP(@p) [c].[Id]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "label": "linq-offset",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "label": "linq-string",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name",
+              "types": [
+                "String"
+              ]
+            }
+          },
+          {
+            "label": "linq-count",
+            "client": "EF Core LINQ",
+            "matched": false,
+            "error": 50001,
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]",
+              "types": []
+            }
+          },
+          {
+            "label": "dapper-page",
+            "client": "Dapper",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT TOP (3) Id AS [Value] FROM dbo.Customers ORDER BY Id",
+              "types": []
+            }
+          },
+          {
+            "label": "dapper-id",
+            "client": "Dapper",
+            "matched": true,
+            "error": null,
+            "command": {
+              "sql": "SELECT Id AS [Value] FROM dbo.Customers WHERE Id = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          }
+        ],
+        "sessions_after": 0,
+        "counters": {
+          "queries_started": 5,
+          "queries_rejected": 5,
+          "login_failures": 0,
+          "login_read_errors": 0,
+          "prelogin_errors": 0,
+          "tls_errors": 0,
+          "session_io_errors": 0,
+          "session_commands": 0
+        }
+      },
+      "tedious": {
+        "cases": [
+          {
+            "label": "tedious-page",
+            "client": "Tedious",
+            "phase": "query",
+            "startupErrors": [
+              50001
+            ],
+            "queryMatched": true,
+            "matched": false,
+            "error": null
+          },
+          {
+            "label": "tedious-id",
+            "client": "Tedious",
+            "phase": "query",
+            "startupErrors": [
+              50001
+            ],
+            "queryMatched": false,
+            "matched": false,
+            "error": 50001
+          }
+        ],
+        "sessions_after": 0,
+        "counters": {
+          "queries_started": 1,
+          "queries_rejected": 3,
+          "login_failures": 0,
+          "login_read_errors": 0,
+          "prelogin_errors": 0,
+          "tls_errors": 0,
+          "session_io_errors": 0,
+          "session_commands": 0
+        }
+      }
+    }
+  },
+  "sdk": "10.0.405",
+  "node": "v24.22.3",
+  "revision": "b439cd317a5bc35feec65fae0b802e215885a976"
+}
