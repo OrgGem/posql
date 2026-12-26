@@ -79,10 +79,16 @@ def check_image(image, out):
             require(sum(tls["suites"].values()) == 3, "expected three TLS clients")
 
             bounds = TEDIOUS.with_name("boundaries.mjs")
+            admin(cid, """
+                INSERT INTO public.customers(customer_id) VALUES (-2147483648), (2147483647);
+                INSERT INTO public.customers(customer_id) SELECT generate_series(4, 999);
+            """)
             edges = json.loads(sp.check_output(["node", bounds], env=lab_env() | client,
                                                text=True, timeout=45))
-            require(edges == dict(nullInt=True, extremes=True, duplicateInit=50001, recovered=True),
-                    "incomplete RPC boundary checks")
+            require(edges == dict(nullInt=True, extremes=True, duplicateInit=50001, recovered=True,
+                                  top=1000, partial=1000, overflow=50002, closed=True),
+                    "incomplete RPC or streaming boundary checks")
+            admin(cid, "DELETE FROM public.customers WHERE customer_id NOT BETWEEN 1 AND 3")
             g4.connections(cid, 0, seconds=5)
             drift = [
                 ("collation", 'ALTER TABLE public.regions ALTER COLUMN region_code TYPE varchar(50) COLLATE "C"',

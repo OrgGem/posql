@@ -27,13 +27,24 @@ function read(id) {
   });
 }
 
+// 1,001 rows, with the two extreme int values bracketing 1..999.
+function stream(sql) {
+  return new Promise(resolve => {
+    const ids = [];
+    const request = new Request(sql, err => resolve({ ids, error: err?.number }));
+    request.on('row', cols => ids.push(cols[0].value));
+    session.execSqlBatch(request);
+  });
+}
+
 const errors = [];
 session.on('errorMessage', info => errors.push(info.number));
 session.on('error', err => errors.push(err.code));
 try {
   await new Promise((resolve, reject) => session.connect(err => err ? reject(err) : resolve()));
   assert.deepEqual(errors, []);
-  for (const id of [null, -2147483648, 2147483647]) assert.deepEqual(await read(id), []);
+  assert.deepEqual(await read(null), []);
+  for (const id of [-2147483648, 2147483647]) assert.deepEqual(await read(id), [id]);
   // The exact initialization batch is allowed once, before the first read.
   const error = await new Promise(resolve => {
     session.execSqlBatch(new Request(session.getInitialSql(), err => resolve(err?.number)));
@@ -41,7 +52,18 @@ try {
   assert.equal(error, 50001);
   assert.deepEqual(await read(1), [1]);
   assert.deepEqual(errors, [50001]);
-  console.log(JSON.stringify({ nullInt: true, extremes: true, duplicateInit: error, recovered: true }));
+  const expected = [-2147483648, ...Array.from({ length: 999 }, (_, i) => i + 1)];
+  const top = await stream('SELECT TOP (1000) Id FROM dbo.Customers ORDER BY Id');
+  assert.deepEqual(top, { ids: expected, error: undefined });
+  const closed = new Promise(resolve => session.once('end', resolve));
+  const excess = await stream('SELECT Id FROM dbo.Customers ORDER BY Id');
+  assert.deepEqual(excess, { ids: expected, error: 50002 });
+  assert.ok(errors.includes(50002));
+  await closed;
+  console.log(JSON.stringify({
+    nullInt: true, extremes: true, duplicateInit: error, recovered: true,
+    top: top.ids.length, partial: excess.ids.length, overflow: excess.error, closed: true
+  }));
 } finally {
   session.close();
 }
