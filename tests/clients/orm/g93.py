@@ -89,7 +89,7 @@ def run(args):
     require(not args.out.exists(), "choose a new report file")
     files = g92.FILES | dict(harness93=Path(__file__), products=fx.DDL, fixture=Path(fx.__file__),
                              tedious93=TEDIOUS, cases93=fx.CASES, catalog93=args.catalog,
-                             ef93=CLIENT.parents[3]/"ProductReads.cs")
+                             ef93=CLIENT.parents[3]/"ProductReads.cs", program=CLIENT.parents[3]/"Program.cs")
     image = None
     if args.image:
         files.pop("gateway")
@@ -136,9 +136,18 @@ def run(args):
                     results[mode].extend(new[mode])
             report["clients"] = results
             if args.step is None and not args.baseline:
-                [report["guards"]] = g92.execute(cid, client, ["node", TEDIOUS, cases, "guards"])
+                before = None if image else service.metric("queries_started_total")
+                [report["guards"]] = g92.execute(cid, client | {"TZ": "UTC"}, ["node", TEDIOUS, cases, "guards"])
+                if not image:
+                    # 2 raw reads, 3 predicate checks, 1 CASE and 13 typed NULLs.
+                    started = service.metric("queries_started_total") - before
+                    require(started == 19, "rejected statements reached the executor")
+                    report["guard_executions"] = int(started)
                 admin(cid, "ALTER ROLE posql_reader SET timezone = 'Asia/Ho_Chi_Minh'")
                 civil = client | {"TZ": "Asia/Ho_Chi_Minh", "POSQL_LAB_CIVIL_CLOCK": "1"}
+                [civil_guards] = g92.execute(cid, civil, ["node", TEDIOUS, cases, "guards"])
+                require(civil_guards == report["guards"], "civil-clock result or metadata changed")
+                report["civil_guards"] = civil_guards
                 other = typed(cid, civil, cases)
                 require(all(results[m][28:] == other[m] for m in g92.CLIENTS), "time zone drift")
                 report["tedious_use_utc"] = {"UTC": True, "Asia/Ho_Chi_Minh": False}

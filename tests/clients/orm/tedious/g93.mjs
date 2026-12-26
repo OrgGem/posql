@@ -140,7 +140,21 @@ async function guards() {
   await verify('between', base + 'NOT (Id BETWEEN 2 AND 5) ORDER BY Id', [], ['Id'], [[1],[6]]);
   await verify('recovery', base + 'Id IN (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16) ORDER BY Id',
     [], ['Id'], fixture.rows.map(r => [r[0]]));
-  console.log(JSON.stringify({full, empty, rejected: negative.length, recovered: true}));
+  // A custom PG plan can fold an overflowing constant in an unselected arm.
+  await verify('case', 'SELECT CASE WHEN Id > 0 THEN 1 ELSE 2147483647+1 END AS State ' +
+    'FROM dbo.Products WHERE Id=1', [], ['State'], [[1]]);
+  const nulls = {
+    sku: 'Sku', tier: 'Tier', unit: 'Stock', n: 'Id', flag: 'Active', min: 'Price',
+    from: 'Published', before: 'Updated', guid: 'ExternalId', label: 'Label',
+    max: 'Weight', lower: 'Ratio'
+  };
+  for (const [name, column] of Object.entries(nulls)) {
+    await verify(name, base + column + ' = @' + name, [bind(name, null)], ['Id'], []);
+  }
+  await verify('binary-null', 'SELECT COALESCE(Tag, @fallback) AS Effective FROM dbo.Products WHERE Id=1',
+    [bind('fallback', null)], ['Effective'], [[null]]);
+  console.log(JSON.stringify({full, empty, rejected: negative.length, recovered: true,
+    skippedOverflow: true, typedNulls: Object.keys(nulls).length + 1}));
 }
 
 try {
