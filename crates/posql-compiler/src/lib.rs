@@ -513,6 +513,17 @@ fn order_and_limit(
     Ok(())
 }
 
+/// Recognize only a standalone SET NOCOUNT batch. The server calls this
+/// for format 3 SQLBatch, never for RPC or the older catalog versions.
+pub fn catalog_nocount(sql: &str) -> Option<posql_core::SessionCommand> {
+    // Only SET can change this state. Skip a second tokenization for reads.
+    if !sql.trim_start().get(..3)?.eq_ignore_ascii_case("SET") {
+        return None;
+    }
+    let tokens = request_tokens::<()>(sql, &[]).ok()?;
+    sales::session(&tokens).filter(|c| matches!(c, posql_core::SessionCommand::SetNoCount(_)))
+}
+
 /// Classify a complete decoded request. Session state lives in the TDS adapter.
 pub fn classify(
     profile: SqlProfile,
