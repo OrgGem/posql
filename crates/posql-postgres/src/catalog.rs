@@ -247,6 +247,7 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
             matches!(snapshot.format(), 2 | 3)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
+                && spec.relation.is_none()
                 && plan.params.is_empty()
                 && spec.params.len() <= 32
                 && (v3 || spec.dependencies.is_empty())
