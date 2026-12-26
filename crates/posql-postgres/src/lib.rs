@@ -417,6 +417,10 @@ async fn read_rows(
             .then_some(i)
         })
         .collect();
+    let scoped_counts = relations
+        .as_ref()
+        .map(|r| r.scoped_counts.as_slice())
+        .unwrap_or_default();
     let global_count = !counts.is_empty()
         && !plan
             .catalog
@@ -438,6 +442,7 @@ async fn read_rows(
         if (global_count && seen)
             || counts
                 .iter()
+                .chain(scoped_counts)
                 .any(|&i| !matches!(values.get(i), Some(Value::Int(0..))))
         {
             return Err(MISMATCH);
