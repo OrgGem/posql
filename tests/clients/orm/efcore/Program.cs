@@ -23,6 +23,11 @@ var settings = new SqlConnectionStringBuilder
 var capture = new Capture();
 var options = new DbContextOptionsBuilder<Lab>().UseSqlServer(settings.ConnectionString)
     .AddInterceptors(capture).Options;
+if (args is ["g93", var client93, var cases93])
+{
+    await ProductReads.Run(client93, cases93, options, settings.ConnectionString, capture);
+    return;
+}
 if (args is ["g92", var client92, var cases92])
 {
     await RelationalReads.Run(client92, cases92, options, settings.ConnectionString, capture);
@@ -99,6 +104,11 @@ sealed class Lab(DbContextOptions<Lab> options) : DbContext(options)
     public DbSet<Customer> Customers => Set<Customer>();
     protected override void OnModelCreating(ModelBuilder model)
     {
+        var product = model.Entity<Product>().ToTable("Products", "dbo");
+        product.Property(p => p.Price).HasPrecision(12, 2);
+        product.Property(p => p.Updated).HasPrecision(3);
+        product.Property(p => p.Tag).HasMaxLength(16);
+        product.Property(p => p.Label).HasMaxLength(80);
         model.Entity<Region>().ToTable("Regions", "dbo").HasKey(r => r.Id);
         model.Entity<Region>().Property(r => r.Code).HasMaxLength(50);
         model.Entity<Customer>().ToTable("Customers", "dbo").HasKey(c => c.Id);
@@ -120,6 +130,7 @@ sealed class Region
 sealed class Capture : DbCommandInterceptor
 {
     public object? Shape { get; set; }
+    public string[]? Products { get; set; }
     public string? Operation { get; set; }
     public bool CheckSchema { get; set; }
     public int Verified { get; private set; }
@@ -128,6 +139,11 @@ sealed class Capture : DbCommandInterceptor
         DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
         CancellationToken cancellationToken = default)
     {
+        if (Products is not null)
+        {
+            ProductReads.Metadata(result, Products);
+            Verified++;
+        }
         if (Operation is string operation)
         {
             RelationalReads.Metadata(result, operation);
@@ -145,7 +161,7 @@ sealed class Capture : DbCommandInterceptor
         DbCommand command, CommandEventData data, InterceptionResult<DbDataReader> result,
         CancellationToken cancellationToken = default)
     {
-        Shape = new {
+        Shape = Products is not null ? ProductReads.Shape(command) : new {
             sql = command.CommandText,
             types = command.Parameters.Cast<DbParameter>().Select(p => p.DbType.ToString()).ToArray()
         };
