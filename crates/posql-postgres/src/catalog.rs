@@ -408,6 +408,13 @@ fn outputs(
                         ),
                         ComputeOp::Case | ComputeOp::IsNull => !matches!(kind, Kind::VarBinary(_)),
                         ComputeOp::Coalesce => true,
+                        ComputeOp::Sum
+                        | ComputeOp::Avg
+                        | ComputeOp::Min
+                        | ComputeOp::Max
+                        | ComputeOp::Count
+                        | ComputeOp::SumOrZero
+                        | ComputeOp::Set => false,
                     }
                 {
                     return Err(MISMATCH);
