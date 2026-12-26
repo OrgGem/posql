@@ -1,6 +1,9 @@
 //! One TDS 7.4 sp_executesql request, after ALL_HEADERS.
 
-use posql_core::BindValue;
+mod declaration;
+mod scalar;
+use declaration::{Profile, declarations};
+use posql_core::{BindValue, Kind};
 
 pub type Rpc<T = Option<i32>> = (String, Vec<(String, T)>);
 type Result<T> = std::result::Result<T, &'static str>;
@@ -78,30 +81,6 @@ impl<'a> Reader<'a> {
         utf16(&data)
     }
 
-    // Unlike the SQL and declaration strings, data is a bounded NVARCHAR,
-    // never PLP. N in the declaration and the wire maximum are independent.
-    fn data(&mut self, declared: Declared) -> Result<BindValue> {
-        let Declared::NVarChar(units) = declared else {
-            return self.integer().map(BindValue::Int);
-        };
-        if self.byte()? != NVARCHAR {
-            return Err("Expected nvarchar argument");
-        }
-        let max = self.word()?;
-        if !(2..=8000).contains(&max) || max % 2 != 0 {
-            return Err("Invalid nvarchar wire maximum");
-        }
-        self.take(5)?; // COLLATION, never reused for comparison policy
-        let size = self.word()?;
-        let value = match size {
-            u16::MAX => None,
-            n if n <= max && n <= units * 2 => Some(utf16(self.take(usize::from(n))?)?),
-            _ => return Err("Invalid nvarchar size"),
-        };
-        let bind = BindValue::NVarChar { units, value };
-        bind.valid().then_some(bind).ok_or("Invalid nvarchar data")
-    }
-
     fn integer(&mut self) -> Result<Option<i32>> {
         match self.byte()? {
             INT4 => (),
@@ -126,53 +105,6 @@ fn utf16(bytes: &[u8]) -> Result<String> {
         .map_err(|_| "Invalid UTF-16")
 }
 
-enum Declared {
-    Int,
-    NVarChar(u16),
-}
-
-fn declarations(text: &str, typed: bool) -> Result<Vec<(&str, Declared)>> {
-    let mut names: Vec<(&str, Declared)> = Vec::new();
-    let limit = if typed { 32 } else { MAX_PARAMETERS };
-    for decl in text.split(',') {
-        if names.len() == limit {
-            return Err("Too many RPC parameters");
-        }
-        let mut parts = decl.split_ascii_whitespace();
-        let name = parts.next().ok_or("Missing parameter name")?;
-        let ident = name.strip_prefix('@').ok_or("Expected @parameter")?;
-        if ident.is_empty()
-            || name.len() > 128
-            || ident.as_bytes()[0].is_ascii_digit()
-            || !ident
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_')
-            || names.iter().any(|(n, _)| n.eq_ignore_ascii_case(name))
-        {
-            return Err("Invalid or duplicate RPC parameter name");
-        }
-        let ty = parts.next().ok_or("Missing parameter type")?;
-        if parts.next().is_some() {
-            return Err("Invalid RPC declaration");
-        }
-        let declared = if ty.eq_ignore_ascii_case("int") {
-            Declared::Int
-        } else if typed
-            && let Some((ty, width)) = ty.split_once('(')
-            && ty.eq_ignore_ascii_case("nvarchar")
-            && let Some(n) = width.strip_suffix(')')
-            && n.bytes().all(|b| b.is_ascii_digit())
-            && let Ok(units @ 1..=4000) = n.parse::<u16>()
-        {
-            Declared::NVarChar(units)
-        } else {
-            return Err("Invalid RPC parameter type");
-        };
-        names.push((name, declared));
-    }
-    Ok(names)
-}
-
 fn standard_name(name: &str, expected: &str) -> bool {
     // SqlClient sends positional arguments. mssql-rust names them without '@'.
     name.is_empty()
@@ -183,22 +115,25 @@ fn standard_name(name: &str, expected: &str) -> bool {
 }
 
 pub fn decode(body: &[u8]) -> Result<Rpc> {
-    decode_rpc(body, false, false, |input, _| input.integer())
+    decode_rpc(body, Profile::Legacy, |input, _| input.integer())
 }
 
 pub fn decode_catalog(body: &[u8]) -> Result<Rpc> {
-    decode_rpc(body, true, false, |input, _| input.integer())
+    decode_rpc(body, Profile::Catalog1, |input, _| input.integer())
 }
 
 pub fn decode_catalog_typed(body: &[u8]) -> Result<Rpc<BindValue>> {
-    decode_rpc(body, true, true, |input, ty| input.data(ty))
+    decode_rpc(body, Profile::Catalog2, |input, ty| input.data(ty))
+}
+
+pub fn decode_catalog_v3(body: &[u8]) -> Result<Rpc<BindValue>> {
+    decode_rpc(body, Profile::Catalog3, |input, ty| input.data(ty))
 }
 
 fn decode_rpc<T>(
     body: &[u8],
-    allow_tedious: bool,
-    typed: bool,
-    read: impl Fn(&mut Reader<'_>, Declared) -> Result<T>,
+    profile: Profile,
+    read: impl Fn(&mut Reader<'_>, Kind) -> Result<T>,
 ) -> Result<Rpc<T>> {
     if body.len() > MAX_BODY {
         return Err("RPC exceeds size limit");
@@ -222,7 +157,7 @@ fn decode_rpc<T>(
     }
 
     let name = input.parameter_name()?;
-    let tedious = allow_tedious && name.eq_ignore_ascii_case("@statement");
+    let tedious = profile != Profile::Legacy && name.eq_ignore_ascii_case("@statement");
     if !tedious && !standard_name(&name, "stmt") {
         return Err("Unexpected sp_executesql argument");
     }
@@ -242,7 +177,7 @@ fn decode_rpc<T>(
         return Err("Unexpected sp_executesql argument");
     }
     let decl = input.text()?;
-    let mut pending = declarations(&decl, typed)?;
+    let mut pending = declarations(&decl, profile)?;
     let mut parameters = Vec::with_capacity(pending.len());
     while !pending.is_empty() {
         let name = input.parameter_name()?;
@@ -251,7 +186,14 @@ fn decode_rpc<T>(
             .position(|(n, _)| n.eq_ignore_ascii_case(&name))
             .ok_or("RPC parameter does not match declaration")?;
         let (_, ty) = pending.swap_remove(index);
-        parameters.push((name, read(&mut input, ty)?));
+        #[cfg(feature = "catalog-lab")]
+        let before = input.0;
+        let value = read(&mut input, ty)?;
+        #[cfg(feature = "catalog-lab")]
+        if profile == Profile::Catalog3 {
+            trace_type(parameters.len() + 1, ty, before);
+        }
+        parameters.push((name, value));
     }
     if !input.0.is_empty() {
         return Err("Unexpected arguments or multiple RPC requests");
@@ -259,8 +201,31 @@ fn decode_rpc<T>(
     Ok((sql, parameters))
 }
 
+/// Synthetic lab only. Emit the verified type, never SQL, names, values,
+/// collation bytes or lengths of actual payloads. Called only after decoding.
+#[cfg(feature = "catalog-lab")]
+fn trace_type(slot: usize, kind: Kind, wire: &[u8]) {
+    static PROFILE: std::sync::LazyLock<bool> =
+        std::sync::LazyLock::new(|| std::env::var("POSQL_PROFILE").as_deref() == Ok("1"));
+    if !*PROFILE {
+        return;
+    }
+    let token = wire[0];
+    let max_bytes = match token {
+        NVARCHAR | 0xa5 => u16::from_le_bytes([wire[1], wire[2]]),
+        0x26 | 0x68 | 0x6d | 0x24 | 0x6a | 0x6c => u16::from(wire[1]),
+        0x28 => 3,
+        0x2a => u16::from(crate::scalar::time_bytes(wire[1])) + 3,
+        _ => crate::scalar::fixed(kind).map_or(0, |f| u16::from(f.width)),
+    };
+    posql_core::emit_event(format_args!(
+        "profile=rpc_type ordinal={slot} kind={kind:?} token=0x{token:02x} max_bytes={max_bytes}"
+    ));
+}
+
 #[cfg(test)]
 mod tests {
+    mod v3;
     use super::*;
 
     const PROC: [u8; 6] = [0xff, 0xff, 10, 0, 0, 0];

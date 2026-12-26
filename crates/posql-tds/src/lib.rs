@@ -1,6 +1,7 @@
 //! Bounded TDS 7.4 subset for the PoSQL lab client.
 mod response;
 mod rpc;
+mod scalar;
 mod tls;
 mod transport;
 pub use response::{ResponseStats, ResponseWriter, error, login_ack, set_ack};
@@ -110,6 +111,15 @@ pub fn decode_catalog_typed(
     data: &[u8],
 ) -> Result<Request<posql_core::BindValue>, &'static str> {
     decode_message(kind, data, rpc::decode_catalog_typed)
+}
+
+/// Format 3 extends both the declaration grammar and value codecs. Callers
+/// choose this decoder only for the catalog pinned when the session opened.
+pub fn decode_catalog_v3(
+    kind: u8,
+    data: &[u8],
+) -> Result<Request<posql_core::BindValue>, &'static str> {
+    decode_message(kind, data, rpc::decode_catalog_v3)
 }
 
 /// Exact default preamble emitted by Tedious 18.6.1. The server checks that
