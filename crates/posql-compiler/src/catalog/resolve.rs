@@ -39,20 +39,9 @@ pub(super) fn resolve<'a>(
     let order = scope.order(query.order_by.as_ref(), &projection)?;
     let page = binds.page(top, query.limit_clause.as_ref(), query.fetch.as_ref())?;
     if typed_exprs {
-        for _ in &order {
-            binds.budget.charge(1)?;
-        }
-        if let Some(page) = &page {
-            binds.budget.charge(1)?;
-            if page.skip.is_some() {
-                binds.budget.charge(1)?;
-            }
-        }
-        if join.is_some() {
-            for _ in 0..3 {
-                binds.budget.charge(1)?;
-            }
-        }
+        binds
+            .budget
+            .clauses(order.len(), page.as_ref(), join.is_some())?;
     }
     if (join.is_some() && page.is_some())
         || (projection

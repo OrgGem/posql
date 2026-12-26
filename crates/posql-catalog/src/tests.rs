@@ -331,3 +331,28 @@ fn format_three_requires_an_explicit_legacy_text_exception() {
     }
     assert!(CatalogSnapshot::parse(&V3.replace("varchar(50)", "varchar(80)")).is_err());
 }
+
+#[test]
+fn stable_mapping_identities() {
+    use std::fmt::Write;
+    for (src, expected) in [
+        (
+            SAMPLE,
+            "b2f280ee3c5fa9cde77a7c335af009621f15b273ce1105b4ea3ccb3d38267b5a",
+        ),
+        (
+            V2,
+            "ffa9e000efb0a58b1ee9099fcda1bfb3ab424b20184f8564590b5117fb400eb4",
+        ),
+        (
+            V3,
+            "deae048b22ac61e25db87b5405949862d4c6c1f40ef24ba55316758b344632bb",
+        ),
+    ] {
+        let mut digest = String::new();
+        for byte in CatalogSnapshot::parse(src).unwrap().digest() {
+            write!(digest, "{byte:02x}").unwrap();
+        }
+        assert_eq!(digest, expected);
+    }
+}

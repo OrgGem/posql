@@ -134,6 +134,9 @@ impl<'a> Scope<'a, '_> {
                 op: UnaryOperator::Minus,
                 ..
             } => {
+                if matches!(expr, Expr::UnaryOp { .. }) {
+                    binds.budget.charge(next)?;
+                }
                 let n = literal_int(expr)?;
                 let slot = binds.push(BindValue::Int(Some(n)))?;
                 Ok(Scalar::bind(slot, Kind::Int, false))

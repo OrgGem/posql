@@ -270,6 +270,9 @@ impl ResolvedPlan<'_> {
         let mut sql = String::from("SELECT ");
         let mut inputs = Inputs::default();
         let mut budget = Budget::default();
+        if self.typed_exprs {
+            budget.clauses(self.order.len(), self.page.as_ref(), self.join.is_some())?;
+        }
         let mut columns = Vec::with_capacity(self.projection.len());
         let mut outputs = Vec::with_capacity(self.projection.len());
         for (i, p) in self.projection.into_iter().enumerate() {

@@ -43,8 +43,19 @@ pub(super) enum Condition<'a> {
 pub(super) struct Budget(usize);
 
 impl Budget {
+    pub fn clauses(&mut self, order: usize, page: Option<&super::Page>, join: bool) -> Result<()> {
+        self.0 += order
+            + page.map_or(0, |p| 1 + usize::from(p.skip.is_some()))
+            + if join { 3 } else { 0 };
+        self.check(1)
+    }
+
     pub fn charge(&mut self, depth: usize) -> Result<()> {
         self.0 += 1;
+        self.check(depth)
+    }
+
+    fn check(&self, depth: usize) -> Result<()> {
         if depth > 16 || self.0 > 128 {
             return Err(UNSUPPORTED);
         }
@@ -220,11 +231,14 @@ impl Condition<'_> {
                 rhs.emit(sql, inputs, budget, depth + 1)?;
             }
             Self::TextEqual(column, slot) => {
+                budget.charge(depth + 1)?;
+                budget.charge(depth + 1)?;
                 inputs.column(0, column.id);
                 inputs.slot(*slot);
                 super::text_equal(sql, column, *slot);
             }
             Self::Null(column, negated) => {
+                budget.charge(depth + 1)?;
                 inputs.column(0, column.id);
                 write!(sql, "t0.{}", column.quoted()).unwrap();
                 sql.push_str(if *negated { " IS NOT NULL" } else { " IS NULL" });
