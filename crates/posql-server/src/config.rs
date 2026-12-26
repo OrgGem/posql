@@ -264,7 +264,8 @@ mod tests {
             assert!(!reload_enabled(None, &old).unwrap());
         }
         let v3 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v3.toml")).unwrap();
-        for current in [v2, v3] {
+        let v4 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v4.toml")).unwrap();
+        for current in [v2, v3, v4] {
             assert_eq!(reload_enabled(Some("1"), &current).is_ok(), cfg!(unix));
             assert!(!reload_enabled(None, &current).unwrap());
             assert!(!reload_enabled(Some("0"), &current).unwrap());
