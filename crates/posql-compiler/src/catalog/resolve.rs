@@ -1,5 +1,6 @@
 //! Name resolution, expression typing and request-local bind values.
 pub(super) mod relational;
+pub(super) mod scoped;
 mod typed;
 use super::{
     Comparison, FieldRef, Integer, OrderKey, Output, Page, Predicate, Projection, ResolvedJoin,

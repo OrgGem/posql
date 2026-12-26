@@ -26,10 +26,13 @@ impl Profile {
             && let Some(spec) = &plan.catalog
         {
             let end = Instant::now();
-            let sources = spec
-                .relation
-                .as_ref()
-                .map_or_else(|| 1 + usize::from(spec.join.is_some()), |r| r.tables.len());
+            let sources = if let Some(plan) = &spec.scoped {
+                plan.tables.len()
+            } else if let Some(relation) = &spec.relation {
+                relation.tables.len()
+            } else {
+                1 + usize::from(spec.join.is_some())
+            };
             posql_core::emit_event(format_args!(
                 "profile=compiler parse_us={} resolve_us={} emit_us={} nodes={} sources={} slots={}",
                 parsed.duration_since(start).as_micros(),
