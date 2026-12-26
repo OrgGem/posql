@@ -146,7 +146,7 @@ impl ColumnSpec {
             || self
                 .rename_from
                 .as_ref()
-                .is_some_and(|s| format != 2 || !logical(s))
+                .is_some_and(|s| format < 2 || !logical(s))
         {
             return Err(INVALID);
         }
@@ -162,10 +162,11 @@ impl ColumnSpec {
                 Kind::NVarChar
             }
             ("varchar(50)", "nvarchar(50)", Some("pg_catalog.default"), Some("eq_cs_as_space"))
-                if format == 2 =>
+                if format >= 2 =>
             {
                 Kind::NVarChar
             }
+            (pg, tds, collation, ops) if format == 3 => types::parse(pg, tds, collation, ops)?,
             _ => return Err(INVALID),
         };
         Ok(MappedColumn {
@@ -186,7 +187,7 @@ impl TableSpec {
             || self
                 .rename_from
                 .as_ref()
-                .is_some_and(|pair| format != 2 || pair.iter().any(|s| !logical(s)))
+                .is_some_and(|pair| format < 2 || pair.iter().any(|s| !logical(s)))
             || self.permissions != ["select"]
             || self.logical.iter().any(|s| !logical(s))
             || self.physical.iter().any(|s| !physical(s))
@@ -238,7 +239,7 @@ impl CatalogSnapshot {
             return Err(INVALID);
         }
         let file: File = toml::from_str(input).map_err(|_| INVALID)?;
-        if !matches!(file.format, 1 | 2)
+        if !matches!(file.format, 1..=3)
             || (file.format == 1 && file.joins.is_some())
             || file.profile != CATALOG_MAPPING_VERSION
             || file.database.id == 0
@@ -349,6 +350,8 @@ fn fingerprint(
     let mut hash = Sha256::new();
     if format == 1 {
         hash.update(b"catalog-v1:1:select:int4:bool:varchar50:default:project");
+    } else if format == 3 {
+        hash.update(b"catalog-v1:3:select:typed:default:project:eq_cs_as_space:fk-pk");
     } else {
         hash.update(
             b"catalog-v1:2:select:int4:bool:varchar50:default:project:eq_cs_as_space:fk-pk",
@@ -373,19 +376,19 @@ fn fingerprint(
             hash.update(c.id.to_be_bytes());
             string(&mut hash, &c.name);
             string(&mut hash, &c.column);
-            let kind = match c.kind {
-                Kind::Int => 1,
-                Kind::Bit => 2,
-                Kind::NVarChar => 3,
-                _ => unreachable!("only legacy catalog types are accepted"),
-            };
-            hash.update([kind, c.nullable as u8]);
-            if format == 2 {
+            let tag = types::tag(c.kind);
+            if format == 3 {
+                hash.update(tag);
+            } else {
+                hash.update([tag[0]]);
+            }
+            hash.update([c.nullable as u8]);
+            if format >= 2 {
                 hash.update([c.text_equality as u8]);
             }
         }
     }
-    if format == 2 {
+    if format >= 2 {
         hash.update((joins.len() as u32).to_be_bytes());
         for (from, to) in joins {
             for id in from.iter().chain(to) {
@@ -397,6 +400,7 @@ fn fingerprint(
 }
 
 mod reload;
+mod types;
 
 #[cfg(test)]
 mod tests;

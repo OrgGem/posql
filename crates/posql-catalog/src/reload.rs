@@ -54,12 +54,12 @@ impl CatalogSnapshot {
         Ok(())
     }
 
-    /// Stage an additive format-2 update. A semantically unchanged file
+    /// Stage an additive same-version update. A semantically unchanged file
     /// retains the current epoch. The live snapshot remains immutable.
     pub fn reload(&self, input: &str) -> Result<Self> {
         let mut next = Self::parse(input)?;
-        if self.format != 2
-            || next.format != 2
+        if self.format < 2
+            || next.format != self.format
             || next.role != self.role
             || next.role_id != self.role_id
             || next.database_id != self.database_id
