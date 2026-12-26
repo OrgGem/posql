@@ -259,6 +259,170 @@ async fn origins(pg: &mut Session, catalog: &CatalogSnapshot) {
     read(pg, &p, &[]).await;
 }
 
+// The following cases also cross the public compiler boundary. In particular,
+// arm metadata must be correct even on empty results where no row can reveal
+// which CASE branch would have been taken.
+async fn expressions(pg: &mut Session, catalog: &CatalogSnapshot) {
+    let full = compile(
+        catalog,
+        "SELECT CAST(Tier AS smallint) AS T, \
+        CASE WHEN Active = CAST(1 AS bit) THEN 1 ELSE CAST(NULL AS int) END AS A, \
+        COALESCE(Stock, 0) AS N, ISNULL(Stock, @unit) AS Q, COALESCE(Label, @name) AS L \
+        FROM dbo.Products WHERE Id BETWEEN 1 AND 2 ORDER BY Id",
+        &[
+            (
+                "@unit".into(),
+                BindValue::new(Kind::SmallInt, Null).unwrap(),
+            ),
+            (
+                "@name".into(),
+                BindValue::new(Kind::NVarCharN(80), Null).unwrap(),
+            ),
+        ],
+    )
+    .unwrap();
+    assert_eq!(
+        full.columns.iter().map(|c| c.nullable).collect::<Vec<_>>(),
+        [false, true, false, true, true]
+    );
+    read(
+        pg,
+        &full,
+        &[
+            vec![Value::SmallInt(0), Null, Int(0), Null, Text("Huế".into())],
+            vec![
+                Value::SmallInt(1),
+                Int(1),
+                Int(-32768),
+                Value::SmallInt(-32768),
+                Text("Huế ".into()),
+            ],
+        ],
+    )
+    .await;
+    let mut empty = full.clone();
+    let spec = empty.catalog.as_mut().unwrap();
+    *spec.params.last_mut().unwrap() = BindValue::Int(Some(0));
+    read(pg, &empty, &[]).await;
+    for i in 0..empty.columns.len() {
+        let mut bad = empty.clone();
+        bad.columns[i].nullable = !bad.columns[i].nullable;
+        reject(pg, &bad).await;
+    }
+    for (query, expected) in [
+        ("Id NOT IN (1, NULL)", vec![]),
+        ("NOT (Active = CAST(1 AS bit))", vec![1, 5]),
+        (
+            "Id BETWEEN 2 AND 4 AND (Tier=1 OR Active IS NULL)",
+            vec![2, 3],
+        ),
+        (
+            "(Id BETWEEN 2 AND 4 AND Tier=1) OR Active IS NULL",
+            vec![2, 3, 6],
+        ),
+    ] {
+        let p = compile(
+            catalog,
+            &format!("SELECT Id FROM dbo.Products WHERE {query} ORDER BY Id"),
+            &[],
+        )
+        .unwrap();
+        let want: Vec<_> = expected.into_iter().map(|id| vec![Int(id)]).collect();
+        read(pg, &p, &want).await;
+    }
+
+    for n in [1235, -1235, 9995] {
+        let p = compile(
+            catalog,
+            "SELECT CAST(@p AS decimal(3,2)) AS Cost FROM dbo.Products WHERE Id=1",
+            &[(
+                "@p".to_owned(),
+                BindValue::new(
+                    Kind::Decimal {
+                        precision: 5,
+                        scale: 3,
+                    },
+                    Value::Decimal(n),
+                )
+                .unwrap(),
+            )],
+        )
+        .unwrap();
+        if n == 9995 {
+            reject(pg, &p).await;
+        } else {
+            read(pg, &p, &[vec![Value::Decimal(n.signum() * 124)]]).await;
+        }
+    }
+    let overflow = compile(
+        catalog,
+        "SELECT Id+2147483647 AS SumId FROM dbo.Products WHERE Id=1",
+        &[],
+    )
+    .unwrap();
+    reject(pg, &overflow).await;
+    let width = compile(
+        catalog,
+        "SELECT Id+1 AS SumId, Stock-1 AS Previous FROM dbo.Products WHERE Id=2",
+        &[],
+    )
+    .unwrap();
+    read(pg, &width, &[vec![Int(3), Int(-32769)]]).await;
+
+    let fallback = compile(
+        catalog,
+        "SELECT COALESCE(Stock, @u) AS Q FROM dbo.Products WHERE Id=1",
+        &[(
+            "@u".into(),
+            BindValue::new(Kind::SmallInt, Value::SmallInt(12)).unwrap(),
+        )],
+    )
+    .unwrap();
+    let replacement = compile(
+        catalog,
+        "SELECT ISNULL(Stock, @u) AS Q FROM dbo.Products WHERE Id=1",
+        &[(
+            "@u".into(),
+            BindValue::new(Kind::SmallInt, Value::SmallInt(12)).unwrap(),
+        )],
+    )
+    .unwrap();
+    assert_eq!(fallback.sql, replacement.sql);
+    let expected = [vec![Value::SmallInt(12)]];
+    let old = read(pg, &fallback, &expected).await;
+    assert_ne!(old, read(pg, &replacement, &expected).await);
+}
+
+async fn epochs(backend: &Backend, pg: &mut Session, catalog: &CatalogSnapshot, input: &str) {
+    let changed = input.replace(
+        "columns = [\n  { id = 301",
+        r#"columns = [
+  { id = 314, name = "Extra", column = "extra", pg = "int4", tds = "int", nullable = true },
+  { id = 301"#,
+    );
+    let next = Arc::new(catalog.reload(&changed).unwrap());
+    assert_eq!(next.epoch(), catalog.epoch() + 1);
+    let updated = backend.clone().with_catalog(next.clone());
+    updated.probe().await.unwrap();
+    let mut fresh = Session::connect(&updated).await.unwrap();
+    let query = "SELECT Price FROM dbo.Products WHERE Id=1";
+    let before = compile(catalog, query, &[]).unwrap();
+    let after = compile(&next, query, &[]).unwrap();
+    assert_eq!(before.sql, after.sql);
+    let rows = [vec![Value::Decimal(0)]];
+    read(pg, &before, &rows).await;
+    read(&mut fresh, &after, &rows).await;
+    reject(pg, &after).await;
+    reject(&mut fresh, &before).await;
+    let mut stale = after.clone();
+    stale.catalog.as_mut().unwrap().epoch = catalog.epoch();
+    reject(&mut fresh, &stale).await;
+    read(&mut fresh, &after, &rows).await;
+    read(pg, &before, &rows).await;
+    let extra = compile(&next, "SELECT Extra FROM dbo.Products WHERE Id=1", &[]).unwrap();
+    read(&mut fresh, &extra, &[vec![Null]]).await;
+}
+
 async fn guards(backend: &Backend, pg: &mut Session, catalog: &CatalogSnapshot) {
     let p = test_plan(
         catalog,
@@ -368,6 +532,16 @@ async fn postgres_format_three() {
         .password(env::var("PGPASSWORD").unwrap())
         .application_name("posql-catalog-v3");
     let ca = fs::read(env::var("POSQL_PG_CA").unwrap()).unwrap();
+    let mut latin = config.clone();
+    latin.dbname("latin93");
+    let wrong = Backend::new(latin, Some(&ca))
+        .unwrap()
+        .with_catalog(catalog.clone());
+    assert_eq!(wrong.probe().await, Err("PostgreSQL catalog requires UTF8"));
+    assert!(matches!(
+        Session::connect(&wrong).await,
+        Err("PostgreSQL catalog requires UTF8")
+    ));
     let backend = Backend::new(config, Some(&ca))
         .unwrap()
         .with_catalog(catalog.clone());
@@ -377,6 +551,8 @@ async fn postgres_format_three() {
     time_and_bytes(&mut pg, &catalog).await;
     cache(&mut pg, &catalog).await;
     origins(&mut pg, &catalog).await;
+    expressions(&mut pg, &catalog).await;
+    epochs(&backend, &mut pg, &catalog, &input).await;
     guards(&backend, &mut pg, &catalog).await;
     limits(&mut pg, &catalog).await;
     change("done").await;
