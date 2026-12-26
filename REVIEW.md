@@ -1,3 +1,4 @@
+<!-- posql-review: source-branch=g91/integration reviewed-commit=4b541eddcd6862fdd52710268e179ccd7b2c76e9 updated=2026-12-26T03:59:38Z -->
 # Review: `g91/integration`
 
 **Commit đã review:** `4b541ed` (đầu `g91/integration`) · **So với:** `plan/g9` (`2898cf4`, nhánh cha thực sự — diff với `main` lẫn nhiều lịch sử không liên quan nên không dùng)
