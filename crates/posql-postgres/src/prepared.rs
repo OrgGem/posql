@@ -227,6 +227,7 @@ mod tests {
         };
         let text = |units| BindValue::NVarChar { units, value: None };
         plan.catalog = Some(Box::new(CatalogPlan {
+            relation: None,
             dependencies: Vec::new(),
             epoch: 1,
             join: Some(join),

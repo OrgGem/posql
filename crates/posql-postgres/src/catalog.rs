@@ -250,6 +250,7 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
             matches!(snapshot.format(), 2..=4)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
+                && spec.relation.is_none()
                 && plan.params.is_empty()
                 && spec.params.len() <= 32
                 && (typed || spec.dependencies.is_empty())
@@ -411,6 +412,13 @@ fn outputs(
                         ),
                         ComputeOp::Case | ComputeOp::IsNull => !matches!(kind, Kind::VarBinary(_)),
                         ComputeOp::Coalesce => true,
+                        ComputeOp::Sum
+                        | ComputeOp::Avg
+                        | ComputeOp::Min
+                        | ComputeOp::Max
+                        | ComputeOp::Count
+                        | ComputeOp::SumOrZero
+                        | ComputeOp::Set => false,
                     }
                 {
                     return Err(MISMATCH);
