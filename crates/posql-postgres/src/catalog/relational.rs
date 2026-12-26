@@ -113,6 +113,7 @@ impl<'a> Scope<'a> {
             } if self.rel.set.is_none() => {
                 let (input, attnum) = self.column((*occurrence, *column_id))?;
                 if column.kind != input.kind
+                    || (self.rel.distinct && set_type(input.kind, input.kind).is_none())
                     || column.nullable != (input.nullable || self.rel.null_extended(*occurrence))
                 {
                     return Err(MISMATCH);
@@ -135,6 +136,7 @@ impl<'a> Scope<'a> {
                 slots,
             } if column.kind == *kind && column.nullable == *nullable => {
                 if self.rel.set.is_none()
+                    && !self.rel.distinct
                     && super::scalar(output, &self.dependencies, self.params.len())
                 {
                     return Ok((None, None));
@@ -235,4 +237,38 @@ fn set_type(left: Kind, right: Kind) -> Option<Kind> {
     let integers = [TinyInt, SmallInt, Int, BigInt];
     let rank = |kind| integers.iter().position(|k| *k == kind);
     Some(integers[rank(left)?.max(rank(right)?)])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn distinct_requires_eligible_direct_columns() {
+        let catalog =
+            CatalogSnapshot::parse(include_str!("../../../posql-catalog/src/lab-v4.toml")).unwrap();
+        let query = |sql| posql_compiler::compile_catalog_typed(&catalog, sql, &[]).unwrap();
+        let plan = query("SELECT DISTINCT Id FROM dbo.Products");
+        let spec = plan.catalog.as_ref().unwrap();
+        let rel = spec.relation.as_ref().unwrap();
+        let table = Verified {
+            table: catalog.by_id(30).unwrap(),
+            oid: 9,
+            attnums: (1..=13).collect(),
+        };
+        let sources = [&table];
+        let check = |p: &QueryPlan| {
+            let spec = p.catalog.as_ref().unwrap();
+            Scope::new(rel, &sources, spec)
+                .unwrap()
+                .origin(&spec.outputs[0], &p.columns[0])
+        };
+        assert_eq!(check(&plan), Ok((Some(9), Some(1))));
+        for sql in [
+            "SELECT Label FROM dbo.Products",
+            "SELECT CAST(Id AS bigint) AS Wide FROM dbo.Products",
+        ] {
+            assert_eq!(check(&query(sql)), Err(MISMATCH));
+        }
+    }
 }

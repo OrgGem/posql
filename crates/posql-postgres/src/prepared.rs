@@ -346,6 +346,8 @@ mod tests {
         });
         miss(|p| p.sql.push(' '));
         miss(|p| p.columns[1].nullable = false);
+        miss(|p| p.columns[1].name.push('X'));
+        miss(|p| p.columns[1].kind = Kind::BigInt);
         miss(|p| p.catalog.as_mut().unwrap().epoch += 1);
         miss(|p| {
             p.catalog.as_mut().unwrap().params[0] =
@@ -376,6 +378,44 @@ mod tests {
         for op in [SetOp::UnionAll, SetOp::Intersect, SetOp::Except] {
             set.catalog.as_mut().unwrap().relation.as_mut().unwrap().set = Some(op);
             assert!(!key.matches(ids, &set, &[Type::INT4]));
+        }
+    }
+
+    #[test]
+    fn computed_key_includes_inputs_slots_and_result_shape() {
+        let catalog = posql_catalog::CatalogSnapshot::parse(include_str!(
+            "../../posql-catalog/src/lab-v4.toml"
+        ))
+        .unwrap();
+        let plan = posql_compiler::compile_catalog_typed(
+            &catalog,
+            "SELECT COALESCE(SUM(Quantity),0) AS Total FROM dbo.OrderLines",
+            &[],
+        )
+        .unwrap();
+        let key = Key::new(IDS, &plan).unwrap();
+        let hit = |p: &QueryPlan| key.matches(IDS, p, &[Type::INT4]);
+        assert!(hit(&plan));
+        for field in 0..5 {
+            let mut changed = plan.clone();
+            let OutputOrigin::Computed {
+                op,
+                kind,
+                nullable,
+                columns,
+                slots,
+            } = &mut changed.catalog.as_mut().unwrap().outputs[0]
+            else {
+                unreachable!()
+            };
+            match field {
+                0 => *op = posql_core::ComputeOp::Sum,
+                1 => *kind = Kind::BigInt,
+                2 => *nullable = true,
+                3 => columns[0].1 += 1,
+                _ => slots.clear(),
+            }
+            assert!(!hit(&changed));
         }
     }
 
