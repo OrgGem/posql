@@ -24,7 +24,7 @@
 | D92.1–D92.4 | Đã kiểm trên bản ghép | [Hợp đồng](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
 | D93.1–D93.4 | Đã kiểm bản ghép trong lab | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
 | D94.1–D94.5 | [Đã ghép S6](../g9.4/results.md) | Gốc `d29c78c`, chương trình đo Rust và ba client | [Core, ứng dụng, bộ đo Rust và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
-| D95.1–D95.5 | Đã chốt S0 chức năng | [CHG-012](../coordination.md#chg-012) | [Core, ứng dụng và bản ghép](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
+| D95.1–D95.5 | Đạt S4 chức năng | [CHG-012](../coordination.md#chg-012) | [Core, ứng dụng và bản ghép](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 

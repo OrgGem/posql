@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**26-12-2026 · [Kế hoạch G9.5](g9.5.md)** trên nền `g94/integration@d35a2e1`. S0 đã kiểm 324 ca trên ba client. Bốn luồng đang triển khai truy vấn lồng và CTE. [Sổ nhánh](#đồng-bộ-review-g95) · [Bàn giao A–D](#bàn-giao-g95) · [Lịch BENCH-95](g9.5/performance.md). Tiếp tục hoãn 207 đường và giữ staging mở 0/11.
+**26-12-2026 · [Kế hoạch G9.5](g9.5.md)** trên nền `g94/integration@d35a2e1`. S4 đạt 420 ca trên ba client cùng 16 lần CTE ngoài ma trận. Đang chạy BENCH-95 và kiểm bản ghép. [Sổ nhánh](#đồng-bộ-review-g95) · [Bàn giao A–D](#bàn-giao-g95) · [Lịch BENCH-95](g9.5/performance.md). Tiếp tục hoãn 207 đường và giữ staging mở 0/11.
 
 **26-12-2026 · [Kết quả G9.4](g9.4/results.md).** Bốn luồng Rust đã ghép. Chức năng lab đạt 324/324 biến thể trên sáu bảng, 53/53 bước và hai image × bốn format. Xem [BENCH-94](g9.4/results.md#bench-94), [bàn giao](#bàn-giao-g94) và [sổ nhánh](#đồng-bộ-review-g94). Đã push bốn luồng và bản ghép lên GitHub. Cả năm review đúng SHA, không có nhận xét chặn. Hoãn PERF-08, staging mở 0/11.
 
@@ -58,7 +58,9 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 
 ## Đồng bộ review G9.5
 
-[Giới hạn kế hoạch](g9.5.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g94/integration@d35a2e1bc1f74f4ac5e5a527595983339562c518`. Đã kiểm 12 cặp nguồn và báo cáo G9.4–G9.5. Đã đẩy `plan/g9.5@7ad398f6c5d7ca17002fb31611923258a8e39000` lên GitHub và tạo năm nhánh triển khai cục bộ từ cùng commit. Chưa có báo cáo G9.5 lúc 19 giờ 37 UTC ngày 26-12-2026.
+[Giới hạn kế hoạch](g9.5.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g94/integration@d35a2e1bc1f74f4ac5e5a527595983339562c518`. Đã kiểm 12 cặp nguồn và báo cáo G9.4–G9.5. Đã đẩy `plan/g9.5@7ad398f6c5d7ca17002fb31611923258a8e39000` lên GitHub và tạo năm nhánh triển khai cục bộ từ cùng commit. Báo cáo [`review/plan/g9.5@d7d9263`](https://github.com/OrgGem/posql/blob/d7d9263b1ab8037b86ddac8324dda3ff022c714c/REVIEW.md) khớp nhánh và SHA kế hoạch. Chưa có báo cáo riêng trên năm nhánh code cục bộ.
+
+**Xử lý review kế hoạch.** Reviewer xác nhận parser nhận 10 câu và format 4 từ chối cả 10. Đã kiểm tra rủi ro chọn nhầm kế hoạch. `valid_plan` kiểm phiên bản, đồ thị và loại trừ `join` lẫn `relation` khi có `scoped`. Sau khi khóa nguồn, adapter chỉ chấp nhận đúng một trong hai mô hình có occurrence. C bổ sung [kiểm tra tổ hợp và nguồn gốc cột](../crates/posql-postgres/src/catalog/scoped/tests.rs) tại `0548f77`. D giữ từng mốc S0–S6 và báo cáo số lượt đo thực tế. Ước tính 25 ngày trong kế hoạch dùng để phân việc, không quyết định nghiệm thu.
 
 | Chủ trì | Nguồn | Review chỉ đọc | Nền và nội dung |
 |---|---|---|---|
