@@ -383,3 +383,61 @@ fn cte_definitions_form_a_finite_chain_of_named_projection_boundaries() {
         command.replace(tail,&format!(", SecondRows AS ({tail}), ThirdRows AS (SELECT s.Key1 FROM SecondRows s) SELECT t.Key1 FROM ThirdRows t")),
     ] { assert!(query(&invalid).is_err(), "{invalid}"); }
 }
+const R33: &str = "SELECT [o].[Id] AS [OrderId]
+FROM [dbo].[Orders] AS [o]
+WHERE EXISTS (
+    SELECT 1
+    FROM [dbo].[Shipments] AS [s]
+    WHERE [s].[OrderId] = [o].[Id] AND [s].[DeliveredDay] <= @n)
+ORDER BY [o].[Id]";
+const R34: &str = "SELECT [o].[Id] AS [OrderId], (
+    SELECT MAX([s].[DeliveredDay])
+    FROM [dbo].[Shipments] AS [s]
+    WHERE [s].[OrderId] = [o].[Id]) AS [LastDay]
+FROM [dbo].[Orders] AS [o]
+WHERE [o].[Id] <= @n
+ORDER BY [o].[Id]";
+
+#[test]
+fn extension_depends_on_the_approved_mapping_in_both_join_directions() {
+    let exists = check(R33, &[40, 70], &[1, 84]);
+    let max = check(R34, &[40, 70], &[84]);
+    assert_eq!(
+        exists.catalog.unwrap().dependencies,
+        [(0, 401), (1, 702), (1, 703)]
+    );
+    assert!(max.columns[1].nullable);
+    assert_eq!(max.columns[1].name, "LastDay");
+    let six = CatalogSnapshot::parse(V5.split("[[tables]]\nid = 70").next().unwrap()).unwrap();
+    let no_edge = CatalogSnapshot::parse(V5.rsplit_once("[[joins]]").unwrap().0).unwrap();
+    let full = CatalogSnapshot::parse(V5).unwrap();
+    let remapped = V5
+        .replace("Shipments", "Drops")
+        .replace("70", "81")
+        .replace(r#""public", "shipments""#, r#""log.ist", 'New. "Rows"'"#)
+        .replace(r#""delivered_day""#, r#"'Finish."Day"'"#);
+    let changed = CatalogSnapshot::parse(&remapped).unwrap();
+    let args = [("@n".to_owned(), Some(84))];
+    for sql in [R33, R34] {
+        for catalog in [&six, &no_edge, &changed] {
+            assert!(compile_catalog(catalog, sql, &args).is_err());
+        }
+        let adjusted =
+            compile_catalog(&changed, &sql.replace("Shipments", "Drops"), &args).unwrap();
+        assert_eq!(scoped(&adjusted).tables, [40, 81]);
+        assert!(adjusted.sql.contains(r#"ONLY "log.ist"."New. ""Rows""""#));
+        assert!(adjusted.sql.contains(r#"t1."Finish.""Day""""#));
+        assert!(adjusted.catalog.unwrap().dependencies.contains(&(1, 813)));
+    }
+    for from in [
+        "dbo.Orders o JOIN dbo.Shipments s ON s.OrderId = o.Id",
+        "dbo.Shipments s JOIN dbo.Orders o ON o.Id = s.OrderId",
+    ] {
+        let sql = format!("SELECT o.Id, s.DeliveredDay FROM {from}");
+        let plan = compile_catalog(&full, &sql, &[]).unwrap();
+        assert!(plan.catalog.unwrap().relation.is_some());
+        assert!(compile_catalog(&no_edge, &sql, &[]).is_err());
+        let adjusted = compile_catalog(&changed, &sql.replace("Shipments", "Drops"), &[]).unwrap();
+        assert!(adjusted.sql.contains(r#"ONLY "log.ist"."New. ""Rows""""#));
+    }
+}
