@@ -236,6 +236,24 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn format_three_shutdown_wins_against_a_ready_local_reply_at_deadline() {
+        let doc = include_str!("../../posql-catalog/src/lab-v3.toml");
+        let catalog = CatalogSnapshot::parse(doc).unwrap();
+        assert!(catalog.reload(LAB).is_err());
+        let start = fixture(QuerySurface::Catalog(Arc::new(catalog)));
+        let active = Active(RwLock::new(start.clone()));
+        assert_eq!(start.epoch(), 1);
+        let deadline = Instant::now() + Duration::from_secs(2);
+        active.shutdown(deadline);
+        assert!(!start.admits());
+        assert!(start.local_reply(async { Ok(()) }).await.unwrap());
+        tokio::time::advance(Duration::from_secs(2)).await;
+        active.shutdown(deadline + Duration::from_secs(5));
+        assert_eq!(start.retired().await, deadline);
+        assert!(!start.local_reply(async { Ok(()) }).await.unwrap());
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn rejected_and_noop_keep_sessions_and_each_publication_sets_one_deadline() {
         let start = fixture(QuerySurface::Catalog(Arc::new(
             CatalogSnapshot::parse(LAB).unwrap(),
