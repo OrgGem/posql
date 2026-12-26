@@ -1,11 +1,13 @@
 //! catalog-v1. Resolve all names, types and bind slots before emitting PG SQL.
 //! This path shares the SELECT envelope and parser budgets with the legacy
 //! profiles. It never falls back to their hard-coded table mappings.
+mod expr;
 mod resolve;
 #[cfg(test)]
 mod tests;
 
 use super::{Result, UNSUPPORTED, parse, request_tokens};
+use expr::{Budget, Inputs};
 use posql_catalog::{CatalogSnapshot, MappedColumn, Table};
 use posql_core::{
     BindValue, CATALOG_MAPPING_VERSION, CatalogJoin, CatalogPlan, Column, Kind, MAX_ROWS,
@@ -32,13 +34,13 @@ pub fn compile_catalog(
     compile(catalog, tokens, &inputs)
 }
 
-/// Format 2 binds are typed even for NULL. Format 1 remains integer-only.
+/// Format 2 and 3 binds are typed even for NULL. Format 1 remains integer-only.
 pub fn compile_catalog_typed(
     catalog: &CatalogSnapshot,
     sql: &str,
     params: &[(String, BindValue)],
 ) -> Result<QueryPlan> {
-    if catalog.format() != 2 {
+    if catalog.format() < 2 {
         return Err(UNSUPPORTED);
     }
     compile(catalog, request_tokens(sql, params)?, params)
@@ -49,7 +51,10 @@ fn compile(
     mut tokens: Vec<TokenWithSpan>,
     params: &[(String, BindValue)],
 ) -> Result<QueryPlan> {
-    if params.iter().any(|(_, v)| !v.valid()) {
+    if params
+        .iter()
+        .any(|(_, v)| !v.valid() || (catalog.format() < 3 && matches!(v, BindValue::Typed(_))))
+    {
         return Err("Invalid catalog parameter");
     }
     normalize_fetch(&mut tokens)?;
@@ -112,6 +117,7 @@ struct ResolvedPlan<'a> {
     table: &'a Table,
     digest: [u8; 32],
     epoch: Option<u64>,
+    typed_exprs: bool,
     join: Option<ResolvedJoin<'a>>,
     projection: Vec<Projection<'a>>,
     predicates: Vec<Predicate<'a>>,
@@ -136,6 +142,7 @@ struct FieldRef<'a> {
 enum Output<'a> {
     Mapped(FieldRef<'a>),
     CountStar,
+    Computed(expr::Scalar<'a>),
 }
 
 struct Projection<'a> {
@@ -163,6 +170,7 @@ enum Integer<'a> {
 }
 
 enum Predicate<'a> {
+    Tree(Box<expr::Condition<'a>>),
     TextEqual(&'a MappedColumn, Slot),
     Compare(Integer<'a>, Comparison, Integer<'a>),
     Null {
@@ -181,43 +189,62 @@ enum Comparison {
 }
 
 impl Integer<'_> {
-    fn emit(&self, sql: &mut String) {
+    fn emit(&self, sql: &mut String, inputs: &mut Inputs) {
         match self {
-            Self::Column(column) => write!(sql, "t0.{}", column.quoted()).unwrap(),
+            Self::Column(column) => {
+                inputs.column(0, column.id);
+                write!(sql, "t0.{}", column.quoted()).unwrap();
+            }
             Self::Bind(slot) => write!(sql, "${}::integer", slot.0).unwrap(),
         }
     }
 }
 
-impl Predicate<'_> {
-    fn emit(&self, sql: &mut String) {
+impl Comparison {
+    fn sql(&self) -> &'static str {
         match self {
+            Self::Eq => " = ",
+            Self::Ne => " <> ",
+            Self::Gt => " > ",
+            Self::Ge => " >= ",
+            Self::Lt => " < ",
+            Self::Le => " <= ",
+        }
+    }
+}
+
+fn text_equal(sql: &mut String, column: &MappedColumn, slot: Slot) {
+    write!(sql, r#"(pg_catalog.rtrim(t0.{}::text, ' ') COLLATE pg_catalog."C") = (pg_catalog.rtrim(${}::text, ' ') COLLATE pg_catalog."C")"#, column.quoted(),slot.0).unwrap();
+}
+
+impl Predicate<'_> {
+    fn emit(&self, sql: &mut String, inputs: &mut Inputs, budget: &mut Budget) -> Result<()> {
+        match self {
+            Self::Tree(condition) => condition.emit(sql, inputs, budget, 1)?,
             Self::TextEqual(column, slot) => {
-                write!(sql, r#"(pg_catalog.rtrim(t0.{}::text, ' ') COLLATE pg_catalog."C") = (pg_catalog.rtrim(${}::text, ' ') COLLATE pg_catalog."C")"#, column.quoted(),slot.0).unwrap();
+                inputs.column(0, column.id);
+                text_equal(sql, column, *slot);
             }
             Self::Compare(lhs, op, rhs) => {
-                lhs.emit(sql);
-                sql.push_str(match op {
-                    Comparison::Eq => " = ",
-                    Comparison::Ne => " <> ",
-                    Comparison::Gt => " > ",
-                    Comparison::Ge => " >= ",
-                    Comparison::Lt => " < ",
-                    Comparison::Le => " <= ",
-                });
-                rhs.emit(sql);
+                lhs.emit(sql, inputs);
+                sql.push_str(op.sql());
+                rhs.emit(sql, inputs);
             }
             Self::Null { column, negated } => {
+                inputs.column(0, column.id);
                 write!(sql, "t0.{}", column.quoted()).unwrap();
                 sql.push_str(if *negated { " IS NOT NULL" } else { " IS NULL" });
             }
         }
+        Ok(())
     }
 }
 
 impl ResolvedPlan<'_> {
     fn emit(self) -> Result<QueryPlan> {
         let mut sql = String::from("SELECT ");
+        let mut inputs = Inputs::default();
+        let mut budget = Budget::default();
         let mut columns = Vec::with_capacity(self.projection.len());
         let mut outputs = Vec::with_capacity(self.projection.len());
         for (i, p) in self.projection.into_iter().enumerate() {
@@ -226,6 +253,8 @@ impl ResolvedPlan<'_> {
             }
             let (kind, nullable) = match p.output {
                 Output::Mapped(FieldRef { occurrence, column }) => {
+                    inputs.column(occurrence, column.id);
+                    budget.charge(1)?;
                     write!(sql, "t{occurrence}.{}", column.quoted()).unwrap();
                     outputs.push(OutputOrigin::Mapped {
                         occurrence,
@@ -235,7 +264,12 @@ impl ResolvedPlan<'_> {
                         occurrence == 1 && self.join.as_ref().is_some_and(|j| j.left);
                     (column.kind, column.nullable || null_extended)
                 }
+                Output::Computed(value) => {
+                    outputs.push(value.computed(&mut sql, &mut inputs, &mut budget)?);
+                    (value.kind, value.nullable)
+                }
                 Output::CountStar => {
+                    budget.charge(1)?;
                     sql.push_str("count(*)::integer");
                     outputs.push(OutputOrigin::CountStar);
                     (Kind::Int, true)
@@ -250,6 +284,8 @@ impl ResolvedPlan<'_> {
         }
         write!(sql, " FROM ONLY {} AS t0", self.table.quoted()).unwrap();
         let join = self.join.map(|j| {
+            inputs.column(0, j.from.id);
+            inputs.column(1, j.to.id);
             let kind = if j.left { "LEFT" } else { "INNER" };
             write!(
                 sql,
@@ -268,10 +304,11 @@ impl ResolvedPlan<'_> {
         });
         for (i, pred) in self.predicates.iter().enumerate() {
             sql.push_str(if i == 0 { " WHERE " } else { " AND " });
-            pred.emit(&mut sql);
+            pred.emit(&mut sql, &mut inputs, &mut budget)?;
         }
         for (i, key) in self.order.iter().enumerate() {
             sql.push_str(if i == 0 { " ORDER BY " } else { ", " });
+            inputs.column(0, key.column.id);
             write!(sql, "t0.{}", key.column.quoted()).unwrap();
             sql.push_str(if key.descending { " DESC" } else { " ASC" });
             if key.column.nullable {
@@ -295,7 +332,11 @@ impl ResolvedPlan<'_> {
             Some(epoch) => (
                 Vec::new(),
                 Some(Box::new(CatalogPlan {
-                    dependencies: Vec::new(),
+                    dependencies: if self.typed_exprs {
+                        inputs.columns
+                    } else {
+                        Vec::new()
+                    },
                     epoch,
                     join,
                     params: self.params,
@@ -327,3 +368,6 @@ impl ResolvedPlan<'_> {
         })
     }
 }
+
+#[cfg(test)]
+mod typed_tests;
