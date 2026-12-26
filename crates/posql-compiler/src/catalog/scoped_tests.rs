@@ -176,3 +176,102 @@ fn only_direct_explicit_and_valid_edges_cross_a_scope() {
         .is_err()
     );
 }
+const R31: &str = "SELECT [o].[Id] AS [OrderId], (
+    SELECT COUNT(*)
+    FROM [dbo].[OrderLines] AS [o0]
+    WHERE [o0].[OrderId] = [o].[Id]) AS [LineCount]
+FROM [dbo].[Orders] AS [o]
+WHERE [o].[Id] <= @n
+ORDER BY [o].[Id]";
+const R32: &str = "SELECT [o].[Id] AS [OrderId]
+FROM [dbo].[Orders] AS [o]
+WHERE (
+    SELECT MAX([o0].[Quantity])
+    FROM [dbo].[OrderLines] AS [o0]
+    WHERE [o0].[OrderId] = [o].[Id]) >= @n
+ORDER BY [o].[Id]";
+
+#[test]
+fn scalar_projection_and_filter_are_single_native_subqueries() {
+    let count = check(R31, &[40, 50], &[84]);
+    assert!(count.sql.contains("(SELECT count(*)::int4"));
+    assert_eq!(count.columns[1].name, "LineCount");
+    assert!(count.columns[1].nullable);
+    assert_eq!(
+        scoped(&count).scopes[0].outputs[1].value,
+        ScopeValue::Scalar(1)
+    );
+    assert_eq!(
+        scoped(&count).scopes[1].outputs[0].value,
+        ScopeValue::CountStar
+    );
+    let max = check(R32, &[40, 50], &[84]);
+    assert!(max.sql.contains("WHERE (SELECT max("));
+    assert!(max.sql.contains(") >= $1::int4"));
+    assert_eq!(
+        scoped(&max).scopes[1].outputs[0].value,
+        ScopeValue::Max(ScopeField::Base(504))
+    );
+    assert_eq!(max.columns.len(), 1);
+    let quantity = R31
+        .replace("COUNT(*)", "[o0].[Quantity]")
+        .replace("LineCount", "Quantity")
+        .replace(" <= ", " = ");
+    let direct = check(&quantity, &[40, 50], &[84]);
+    assert!(direct.columns[1].nullable);
+    assert!(!scoped(&direct).scopes[1].outputs[0].column.nullable);
+    assert!(direct.sql.contains(r#"(SELECT t1."quantity""#));
+    for n in [104, 102, 101] {
+        assert_eq!(arg(&quantity, Some(n)).unwrap().sql, direct.sql);
+    }
+}
+
+#[test]
+fn scalar_inputs_and_slots_are_scoped_and_ordered() {
+    let sql = "SELECT o.Id, (SELECT MAX(l.Quantity) FROM dbo.OrderLines l WHERE l.Quantity > 42 AND o.Id = l.OrderId) AS Peak FROM dbo.Orders o WHERE @n >= (SELECT COUNT(*) FROM dbo.OrderLines l WHERE l.OrderId = o.Id AND l.Quantity < 77)";
+    let plan = check(sql, &[40, 50, 50], &[42, 84, 77]);
+    assert_eq!(plan.sql.matches("(SELECT ").count(), 2);
+    assert_eq!(scoped(&plan).scopes[0].slots, [2]);
+    assert_eq!(scoped(&plan).scopes[1].slots, [1]);
+    assert_eq!(scoped(&plan).scopes[2].slots, [3]);
+    assert!(!plan.sql.contains("Peak"));
+    assert!(plan.sql.contains("$2::int4 >= (SELECT count(*)::int4"));
+    assert_eq!(
+        plan.catalog.unwrap().dependencies,
+        [(0, 401), (1, 504), (1, 501), (2, 501), (2, 504)]
+    );
+}
+
+#[test]
+fn scalar_rejects_uncorrelated_modified_or_untyped_shapes() {
+    for expression in [
+        "COUNT([o0].[LineNo])",
+        "SUM([o0].[Quantity])",
+        "MAX([o0].[LineTotal])",
+        "MAX(DISTINCT [o0].[Quantity])",
+        "MAX([o].[Id])",
+        "COUNT(*) OVER ()",
+        "[o0].[LineNo], [o0].[Quantity]",
+        "TOP 1 [o0].[LineNo]",
+        "1",
+        "(SELECT COUNT(*) FROM dbo.Orders v WHERE v.Id=[o0].[OrderId])",
+    ] {
+        assert!(
+            arg(&R31.replace("COUNT(*)", expression), None).is_err(),
+            "{expression}"
+        );
+    }
+    for sql in [
+        R31.replace(" AS [LineCount]", ""),
+        R31.replace("[o0].[OrderId] = [o].[Id]", "[o0].[OrderId] > 0"),
+        R31.replace("[o].[Id]) AS", "[o].[Id] GROUP BY [o0].[OrderId]) AS"),
+        R31.replace(
+            "[o].[Id]) AS",
+            "[o].[Id] AND EXISTS (SELECT 1 FROM dbo.Orders t WHERE t.Id=[o0].[OrderId])) AS",
+        ),
+        R32.replace(">= @n", ">= [o].[Id] AND [o].[Id] >= @n"),
+        R32.replace(">= @n", "IS NOT NULL AND [o].[Id] >= @n"),
+    ] {
+        assert!(arg(&sql, None).is_err(), "{sql}");
+    }
+}

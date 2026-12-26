@@ -13,7 +13,7 @@ use posql_core::{
     ScopeValue, ScopedPlan, SelectScope, SubqueryOp,
 };
 use sqlparser::{
-    ast::{Expr, Query, SelectItem, TableWithJoins},
+    ast::{Expr, FunctionArg, FunctionArgExpr, Query, SelectItem, TableWithJoins},
     keywords::Keyword,
     tokenizer::{Token, TokenWithSpan},
 };
@@ -104,6 +104,7 @@ struct Field {
 enum Term {
     Field(Field),
     Bind(Slot),
+    Scalar(u8),
 }
 
 enum Condition {
@@ -195,49 +196,75 @@ impl Resolver<'_, '_> {
         Ok(id)
     }
 
-    fn project(&mut self, block: &mut Block<'_>, item: &SelectItem) -> Result<ScopeOutput> {
+    fn project<'q>(&mut self, block: &mut Block<'q>, item: &'q SelectItem) -> Result<ScopeOutput> {
         let (expr, alias) = relational::projection(item)?;
         self.binds.budget.charge(1)?;
         let local = block.local;
-        if let Some(parent) = block.parent {
-            if let Some(key) = parent.key {
-                let (field, mut column) = self.field(local, expr)?;
-                block.edge = Some(self.foreign_key(
-                    field,
-                    Field {
-                        scope: parent.source.id,
-                        key,
-                    },
-                )?);
-                if let Some(label) = alias {
-                    column.name = label.into();
+        let mut column = Column {
+            name: String::new(),
+            kind: Kind::Int,
+            nullable: true,
+        };
+        let value = match block.parent.map(|p| p.op) {
+            Some(SubqueryOp::Exists | SubqueryOp::NotExists) => {
+                if alias.is_some() || crate::integer(expr)? != 1 {
+                    return Err(UNSUPPORTED);
                 }
-                return Ok(ScopeOutput {
-                    value: ScopeValue::Field(field.key),
-                    column,
-                });
+                column.nullable = false;
+                ScopeValue::One(self.slot(local.id, expr)?.0)
             }
-            if alias.is_some() || crate::integer(expr)? != 1 {
-                return Err(UNSUPPORTED);
+            Some(SubqueryOp::ScalarSelect | SubqueryOp::ScalarWhere)
+                if matches!(expr, Expr::Function(_)) =>
+            {
+                self.aggregate(local, expr)?
             }
-            let slot = self.slot(local.id, expr)?;
-            return Ok(ScopeOutput {
-                value: ScopeValue::One(slot.0),
-                column: Column {
-                    name: String::new(),
-                    kind: Kind::Int,
-                    nullable: false,
-                },
-            });
-        }
-        let (field, mut column) = self.field(local, expr)?;
+            None if let Expr::Subquery(query) = expr => {
+                alias.ok_or(UNSUPPORTED)?;
+                let parent = Parent {
+                    source: local,
+                    op: SubqueryOp::ScalarSelect,
+                    key: None,
+                };
+                ScopeValue::Scalar(self.select(query, Some(parent))?)
+            }
+            _ => {
+                let (field, source) = self.field(local, expr)?;
+                column = source;
+                if let Some(Parent {
+                    source,
+                    key: Some(key),
+                    ..
+                }) = block.parent
+                {
+                    block.edge = Some(self.foreign_key(
+                        field,
+                        Field {
+                            scope: source.id,
+                            key,
+                        },
+                    )?);
+                }
+                ScopeValue::Field(field.key)
+            }
+        };
         if let Some(label) = alias {
             column.name = label.into();
         }
-        Ok(ScopeOutput {
-            value: ScopeValue::Field(field.key),
-            column,
-        })
+        Ok(ScopeOutput { value, column })
+    }
+
+    fn aggregate(&mut self, local: Local<'_>, expr: &Expr) -> Result<ScopeValue> {
+        if let Ok([FunctionArg::Unnamed(FunctionArgExpr::Wildcard)]) =
+            crate::function(expr, "COUNT")
+        {
+            return Ok(ScopeValue::CountStar);
+        }
+        let [FunctionArg::Unnamed(FunctionArgExpr::Expr(arg))] = crate::function(expr, "MAX")?
+        else {
+            return Err(UNSUPPORTED);
+        };
+        self.binds.budget.charge(2)?;
+        Ok(ScopeValue::Max(self.field(local, arg)?.0.key))
     }
 
     fn lookup(&self, id: u8, name: &str) -> Option<(ScopeField, Column)> {
