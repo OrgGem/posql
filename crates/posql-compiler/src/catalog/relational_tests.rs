@@ -1,0 +1,217 @@
+use super::*;
+use posql_core::{JoinKind, RelationPlan};
+
+const V4: &str = include_str!("../../../posql-catalog/src/lab-v4.toml");
+const V3: &str = include_str!("../../../posql-catalog/src/lab-v3.toml");
+fn read(mapping: &str, sql: &str, args: &[(String, BindValue)]) -> Result<QueryPlan> {
+    compile_catalog_typed(&CatalogSnapshot::parse(mapping)?, sql, args)
+}
+fn query(sql: &str) -> Result<QueryPlan> {
+    read(V4, sql, &[])
+}
+fn bound(sql: &str) -> Result<QueryPlan> {
+    read(V4, sql, &[("@n".into(), BindValue::Int(None))])
+}
+fn shape(plan: &QueryPlan) -> &RelationPlan {
+    plan.catalog.as_ref().unwrap().relation.as_ref().unwrap()
+}
+fn nulls(plan: &QueryPlan) -> Vec<bool> {
+    plan.columns.iter().map(|c| c.nullable).collect()
+}
+
+// Provider syntax frozen from EF Core. No dependency on documentation at build time.
+const R15:&str = "SELECT [o].[Id] AS [OrderId], [o0].[LineNo], [c].[Id] AS [CustomerId], [p].[Id] AS [ProductId], [p].[Sku], [o0].[LineTotal]
+FROM [dbo].[Orders] AS [o]
+INNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]
+INNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]
+INNER JOIN [dbo].[Products] AS [p] ON [o0].[ProductId] = [p].[Id]
+WHERE [o].[Id] <= @n
+ORDER BY [o].[Id], [o0].[LineNo]";
+const R16: &str = "SELECT [c].[Id] AS [CustomerId], [o].[Id] AS [OrderId]
+FROM [dbo].[Customers] AS [c]
+LEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]
+WHERE [c].[Id] <= @n
+ORDER BY [c].[Id], [o].[Id]";
+const R17:&str = "SELECT [o].[Id] AS [OrderId], [o0].[LineNo], [p].[Id] AS [ProductId], [r].[Id] AS [RegionId], [p0].[Id] AS [PaymentId], [p0].[Amount]
+FROM [dbo].[Orders] AS [o]
+INNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]
+INNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]
+INNER JOIN [dbo].[Products] AS [p] ON [o0].[ProductId] = [p].[Id]
+LEFT JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]
+LEFT JOIN [dbo].[Payments] AS [p0] ON [o].[Id] = [p0].[OrderId]
+WHERE [o].[Id] <= @n
+ORDER BY [o].[Id], [o0].[LineNo], [p0].[Id]";
+const R18: &str = "SELECT [o].[Id] AS [OrderId], [o0].[Id] AS [PriorId]
+FROM [dbo].[Orders] AS [o]
+LEFT JOIN [dbo].[Orders] AS [o0] ON [o].[PreviousOrderId] = [o0].[Id]
+WHERE [o].[Id] <= @n
+ORDER BY [o].[Id]";
+
+#[test]
+fn ef_invoice_customer_payments_and_predecessor_joins() {
+    for (sql, tables, nullable) in [
+        (R15, vec![40, 10, 50, 30], vec![false; 6]),
+        (R16, vec![10, 40], vec![false, true]),
+        (
+            R17,
+            vec![40, 10, 50, 30, 20, 60],
+            vec![false, false, false, true, true, true],
+        ),
+        (R18, vec![40, 40], vec![false, true]),
+    ] {
+        let plan = bound(sql).unwrap_or_else(|e| panic!("{sql}: {e}"));
+        assert!(read(V3, sql, &[("@n".into(), BindValue::Int(None))]).is_err());
+        assert_eq!(shape(&plan).tables, tables);
+        assert_eq!(nulls(&plan), nullable);
+        assert_eq!(plan.sql.matches(" ONLY ").count(), tables.len());
+        assert!(plan.sql.ends_with(" LIMIT 1001"));
+        let cat = plan.catalog.as_ref().unwrap();
+        assert_eq!(cat.params, [BindValue::Int(None)]);
+        for j in &shape(&plan).joins {
+            assert!(cat.dependencies.contains(&j.from));
+            assert!(cat.dependencies.contains(&j.to));
+        }
+        assert!(!plan.sql.contains('@'));
+    }
+    let invoice = bound(R15).unwrap();
+    assert_eq!(invoice.columns[4].kind, Kind::BigInt);
+    assert_eq!(
+        invoice.columns[5].kind,
+        Kind::Decimal {
+            precision: 12,
+            scale: 2
+        }
+    );
+    let reverse = bound(R16).unwrap();
+    let edge = shape(&reverse).joins[0];
+    assert_eq!((edge.from, edge.to), ((1, 402), (0, 101)));
+    assert!(reverse.sql.contains(r#"t1."order_id" ASC NULLS FIRST"#));
+    let prior = bound(R18).unwrap();
+    assert_eq!(shape(&prior).joins[0].to, (1, 401));
+    assert_eq!(shape(&prior).joins[0].from, (0, 403));
+    assert_eq!(
+        prior.catalog.as_ref().unwrap().outputs[1],
+        OutputOrigin::Mapped {
+            occurrence: 1,
+            column_id: 401
+        }
+    );
+}
+
+#[test]
+fn join_graph_is_checked_from_the_catalog_not_from_tables_or_alias_spellings() {
+    let config = V4
+        .replace("Orders", "Invoices")
+        .replace("\"orders\"", "\"More.Orders\"")
+        .replace("order_id\"", "order key\"")
+        .replace("PreviousOrderId", "PriorId");
+    let plan = read(
+        &config,
+        "SELECT a.Id, b.Id AS Previous FROM dbo.Invoices a JOIN dbo.Invoices b ON b.Id = a.PriorId",
+        &[],
+    )
+    .unwrap();
+    assert_eq!(shape(&plan).tables, [40, 40]);
+    assert!(plan.sql.contains(
+        r#"ONLY "public"."More.Orders" AS t1 ON t1."order key" = t0."previous_order key""#
+    ));
+    assert!(!plan.sql.contains("Previous"));
+}
+
+#[test]
+fn right_join_extends_the_entire_left_tree_and_full_preserves_both() {
+    let sql = "SELECT c.Id AS C,o.Id AS O,p.Id AS P FROM dbo.Orders o
+             INNER JOIN dbo.Customers c ON c.Id=o.CustomerId
+             RIGHT JOIN dbo.Payments p ON p.OrderId=o.Id ORDER BY c.Id DESC,o.Id,p.Id";
+    let plan = query(sql).unwrap();
+    assert_eq!(nulls(&plan), [true, true, false]);
+    assert_eq!(shape(&plan).joins[1].kind, JoinKind::Right);
+    assert!(plan.sql.ends_with(r#"ORDER BY t1."customer_id" DESC NULLS LAST, t0."order_id" ASC NULLS FIRST, t2."payment_id" ASC LIMIT 1001"#));
+    let full = query(&sql.replace("RIGHT", "FULL OUTER")).unwrap();
+    assert_eq!(nulls(&full), [true, true, true]);
+    assert!(full.sql.contains("FULL JOIN ONLY"));
+    assert!(
+        query(
+            &sql.replace("RIGHT", "FULL")
+                .replace(" ORDER BY", " AND p.Id>5 ORDER BY")
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn on_and_where_are_distinct_and_bound_in_lexical_order() {
+    let sql = "SELECT o.Id, COALESCE(p.Id,42) AS Paid FROM dbo.Orders o
+               LEFT JOIN dbo.Payments p ON (p.OrderId=o.Id) AND (p.Id<=@n OR p.Amount IS NULL)
+               WHERE o.Id>0 AND p.Id<@n ORDER BY Paid";
+    let plan = bound(sql).unwrap();
+    let spec = plan.catalog.as_ref().unwrap();
+    assert_eq!(
+        spec.params,
+        [
+            BindValue::Int(Some(42)),
+            BindValue::Int(None),
+            BindValue::Int(Some(0))
+        ]
+    );
+    assert!(spec.dependencies.contains(&(1, 603)));
+    assert!(plan.sql.contains(r#"ON (t1."order_id" = t0."order_id" AND (t1."payment_id" <= $2::integer OR t1."amount" IS NULL)) WHERE (t0."order_id" > $3::integer AND t1."payment_id" < $2::integer)"#));
+    assert_eq!(nulls(&plan), [false, false]);
+    let where_clause = query(
+        "SELECT o.Id FROM dbo.Orders o LEFT JOIN dbo.Payments p ON p.OrderId=o.Id WHERE p.Id<=102",
+    )
+    .unwrap();
+    assert!(where_clause.sql.contains(" WHERE "));
+}
+
+#[test]
+fn every_edge_is_mandatory_local_and_authorized_even_when_the_join_is_reversed() {
+    for on in [
+        "o.Id=p.OrderId OR p.Id=0",
+        "NOT (o.Id=p.OrderId)",
+        "o.Id=p.Id",
+        "o.Id=o.Id",
+        "p.Id=p.OrderId",
+        "o.Id=p.OrderId AND x.Id=1",
+        "o.Id=p.OrderId AND p.Secret=1",
+        "o.Id=p.OrderId AND Orders.Id=1",
+        "o.Id=p.OrderId AND dbo.Payments.Id=1",
+        "o.Id=p.OrderId AND Id=1",
+        "o.Id=p.OrderId AND p.OrderId=o.Id",
+    ] {
+        let sql = format!("SELECT o.Id FROM dbo.Orders o LEFT JOIN dbo.Payments p ON {on}");
+        assert!(query(&sql).is_err(), "{sql}");
+    }
+    for sql in [
+        "SELECT o.Id FROM dbo.Orders o JOIN dbo.Payments p ON p.OrderId=o.Id AND l.LineNo=1 JOIN dbo.OrderLines l ON l.OrderId=o.Id",
+        "SELECT o.Id FROM dbo.Orders o JOIN dbo.Payments p ON p.OrderId=o.Id JOIN dbo.OrderLines l ON o.Id=p.OrderId",
+        "SELECT o.Id FROM dbo.Orders o JOIN dbo.Orders O ON o.Id=O.PreviousOrderId",
+        "SELECT o.Id FROM dbo.Orders o JOIN dbo.Orders ON o.Id=Orders.PreviousOrderId",
+        "SELECT o.Id FROM dbo.Orders o JOIN dbo.Products p ON o.Id=p.Id",
+        "SELECT Id FROM dbo.Orders o JOIN dbo.Payments p ON o.Id=p.OrderId",
+        "SELECT o.Id FROM dbo.Orders o CROSS JOIN dbo.Payments p",
+        "SELECT TOP 2 o.Id FROM dbo.Orders o JOIN dbo.Payments p ON o.Id=p.OrderId ORDER BY o.Id",
+        "SELECT o.Id FROM dbo.Orders o JOIN dbo.Payments p ON o.Id=p.OrderId ORDER BY o.Id OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY",
+    ] {
+        assert!(query(sql).is_err(), "{sql}");
+    }
+}
+#[test]
+fn six_sources_and_eight_order_keys_are_the_boundary() {
+    let mut sql = "SELECT a.Id FROM dbo.Orders a".to_string();
+    for (a, b) in [
+        ('a', 'b'),
+        ('b', 'c'),
+        ('c', 'd'),
+        ('d', 'e'),
+        ('e', 'f'),
+        ('f', 'g'),
+    ] {
+        write!(sql, " JOIN dbo.Orders {b} ON {a}.PreviousOrderId={b}.Id").unwrap();
+        assert_eq!(query(&sql).is_ok(), b != 'g', "{sql}");
+    }
+    let eight="SELECT o.Id FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId
+               ORDER BY o.Id,o.CustomerId,o.PreviousOrderId,l.OrderId,l.LineNo,l.ProductId,l.Quantity,l.LineTotal";
+    assert!(query(eight).is_ok());
+    assert!(query(&format!("{eight},o.Id")).is_err());
+}

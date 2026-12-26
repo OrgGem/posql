@@ -269,10 +269,7 @@ async fn begin_locked(
     } else {
         None
     };
-    Ok(Relations {
-        first: customers,
-        joined: orders,
-    })
+    Ok(Relations::legacy(customers, orders))
 }
 
 fn allowed(
@@ -401,10 +398,10 @@ async fn read_rows(
     let mut budget = MAX_ROW_BYTES;
     let rows = stream.map(|row| row.map_err(|_| "PostgreSQL read failed"));
     // COUNT(*) has nullable metadata for clients, but exactly one non-NULL value.
-    let aggregate = plan
-        .catalog
-        .as_deref()
-        .is_some_and(|spec| spec.outputs == [OutputOrigin::CountStar]);
+    let aggregate = plan.catalog.as_deref().is_some_and(|spec| {
+        spec.outputs == [OutputOrigin::CountStar]
+            && !spec.relation.as_ref().is_some_and(|r| r.grouped)
+    });
     let mut seen = false;
     let count = forward_rows(rows, output, profile, |row| {
         let values = if typed_rows {

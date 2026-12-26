@@ -1,12 +1,11 @@
-//! Lower format-3 expressions while names, parameters and their T-SQL
+//! Lower typed expressions while names, parameters and their T-SQL
 //! semantics are still available. PG never chooses a widening conversion.
 use super::{Bindings, Scope};
 use crate::catalog::{
-    Comparison, Slot,
+    Comparison, FieldRef, Slot,
     expr::{Condition, Scalar, Term},
 };
 use crate::{Result, UNSUPPORTED, function, integer};
-use posql_catalog::MappedColumn;
 use posql_core::{BindValue, Kind, Value};
 use sqlparser::ast::{
     BinaryOperator as Op, CastKind, DataType, ExactNumberInfo, Expr, FunctionArg, FunctionArgExpr,
@@ -53,11 +52,11 @@ fn cast_target(ty: &DataType) -> Result<Kind> {
 }
 
 impl<'a> Scalar<'a> {
-    fn column(column: &'a MappedColumn) -> Self {
+    fn column(field: FieldRef<'a>, extended: bool) -> Self {
         Self {
-            kind: column.kind,
-            nullable: column.nullable,
-            term: Term::Column(column),
+            kind: field.column.kind,
+            nullable: field.column.nullable || extended,
+            term: Term::Column(field),
         }
     }
     fn bind(slot: Slot, kind: Kind, nullable: bool) -> Self {
@@ -102,13 +101,24 @@ fn is_null_literal(expr: &Expr) -> bool {
     matches!(expr, Expr::Value(v) if matches!(v.value, Literal::Null))
 }
 
-impl<'a> Scope<'a, '_> {
-    pub(super) fn scalar(
-        &self,
-        expr: &Expr,
-        binds: &mut Bindings<'_>,
-        depth: usize,
-    ) -> Result<Scalar<'a>> {
+impl<'a> ExprScope<'a> for Scope<'a, '_> {
+    fn field(&self, expr: &Expr) -> Result<FieldRef<'a>> {
+        Ok(FieldRef {
+            occurrence: 0,
+            column: self.left_column(expr)?,
+        })
+    }
+}
+
+// Reuse the same typed grammar. The name resolver alone determines which
+// table occurrences are visible at this point in the query.
+pub(super) trait ExprScope<'a> {
+    fn field(&self, expr: &Expr) -> Result<FieldRef<'a>>;
+    fn extended(&self, _occurrence: u8) -> bool {
+        false
+    }
+
+    fn scalar(&self, expr: &Expr, binds: &mut Bindings<'_>, depth: usize) -> Result<Scalar<'a>> {
         binds.budget.charge(depth)?;
         let next = depth + 1;
         match expr {
@@ -118,7 +128,8 @@ impl<'a> Scope<'a, '_> {
                 Ok(Scalar::bind(slot, binds.values[slot.0 - 1].kind(), true))
             }
             Expr::Identifier(_) | Expr::CompoundIdentifier(_) => {
-                let column = self.left_column(expr)?;
+                let field = self.field(expr)?;
+                let column = field.column;
                 // Text projection is handled separately. Only new width-checked
                 // text columns are eligible for computed results.
                 if column.kind == Kind::NVarChar
@@ -127,7 +138,7 @@ impl<'a> Scope<'a, '_> {
                     return Err(UNSUPPORTED);
                 }
                 binds.references += 1;
-                Ok(Scalar::column(column))
+                Ok(Scalar::column(field, self.extended(field.occurrence)))
             }
             Expr::Value(_)
             | Expr::UnaryOp {
@@ -280,7 +291,7 @@ impl<'a> Scope<'a, '_> {
         })
     }
 
-    pub(super) fn condition(
+    fn condition(
         &self,
         expr: &Expr,
         binds: &mut Bindings<'_>,
@@ -312,12 +323,13 @@ impl<'a> Scope<'a, '_> {
             }
             Expr::IsNull(col) | Expr::IsNotNull(col) => {
                 binds.budget.charge(next)?;
-                let column = self.left_column(col)?;
+                let field = self.field(col)?;
+                let column = field.column;
                 if column.kind.units().is_some() && !column.text_equality {
                     return Err(UNSUPPORTED);
                 }
                 binds.references += 1;
-                Ok(Condition::Null(column, matches!(expr, Expr::IsNotNull(_))))
+                Ok(Condition::Null(field, matches!(expr, Expr::IsNotNull(_))))
             }
             Expr::In {
                 expr,
@@ -370,8 +382,8 @@ impl<'a> Scope<'a, '_> {
                 if let Expr::Identifier(id) = param
                     && id.quote_style.is_none()
                     && id.value.starts_with('@')
-                    && let Ok(column) = self.left_column(col)
-                    && column.text_equality
+                    && let Ok(field) = self.field(col)
+                    && field.column.text_equality
                 {
                     binds.budget.charge(depth)?;
                     binds.budget.charge(depth)?;
@@ -380,7 +392,7 @@ impl<'a> Scope<'a, '_> {
                         return Err(UNSUPPORTED);
                     }
                     binds.references += 1;
-                    return Ok(Condition::TextEqual(column, slot));
+                    return Ok(Condition::TextEqual(field, slot));
                 }
             }
         }
@@ -406,10 +418,11 @@ impl<'a> Scope<'a, '_> {
         depth: usize,
     ) -> Result<Scalar<'a>> {
         binds.budget.charge(depth)?;
-        let column = self.left_column(expr)?;
+        let field = self.field(expr)?;
+        let column = field.column;
         integer_rank(column.kind)?;
         binds.references += 1;
-        Ok(Scalar::column(column))
+        Ok(Scalar::column(field, self.extended(field.occurrence)))
     }
 
     fn list_item(

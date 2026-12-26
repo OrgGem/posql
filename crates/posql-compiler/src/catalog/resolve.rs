@@ -1,4 +1,5 @@
 //! Name resolution, expression typing and request-local bind values.
+pub(super) mod relational;
 mod typed;
 use super::{
     Comparison, FieldRef, Integer, OrderKey, Output, Page, Predicate, Projection, ResolvedJoin,
@@ -12,6 +13,7 @@ use sqlparser::ast::{
     LimitClause, ObjectNamePart, Offset, OffsetRows, OrderBy, OrderByKind, OrderBySort, Query,
     SelectItem, TableAlias, TableFactor, TableWithJoins, Top, TopQuantity, UnaryOperator, Value,
 };
+use typed::ExprScope;
 
 pub(super) fn resolve<'a>(
     catalog: &'a CatalogSnapshot,
