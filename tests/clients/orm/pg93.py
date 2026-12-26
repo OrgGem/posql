@@ -112,7 +112,7 @@ def run():
             "PG-93": dict(non_utf8_rejected=True, replaced=True, dotted_name=True, invalid_then_restored=list(CHANGES),
                           origin_rejections=True, empty_results=True),
             "CACHE-93": dict(reuse_with_null=True, invalidated=["n", "p", "s", "tinyint/smallint", "OID", "computed_origin", "epoch"]),
-            "compiler_pg": dict(three_valued_logic=True, nullable_arms_on_empty=True, cast_overflow=True,
+            "compiler_pg": dict(conditional_overflow_checked=True, three_valued_logic=True, nullable_arms_on_empty=True, cast_overflow=True,
                                 decimal_rounding=True, integer_overflow=True, stale_epoch_rejected=True),
             "adapter": dict(max_decimal_precision=38, datetime2_scales=list(range(7)),
                             timezones=["UTC", "Asia/Ho_Chi_Minh"], rows=[1000,1001],

@@ -479,10 +479,19 @@ pub(super) async fn begin_locked(
     } else {
         None
     };
-    client
-        .batch_execute(&lock_sql(std::iter::once(table).chain(joined)))
-        .await
-        .map_err(|_| INVALID)?;
+    let mut batch = lock_sql(std::iter::once(table).chain(joined));
+    // Custom plans can substitute bound literals at planning time and
+    // overflow while folding a CASE/COALESCE arm that no row will take.
+    // These expressions may also occur inside WHERE or another expression,
+    // so inspecting just the projection is insufficient. The compiler binds
+    // all literals. Retain them as Params until the executor selects an arm.
+    if snapshot.format() == 3
+        && joined.is_none()
+        && plan.catalog.as_ref().is_some_and(|s| !s.params.is_empty())
+    {
+        batch.push_str("; SET LOCAL plan_cache_mode = force_generic_plan");
+    }
+    client.batch_execute(&batch).await.map_err(|_| INVALID)?;
     profile.lock = profile.elapsed();
 
     // The verifier's SQL and bind types are identical for every mapped table.
