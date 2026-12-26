@@ -286,7 +286,11 @@ pub fn verify(dir: &Path) -> Result<()> {
     if serde_json::to_vec(&summary)? != fs::read(dir.join("summary.json"))? {
         return Err("summary mismatch".into());
     }
-    println!("BENCH-94 verified {} runs", plan.len());
+    println!(
+        "BENCH-{} verified {} runs",
+        if scoped { 95 } else { 94 },
+        plan.len()
+    );
     Ok(())
 }
 
