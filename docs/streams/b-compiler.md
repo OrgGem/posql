@@ -2,7 +2,7 @@
 
 **Phụ trách** `crates/posql-compiler`, mô hình của `crates/posql-catalog` và các ca kiểm thử liên quan. Người nhận việc ghi tên và mã việc ở mục bàn giao.
 
-**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số int. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
+**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số. Hai hồ sơ tĩnh và format 1 nhận số nguyên. Format 2 và 3 nhận giá trị có kiểu, kể cả NULL. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
 
 **Đầu ra** B trả `Command` cho A. C nhận `QueryPlan` gồm nguồn, phiên bản ánh xạ, SQL PostgreSQL, tham số theo thứ tự sử dụng và kiểu cột. D nhận các mẫu đối chiếu và danh sách ca từ chối.
 
@@ -22,22 +22,34 @@
 | B81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hằng chung do D giữ, ca biên của C | [G8.1](../g8.1.md) · Giới hạn số hàng PG trả về cho Customers và đối chiếu SQL trong PERF-08 | LIMIT-81, ORD-08, DATA-08, PROOF-81, PERF-08 |
 | B91 | Đã kiểm bản ghép `4271fb7` | [Catalog](../decisions/0006-catalog.md), [kế hoạch đã phân giải](../decisions/0007-resolved-plan.md) | Một bảng bất kỳ, bí danh, so sánh int, phân trang theo khóa, metadata ngay cả khi rỗng | R01–R03 và Regions |
 | B92.1–B92.4 | Đã kiểm hai crate Rust và bản ghép | [ADR 0008](../decisions/0008-g92.md), hợp đồng Rust của D và mẫu truy vấn do client sinh | Bind có kiểu, so sánh chuỗi theo chính sách, COUNT, JOIN và kiểm thay đổi catalog | [R01–R06 và nạp nóng](../g9.2/acceptance.md) |
-| B93.1–B93.4 | Kế hoạch, chưa triển khai | [ADR 0009](../decisions/0009-g93.md), kiểu của D và bind của A | Catalog format 3, cây biểu thức, SQL và nguồn cột | [R01–R14, MAP-93, EXPR-93, LIMIT-93](../g9.3/acceptance.md) |
+| B93.1–B93.4 | Đã kiểm hai crate Rust | [ADR 0009](../decisions/0009-g93.md), kiểu của D và bind của A | Catalog format 3, cây biểu thức, SQL và nguồn cột | [R01–R14, MAP-93, EXPR-93, LIMIT-93](../g9.3/acceptance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.3
 
-**Kế hoạch Rust, chưa chạy nghiệm thu.** Theo [giới hạn G9.3](../g9.3.md#giới-hạn-kế-hoạch-và-review), tách `g93/b-compiler` từ SHA `plan/g9.3` do D chốt. Chỉ đọc `review/g93/b-compiler`. Nhận commit chung của D cho `TypeSpec`, `TypedValue` và `OutputOrigin` trước khi mở phép mới.
+**26-12-2026 · Đã kiểm riêng trên `g93/b-compiler` tại `a9a7993`.** Nền [`plan/g9.3`](../g9.3.md#giới-hạn-kế-hoạch-và-review) tại `ef93624`, giao diện [CHG-010](../coordination.md#chg-010) tại `2d7ba6d`. B giao mã nguồn và test cho D ghép trên `g93/integration`. [Nghiệm thu ba client](../g9.3/acceptance.md) và kết quả PostgreSQL thật do D tổng hợp riêng trên SHA bản ghép.
 
-| Việc | Thay đổi dự kiến | Kiểm thử và bàn giao |
+| Việc | Kết quả tại B | Bàn giao |
 |---|---|---|
-| B93.1 · MAP-93 | Trong [posql-catalog](../../crates/posql-catalog/src/lib.rs) và [reload.rs](../../crates/posql-catalog/src/reload.rs), thêm format 3 cùng `lab-v3.toml`. Đưa kiểu, cỡ, precision, scale và chính sách vào digest. Giữ hai digest cũ | S0 giữ R01–R06. Giao A phiên bản cấu hình, C ánh xạ vật lý theo từng đợt, D digest. Chặn đổi format hoặc đổi kiểu cùng ID khi nạp lại |
-| B93.2 · EXPR-93 | Từ bind có kiểu kể cả NULL của A và [mẫu LINQ của D](../g9.3/linq.md), dựng cây điều kiện và phép chiếu trong [resolve.rs](../../crates/posql-compiler/src/catalog/resolve.rs). Giữ ngoặc, logic ba trị và luật ép kiểu của ADR 0009 | S1 kiểm R07, R11, R12, thêm `NOT IN` chứa NULL và hai cận BETWEEN. S2–S5 lần lượt kiểm R08, R09, R10, R13 và R14. Giữ nguyên phạm vi JOIN của R06 |
-| B93.3 · R10, R12 | Trong [catalog.rs](../../crates/posql-compiler/src/catalog.rs), phát SQL từ tên đã phân giải, phép được duyệt và placeholder có kiểu. Cấp slot theo lần xuất hiện đầu tiên, kể cả SELECT trước WHERE. Tên lặp dùng lại slot | Giao A nhãn, kiểu và cờ NULL kể cả tập rỗng. Kiểm `@fallback` trước `@guid`, `Quantity` vẫn nullable. Giao C SQL, slot, nguồn `Computed` và phụ thuộc cả ở WHERE, ON, ORDER BY |
-| B93.4 · LIMIT-93 | Bổ sung [test Rust](../../crates/posql-compiler/src/catalog/tests.rs) cho IN 16/17 mục, 32 bind, độ sâu 16, 128 nút, cột ẩn và OPENJSON. Cùng D đổi tên vật lý qua TOML khi khởi động lại, giữ nguyên binary | Kiểm 50001 trước PG và lệnh kế trên cùng phiên với A. Giao D mã ca, lý do từ chối, kế hoạch đã ẩn giá trị và kết quả hồi quy hai hồ sơ tĩnh cùng format 1–2 |
+| B93.1 · MAP-93 | [Kiểu TOML](../../crates/posql-catalog/src/types.rs), [catalog](../../crates/posql-catalog/src/lib.rs) và [nạp lại](../../crates/posql-catalog/src/reload.rs) hỗ trợ format 3. Đổi n, p, s, kiểu, chính sách, đích vật lý hoặc format khi nạp lại đều bị chặn. Hai digest cũ giữ nguyên | A kiểm phiên theo format. C xác minh kiểu và miền vật lý, kể cả cột chỉ dùng để lọc. D dùng [lab-v3.toml](../../crates/posql-catalog/src/lab-v3.toml), digest chuẩn `deae048b22ac61e25db87b5405949862d4c6c1f40ef24ba55316758b344632bb` |
+| B93.2 · EXPR-93 | [Phân giải](../../crates/posql-compiler/src/catalog/resolve/typed.rs) và [cây biểu thức](../../crates/posql-compiler/src/catalog/expr.rs) cho phép AND, OR, NOT, IN, BETWEEN, kiểm NULL, CASE một WHEN, COALESCE, ISNULL, CAST, CONVERT, cộng và trừ số nguyên theo [ADR 0009](../decisions/0009-g93.md). Giữ nguyên phép JOIN của R06 | A nhận tên, kiểu và nullable trước khi có hàng. C nhận ép kiểu tường minh. D kiểm trên PG ba giá trị logic, hai cách đặt ngoặc, ca `NOT IN (1, NULL)`, chính xác và tràn số |
+| B93.3 · R07–R14 | [Bộ phát SQL](../../crates/posql-compiler/src/catalog.rs) chỉ dùng phép được duyệt, placeholder có kiểu và tên vật lý đã trích dẫn. Tám lệnh Dapper và [tám lệnh EF](../g9.3/linq.md) cho cùng kế hoạch với đầu vào tương ứng. Lần ghép đầu phát hiện sqlparser 0.64 hiểu `Updated<@before` ở R09 như toán tử PG. B sửa tại `1ddf528`, giới hạn ở hai token liền kề trong format 3, kiểm lại cả dạng sai | C nhận `dependencies` theo cặp thứ tự bảng và ID cột, cả ở ON, WHERE, ORDER BY. `Computed` ghi phép ngoài cùng, cột và slot riêng cho từng biểu thức. Slot bắt đầu từ 1, dùng lại theo tên. Ở R10, `@fallback` đứng trước `@guid`. Ở R12, `Quantity` vẫn nullable ngay cả khi lần bind đầu có giá trị |
+| B93.4 · LIMIT-93 | [Test Rust](../../crates/posql-compiler/src/catalog/typed_tests.rs) kiểm 16/17 mục IN, 32/33 bind, 32/33 cột, độ sâu 16/17 và 128/129 nút trước lẫn sau khi thêm phép ép, đổi tên vật lý, cột thiếu, trùng nhãn, OPENJSON và cú pháp chưa duyệt | A ánh xạ lỗi trước PG sang 50001. Chỉ gọi `catalog_nocount` cho SQLBatch format 3 độc lập. D kiểm phiên sau lỗi, metadata rỗng, hồi quy và đổi tên TOML trên cùng binary |
 
-**Trước mỗi lần ghép**, dự kiến chạy `cargo test --locked -p posql-catalog -p posql-compiler`. Dừng nếu C chưa xác minh miền, SQL chứa đoạn AST thô, metadata sai hoặc EF tính cột tại client. D đối chiếu [ca nghiệm thu](../g9.3/acceptance.md) trên `g93/integration`. Hoãn PERF-08, staging mở 0/11.
+**Chính sách độ dài.** Trên format 3, `legacy_nvarchar = true` chỉ hợp lệ cho cặp varchar(50) và nvarchar(50). Hai cột chuyển từ cấu hình mẫu cũ dùng cờ này để giữ chính sách G9.2, chỉ chiếu hoặc lọc theo chính sách đã công bố. Cột mới bỏ cờ, kể cả n = 50. C yêu cầu CHECK số đơn vị UTF-16 cho mọi cột NVARCHAR mới. Không dùng cờ để tránh kiểm dữ liệu mới. Cờ phân biệt trong digest và không đổi được khi reload.
+
+**Giới hạn.** Biểu thức mới áp dụng cho một bảng. Hằng số nguyên phải trong miền int. Dùng bind đã khai báo cho bigint ngoài miền đó, decimal, ngày, GUID và nhị phân. Khi kiểm làm tròn, truyền decimal(5,3) rồi dùng `CAST(@p AS decimal(3,2))`. Chuỗi chỉ so bằng với tham số trên cột đã duyệt. Không mở phép toán float, decimal hoặc chuyển kiểu có thể mất dữ liệu ngoài CAST decimal đã ghi. Không chuyển SQL trực tiếp cho PG.
+
+**Đối chiếu review.** Báo cáo [`aef9001`](https://github.com/OrgGem/posql/blob/aef9001bd0c93de75e6ce5decf006893d28e47d7/REVIEW.md) khớp `g92/b-compiler@aaaf091`, không có điểm chặn. B giữ `rename_from` là chỉ dẫn chuyển đổi, không đưa vào digest. Lịch sử tối đa 16.384 tên đã bỏ chỉ tồn tại trong tiến trình. D phải đối chiếu lịch sử Git của cấu hình trước khi khởi động lại. Các phép kiểm [nạp lại](../../crates/posql-catalog/src/tests.rs) và đối chiếu digest chạy cùng các ca mới. Quyết định này không thay thế review cho SHA G9.3.
+
+**Kiểm lại tại B** bằng các lệnh sau. Catalog đạt 12/12, compiler đạt 64 test thường. Lệnh mặc định bỏ qua một phép đo `measure_compile` của G5/G8.1. Không tính thử nghiệm hiệu năng vào nghiệm thu chức năng. Hoãn PERF-08, staging mở 0/11.
+
+```sh
+cargo fmt -p posql-catalog -p posql-compiler --check
+cargo test --locked -p posql-catalog -p posql-compiler
+cargo clippy --locked -p posql-catalog -p posql-compiler --all-targets -- -D warnings
+```
 
 ## Bàn giao G9.2
 
