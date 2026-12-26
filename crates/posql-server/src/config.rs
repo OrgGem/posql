@@ -171,17 +171,16 @@ pub fn read_catalog(path: &str) -> io::Result<String> {
 fn reload_enabled(value: Option<&str>, surface: &QuerySurface) -> io::Result<bool> {
     match value {
         None | Some("0") => Ok(false),
-        Some("1")
-            if cfg!(unix)
-                && matches!(surface, QuerySurface::Catalog(s) if matches!(s.format(), 2 | 3)) =>
-        {
-            Ok(true)
-        }
+        Some("1") if cfg!(unix) && surface.uses_typed_binds() => Ok(true),
         _ => Err(invalid("POSQL_CATALOG_RELOAD")),
     }
 }
 
 impl QuerySurface {
+    pub fn uses_typed_binds(&self) -> bool {
+        matches!(self, Self::Catalog(snapshot) if matches!(snapshot.format(), 2..=4))
+    }
+
     fn load(profile: Option<&str>, path: Option<&str>) -> io::Result<Self> {
         match (profile, path) {
             (Some(CATALOG_MAPPING_VERSION), Some(path)) => {
