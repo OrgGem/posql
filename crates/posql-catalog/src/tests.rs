@@ -44,7 +44,7 @@ fn digest_identifies_the_policy_and_ignores_declaration_order() {
 #[test]
 fn rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches() {
     for (old, new) in [
-        ("format = 1", "format = 3"),
+        ("format = 1", "format = 4"),
         ("catalog-v1", "sales-v2"),
         ("Sales", "Other"),
         ("select", "insert"),
@@ -240,4 +240,94 @@ columns=[{id=301,name="Id",column="city_id",pg="int4",tds="int",nullable=false}]
     ] {
         assert!(areas.reload(&format!("{clean}{bad}")).is_err(), "{bad}");
     }
+}
+
+const V3: &str = include_str!("lab-v3.toml");
+
+#[test]
+fn typed_mappings_are_opt_in_and_reject_lossy_or_unbounded_pairs() {
+    let lab = CatalogSnapshot::parse(V3).unwrap();
+    assert_eq!(lab.format(), 3);
+    assert_eq!(lab.joins(), &[([10, 103], [20, 201])]);
+    let products = lab.by_id(30).unwrap();
+    assert_eq!(products.columns.len(), 13);
+    assert_eq!(products.column("label").unwrap().kind, Kind::NVarCharN(80));
+    assert_eq!(products.column("tag").unwrap().kind, Kind::VarBinary(16));
+    assert_eq!(products.column("tier").unwrap().kind, Kind::TinyInt);
+    assert_eq!(products.column("stock").unwrap().kind, Kind::SmallInt);
+    for (old, new) in [
+        ("format = 3", "format = 2"),
+        ("decimal(12,2)", "decimal(12,3)"),
+        ("(12,2)", "(39,2)"),
+        ("(12,2)", "(0,0)"),
+        ("(12,2)", "(1,2)"),
+        ("(12,2)", "(12,-1)"),
+        ("datetime2(3)", "datetime2(6)"),
+        ("(3)", "(7)"),
+        ("varchar(80)", "varchar(4001)"),
+        ("nvarchar(80)", "nvarchar(79)"),
+        ("varbinary(16)", "varbinary(8001)"),
+        ("varbinary(16)", "varbinary(0)"),
+        ("float(53)", "float(52)"),
+        ("int8", "int4"),
+        ("uuid", "bytea"),
+        ("float4", "float8"),
+    ] {
+        let bad = V3.replace(old, new);
+        assert_ne!(bad, V3);
+        assert!(CatalogSnapshot::parse(&bad).is_err(), "{old} -> {new}");
+    }
+}
+
+#[test]
+fn typed_digests_and_reload_track_every_type_argument_and_policy() {
+    let first = CatalogSnapshot::parse(V3).unwrap();
+    let aliases = V3
+        .replace("decimal(12,2)", "numeric(12, 2)")
+        .replace("float(53)", "float");
+    assert_eq!(first.reload(&aliases).unwrap().epoch(), 1);
+    let renamed = rename_column(V3, "Label", "Caption");
+    assert_eq!(first.reload(&renamed).unwrap().epoch(), 2);
+    for (old, new) in [
+        ("(12,2)", "(13,2)"),
+        ("(12,2)", "(12,3)"),
+        ("(3)", "(6)"),
+        ("tinyint", "smallint"),
+        ("varchar(80)", "varchar(336)"),
+        ("varbinary(16)", "varbinary(272)"),
+        ("eq_cs_as_space", "project"),
+    ] {
+        let changed = V3.replace(old, new);
+        assert_ne!(
+            first.digest(),
+            CatalogSnapshot::parse(&changed).unwrap().digest()
+        );
+        assert!(first.reload(&changed).is_err());
+    }
+    let prior = CatalogSnapshot::parse(V2).unwrap();
+    let upgraded = V2.replace("format = 2", "format = 3");
+    let new = CatalogSnapshot::parse(&upgraded).unwrap();
+    assert_ne!(prior.digest(), new.digest());
+    assert!(prior.reload(&upgraded).is_err());
+    assert!(new.reload(V2).is_err());
+}
+
+#[test]
+fn format_three_requires_an_explicit_legacy_text_exception() {
+    let current = CatalogSnapshot::parse(V3).unwrap();
+    let updated = V3.replace("legacy_nvarchar = true, ", "");
+    let strict = CatalogSnapshot::parse(&updated).unwrap();
+    let name = |s: &CatalogSnapshot| s.by_id(10).unwrap().column("Name").unwrap().kind;
+    assert_eq!(name(&current), Kind::NVarChar);
+    assert_eq!(name(&strict), Kind::NVarCharN(50));
+    assert_ne!(current.digest(), strict.digest());
+    assert!(current.reload(&updated).is_err());
+    for src in [SAMPLE, V2, V3] {
+        let bad = src.replace(
+            "column = \"customer_id\"",
+            "column = \"customer_id\", legacy_nvarchar = true",
+        );
+        assert!(CatalogSnapshot::parse(&bad).is_err());
+    }
+    assert!(CatalogSnapshot::parse(&V3.replace("varchar(50)", "varchar(80)")).is_err());
 }
