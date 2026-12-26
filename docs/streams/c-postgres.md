@@ -46,6 +46,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 - Với một SELECT đã chuẩn bị, ba lần đổi giá trị gồm NULL đều dùng lại cùng statement. Scalar Quantity cho đơn 104 trả NULL, 102 trả 1 và 101 gây SQLSTATE `21000`. Ca tràn COUNT dùng giá trị mô phỏng, PG báo `22003`. Kết quả 1.000 hàng đạt, hàng 1.001 báo lỗi. Ngắt đầu nhận lúc hàng đợi đầy rồi đọc tiếp được qua phiên đã dọn. Không còn phiên reader sau khi thoát.
 - Trên M với 10.000 đơn, cả kế hoạch generic và custom của R32 thực hiện 10.000 vòng SubPlan qua `order_lines_pkey`, R34 thực hiện 1.000 vòng qua `shipments_order_id`. Hai câu lần lượt trả 500 và 1.000 hàng. B chuyển thông tin này vào phân tích chi phí khi có cảnh báo. R16 và R17 lần lượt trả 501 và 900 hàng. Chẩn đoán này chỉ đối chiếu cấu trúc, số vòng và khả năng dùng lại statement. Đánh giá tốc độ dựa trên BENCH-95 của D.
 
+**Review kế hoạch.** Đã đối chiếu `review/plan/g9.5@d7d9263` với `7ad398f`. [Test phân luồng](../../crates/posql-postgres/src/catalog/scoped/tests.rs) bổ sung các trường hợp trộn `scoped` với `relation`, với cả `relation` và `join`, giữ ca trộn riêng `join`. Khi bỏ cây mà vẫn còn ordinal `Scoped`, kế hoạch phải bị chặn dù có `relation` hợp lệ. Với cây hợp lệ, kiểm cả cột thứ hai khi bị thay bằng ordinal trùng hoặc nguồn kiểu cũ. Các nhánh xử lý hiện tại đã có điều kiện từ chối. D kiểm các ca mới cùng bản ghép, ngoài số test ở `de1b272`.
+
 **Lặp lại bằng [pg95.py](../../tests/clients/orm/pg95.py).** Từ gốc repo với image lab PG 17.12, Rust 1.95.0 và cache Cargo. Mỗi lần chạy Python dựng PG riêng. Tùy chọn `--plans` dùng 1.000, 10.000 hoặc 100.000 đơn trên format 5. Chạy ngoài các cửa sổ đo. PERF-08 vẫn hoãn, staging mở 0/11.
 
 ```bash
