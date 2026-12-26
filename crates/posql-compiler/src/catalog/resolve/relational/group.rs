@@ -52,6 +52,7 @@ pub(super) fn keys<'a>(
 enum Op {
     Count,
     Sum,
+    Avg,
     Min,
     Max,
 }
@@ -81,6 +82,7 @@ fn call(expr: &Expr) -> Option<Call<'_>> {
     for (name, op) in [
         ("COUNT", Op::Count),
         ("SUM", Op::Sum),
+        ("AVG", Op::Avg),
         ("MIN", Op::Min),
         ("MAX", Op::Max),
     ] {
@@ -148,6 +150,13 @@ impl<'a> Aggregate<'a> {
         let kind = match op {
             Op::Count => Kind::Int,
             Op::Sum => sum_kind(column.ok_or(UNSUPPORTED)?.column.kind)?,
+            Op::Avg => match sum_kind(column.ok_or(UNSUPPORTED)?.column.kind)? {
+                Kind::Decimal { precision, scale } => Kind::Decimal {
+                    precision,
+                    scale: scale.max(6),
+                },
+                integer => integer,
+            },
             Op::Min | Op::Max => {
                 let ty = column.ok_or(UNSUPPORTED)?.column.kind;
                 if !orderable(ty) || ty == Kind::Bit {
@@ -200,6 +209,7 @@ impl<'a> Aggregate<'a> {
                 Op::Sum if self.fallback.is_some() => ComputeOp::SumOrZero,
                 Op::Sum => ComputeOp::Sum,
                 Op::Min => ComputeOp::Min,
+                Op::Avg => ComputeOp::Avg,
                 Op::Max => ComputeOp::Max,
             },
             kind: self.kind,
@@ -219,6 +229,7 @@ impl<'a> Aggregate<'a> {
         out.sql.push_str(match self.op {
             Op::Count => "count(",
             Op::Sum => "sum(",
+            Op::Avg => return self.average(out, depth),
             Op::Min => "min(",
             Op::Max => "max(",
         });
@@ -237,6 +248,33 @@ impl<'a> Aggregate<'a> {
             out.sql.push_str(")::");
             pg_type(&mut out.sql, self.kind);
         }
+        Ok(())
+    }
+}
+
+impl Aggregate<'_> {
+    fn average(&self, out: &mut Emitter, depth: usize) -> Result<()> {
+        let field = self.column.ok_or(UNSUPPORTED)?;
+        out.budget.charge(depth + 1)?;
+        let mut col = String::new();
+        field.emit(&mut col, &mut out.inputs);
+        let mut sum = format!("sum({col})::");
+        pg_type(&mut sum, sum_kind(field.column.kind)?);
+        let count = format!("count({col})");
+        // Check SUM in its own domain before dividing, even if the mean fits.
+        // PG numeric division and a later cast can double-round. Work in
+        // units of the *result* scale and round ties away from zero via div.
+        if let Kind::Decimal { scale, .. } = self.kind {
+            let multiplier = 10u128.pow(scale.into());
+            let unit = format!("0.{}1", "0".repeat(usize::from(scale) - 1));
+            write!(out.sql,
+                "(sign({sum}) * div(2 * abs({sum}) * {multiplier} + {count}::numeric, NULLIF(2 * {count}::numeric, 0)) * {unit})::"
+            ).unwrap();
+        } else {
+            // With two integral operands PG division truncates toward zero.
+            write!(out.sql, "({sum} / NULLIF({count}, 0))::").unwrap();
+        }
+        pg_type(&mut out.sql, self.kind);
         Ok(())
     }
 }

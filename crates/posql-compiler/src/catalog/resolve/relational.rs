@@ -19,7 +19,9 @@ use posql_core::{
     OutputOrigin, QueryPlan, RelationJoin, RelationPlan, Source,
 };
 use sources::{Sources, Visible};
-use sqlparser::ast::{Expr, OrderBy, OrderByKind, OrderBySort, Query, Select, SelectItem, SetExpr};
+use sqlparser::ast::{
+    Distinct, Expr, OrderBy, OrderByKind, OrderBySort, Query, Select, SelectItem, SetExpr,
+};
 use std::fmt::Write;
 
 pub(in crate::catalog) fn applies(query: &Query) -> bool {
@@ -27,6 +29,7 @@ pub(in crate::catalog) fn applies(query: &Query) -> bool {
         SetExpr::Select(s) => {
             s.from.iter().any(|t| !t.joins.is_empty())
                 || s.having.is_some()
+                || s.distinct.is_some()
                 || !matches!(&s.group_by, sqlparser::ast::GroupByExpr::Expressions(v,_) if v.is_empty())
                 || s.projection.iter().any(group::projected)
         }
@@ -239,6 +242,7 @@ struct BoundSelect<'a> {
     order: Vec<Sort<'a>>,
     keys: Vec<FieldRef<'a>>,
     having: Option<Having<'a>>,
+    distinct: bool,
 }
 
 impl<'a> BoundSelect<'a> {
@@ -248,7 +252,12 @@ impl<'a> BoundSelect<'a> {
         order: Option<&OrderBy>,
         binds: &mut Bindings<'_>,
     ) -> Result<Self> {
-        if select.top.is_some() || select.distinct.is_some() {
+        let distinct = match &select.distinct {
+            None => false,
+            Some(Distinct::Distinct) => true,
+            _ => return Err(UNSUPPORTED),
+        };
+        if select.top.is_some() {
             return Err(UNSUPPORTED);
         }
         let sources = Sources::parse(catalog, &select.from, 0)?;
@@ -259,6 +268,9 @@ impl<'a> BoundSelect<'a> {
         let grouped = !keys.is_empty()
             || select.having.is_some()
             || select.projection.iter().any(group::projected);
+        if distinct && grouped {
+            return Err(UNSUPPORTED);
+        }
         let projected = GroupScope {
             input: &scope,
             keys: grouped.then_some(keys.as_slice()),
@@ -266,6 +278,10 @@ impl<'a> BoundSelect<'a> {
         let mut items: Vec<Item> = Vec::with_capacity(select.projection.len());
         for expr in &select.projection {
             let item = Item::resolve(&projected, expr, binds)?;
+            if distinct && (!matches!(item.value, Value::Field(_)) || !orderable(item.column.kind))
+            {
+                return Err(UNSUPPORTED);
+            }
             if item.column.name.is_empty() && select.projection.len() != 1 {
                 return Err(UNSUPPORTED);
             }
@@ -290,6 +306,14 @@ impl<'a> BoundSelect<'a> {
             .transpose()?;
         let order = resolve_order(order, &scope, &items, binds)?;
         for sort in &order {
+            if distinct
+                && let SortBy::Field(field) = sort.key
+                && !items
+                    .iter()
+                    .any(|item| matches!(item.value,Value::Field(f) if f.id()==field.id()))
+            {
+                return Err("ORDER BY outside DISTINCT");
+            }
             if let SortBy::Field(field) = sort.key
                 && grouped
                 && !keys.iter().any(|key| key.id() == field.id())
@@ -306,6 +330,7 @@ impl<'a> BoundSelect<'a> {
             order,
             keys,
             having,
+            distinct,
         })
     }
 
@@ -315,10 +340,14 @@ impl<'a> BoundSelect<'a> {
             joins: self.joins.iter().map(|(edge, _)| *edge).collect(),
             set: None,
             grouped: !self.keys.is_empty(),
-            distinct: false,
+            distinct: self.distinct,
         };
         let mut out = Emitter::default();
-        out.sql.push_str("SELECT ");
+        out.sql.push_str(if self.distinct {
+            "SELECT DISTINCT "
+        } else {
+            "SELECT "
+        });
         for (i, item) in self.items.iter().enumerate() {
             if i > 0 {
                 out.sql.push_str(", ");
