@@ -75,7 +75,7 @@ struct Item<'a> {
     value: Value<'a>,
 }
 
-fn projection(item: &SelectItem) -> Result<(&Expr, Option<&str>)> {
+pub(super) fn projection(item: &SelectItem) -> Result<(&Expr, Option<&str>)> {
     Ok(match item {
         SelectItem::UnnamedExpr(expr) => (expr, None),
         SelectItem::ExprWithAlias { expr, alias } => (expr, Some(identifier(alias)?)),
@@ -155,7 +155,7 @@ fn orderable(kind: Kind) -> bool {
     )
 }
 
-fn order_terms<'a>(
+pub(super) fn order_terms<'a>(
     order: Option<&'a OrderBy>,
     binds: &mut Bindings<'_>,
 ) -> Result<Vec<(&'a Expr, bool)>> {
