@@ -2,6 +2,8 @@
 //! from the PoSQL compiler. The Backend owns the transport policy.
 mod backend;
 mod catalog;
+#[cfg(all(test, feature = "catalog-lab"))]
+mod catalog_lab;
 #[cfg(test)]
 mod pagination;
 mod prepared;
@@ -19,7 +21,9 @@ use std::sync::Arc;
 use transaction::{Cleanup, ReadTransaction};
 
 use futures_util::{Stream, StreamExt, TryStreamExt, pin_mut};
-use posql_core::{Column, Kind, MAX_ROWS, QueryPlan, Source, SqlProfile, Value};
+use posql_core::{
+    BindValue, Column, Kind, MAX_ROWS, OutputOrigin, QueryPlan, Source, SqlProfile, Value,
+};
 use tokio::{
     runtime::Handle,
     sync::mpsc::{Sender, error::TrySendError},
@@ -119,13 +123,14 @@ impl Session {
             self.catalog.as_deref(),
             plan.source,
             plan.mapping_version,
-        ) {
+        ) || !catalog::valid_plan(self.catalog.as_deref(), plan)
+        {
             return Err(MISMATCH);
         }
         let mut profile = Profile::new(self.profiling);
         let count = if plan.source != Source::NoTable {
             let (tx, relations) = self
-                .checked_tables(plan.source, &mut prepared.catalog, &mut profile)
+                .checked_tables(Some(plan), &mut prepared.catalog, &mut profile)
                 .await?;
             let count = read_rows(
                 tx.client(),
@@ -158,16 +163,31 @@ impl Session {
 
     async fn checked_tables(
         &mut self,
-        source: Source,
+        plan: Option<&QueryPlan>,
         catalog: &mut Option<(Source, Statement)>,
         profile: &mut Profile,
-    ) -> Result<(ReadTransaction<'_>, Relations), &'static str> {
+    ) -> Result<(ReadTransaction<'_>, catalog::Checked), &'static str> {
         let snapshot = self.catalog.clone();
+        let sql_profile = self.sql_profile;
         let tx = ReadTransaction::new(self);
-        let result = if let Some(snapshot) = snapshot {
-            catalog::begin_locked(tx.client(), &snapshot, source, catalog, profile).await
-        } else {
-            begin_locked(tx.client(), source, catalog, profile).await
+        let result = match (snapshot.as_deref(), plan) {
+            (Some(snapshot), Some(plan)) => {
+                catalog::begin_locked(tx.client(), snapshot, plan, catalog, profile).await
+            }
+            // Catalog probes use catalog::probe to check the entire snapshot.
+            (Some(_), None) => Err(MISMATCH),
+            (None, plan) => {
+                let source = plan.map_or(
+                    match sql_profile {
+                        SqlProfile::CustomersV1 => Source::Customers,
+                        SqlProfile::SalesV2 => Source::CustomersOrders,
+                    },
+                    |plan| plan.source,
+                );
+                begin_locked(tx.client(), source, catalog, profile)
+                    .await
+                    .map(catalog::Checked::legacy)
+            }
         };
         match result {
             Ok(relations) => Ok((tx, relations)),
@@ -339,17 +359,26 @@ static CHECK_SALES: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
     )
 });
 
+fn bind(value: &BindValue) -> &(dyn tokio_postgres::types::ToSql + Sync) {
+    match value {
+        BindValue::Int(number) => number,
+        BindValue::NVarChar { value, .. } => value,
+    }
+}
+
 /// Validate metadata even on zero-row results before sending the first row.
 async fn read_rows(
     client: &impl GenericClient,
     plan: &QueryPlan,
     output: &Sender<Vec<Value>>,
-    relations: Option<Relations>,
+    relations: Option<catalog::Checked>,
     prepared: &mut Prepared,
     profile: &mut Profile,
 ) -> Result<usize, &'static str> {
     let start = profile.elapsed();
-    let (statement, hit) = prepared.select(client, relations, plan).await?;
+    let (statement, hit) = prepared
+        .select(client, relations.as_ref().map(|r| r.ids), plan)
+        .await?;
     profile.select_hit = hit;
     let actual = statement
         .columns()
@@ -363,31 +392,43 @@ async fn read_rows(
     {
         return Err(MISMATCH);
     }
-    // Catalog-v1 only projects physical columns of the locked relation.
-    // Also check their origin on the empty-page path, before transmitting metadata.
     if matches!(plan.source, Source::Catalog { .. }) {
-        let oid = relations.ok_or(MISMATCH)?.first;
-        if statement
-            .columns()
-            .iter()
-            .any(|c| c.table_oid() != Some(oid))
-        {
-            return Err(MISMATCH);
-        }
+        relations.ok_or(MISMATCH)?.check_origins(&statement)?;
     }
     let read_start = profile.elapsed();
     profile.prepare = read_start - start;
-    let stream = client
-        .query_raw(&statement, plan.params.iter())
-        .await
-        .map_err(|_| "PostgreSQL query failed")?;
+    let stream = match plan.catalog.as_deref() {
+        Some(spec) => {
+            client
+                .query_raw(&statement, spec.params.iter().map(bind))
+                .await
+        }
+        None => client.query_raw(&statement, plan.params.iter()).await,
+    }
+    .map_err(|_| "PostgreSQL query failed")?;
     profile.stream_wait = profile.elapsed() - read_start;
     let mut budget = MAX_ROW_BYTES;
     let rows = stream.map(|row| row.map_err(|_| "PostgreSQL read failed"));
+    // COUNT(*) has nullable metadata for clients, but exactly one non-NULL value.
+    let aggregate = plan
+        .catalog
+        .as_deref()
+        .is_some_and(|spec| spec.outputs == [OutputOrigin::CountStar]);
+    let mut seen = false;
     let count = forward_rows(rows, output, profile, |row| {
-        decode_row(&row, &plan.columns, &mut budget)
+        let values = decode_row(&row, &plan.columns, &mut budget)?;
+        if aggregate {
+            if seen || !matches!(values.as_slice(), [Value::Int(0..)]) {
+                return Err(MISMATCH);
+            }
+            seen = true;
+        }
+        Ok(values)
     })
     .await?;
+    if aggregate && !seen {
+        return Err(MISMATCH);
+    }
     profile.read = profile.elapsed() - read_start;
     Ok(count)
 }

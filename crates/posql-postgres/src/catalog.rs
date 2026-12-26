@@ -2,8 +2,8 @@
 //! Only LOCK needs identifiers in the SQL text. All metadata inputs are binds.
 
 use super::{MISMATCH, Profile, ReadTransaction, Relations, Session, physical_type};
-use posql_catalog::{CatalogSnapshot, Table};
-use posql_core::Source;
+use posql_catalog::{CatalogSnapshot, MappedColumn, Table};
+use posql_core::{BindValue, Kind, OutputOrigin, QueryPlan, Source};
 use tokio_postgres::{Client, Statement, types::Type};
 
 const INVALID: &str = "PostgreSQL schema or permissions mismatch";
@@ -15,7 +15,8 @@ const INVALID: &str = "PostgreSQL schema or permissions mismatch";
 const CHECK: &str = r#"
     SELECT t.oid, a.attname::text, a.atttypid, a.atttypmod, NOT a.attnotnull,
            a.attcollation = 'pg_catalog."default"'::regcollation,
-           cardinality(k.conkey), array_position(k.conkey, a.attnum)
+           cardinality(k.conkey), array_position(k.conkey, a.attnum), a.attnum,
+           current_setting('server_encoding') = 'UTF8'
     FROM pg_catalog.pg_namespace n
     JOIN pg_catalog.pg_class t ON t.relnamespace = n.oid
     JOIN pg_catalog.pg_constraint k ON k.conrelid = t.oid AND k.contype = 'p'
@@ -46,10 +47,12 @@ const CHECK: &str = r#"
     ORDER BY requested.ord
 "#;
 
-fn lock_sql(tables: &[Table]) -> String {
-    // The snapshot provides unique tables sorted by physical (schema, table).
+fn lock_sql<'a>(tables: impl IntoIterator<Item = &'a Table>) -> String {
+    // Lock order is independent of the logical FROM/JOIN order.
+    let mut tables: Vec<_> = tables.into_iter().collect();
+    tables.sort_unstable_by_key(|table| &table.physical);
     let names = tables
-        .iter()
+        .into_iter()
         .map(Table::quoted)
         .collect::<Vec<_>>()
         .join(", ONLY ");
@@ -68,12 +71,30 @@ async fn prepare(client: &Client) -> Result<Statement, &'static str> {
         .map_err(|_| INVALID)
 }
 
-async fn verify(
+struct Verified<'a> {
+    table: &'a Table,
+    oid: u32,
+    attnums: Vec<i16>,
+}
+
+impl Verified<'_> {
+    fn column(&self, id: u32) -> Result<(&MappedColumn, i16), &'static str> {
+        self.table
+            .columns
+            .iter()
+            .zip(self.attnums.iter().copied())
+            .find(|(column, _)| column.id == id)
+            .ok_or(MISMATCH)
+    }
+}
+
+async fn verify<'a>(
     client: &Client,
     check: &Statement,
-    role: &str,
-    table: &Table,
-) -> Result<u32, &'static str> {
+    snapshot: &CatalogSnapshot,
+    table: &'a Table,
+) -> Result<Verified<'a>, &'static str> {
+    let role = snapshot.role();
     let [schema, name] = &table.physical;
     let names: Vec<_> = table.columns.iter().map(|c| c.column.as_str()).collect();
     let rows = client
@@ -88,6 +109,7 @@ async fn verify(
         .ok_or(INVALID)?
         .try_get(0)
         .map_err(|_| INVALID)?;
+    let mut attnums = Vec::with_capacity(rows.len());
     for (row, mapped) in rows.iter().zip(&table.columns) {
         let (ty, typmod) = physical_type(mapped.kind);
         let key_position = table
@@ -103,11 +125,58 @@ async fn verify(
             || row.try_get::<_, bool>(5).map_err(|_| INVALID)? != (ty == Type::VARCHAR)
             || row.try_get::<_, i32>(6).map_err(|_| INVALID)? != table.primary_key.len() as i32
             || row.try_get::<_, Option<i32>>(7).map_err(|_| INVALID)? != key_position
+            || (snapshot.format() == 2 && !row.try_get::<_, bool>(9).map_err(|_| INVALID)?)
         {
             return Err(INVALID);
         }
+        attnums.push(row.try_get(8).map_err(|_| INVALID)?);
     }
-    Ok(oid)
+    Ok(Verified {
+        table,
+        oid,
+        attnums,
+    })
+}
+
+// Check the exact directed, single-column relationship under the same locks
+// as the column checks. Use the unnamed statement; never cache this decision.
+async fn verify_fk(
+    client: &Client,
+    from: &Verified<'_>,
+    to: &Verified<'_>,
+    from_id: u32,
+    to_id: u32,
+) -> Result<(), &'static str> {
+    let (fk, fk_num) = from.column(from_id)?;
+    let (pk, pk_num) = to.column(to_id)?;
+    if from.oid == to.oid
+        || fk.kind != Kind::Int
+        || pk.kind != Kind::Int
+        || to.table.primary_key != [to_id]
+    {
+        return Err(INVALID);
+    }
+    let check = client
+        .query_typed_one(
+            "SELECT EXISTS (
+            SELECT 1 FROM pg_catalog.pg_constraint
+            WHERE contype = 'f' AND convalidated
+              AND conrelid = $1 AND conkey = ARRAY[$2]
+              AND confrelid = $3 AND confkey = ARRAY[$4])",
+            &[
+                (&from.oid, Type::OID),
+                (&fk_num, Type::INT2),
+                (&to.oid, Type::OID),
+                (&pk_num, Type::INT2),
+            ],
+        )
+        .await
+        .map_err(|_| INVALID)?;
+    if check.try_get::<_, bool>(0).map_err(|_| INVALID)? {
+        Ok(())
+    } else {
+        Err(INVALID)
+    }
 }
 
 /// Validate the complete snapshot atomically for startup and readiness. Never
@@ -124,8 +193,19 @@ pub(super) async fn probe(
             .await
             .map_err(|_| INVALID)?;
         let check = prepare(client).await?;
+        let mut tables = std::collections::HashMap::new();
         for table in snapshot.tables() {
-            verify(client, &check, snapshot.role(), table).await?;
+            tables.insert(table.id, verify(client, &check, snapshot, table).await?);
+        }
+        for &([from, fk], [to, pk]) in snapshot.joins() {
+            verify_fk(
+                client,
+                tables.get(&from).ok_or(INVALID)?,
+                tables.get(&to).ok_or(INVALID)?,
+                fk,
+                pk,
+            )
+            .await?;
         }
         Ok(())
     }
@@ -133,21 +213,126 @@ pub(super) async fn probe(
     tx.finish(result).await
 }
 
-/// Catalog-v1 plans reference exactly one table. The caller holds the
-/// transaction until the last row and confirmation of COMMIT or ROLLBACK.
+pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -> bool {
+    match (snapshot, plan.catalog.as_deref()) {
+        (Some(snapshot), Some(spec)) => {
+            snapshot.format() == 2
+                && snapshot.epoch() == spec.epoch
+                && plan.params.is_empty()
+                && spec.params.len() <= 32
+                && spec.params.iter().all(BindValue::valid)
+                && (1..=posql_core::MAX_COLUMNS).contains(&plan.columns.len())
+                && spec.outputs.len() == plan.columns.len()
+        }
+        (None, Some(_)) => false,
+        (snapshot, None) => snapshot.is_none_or(|s| s.format() == 1),
+    }
+}
+
+type Origin = (Option<u32>, Option<i16>);
+
+pub(super) struct Checked {
+    pub ids: Relations,
+    // Only format 2 declares a logical origin per column.
+    origins: Option<Vec<Origin>>,
+}
+
+impl Checked {
+    pub fn legacy(ids: Relations) -> Self {
+        Self { ids, origins: None }
+    }
+
+    pub fn check_origins(&self, statement: &Statement) -> Result<(), &'static str> {
+        let mut actual = statement
+            .columns()
+            .iter()
+            .map(|c| (c.table_oid(), c.column_id()));
+        let matches = match &self.origins {
+            Some(expected) => actual.eq(expected.iter().copied()),
+            None => actual.all(|(oid, _)| oid == Some(self.ids.first)),
+        };
+        if matches { Ok(()) } else { Err(MISMATCH) }
+    }
+}
+
+fn outputs(
+    plan: &QueryPlan,
+    first: &Verified<'_>,
+    second: Option<&Verified<'_>>,
+) -> Result<Checked, &'static str> {
+    let ids = Relations {
+        first: first.oid,
+        joined: second.map(|t| t.oid),
+    };
+    let Some(spec) = plan.catalog.as_deref() else {
+        return Ok(Checked::legacy(ids));
+    };
+    let mut origins = Vec::with_capacity(plan.columns.len());
+    for (output, column) in spec.outputs.iter().zip(&plan.columns) {
+        match *output {
+            OutputOrigin::Mapped {
+                occurrence,
+                column_id,
+            } => {
+                let table = match occurrence {
+                    0 => first,
+                    1 => second.ok_or(MISMATCH)?,
+                    _ => return Err(MISMATCH),
+                };
+                let (mapped, attnum) = table.column(column_id)?;
+                let extended = occurrence == 1 && spec.join.is_some_and(|j| j.left);
+                if column.kind != mapped.kind || column.nullable != (mapped.nullable || extended) {
+                    return Err(MISMATCH);
+                }
+                origins.push((Some(table.oid), Some(attnum)));
+            }
+            OutputOrigin::CountStar => {
+                if second.is_some()
+                    || plan.columns.len() != 1
+                    || column.kind != Kind::Int
+                    || !column.nullable
+                {
+                    return Err(MISMATCH);
+                }
+                origins.push((None, None));
+            }
+        }
+    }
+    Ok(Checked {
+        ids,
+        origins: Some(origins),
+    })
+}
+
+/// Keep the transaction open until the final row and COMMIT or ROLLBACK.
 pub(super) async fn begin_locked(
     client: &Client,
     snapshot: &CatalogSnapshot,
-    source: Source,
+    plan: &QueryPlan,
     cache: &mut Option<(Source, Statement)>,
     profile: &mut Profile,
-) -> Result<Relations, &'static str> {
+) -> Result<Checked, &'static str> {
+    let source = plan.source;
     let Source::Catalog { table_id, digest } = source else {
         return Err(MISMATCH);
     };
     let table = snapshot.by_id(table_id).ok_or(MISMATCH)?;
+    let join = plan.catalog.as_deref().and_then(|spec| spec.join);
+    let joined = if let Some(join) = join {
+        if join.table_id == table_id
+            || !snapshot.joins().contains(&(
+                [table_id, join.from_column],
+                [join.table_id, join.to_column],
+            ))
+        {
+            return Err(MISMATCH);
+        }
+        Some(snapshot.by_id(join.table_id).ok_or(MISMATCH)?)
+    } else {
+        None
+    };
     client
-        .batch_execute(&lock_sql(std::slice::from_ref(table)))
+        .batch_execute(&lock_sql(std::iter::once(table).chain(joined)))
         .await
         .map_err(|_| INVALID)?;
     profile.lock = profile.elapsed();
@@ -159,12 +344,16 @@ pub(super) async fn begin_locked(
         *cache = Some((source, prepare(client).await?));
     }
     let (_, check) = cache.as_ref().ok_or(INVALID)?;
-    let first = verify(client, check, snapshot.role(), table).await?;
+    let first = verify(client, check, snapshot, table).await?;
+    let second = if let Some((table, join)) = joined.zip(join) {
+        let second = verify(client, check, snapshot, table).await?;
+        verify_fk(client, &first, &second, join.from_column, join.to_column).await?;
+        Some(second)
+    } else {
+        None
+    };
     profile.catalog = profile.elapsed() - profile.lock;
-    Ok(Relations {
-        first,
-        joined: None,
-    })
+    outputs(plan, &first, second.as_ref())
 }
 
 #[cfg(test)]
@@ -180,9 +369,40 @@ mod tests {
         let input = LAB.replace(r#"["public", "regions"]"#, r#"['A.B', 'Mixed "Regions"']"#);
         let catalog = CatalogSnapshot::parse(&input).unwrap();
         assert_eq!(
+            lock_sql(catalog.tables().iter().rev()),
+            lock_sql(catalog.tables())
+        );
+        assert_eq!(
             lock_sql(catalog.tables()),
             r#"BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY; LOCK TABLE ONLY "A.B"."Mixed ""Regions""", ONLY "public"."customers" IN ACCESS SHARE MODE"#
         );
+    }
+
+    #[test]
+    fn format_two_rejects_stale_epoch_mixed_binds_and_incomplete_origins() {
+        let old = CatalogSnapshot::parse(LAB).unwrap();
+        let current =
+            CatalogSnapshot::parse(include_str!("../../posql-catalog/src/lab-v2.toml")).unwrap();
+        let mut plan = posql_compiler::compile_catalog_typed(
+            &current,
+            "SELECT COUNT(*) FROM dbo.Customers",
+            &[],
+        )
+        .unwrap();
+        assert!(valid_plan(Some(&current), &plan));
+        assert!(!valid_plan(Some(&old), &plan));
+        assert!(!valid_plan(None, &plan));
+        plan.params.push(Some(1));
+        assert!(!valid_plan(Some(&current), &plan));
+        plan.params.clear();
+        plan.catalog.as_mut().unwrap().epoch += 1;
+        assert!(!valid_plan(Some(&current), &plan));
+        let spec = plan.catalog.as_mut().unwrap();
+        spec.epoch = current.epoch();
+        spec.outputs.clear();
+        assert!(!valid_plan(Some(&current), &plan));
+        plan.catalog = None;
+        assert!(!valid_plan(Some(&current), &plan));
     }
 
     #[test]
