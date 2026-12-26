@@ -22,20 +22,24 @@
 | D81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hồ sơ G8 và bàn giao A/B/C | [G8.1](../g8.1.md) · Tái hiện ba cặp, kiểm hồ sơ, điều phối 207 đường và chốt quyết định | PROOF-81, COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 | D91 | Đã kiểm ứng dụng qua ba đường client | A91, B91, C91 | [Bằng chứng](../g9/results.md) · Ba nghiệp vụ đọc, lỗi và hồi quy | R01–R03 |
 | D92.1–D92.4 | Đã kiểm trên bản ghép | [Hợp đồng](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
-| D93.1–D93.4 | Kế hoạch, chưa chạy | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
+| D93.1–D93.4 | Đã ghép, chờ kết quả S6 | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.3
 
-**Đề xuất, chưa triển khai.** [Phạm vi](../g9.3.md#giới-hạn-kế-hoạch-và-review) · [Sổ nhánh](../status.md#đồng-bộ-review-g93) · [CHG-010](../coordination.md#chg-010) · [Nghiệm thu](../g9.3/acceptance.md). D phát triển trên `g93/d-integration`, ghép bốn luồng trên `g93/integration` từ cùng SHA kế hoạch. Đọc riêng `review/g93/d-integration` và `review/g93/integration` cùng các nhánh liên quan.
+**Đã triển khai trên nền kế hoạch `ef93624`.** [Phạm vi](../g9.3.md#giới-hạn-kế-hoạch-và-review) · [Sổ nhánh](../status.md#đồng-bộ-review-g93) · [CHG-010](../coordination.md#chg-010) · [Nghiệm thu](../g9.3/acceptance.md). D phát triển trên `g93/d-integration`, ghép bốn luồng trên `g93/integration` từ cùng SHA kế hoạch. Đọc riêng `review/g93/d-integration` và `review/g93/integration` cùng các nhánh liên quan.
 
 | Việc | Đầu vào và thay đổi dự kiến | Bàn giao và điều kiện dừng |
 |---|---|---|
 | D93.1 · S0 | Dùng `g92/integration@e20e141` kiểm BASE-93. Khóa [ca và băm](../g9.3/cases.json), [lệnh LINQ](../g9.3/linq.md), DDL và phiên bản driver. Chốt TypeSpec, TypedValue, Column và OutputOrigin trong `crates/posql-core`, cập nhật Cargo workspace | A/B/C nhận cùng commit thay đổi giao diện và test đường cũ. Không tách nền riêng khi một crate chưa biên dịch hoặc 84 ca cũ trượt |
 | D93.2 · S1–S5 | Trong `tests/clients/orm/` thêm dữ liệu, client kiểm R07–R14 và runner `g93.py`, `pg93.py`. Chụp tham số thật, kết quả và metadata cả khi rỗng | A nhận mẫu RPC, B nhận lệnh, C nhận schema và kiểu. D so từng hàng với dữ liệu chuẩn. Dừng nếu client tự tính, mất precision, thiếu cột hoặc có ca chưa chạy trong đợt |
-| D93.3 · S1–S6 | Nhận vector A, cây và SQL B, bằng chứng kiểm miền C. Thêm `reload93.py`, thử đổi tên vật lý, rút phiên và thao tác BACK-93 | Ghi lỗi với SHA, mã ca, tầng đầu tiên sai, lệnh tái hiện, chủ trì và bước kiểm lại. Chặn chuyển đợt khi còn sai lệch hoặc giao dịch treo |
-| D93.4 · S6 | Cố định SHA và hash, kiểm 42 tổ hợp, 180 biến thể, các nhóm ngoài ma trận, 53 bước, `images93.py` với hai image và ba format | Lưu hồ sơ riêng theo SHA, kiểm từ clone sạch rồi cập nhật runbook, trạng thái và bàn giao A/B/C/D. Chưa đủ bằng chứng thì ghi phần thiếu. Hoãn PERF-08 và giữ staging mở 0/11 |
+| D93.3 · S1–S6 | Nhận vector A, cây và SQL B, bằng chứng kiểm miền C. Dùng chung `reload.py --format3` và `overlap92.py --format3`, thử đổi tên vật lý, rút phiên và thao tác BACK-93 | Ghi lỗi với SHA, mã ca, tầng đầu tiên sai, lệnh tái hiện, chủ trì và bước kiểm lại. Chặn chuyển đợt khi còn sai lệch hoặc giao dịch treo |
+| D93.4 · S6 | Cố định SHA và hash, kiểm 42 tổ hợp, 180 biến thể, các nhóm ngoài ma trận, 53 bước, `g93.py --image` với hai image và ba format | Lưu hồ sơ riêng theo SHA, kiểm từ clone sạch rồi cập nhật runbook, trạng thái và bàn giao A/B/C/D. Chưa đủ bằng chứng thì ghi phần thiếu. Hoãn PERF-08 và giữ staging mở 0/11 |
+
+**Bàn giao từ D cho A/B/C.** Giao diện Rust ở `2d7ba6d`, DDL và dữ liệu ở `3d98282`, ba ứng dụng và bộ quan sát ở `0a9f914`, kiểm tên vật lý và giờ dân sự ở `b91e5d9`. Bộ cũ G9.2 xác nhận 84 ca đọc và 96 ca Products bị từ chối. A nhận khác biệt độ rộng NUMERICN giữa SqlClient và Tedious. B đã sửa R09 của Dapper khi không có dấu cách trước tham số. C xác nhận CHECK trên PG 17.12 và hai múi giờ. Lưu ý cho ứng dụng Node chạy UTC+7, xem phần thời gian trong hướng dẫn G9.3.
+
+**Review D và bản ghép G9.2.** `b5c579f` và `03e2dae` khớp `35758ae` và `e20e141`, không có điểm chặn. Lỗi kiểm readiness image đã sửa ở `35758ae`. Reviewer thiếu Docker và PG nên D chạy lại PG-92, hai vòng reload, hai image và bộ 53 bước trên bản ghép mới. Tra kết quả đã xác minh tại [bảng chung](../status.md#bàn-giao-g93).
 
 ## Bàn giao G9.2
 
