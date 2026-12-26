@@ -76,7 +76,14 @@ impl Emitter<'_> {
             match output.value {
                 ScopeValue::Field(key) => self.field(Field { scope: id, key })?,
                 ScopeValue::One(slot) => write!(self.sql, "${slot}::int4").unwrap(),
-                _ => return Err(UNSUPPORTED),
+                ScopeValue::CountStar => self.sql.push_str("count(*)::int4"),
+                ScopeValue::Max(key) => {
+                    self.budget.charge(2)?;
+                    self.sql.push_str("max(");
+                    self.field(Field { scope: id, key })?;
+                    self.sql.push(')');
+                }
+                ScopeValue::Scalar(child) => self.scalar(child)?,
             }
             write!(self.sql, r#" AS "v{i}""#).unwrap();
         }
@@ -132,10 +139,20 @@ impl Emitter<'_> {
         Ok(())
     }
 
+    // Keep the native scalar expression so zero rows become NULL and
+    // multiple rows raise cardinality violation instead of truncating.
+    fn scalar(&mut self, child: u8) -> Result<()> {
+        self.sql.push('(');
+        self.select(child)?;
+        self.sql.push(')');
+        Ok(())
+    }
+
     fn term(&mut self, value: &Term, depth: usize) -> Result<()> {
         self.budget.charge(depth)?;
         match value {
             Term::Field(field) => self.field(*field)?,
+            Term::Scalar(child) => self.scalar(*child)?,
             Term::Bind(slot) => write!(self.sql, "${}::int4", slot.0).unwrap(),
         }
         Ok(())

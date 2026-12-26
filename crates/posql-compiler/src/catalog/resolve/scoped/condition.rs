@@ -43,6 +43,11 @@ impl Resolver<'_, '_> {
                 let comparison = Comparison::parse(op)?;
                 let a = self.operand(block, left, depth)?;
                 let b = self.operand(block, right, depth)?;
+                if (matches!(a, Term::Scalar(_)) && !matches!(b, Term::Bind(_)))
+                    || (matches!(b, Term::Scalar(_)) && !matches!(a, Term::Bind(_)))
+                {
+                    return Err(UNSUPPORTED);
+                }
                 // Only a direct equality can authorize a reference to the
                 // parent. The grammar admits AND but never OR or unary NOT.
                 let outer = |v: &Term| matches!(v, Term::Field(f) if f.scope != source.id);
@@ -115,9 +120,17 @@ impl Resolver<'_, '_> {
         }
     }
 
-    fn operand(&mut self, block: &Block<'_>, expr: &Expr, depth: usize) -> Result<Term> {
+    fn operand<'q>(&mut self, block: &Block<'q>, expr: &'q Expr, depth: usize) -> Result<Term> {
         self.binds.budget.charge(depth)?;
         match expr {
+            Expr::Subquery(query) if block.parent.is_none() => {
+                let parent = Parent {
+                    source: block.local,
+                    op: SubqueryOp::ScalarWhere,
+                    key: None,
+                };
+                return Ok(Term::Scalar(self.select(query, Some(parent))?));
+            }
             Expr::Identifier(id) if id.value.starts_with('@') => (),
             Expr::Identifier(_) | Expr::CompoundIdentifier(_) => {
                 let mut visible = block.local;
