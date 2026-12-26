@@ -168,7 +168,11 @@ impl<'a> BoundSet<'a> {
         })
     }
 
-    pub fn emit(self, catalog: &CatalogSnapshot, params: Vec<BindValue>) -> Result<QueryPlan> {
+    pub fn emit(
+        self,
+        catalog: &CatalogSnapshot,
+        params: Vec<BindValue>,
+    ) -> Result<(QueryPlan, super::Budget)> {
         let relation = RelationPlan {
             tables: vec![self.left.table.id, self.right.table.id],
             joins: Vec::new(),

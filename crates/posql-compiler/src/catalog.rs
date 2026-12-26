@@ -2,6 +2,7 @@
 //! This path shares the SELECT envelope and parser budgets with the legacy
 //! profiles. It never falls back to their hard-coded table mappings.
 mod expr;
+mod profile;
 mod resolve;
 #[cfg(test)]
 mod tests;
@@ -26,12 +27,13 @@ pub fn compile_catalog(
     sql: &str,
     params: &[(String, Option<i32>)],
 ) -> Result<QueryPlan> {
+    let start = profile::start(catalog.format());
     let tokens = request_tokens(sql, params)?;
     let inputs: Vec<_> = params
         .iter()
         .map(|(name, value)| (name.clone(), BindValue::Int(*value)))
         .collect();
-    compile(catalog, tokens, &inputs)
+    compile(catalog, tokens, &inputs, start)
 }
 
 /// Format 2 through 4 binds are typed even for NULL. Format 1 remains integer-only.
@@ -43,13 +45,15 @@ pub fn compile_catalog_typed(
     if catalog.format() < 2 {
         return Err(UNSUPPORTED);
     }
-    compile(catalog, request_tokens(sql, params)?, params)
+    let start = profile::start(catalog.format());
+    compile(catalog, request_tokens(sql, params)?, params, start)
 }
 
 fn compile(
     catalog: &CatalogSnapshot,
     mut tokens: Vec<TokenWithSpan>,
     params: &[(String, BindValue)],
+    start: Option<std::time::Instant>,
 ) -> Result<QueryPlan> {
     if params
         .iter()
@@ -65,10 +69,12 @@ fn compile(
     let [Statement::Query(query)] = statements.as_slice() else {
         return Err(UNSUPPORTED);
     };
+    let timer = profile::Profile::parsed(start);
     if catalog.format() == 4 && resolve::relational::applies(query) {
-        return resolve::relational::compile(catalog, query, params);
+        return resolve::relational::compile(catalog, query, params, timer);
     }
-    resolve::resolve(catalog, query, params)?.emit()
+    let plan = resolve::resolve(catalog, query, params)?;
+    timer.emit(|| plan.emit())
 }
 
 // sqlparser 0.64 tokenizes Updated<@before as the PostgreSQL operator
@@ -286,7 +292,7 @@ impl Predicate<'_> {
 }
 
 impl ResolvedPlan<'_> {
-    fn emit(self) -> Result<QueryPlan> {
+    fn emit(self) -> Result<(QueryPlan, Budget)> {
         let mut sql = String::from("SELECT ");
         let mut inputs = Inputs::default();
         let mut budget = Budget::default();
@@ -404,17 +410,20 @@ impl ResolvedPlan<'_> {
                 (ints, None)
             }
         };
-        Ok(QueryPlan {
-            catalog,
-            source: Source::Catalog {
-                table_id: self.table.id,
-                digest: self.digest,
+        Ok((
+            QueryPlan {
+                catalog,
+                source: Source::Catalog {
+                    table_id: self.table.id,
+                    digest: self.digest,
+                },
+                mapping_version: CATALOG_MAPPING_VERSION,
+                sql,
+                params,
+                columns,
             },
-            mapping_version: CATALOG_MAPPING_VERSION,
-            sql,
-            params,
-            columns,
-        })
+            budget,
+        ))
     }
 }
 
