@@ -21,14 +21,16 @@
 | A8 | Đạt ADM, PEER, LIFE và CAN trên `b5d0933` | CHG-006, phiên PG của C và client của D | [G8](../g8.md) · Tách giới hạn trước đăng nhập và phiên đã xác thực, kiểm thời hạn, nguồn TCP và dọn phiên | ADM-08, PEER-08, LIFE-08, CAN-08 |
 | A81 | Đã kiểm chức năng trên `44854f0` | CHG-007, giao diện log của D/C, bản G8 `b5d0933` | [Tiếp nhận và vận hành](../g8.1/operations.md) · Giữ phiên hiện hữu, kiểm giới hạn, TLS và thời gian ghi | LOG-81, FAIR-81, AUTH-81, TLS-81, PERF-08 |
 | A91 | Đã kiểm bản ghép `4271fb7` | [Mẫu thật của Tedious](../g9/baseline.md), hợp đồng B/C | Khởi tạo hồ sơ catalog, RPC có tên, metadata khi trang rỗng | R01, R02, R03 |
-| A92.1 · Ngày 1–2 | Đã kiểm Rust | D chốt `BindValue`, B/C chốt kiểu và lỗi | Giao B mẫu RPC theo từng driver, giao D kỳ vọng trên dây | R01–R06 |
-| A92.2 · Ngày 3–5 | Đã kiểm Rust | Khai báo và TYPE_INFO từ A92.1 | Giải mã int và nvarchar có kiểu kể cả NULL, kiểm byte và lỗi trước PG | R04 |
-| A92.3 · Ngày 6–8 | Đã kiểm Rust | B giao cột kết quả, C giao hàng và lỗi | Đối chiếu COLMETADATA, ROW và token kết thúc với D | R05, R06 |
-| A92.4 · Ngày 9–11 | Đã kiểm Rust | B kiểm bản mới, C xác nhận COMMIT | Nạp lại, rút phiên cũ và giao D lịch kiểm tranh chấp | SIGHUP, ATTENTION, SIGTERM |
+| A92.1 · Ngày 1–2 | Đã kiểm Rust và bản ghép | D chốt `BindValue`, B/C chốt kiểu và lỗi | Giao B mẫu RPC theo từng driver, giao D kỳ vọng trên dây | R01–R06 |
+| A92.2 · Ngày 3–5 | Đã kiểm Rust và bản ghép | Khai báo và TYPE_INFO từ A92.1 | Giải mã int và nvarchar có kiểu kể cả NULL, kiểm byte và lỗi trước PG | R04 |
+| A92.3 · Ngày 6–8 | Đã kiểm Rust và bản ghép | B giao cột kết quả, C giao hàng và lỗi | Đối chiếu COLMETADATA, ROW và token kết thúc với D | R05, R06 |
+| A92.4 · Ngày 9–11 | Đã kiểm Rust và bản ghép | B kiểm bản mới, C xác nhận COMMIT | Nạp lại, rút phiên cũ và giao D lịch kiểm tranh chấp | SIGHUP, ATTENTION, SIGTERM |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.2
+
+**[D xác nhận bản ghép `addb279`](../g9.2/results.md).** D đã kiểm cả lỗi kết thúc của SqlClient sau khi sửa BIT và [sáu ca đang truyền](../evidence/g9/addb279/g9.2/overlap.json) bằng Tedious. Khi thay loại cột, kiểm cả metadata tập rỗng và cột nullable phía phải LEFT JOIN.
 
 **26-12-2026 · Luồng A · [G9.2](../g9.2.md) · [ADR 0008](../decisions/0008-g92.md) · [Điều kiện nghiệm thu](../g9.2/acceptance.md).** Đã ghép Rust trong lab. Chỉ bật RPC chuỗi và nạp lại cho `catalog-v1` format 2. PERF-08 tiếp tục hoãn, staging mở 0/11.
 

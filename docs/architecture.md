@@ -40,9 +40,29 @@ docs/
 
 [So sánh trước thay đổi](g9/baseline.md) · [Các mốc G9.0–G9.5](g9.md) · [Bàn giao A–D](coordination.md#điều-phối-g9)
 
-### G9.2 · Thay đổi dự kiến
+### G9.2 · Từ lệnh của ORM đến hàng TDS
 
-[ADR 0008](decisions/0008-g92.md) mở rộng hợp đồng giữa sáu crate hiện có bằng tham số có kiểu, nguồn đầu ra và phiên bản catalog đi cùng backend. [Kế hoạch bốn luồng](g9.2.md) đặt việc đối chiếu ứng dụng trước khi mở cú pháp. Tài liệu này chưa thay đổi hành vi G9.1.
+[Hợp đồng v0.9](contracts.md#v09--chg-009) bổ sung ba dạng đọc và cơ chế nạp lại trong cùng sáu crate Rust. [Bộ thử bên ngoài](../tests/clients/orm) có nhiệm vụ sinh và xác nhận lệnh ứng dụng. Gateway không chạy EF, Dapper hoặc Node.
+
+```text
+SQLBatch / RPC → posql-tds → posql-server giữ một Generation cho phiên
+                                   │
+                  posql-catalog ◄──┼──► posql-compiler
+                     snapshot      │     AST → phân giải → SQL + bind
+                                   ▼
+                        posql-core · QueryPlan
+                                   │
+                     posql-postgres · giao dịch chỉ đọc
+                          khóa → kiểm hợp đồng → thực thi
+                                   │
+                           hàng + trạng thái cuối
+                                   ▼
+                     posql-tds · metadata → ROW → DONE hoặc lỗi
+```
+
+Ở [bộ phân giải](../crates/posql-compiler/src/catalog/resolve.rs), nguồn cột là vị trí bảng và ID cột. `COUNT(*)` có nguồn tính toán riêng. Khi JOIN, thứ tự khóa PG được sắp theo tên vật lý để nhất quán giữa xác minh và truy vấn. Nhãn, nullable và kiểm OID của kết quả vẫn theo nguồn logic. [Cache](../crates/posql-postgres/src/prepared.rs) thuộc phiên và phải phân biệt kiểu bind, độ dài, OID và epoch.
+
+[Nạp lại](../crates/posql-server/src/reload.rs) dùng cấu hình ngoài TDS. Ứng viên được phân tích và [kiểm tương thích](../crates/posql-catalog/src/reload.rs) trước khi mở probe riêng. Đợi PG không giữ khóa công bố. Luồng tín hiệu ưu tiên dừng dịch vụ. Khi công bố, một lần đổi cặp snapshot và backend chấm dứt nhận lệnh mới trên phiên cũ. Lệnh đã nhận có hạn hoàn tất. Không chuyển cache hoặc phát lại lệnh qua phiên bản. [Quy trình khôi phục](g9.2/runbook.md) mô tả giới hạn theo tiến trình và việc kiểm lịch sử tên qua lần khởi động.
 
 ## G8.1 · Bản ghép sau review
 

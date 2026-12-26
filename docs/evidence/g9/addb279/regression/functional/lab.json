@@ -1,0 +1,112 @@
+{
+  "revision": "addb279c92a8ea52bfcce207aa32f29f0d520230",
+  "baseline": "f31d5a7104647da5bb353f3414889f4907f4f028",
+  "criteria": "d601ffd30f1efee84bd48c2fef3efdb4b839f529",
+  "sha256": {
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "dedbb8cded69cc97fd5029bdd09f6dcce0a603461dc7f75d50d10c9bcb9c08c2",
+    "client": "54148a34a15e68c7ced5aa0a49f5ec7f6b7ed0817424c1051bae9b9e3139428b",
+    "debug": "36a7cb38d2b85f8344fea94d25dc01c32c75362ac8b974792c788ce2e9542d4e"
+  },
+  "passed": true,
+  "customers-v1": {
+    "peer": {
+      "preauth_rejected": 0,
+      "peer_limit_rejected": 1,
+      "cooldown_rejected": 1,
+      "peer_evictions": 0,
+      "prelogin_timeouts": 0,
+      "login_timeouts": 0,
+      "sessions_rejected": 0,
+      "login_failures": 1,
+      "preauth_reserved_rejected": 0,
+      "login_cooldown_rejected": 0
+    },
+    "admission": {
+      "deadline_ms": 3008.0395769982715,
+      "counters": {
+        "preauth_rejected": 1,
+        "peer_limit_rejected": 0,
+        "cooldown_rejected": 0,
+        "peer_evictions": 0,
+        "prelogin_timeouts": 1,
+        "login_timeouts": 0,
+        "sessions_rejected": 1,
+        "login_failures": 0,
+        "preauth_reserved_rejected": 0,
+        "login_cooldown_rejected": 0
+      },
+      "at_capacity": 50002
+    },
+    "sort": [
+      0,
+      4,
+      0,
+      0,
+      18
+    ],
+    "back": {
+      "refused_ms": 3.6088189990550745,
+      "restored_ms": 422.3472880003101,
+      "drained_ms": 438.50091799868096,
+      "queries": 11,
+      "rejected": 11,
+      "verified_rows": 2501,
+      "sessions_after": 0,
+      "locks_after": 0
+    }
+  },
+  "sales-v2": {
+    "peer": {
+      "preauth_rejected": 0,
+      "peer_limit_rejected": 1,
+      "cooldown_rejected": 1,
+      "peer_evictions": 0,
+      "prelogin_timeouts": 0,
+      "login_timeouts": 0,
+      "sessions_rejected": 0,
+      "login_failures": 1,
+      "preauth_reserved_rejected": 0,
+      "login_cooldown_rejected": 0
+    },
+    "admission": {
+      "deadline_ms": 3003.97510699986,
+      "counters": {
+        "preauth_rejected": 1,
+        "peer_limit_rejected": 0,
+        "cooldown_rejected": 0,
+        "peer_evictions": 0,
+        "prelogin_timeouts": 1,
+        "login_timeouts": 0,
+        "sessions_rejected": 1,
+        "login_failures": 0,
+        "preauth_reserved_rejected": 0,
+        "login_cooldown_rejected": 0
+      },
+      "at_capacity": 50002
+    },
+    "sort": [
+      0,
+      4,
+      0,
+      0,
+      18
+    ],
+    "million": {
+      "first256": "e0fe73106609e17a59c923b5d2a314c9966d541d3f8e00c53e998d0c1ad72e48",
+      "first1000": "6371a8b9d715d52ce942e4f54639794d2484d29e66df337a02b40e76efdbd9f4",
+      "middle256": "81123456935b2de7b1347c4e98ecb3d5cd8aa9581c49b243067e60e7b95d54d5",
+      "middle1000": "498e1dc23a75dfa0bdab068b5d9aa868049204ada1e4be01e0d8a292c7407d33"
+    },
+    "back": {
+      "refused_ms": 0.9479620002821321,
+      "restored_ms": 408.8341449987638,
+      "drained_ms": 425.0241720001213,
+      "queries": 12,
+      "rejected": 0,
+      "verified_rows": 2502,
+      "sessions_after": 0,
+      "locks_after": 0
+    }
+  }
+}

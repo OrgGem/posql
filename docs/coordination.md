@@ -19,7 +19,7 @@ Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, m�
 
 ### CHG-009
 
-**Đề xuất G9.2 · [Lịch song song](g9.2.md) · [ADR 0008](decisions/0008-g92.md) · [Điều kiện nghiệm thu](g9.2/acceptance.md).** Nền đã đẩy là [`4b541ed`](https://github.com/OrgGem/posql/commit/4b541eddcd6862fdd52710268e179ccd7b2c76e9). Chưa thay đổi hợp đồng chạy v0.8. D khóa SHA kế hoạch và bộ ca trước khi ghép, quản lý core, tích hợp và hồ sơ. A giữ server và TDS, B giữ compiler và catalog, C giữ PG. Dùng cùng phiên bản giao diện cho cả bốn nhánh.
+**G9.2 · [Hợp đồng v0.9](contracts.md#v09--chg-009) · [ADR 0008](decisions/0008-g92.md) · [Bàn giao](status.md#bàn-giao-g92).** Cả bốn luồng dùng kế hoạch `6c91e36` và giao diện `4997017`. Bản ghép `addb279` dùng TOML format 2. D quản lý core, tích hợp, kiểm ứng dụng và [hồ sơ lab](g9.2/results.md). A quản lý server và TDS, B giữ compiler và catalog, C giữ PG. Tệp format 1 vẫn kiểm riêng với R01–R03. Đối chiếu lịch sử cấu hình, gồm các tên đã bỏ, trước khi khởi động tiến trình mới.
 
 Mỗi luồng cập nhật [bảng chung](status.md#bàn-giao-g92) ngay khi đổi giao diện, gặp lỗi chặn hoặc giao bản mới. Bản ghi tối thiểu gồm mã việc và ca, chủ trì, SHA nền và phần việc, phiên bản TOML, lệnh tái hiện, kỳ vọng và kết quả, đường dẫn bằng chứng, nơi nhận và điều kiện gỡ chặn. D xác nhận ở từng mốc sau khi nhận kết quả độc lập từ luồng phụ thuộc. Nếu khác hợp đồng, dừng ghép phần liên quan, sửa ADR và khóa lại ca trước khi tiếp tục.
 

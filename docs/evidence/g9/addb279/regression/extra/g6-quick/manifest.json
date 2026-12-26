@@ -1,0 +1,100 @@
+{
+  "started_utc": "2026-12-26T04:40:18+00:00",
+  "mode": "quick",
+  "revision": "addb279c92a8ea52bfcce207aa32f29f0d520230",
+  "baseline": "316658d64fc55ce024c7e118ed583d2226f46cd1",
+  "criteria": "14f35f40ef40eead74587e075cf4c401c0c87ccc",
+  "sha256": {
+    "g5": "15156c326b5ca1024da2f84659157b2de47284fef85a268b74567777ae629bb0",
+    "g6": "dedbb8cded69cc97fd5029bdd09f6dcce0a603461dc7f75d50d10c9bcb9c08c2",
+    "direct": "eaea856786b69419a1d5dfa443bbd12d317c1b70e62126c746cb20d4ea3bb0a9",
+    "client": "54148a34a15e68c7ced5aa0a49f5ec7f6b7ed0817424c1051bae9b9e3139428b"
+  },
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_count": 5,
+  "cpu_max": "400000 100000",
+  "cpu_affinity": [
+    0,
+    1,
+    2
+  ],
+  "pg_same_affinity": true,
+  "memory_max": "34359738368",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "dotnet_sdk": "10.0.405",
+  "sqlclient": "6.1.8",
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "pg_settings": [
+    "128MB",
+    "4MB",
+    "on"
+  ],
+  "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+  "dirty": false,
+  "warmup_s": 1,
+  "duration_s": 3,
+  "schedule": [
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 5,
+      "trial": 1,
+      "path": "g6"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "direct"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g5"
+    },
+    {
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "path": "g6"
+    }
+  ],
+  "tls": "TDS 1.2, PostgreSQL loopback NoTls",
+  "mapping": "customers-v1",
+  "max_sessions": "clients",
+  "profile": false,
+  "fixture_rows": 256,
+  "workload": "G5 alternating single and 256 rows"
+}

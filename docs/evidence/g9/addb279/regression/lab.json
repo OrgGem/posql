@@ -1,0 +1,537 @@
+{
+  "revision": "addb279c92a8ea52bfcce207aa32f29f0d520230",
+  "criteria": "7e0c527edb626ce1980fdfceba5b42456d813642",
+  "sha256": {
+    "g7": "dedbb8cded69cc97fd5029bdd09f6dcce0a603461dc7f75d50d10c9bcb9c08c2",
+    "client": "36a7cb38d2b85f8344fea94d25dc01c32c75362ac8b974792c788ce2e9542d4e",
+    "g6": "739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969"
+  },
+  "quick": false,
+  "baseline": "22b6e86a3d5fd38b75696ad086e4bab64a502e25",
+  "pg": {
+    "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "tls": true,
+    "sessions_after": 0,
+    "reference": {
+      "F": {
+        "rows": 5,
+        "sizes": [
+          2
+        ],
+        "verified": true
+      },
+      "L": {
+        "rows": 2501,
+        "sizes": [
+          256,
+          1000
+        ],
+        "verified": true
+      }
+    },
+    "explain": [
+      {
+        "label": "first256",
+        "plan": {
+          "operation": "Limit",
+          "rows": 256,
+          "loops": 1,
+          "hits": 388,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Nested Loop",
+              "rows": 256,
+              "loops": 1,
+              "hits": 388,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Index Scan",
+                  "rows": 256,
+                  "loops": 1,
+                  "hits": 4,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": []
+                },
+                {
+                  "operation": "Memoize",
+                  "rows": 1,
+                  "loops": 256,
+                  "hits": 384,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Index Scan",
+                      "rows": 1,
+                      "loops": 128,
+                      "hits": 384,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "middle256",
+        "plan": {
+          "operation": "Limit",
+          "rows": 256,
+          "loops": 1,
+          "hits": 389,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Nested Loop",
+              "rows": 256,
+              "loops": 1,
+              "hits": 389,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Index Scan",
+                  "rows": 256,
+                  "loops": 1,
+                  "hits": 5,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": []
+                },
+                {
+                  "operation": "Memoize",
+                  "rows": 1,
+                  "loops": 256,
+                  "hits": 384,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Index Scan",
+                      "rows": 1,
+                      "loops": 128,
+                      "hits": 384,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "empty256",
+        "plan": {
+          "operation": "Limit",
+          "rows": 0,
+          "loops": 1,
+          "hits": 5,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Nested Loop",
+              "rows": 0,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Index Scan",
+                  "rows": 1,
+                  "loops": 1,
+                  "hits": 3,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": []
+                },
+                {
+                  "operation": "Index Scan",
+                  "rows": 0,
+                  "loops": 1,
+                  "hits": 2,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "first1000",
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 1510,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Nested Loop",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 1510,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Index Scan",
+                  "rows": 1000,
+                  "loops": 1,
+                  "hits": 10,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": []
+                },
+                {
+                  "operation": "Memoize",
+                  "rows": 1,
+                  "loops": 1000,
+                  "hits": 1500,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Index Scan",
+                      "rows": 1,
+                      "loops": 500,
+                      "hits": 1500,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "middle1000",
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 29,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Sort",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 29,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Hash Join",
+                  "rows": 1501,
+                  "loops": 1,
+                  "hits": 29,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Seq Scan",
+                      "rows": 1502,
+                      "loops": 1,
+                      "hits": 13,
+                      "reads": 0,
+                      "removed": 1000,
+                      "children": []
+                    },
+                    {
+                      "operation": "Hash",
+                      "rows": 2501,
+                      "loops": 1,
+                      "hits": 16,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": [
+                        {
+                          "operation": "Seq Scan",
+                          "rows": 2501,
+                          "loops": 1,
+                          "hits": 16,
+                          "reads": 0,
+                          "removed": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "sort": "quicksort",
+              "sort_kib": 154
+            }
+          ]
+        },
+        "sort_nodes": 1
+      },
+      {
+        "label": "empty1000",
+        "plan": {
+          "operation": "Limit",
+          "rows": 0,
+          "loops": 1,
+          "hits": 5,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Nested Loop",
+              "rows": 0,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Index Scan",
+                  "rows": 1,
+                  "loops": 1,
+                  "hits": 3,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": []
+                },
+                {
+                  "operation": "Index Scan",
+                  "rows": 0,
+                  "loops": 1,
+                  "hits": 2,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "label": "count",
+        "plan": {
+          "operation": "Aggregate",
+          "rows": 1,
+          "loops": 1,
+          "hits": 29,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Hash Join",
+              "rows": 2501,
+              "loops": 1,
+              "hits": 29,
+              "reads": 0,
+              "removed": 0,
+              "children": [
+                {
+                  "operation": "Seq Scan",
+                  "rows": 2502,
+                  "loops": 1,
+                  "hits": 13,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": []
+                },
+                {
+                  "operation": "Hash",
+                  "rows": 2501,
+                  "loops": 1,
+                  "hits": 16,
+                  "reads": 0,
+                  "removed": 0,
+                  "children": [
+                    {
+                      "operation": "Seq Scan",
+                      "rows": 2501,
+                      "loops": 1,
+                      "hits": 16,
+                      "reads": 0,
+                      "removed": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "sort_nodes": 0
+      }
+    ],
+    "relation_oids": [
+      [
+        16385,
+        16392
+      ],
+      [
+        16409,
+        16392
+      ],
+      [
+        16409,
+        16414
+      ]
+    ],
+    "reuse": true,
+    "reprepare": true,
+    "isolation": true,
+    "int4_overflow": true,
+    "rejected": [
+      "mapping",
+      "metadata",
+      "customers_select",
+      "orders_select",
+      "customers_write",
+      "orders_write",
+      "customers_type",
+      "orders_type",
+      "customers_key",
+      "orders_key",
+      "customers_nullable",
+      "orders_nullable",
+      "customers_collation",
+      "orders_missing",
+      "customers_unique",
+      "customers_composite",
+      "customers_id_nullable",
+      "orders_unique",
+      "orders_composite",
+      "orders_id_nullable"
+    ],
+    "guard_queries": [
+      "empty J2",
+      "TOP 0",
+      "nonempty J2",
+      "K1",
+      "probe"
+    ],
+    "sort_key_profiles": [
+      "customers-v1",
+      "sales-v2"
+    ],
+    "rollback": true
+  },
+  "legacy_profiles": 2,
+  "legacy_rejected_each": 11,
+  "invalid_profiles": 3,
+  "sqlclient": {
+    "sessions": [
+      8,
+      5,
+      1,
+      0,
+      9
+    ],
+    "rejected": [
+      0,
+      2,
+      24,
+      0,
+      4
+    ],
+    "large": [
+      0,
+      17,
+      0,
+      0,
+      5004
+    ],
+    "counter_order": [
+      "local",
+      "data",
+      "rejected",
+      "failed",
+      "rows"
+    ],
+    "boundaries": [
+      0,
+      256,
+      1001,
+      2501
+    ],
+    "sparse": true,
+    "committed_changes": true,
+    "revoked_on_hot_session": true,
+    "unicode_limit": true,
+    "no_partial_checkpoint": true
+  },
+  "missing_orders_503": true,
+  "capacity": 2,
+  "cancel": [
+    {
+      "action": "attention",
+      "no_count": false,
+      "bad_ca": false,
+      "cleanup_ms": 136.61478299945884
+    },
+    {
+      "action": "disconnect",
+      "no_count": false,
+      "bad_ca": false,
+      "cleanup_ms": 91.40185099931841
+    },
+    {
+      "action": "attention",
+      "no_count": true,
+      "bad_ca": false,
+      "cleanup_ms": 111.31790800027375
+    },
+    {
+      "action": "disconnect",
+      "no_count": true,
+      "bad_ca": false,
+      "cleanup_ms": 94.73182199872099
+    },
+    {
+      "action": "attention",
+      "no_count": false,
+      "bad_ca": true,
+      "cleanup_ms": 4989.158012000189
+    }
+  ],
+  "stall_ms": {
+    "attention NOCOUNT=OFF": 101.36834799959615,
+    "disconnect NOCOUNT=OFF": 106.40419899937115,
+    "attention NOCOUNT=ON": 104.23231599997962,
+    "disconnect NOCOUNT=ON": 91.49904300102207
+  },
+  "rollback": {
+    "refused_ms": 51.368170001296676,
+    "restored_ms": 413.06578800140414,
+    "drained_ms": 428.90533300123934,
+    "pages": 11,
+    "rows": 2501,
+    "rejected": 11,
+    "sessions_after": 0,
+    "locks_after": 0
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "revision": "ef311aa261e17a02e2772693b65b3ad7e534b13d",
+  "sha256": {
+    "observer": "ed60734e01a7afe4e0d01124dc6a50639367a6c9325dc61a0764755335a6207e",
+    "client": "7be14cfdc3084b70e07f4b178ba9f2bcf4dd40a659b0d21a8e9b8edc379f6f03",
+    "harness": "db504eb3bdfeaf5b94842cd4faf4ae4bf5b36d82c17f66079e7faaed8a451d3d",
+    "session": "9e0079d8711bb468e100de0b600e33ac5fe0aaba23e188f55a3313c832df247f",
+    "connection": "036676f6d3f127100313ad250268abd9a81350035ec64a085999cba0362cb366",
+    "catalog": "41d9a2d786a29d2f06f7efc4394bc5bb44d16f7ca8247346d1a626b9c3943268",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "gateway": "dedbb8cded69cc97fd5029bdd09f6dcce0a603461dc7f75d50d10c9bcb9c08c2"
+  },
+  "started_utc": "2026-12-26T04:36:12.867707+00:00",
+  "node": "v24.22.3",
+  "method": "TLS both hops, one PG response paused after 65536 ciphertext bytes, first TDS row observed",
+  "columns": 8,
+  "fixture_rows": 1000,
+  "replay": [
+    {
+      "action": "added",
+      "prior_epoch": 1,
+      "current_epoch": 2,
+      "old": {
+        "closed": true,
+        "metadata": true,
+        "rows": 1000,
+        "done": [
+          [
+            1000,
+            false
+          ]
+        ],
+        "callback": "success",
+        "errors": [
+          "ESOCKET"
+        ],
+        "events": [
+          "done",
+          "callback",
+          "connection-error",
+          "end"
+        ]
+      },
+      "live_old_transaction_after_publish": true,
+      "idle_closed": true,
+      "prelogin_resumed": true,
+      "verified_new_rows": 1000,
+      "sessions_after": 0
+    },
+    {
+      "action": "renamed",
+      "prior_epoch": 2,
+      "current_epoch": 3,
+      "old": {
+        "closed": true,
+        "metadata": true,
+        "rows": 1000,
+        "done": [
+          [
+            1000,
+            false
+          ]
+        ],
+        "callback": "success",
+        "errors": [
+          "ESOCKET"
+        ],
+        "events": [
+          "done",
+          "callback",
+          "connection-error",
+          "end"
+        ]
+      },
+      "live_old_transaction_after_publish": true,
+      "idle_closed": true,
+      "prelogin_resumed": true,
+      "verified_new_rows": 1000,
+      "sessions_after": 0
+    }
+  ],
+  "interruptions": [
+    {
+      "signal": "SIGHUP",
+      "epoch": 3,
+      "outcome": {
+        "closed": true,
+        "metadata": true,
+        "rows": 1,
+        "done": [],
+        "callback": "ECONNRESET",
+        "errors": [
+          "ESOCKET",
+          "ESOCKET"
+        ],
+        "events": [
+          "connection-error",
+          "callback",
+          "end",
+          "connection-error"
+        ]
+      },
+      "live_reader_during_signal": true,
+      "pg_cancel_sent": true,
+      "cause": "attention",
+      "sessions_after": 0
+    },
+    {
+      "signal": "SIGHUP",
+      "epoch": 4,
+      "outcome": {
+        "closed": true,
+        "metadata": true,
+        "rows": 1,
+        "done": [],
+        "callback": "ECLOSE",
+        "errors": [],
+        "events": [
+          "callback",
+          "end"
+        ]
+      },
+      "live_reader_during_signal": true,
+      "pg_cancel_sent": true,
+      "cause": "disconnect",
+      "sessions_after": 0
+    },
+    {
+      "signal": "SIGTERM",
+      "epoch": 5,
+      "outcome": {
+        "closed": true,
+        "metadata": true,
+        "rows": 1,
+        "done": [],
+        "callback": "ECONNRESET",
+        "errors": [
+          "ESOCKET",
+          "ESOCKET"
+        ],
+        "events": [
+          "connection-error",
+          "callback",
+          "end",
+          "connection-error"
+        ]
+      },
+      "live_reader_during_signal": true,
+      "pg_cancel_sent": true,
+      "cause": "attention",
+      "sessions_after": 0
+    },
+    {
+      "signal": "SIGTERM",
+      "epoch": 1,
+      "outcome": {
+        "closed": true,
+        "metadata": true,
+        "rows": 1,
+        "done": [],
+        "callback": "ECLOSE",
+        "errors": [],
+        "events": [
+          "callback",
+          "end"
+        ]
+      },
+      "live_reader_during_signal": true,
+      "pg_cancel_sent": true,
+      "cause": "disconnect",
+      "sessions_after": 0
+    }
+  ],
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "retired_name_rejected_then_fresh_name_accepted_same_physical_column": true,
+  "finished_utc": "2026-12-26T04:36:40.660212+00:00"
+}

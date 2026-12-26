@@ -21,11 +21,13 @@
 | B8 | Đạt ORD và DATA trên `b5d0933` | CHG-006, khóa chính C xác minh, mẫu G6/G7 | [G8](../g8.md) · Bỏ chỉ định vị trí NULL trên hai khóa chính, giữ thứ tự SortKey | ORD-08, DATA-08, PLAN-08 |
 | B81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hằng chung do D giữ, ca biên của C | [G8.1](../g8.1.md) · Giới hạn số hàng PG trả về cho Customers và đối chiếu SQL trong PERF-08 | LIMIT-81, ORD-08, DATA-08, PROOF-81, PERF-08 |
 | B91 | Đã kiểm bản ghép `4271fb7` | [Catalog](../decisions/0006-catalog.md), [kế hoạch đã phân giải](../decisions/0007-resolved-plan.md) | Một bảng bất kỳ, bí danh, so sánh int, phân trang theo khóa, metadata ngay cả khi rỗng | R01–R03 và Regions |
-| B92.1–B92.4 | Đã kiểm riêng hai crate Rust | [ADR 0008](../decisions/0008-g92.md), hợp đồng Rust của D và mẫu truy vấn do client sinh | Bind có kiểu, so sánh chuỗi theo chính sách, COUNT, JOIN và kiểm thay đổi catalog | [R01–R06 và nạp nóng](../g9.2/acceptance.md) |
+| B92.1–B92.4 | Đã kiểm hai crate Rust và bản ghép | [ADR 0008](../decisions/0008-g92.md), hợp đồng Rust của D và mẫu truy vấn do client sinh | Bind có kiểu, so sánh chuỗi theo chính sách, COUNT, JOIN và kiểm thay đổi catalog | [R01–R06 và nạp nóng](../g9.2/acceptance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.2
+
+**[D xác nhận bản ghép `addb279`](../g9.2/results.md).** R04–R06 đạt 54/54 biến thể mới. Giữ [ca âm và giới hạn](../../crates/posql-compiler/src/catalog/tests.rs) khi mở kiểu tiếp theo, kể cả từ chối bộ lọc JOIN chỉ so hai hằng hoặc hai tham số.
 
 **[Kế hoạch bốn luồng](../g9.2.md) · Đã triển khai và kiểm riêng luồng B ngày 26-12-2026.** B giao A, C và D [cấu hình format 2](../../crates/posql-catalog/src/lab-v2.toml) cùng bộ phân giải Rust. Digest chuẩn của snapshot là `ffa9e000efb0a58b1ee9099fcda1bfb3ab424b20184f8564590b5117fb400eb4`. Digest này được tính trên cấu trúc đã chuẩn hóa, còn manifest của D băm trực tiếp nội dung tệp. Mốc đối chiếu là [G9.1](../g9/results.md). Giữ hai hồ sơ cũ, các giới hạn tài nguyên và tập từ chối ngoài phạm vi. PERF-08 tiếp tục hoãn. Staging mở 0/11.
 

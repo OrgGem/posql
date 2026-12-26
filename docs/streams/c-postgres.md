@@ -21,11 +21,13 @@
 | C8 | Đạt DATA và PLAN trên `b5d0933` | SQL của B, trạng thái phiên của A, lịch đo của D | [G8](../g8.md) · Giữ thứ tự dữ liệu, kiểm kế hoạch trên một triệu đơn và dọn phiên | DATA-08, PLAN-08, phối hợp LIFE-08, CAN-08, LOAD-08 và PERF-08 |
 | C81 | Đã kiểm chức năng trên `44854f0` | Hằng dùng chung của D, SQL của B, bộ ghi của A | [G8.1](../g8.1/postgres.md) · Kiểm giới hạn đầu ra, lỗi muộn, băm SQL và chi phí PG | LIMIT-81, LOG-81, PROOF-81, DATA-08, PLAN-08, REG-08, LOAD-08, PERF-08 |
 | C91 | Đã kiểm bản ghép `4271fb7` | Catalog TOML của B/D, tham số int và metadata từ B | [Đọc một bảng](../g9.md) · Kiểm vai trò, cấu trúc và OID khi có khóa. Giữ nguyên hợp đồng G8.1 cho hai hồ sơ cũ | R01–R03, Regions, quyền và độ đúng khi dùng lại statement |
-| C92 | Đã kiểm riêng PG 17.12, chờ D xác nhận bản ghép | Kiểu bind của D, kế hoạch có nguồn của B, vòng đời phiên của A | [G9.2](../g9.2.md) · Bind chuỗi, đếm, nối hai bảng, xác minh trước khi đổi catalog | R04–R06, nạp lại, thu hồi quyền và hủy |
+| C92 | Đã kiểm PG 17.12 và bản ghép | Kiểu bind của D, kế hoạch có nguồn của B, vòng đời phiên của A | [G9.2](../g9.2.md) · Bind chuỗi, đếm, nối hai bảng, xác minh trước khi đổi catalog | R04–R06, nạp lại, thu hồi quyền và hủy |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.2
+
+**[D xác nhận bản ghép `addb279`](../g9.2/results.md).** [PG-92, CACHE-92 và COUNT-92](../evidence/g9/addb279/g9.2/guards.json) đã chạy lại. D xác nhận readiness và sáu ca thay đổi hợp đồng trên TDS. Mã 50002 do tràn được kiểm qua mô phỏng, chưa đối chứng SQL Server.
 
 **Kiểm riêng của C trên PostgreSQL 17.12 qua TLS.** [ADR 0008](../decisions/0008-g92.md) và [nghiệm thu G9.2](../g9.2/acceptance.md) áp dụng cho `catalog-v1` với [format 2](../../crates/posql-catalog/src/lab-v2.toml). Format 1 và hai hồ sơ tĩnh tiếp tục nhận tham số int. Các ca này kiểm adapter Rust, không cộng vào điểm của ba client.
 

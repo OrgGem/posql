@@ -2,6 +2,8 @@
 
 **Hợp đồng kiểm thử [G9](../g9.md).** Đích đầu tiên là đọc bằng LINQ qua EF Core trên schema có sẵn. Tách kết quả theo phiên bản driver, phương thức gọi và hồ sơ SQL. Giữ staging mở 0/11.
 
+**[G9.2 · Hợp đồng v0.9](../contracts.md#v09--chg-009).** RPC cho format 2 có `BindValue::NVarChar` ngoài int. Kết quả `COUNT(*)` là INTN 4 byte, nullable. Cột `bit` bắt buộc trên format 1 và 2 phát BIT cố định, không gửi thêm byte độ dài ở ROW. BITN giữ cho cột có thể NULL, gồm bên phải LEFT JOIN. [Kết quả qua hai driver](../g9.2/results.md) ghi lỗi SqlClient ban đầu và các giới hạn còn lại.
+
 **G9.1 · [Bằng chứng](results.md).** Chấp nhận chính xác mẫu SET khởi tạo của Tedious 18.6.1 ở SQLBatch đầu tiên, bổ sung dạng `@statement` cho RPC khi chọn `catalog-v1`. Khởi tạo, RPC, metadata cả tập rỗng, Unicode, SQLBatch Regions và kết thúc yêu cầu đã kiểm bằng ứng dụng thật trên dữ liệu lab. Bộ thử .NET lấy metadata qua `GetSchemaTable()`. Giữ nguyên hai cấu hình cũ.
 
 ## G9 · Đo trên ứng dụng
@@ -19,7 +21,7 @@ EF Core và Dapper dùng chung một triển khai TDS. Ưu tiên Tedious vì lab
 
 ## Hợp đồng kiểu trước khi mở rộng LINQ
 
-[RPC hiện tại](../../crates/posql-tds/src/rpc.rs) nhận văn bản SQL và khai báo bằng NVARCHAR, giá trị bind chỉ có INT hoặc NULL của INT. [Metadata chuỗi](../../crates/posql-tds/src/response.rs) cố định NVARCHAR(50). Giữ đường cũ. Đường mới truyền `TypeSpec` kể cả khi NULL, lấy `ColumnSpec` từ cùng `CatalogSnapshot` cho cả kết quả rỗng. So tên, thứ tự, kiểu, độ dài, precision và scale giữa khai báo, TYPE_INFO, bind PG và COLMETADATA.
+[RPC](../../crates/posql-tds/src/rpc.rs) phân biệt văn bản điều khiển với tham số dữ liệu. Format 1 chỉ mở giá trị int hoặc NULL int. Format 2 thêm `nvarchar(n)` kể cả NULL có kiểu. [Metadata chuỗi](../../crates/posql-tds/src/response.rs) vẫn là NVARCHAR(50). Giữ cùng snapshot khi lấy schema cả cho kết quả rỗng. Khi mở rộng, so tên, thứ tự, kiểu, độ dài, precision và scale giữa khai báo, TYPE_INFO, bind PG và COLMETADATA.
 
 - Kiểm INT tại hai biên, BIT với 0, 1 và NULL. Với NVARCHAR thử NULL, chuỗi rỗng, chữ Việt và ký tự cần hai đơn vị UTF-16. Khai báo theo đơn vị UTF-16, độ dài trên dây theo byte. Không cắt ngầm hoặc suy ra quy tắc so sánh từ chữ hoa thường của tên cột.
 - Nếu cần DECIMAL(9,2), phân tích dấu phẩy trong kiểu trước khi tách khai báo. Kiểm số âm, tràn và làm tròn. Với DATETIME2(7), chốt xử lý phần nhỏ hơn micro giây của PG. Từ chối phần chưa định nghĩa. Chưa mở DDL, migration hoặc tự tạo bảng.

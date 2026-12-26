@@ -1,0 +1,184 @@
+{
+  "revision": "addb279c92a8ea52bfcce207aa32f29f0d520230",
+  "dirty": false,
+  "passed": true,
+  "transactions": [
+    {
+      "profile": "customers-v1",
+      "label": "tail0",
+      "rows": 0,
+      "outcome": "OK",
+      "transaction": "COMMIT",
+      "recovery": "same"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "tail1",
+      "rows": 1,
+      "outcome": "OK",
+      "transaction": "COMMIT",
+      "recovery": "same"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "tail999",
+      "rows": 999,
+      "outcome": "OK",
+      "transaction": "COMMIT",
+      "recovery": "same"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "tail1000",
+      "rows": 1000,
+      "outcome": "OK",
+      "transaction": "COMMIT",
+      "recovery": "same"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "tail1001",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "plain",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "id",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "sort_key",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "top1001",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "top1002",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "customers-v1",
+      "label": "top2147483647",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "tail0",
+      "rows": 0,
+      "outcome": "OK",
+      "transaction": "COMMIT",
+      "recovery": "same"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "tail1",
+      "rows": 1,
+      "outcome": "OK",
+      "transaction": "COMMIT",
+      "recovery": "same"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "tail999",
+      "rows": 999,
+      "outcome": "OK",
+      "transaction": "COMMIT",
+      "recovery": "same"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "tail1000",
+      "rows": 1000,
+      "outcome": "OK",
+      "transaction": "COMMIT",
+      "recovery": "same"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "tail1001",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "plain",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "id",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "sort_key",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "top1001",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "top1002",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    },
+    {
+      "profile": "sales-v2",
+      "label": "top2147483647",
+      "rows": 1000,
+      "outcome": "TOO_LARGE",
+      "transaction": "ROLLBACK",
+      "recovery": "new"
+    }
+  ],
+  "scope": "executor"
+}

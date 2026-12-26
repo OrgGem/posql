@@ -2,9 +2,11 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Tình hình đồng bộ review](docs/status.md#đồng-bộ-review-g92)
 
-**[G9.1 · Compiler Rust cho truy vấn đọc một bảng](docs/g9/results.md).** Hồ sơ `catalog-v1` nạp ánh xạ TOML, xác minh bằng PostgreSQL và thực thi truy vấn có tham số qua TDS. Đã kiểm 9/9 tổ hợp R01–R03 qua EF Core LINQ, Dapper và Tedious. [Bật hồ sơ và chạy bộ thử](docs/g9/runbook.md) · [Kiến trúc](docs/architecture.md) · [Bàn giao bốn luồng](docs/status.md#bàn-giao-g9).
+**[G9.2 · Truy vấn đọc bằng Rust](docs/g9.2/results.md).** PoSQL nhận TDS qua TLS, phân giải T-SQL theo catalog và truy vấn PostgreSQL bằng tham số. EF Core LINQ, Dapper và Tedious đã đọc đúng 84/84 biến thể trong lab, gồm tra cứu, phân trang, lọc tên, `COUNT(*)` và `INNER` hoặc `LEFT JOIN` theo một khóa ngoại đã khai báo. [Cách chạy](docs/g9.2/runbook.md) · [Kiến trúc](docs/architecture.md) · [Bàn giao](docs/status.md#bàn-giao-g92).
 
-Mặc định vẫn là `customers-v1`. Đường mới chỉ xử lý phạm vi đọc [đã công bố](docs/contracts.md#v08--chg-008). Chưa hỗ trợ ghi, JOIN tổng quát, tham số chuỗi hay migrations. [Kế hoạch G9.2 cho bốn luồng Rust](docs/g9.2.md) · [Các mốc G9](docs/g9.md) · [Lộ trình G9–G15](docs/roadmap.md).
+**Trước khi sử dụng với ứng dụng** hãy kiểm tra quy tắc so chuỗi. Catalog mẫu phân biệt hoa thường, dấu và cách mã hóa Unicode, chỉ bỏ dấu cách U+0020 cuối chuỗi khi so bằng. Nếu ứng dụng đang dùng collation không phân biệt hoa thường của SQL Server, kết quả có thể khác. Chỉ bật `text_ops = "eq_cs_as_space"` cho cột đã xác nhận quy tắc này.
+
+Mặc định vẫn là `customers-v1`. Chọn `catalog-v1` với [TOML format 2](crates/posql-catalog/src/lab-v2.toml) để mở [phạm vi G9.2](docs/contracts.md#v09--chg-009). [Format 1](docs/g9/results.md) giữ phạm vi đọc G9.1. Chưa hỗ trợ ghi, migrations, JOIN tổng quát hoặc thay thế SQL Server cho mọi ứng dụng. [Các mốc G9](docs/g9.md) · [Lộ trình G9–G15](docs/roadmap.md).
 
 **[G8.1 · Chốt kiểm thử chức năng](docs/g8.1/results.md).** Đã xử lý hai góp ý về số liệu sau bản review `6655f71`. Đạt 53/53 bước chức năng, hồi quy và chẩn đoán trên `44854f0`. Tạm hoãn 207 đường để ưu tiên G9. PERF-08 vẫn mở, giữ G7 làm mốc lab, staging mở 0/11.
 

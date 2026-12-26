@@ -4,7 +4,9 @@ Các lệnh chạy từ gốc repo trên Linux với Docker BuildKit. Bộ kiể
 
 ## Hồ sơ đọc qua catalog
 
-Đặt `POSQL_SQL_PROFILE=catalog-v1` và `POSQL_CATALOG_FILE=/run/posql/catalog.toml` trên gateway. Gắn [TOML đã duyệt](../crates/posql-catalog/src/lab.toml) chỉ đọc ở đúng đường dẫn cho UID 65532, không đặt bí mật trong tệp. Image không chứa catalog triển khai hoặc trình chạy client. Đối chiếu [điều kiện khởi động, quyền PG và cấu trúc mẫu](../docs/g9/runbook.md) trước khi bật. Để giữ hồ sơ cũ, không truyền biến đường dẫn này. Kiểm `/ready` sau mỗi lần khởi động. G9.1 chưa nạp lại cấu hình khi tiến trình đang chạy.
+Đặt `POSQL_SQL_PROFILE=catalog-v1` và `POSQL_CATALOG_FILE=/run/posql/catalog.toml` trên gateway. Gắn [TOML đã duyệt](../crates/posql-catalog/src/lab.toml) chỉ đọc ở đúng đường dẫn cho UID 65532, không đặt bí mật trong tệp. Image không chứa catalog triển khai hoặc trình chạy client. Đối chiếu [điều kiện khởi động, quyền PG và cấu trúc mẫu](../docs/g9/runbook.md) trước khi bật. Để giữ hồ sơ cũ, không truyền biến đường dẫn này. Kiểm `/ready` sau mỗi lần khởi động. Format 1 của G9.1 không hỗ trợ nạp lại trong tiến trình.
+
+[G9.2](../docs/g9.2/runbook.md) dùng [TOML format 2](../crates/posql-catalog/src/lab-v2.toml) với cùng tên hồ sơ. So bằng chuỗi phân biệt hoa thường và dấu, chỉ bỏ U+0020 ở cuối. Xác minh quy tắc này với ứng dụng trước khi bật. Nếu cần SIGHUP trên Unix, bật `POSQL_CATALOG_RELOAD=1` và gắn cả thư mục catalog chỉ đọc. Thay tệp nguyên tử từ phía máy chủ. Xác nhận epoch, readiness và mở kết nối mới cho phiên đã rút. Không dùng reload thay cho thu hồi quyền khẩn cấp.
 
 ## Build từ mã nguồn
 

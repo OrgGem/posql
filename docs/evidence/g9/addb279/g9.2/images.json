@@ -1,0 +1,1742 @@
+{
+  "source": {
+    "format1": {
+      "image": "sha256:5fdeca3f34df55ef6721464acf4aeba4d9825f9d97157cd7c5d5d7d15dbb0e83",
+      "passed": true,
+      "profile": "catalog-v1",
+      "sha256": {
+        "catalog": "a65aa221a114759e2ed0d02280179c5a98bc8aa12751a14a5580d06299a2e5bb",
+        "cases": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+        "client": "790c17675b59a09c2112fb1fe183f1090c22eb5cf5c48ce703cdf9a08ed26cea",
+        "tedious": "834d00d05d50ed2b83486eab1353bf61d14b917f89b02f5fd0c93e04439faf05",
+        "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+        "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+        "harness": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+        "runner": "6bd1ac985fba9bacae3f2bb36023f5714fc246e0f815d7699f91d14c46102ea2",
+        "boundaries": "d7b334e6ff25515741a87a86f89b731b42f8c6c0d4d1eb9f47a50ac740213b76"
+      },
+      "rpc": {
+        "nullInt": true,
+        "extremes": true,
+        "duplicateInit": 50001,
+        "recovered": true,
+        "top": 1000,
+        "partial": 1000,
+        "overflow": 50002,
+        "closed": true
+      },
+      "invalidated": [
+        "collation",
+        "nullable",
+        "inherited_write"
+      ],
+      "reads": {
+        "linq": 10,
+        "dapper": 10,
+        "tedious": 11
+      },
+      "live": {
+        "rejected": [
+          "hidden_write",
+          "missing_key",
+          "type",
+          "select"
+        ],
+        "replacement_oid": true,
+        "sessions_after": 0
+      },
+      "oid_select_hit": [
+        0,
+        1,
+        0
+      ],
+      "tls": {
+        "version": "TLSv1.2",
+        "suites": {
+          "posql_tls_ecdhe_rsa_aes128_gcm_total": 1,
+          "posql_tls_ecdhe_rsa_aes256_gcm_total": 2,
+          "posql_tls_ecdhe_ecdsa_aes128_gcm_total": 0,
+          "posql_tls_ecdhe_ecdsa_aes256_gcm_total": 0
+        },
+        "policy": "5d224cbd54dd6cf36f06ff9e99b58f3c726423629e7c021165c7403e616d390b"
+      }
+    },
+    "format2": {
+      "sha256": {
+        "catalog": "a65aa221a114759e2ed0d02280179c5a98bc8aa12751a14a5580d06299a2e5bb",
+        "cases": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+        "client": "790c17675b59a09c2112fb1fe183f1090c22eb5cf5c48ce703cdf9a08ed26cea",
+        "tedious": "834d00d05d50ed2b83486eab1353bf61d14b917f89b02f5fd0c93e04439faf05",
+        "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+        "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+        "harness": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+        "cases92": "1cd99b3894df255457fac71b0abcf4e7c2714cf1bda6225a1e68e181cc5b1287",
+        "catalog92": "41d9a2d786a29d2f06f7efc4394bc5bb44d16f7ca8247346d1a626b9c3943268",
+        "tedious92": "f52d10e993056d3c6eda45e4b09caa496fe3ad56b29dfd502e1eca6913ef08c3",
+        "connection92": "036676f6d3f127100313ad250268abd9a81350035ec64a085999cba0362cb366",
+        "harness92": "7ce7ab5bcb7a33cb052df4519edd26b918049f0b2eb8a1e47bc8f867ff83ca6f",
+        "image_runner": "6bd1ac985fba9bacae3f2bb36023f5714fc246e0f815d7699f91d14c46102ea2"
+      },
+      "image": "sha256:5fdeca3f34df55ef6721464acf4aeba4d9825f9d97157cd7c5d5d7d15dbb0e83",
+      "format": 2,
+      "revision": "89870a57d24a1887bfbd9573bbc309902ee311d0",
+      "dirty": false,
+      "clients": {
+        "linq": [
+          {
+            "code": "R01",
+            "args": [
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R01",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R01",
+            "args": [
+              99
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              0
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP(@p) [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP(@p) [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              3
+            ],
+            "verifiedRows": 3,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP(@p) [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              0,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              1,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              2,
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p ROWS ONLY",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              3,
+              2
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "id": "R04.01",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.02",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.03",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.04",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.05",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.06",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.07",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] IS NULL\nORDER BY [c].[Id]",
+              "types": []
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.08",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] IS NOT NULL\nORDER BY [c].[Id]",
+              "types": []
+            },
+            "verifiedRows": 8,
+            "metadata": true
+          },
+          {
+            "id": "R04.09",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.10",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R05.01",
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]",
+              "types": []
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.02",
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] = @n",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.03",
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] = @n",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.04",
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] = @n",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R06.01",
+            "command": {
+              "sql": "SELECT [c].[Id], [r].[Id] AS [RegionId], [r].[Code], [r].[Active]\nFROM [dbo].[Customers] AS [c]\nINNER JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 3,
+            "metadata": true
+          },
+          {
+            "id": "R06.02",
+            "command": {
+              "sql": "SELECT [c].[Id], [r].[Id] AS [RegionId], [r].[Code], [r].[Active]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 4,
+            "metadata": true
+          },
+          {
+            "id": "R06.03",
+            "command": {
+              "sql": "SELECT [c].[Id], [r].[Id] AS [RegionId], [r].[Code], [r].[Active]\nFROM [dbo].[Customers] AS [c]\nINNER JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R06.04",
+            "command": {
+              "sql": "SELECT [c].[Id], [r].[Id] AS [RegionId], [r].[Code], [r].[Active]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          }
+        ],
+        "dapper": [
+          {
+            "code": "R01",
+            "args": [
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c WHERE c.Id = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R01",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c WHERE c.Id = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R01",
+            "args": [
+              99
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c WHERE c.Id = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              0
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP (@n) c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP (@n) c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              3
+            ],
+            "verifiedRows": 3,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP (@n) c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              0,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              1,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              2,
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              3,
+              2
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "id": "R04.01",
+            "command": null,
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.02",
+            "command": null,
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.03",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.04",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.05",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.06",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.07",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.08",
+            "command": null,
+            "verifiedRows": 8,
+            "metadata": true
+          },
+          {
+            "id": "R04.09",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.10",
+            "command": null,
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R05.01",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.02",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.03",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.04",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R06.01",
+            "command": null,
+            "verifiedRows": 3,
+            "metadata": true
+          },
+          {
+            "id": "R06.02",
+            "command": null,
+            "verifiedRows": 4,
+            "metadata": true
+          },
+          {
+            "id": "R06.03",
+            "command": null,
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R06.04",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          }
+        ],
+        "tedious": [
+          {
+            "code": "R01",
+            "args": [
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "code": "R01",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "code": "R01",
+            "args": [
+              99
+            ],
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "code": "R02",
+            "args": [
+              0
+            ],
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "code": "R02",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "code": "R02",
+            "args": [
+              3
+            ],
+            "verifiedRows": 3,
+            "metadata": true
+          },
+          {
+            "code": "R03",
+            "args": [
+              0,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "code": "R03",
+            "args": [
+              1,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "code": "R03",
+            "args": [
+              2,
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "code": "R03",
+            "args": [
+              3,
+              2
+            ],
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R04.01",
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.02",
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.03",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.04",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.05",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.06",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.07",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.08",
+            "verifiedRows": 8,
+            "metadata": true
+          },
+          {
+            "id": "R04.09",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.10",
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R05.01",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.02",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.03",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.04",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R06.01",
+            "verifiedRows": 3,
+            "metadata": true
+          },
+          {
+            "id": "R06.02",
+            "verifiedRows": 4,
+            "metadata": true
+          },
+          {
+            "id": "R06.03",
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R06.04",
+            "verifiedRows": 1,
+            "metadata": true
+          }
+        ]
+      },
+      "guards": {
+        "guarded": 12,
+        "text": 6,
+        "mixed": true,
+        "recovered": true
+      },
+      "variants": 84,
+      "combinations": 18,
+      "sessions_after": 0
+    }
+  },
+  "offline": {
+    "format1": {
+      "image": "sha256:e0b5dbcf2bc83bc77b4a445b6bb187fc7aa4982b609cfeac0bfecf06b6e42ef2",
+      "passed": true,
+      "profile": "catalog-v1",
+      "sha256": {
+        "catalog": "a65aa221a114759e2ed0d02280179c5a98bc8aa12751a14a5580d06299a2e5bb",
+        "cases": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+        "client": "790c17675b59a09c2112fb1fe183f1090c22eb5cf5c48ce703cdf9a08ed26cea",
+        "tedious": "834d00d05d50ed2b83486eab1353bf61d14b917f89b02f5fd0c93e04439faf05",
+        "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+        "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+        "harness": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+        "runner": "6bd1ac985fba9bacae3f2bb36023f5714fc246e0f815d7699f91d14c46102ea2",
+        "boundaries": "d7b334e6ff25515741a87a86f89b731b42f8c6c0d4d1eb9f47a50ac740213b76"
+      },
+      "rpc": {
+        "nullInt": true,
+        "extremes": true,
+        "duplicateInit": 50001,
+        "recovered": true,
+        "top": 1000,
+        "partial": 1000,
+        "overflow": 50002,
+        "closed": true
+      },
+      "invalidated": [
+        "collation",
+        "nullable",
+        "inherited_write"
+      ],
+      "reads": {
+        "linq": 10,
+        "dapper": 10,
+        "tedious": 11
+      },
+      "live": {
+        "rejected": [
+          "hidden_write",
+          "missing_key",
+          "type",
+          "select"
+        ],
+        "replacement_oid": true,
+        "sessions_after": 0
+      },
+      "oid_select_hit": [
+        0,
+        1,
+        0
+      ],
+      "tls": {
+        "version": "TLSv1.2",
+        "suites": {
+          "posql_tls_ecdhe_rsa_aes128_gcm_total": 1,
+          "posql_tls_ecdhe_rsa_aes256_gcm_total": 2,
+          "posql_tls_ecdhe_ecdsa_aes128_gcm_total": 0,
+          "posql_tls_ecdhe_ecdsa_aes256_gcm_total": 0
+        },
+        "policy": "5d224cbd54dd6cf36f06ff9e99b58f3c726423629e7c021165c7403e616d390b"
+      }
+    },
+    "format2": {
+      "sha256": {
+        "catalog": "a65aa221a114759e2ed0d02280179c5a98bc8aa12751a14a5580d06299a2e5bb",
+        "cases": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+        "client": "790c17675b59a09c2112fb1fe183f1090c22eb5cf5c48ce703cdf9a08ed26cea",
+        "tedious": "834d00d05d50ed2b83486eab1353bf61d14b917f89b02f5fd0c93e04439faf05",
+        "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+        "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+        "harness": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+        "cases92": "1cd99b3894df255457fac71b0abcf4e7c2714cf1bda6225a1e68e181cc5b1287",
+        "catalog92": "41d9a2d786a29d2f06f7efc4394bc5bb44d16f7ca8247346d1a626b9c3943268",
+        "tedious92": "f52d10e993056d3c6eda45e4b09caa496fe3ad56b29dfd502e1eca6913ef08c3",
+        "connection92": "036676f6d3f127100313ad250268abd9a81350035ec64a085999cba0362cb366",
+        "harness92": "7ce7ab5bcb7a33cb052df4519edd26b918049f0b2eb8a1e47bc8f867ff83ca6f",
+        "image_runner": "6bd1ac985fba9bacae3f2bb36023f5714fc246e0f815d7699f91d14c46102ea2"
+      },
+      "image": "sha256:e0b5dbcf2bc83bc77b4a445b6bb187fc7aa4982b609cfeac0bfecf06b6e42ef2",
+      "format": 2,
+      "revision": "89870a57d24a1887bfbd9573bbc309902ee311d0",
+      "dirty": false,
+      "clients": {
+        "linq": [
+          {
+            "code": "R01",
+            "args": [
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R01",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R01",
+            "args": [
+              99
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              0
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP(@p) [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP(@p) [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              3
+            ],
+            "verifiedRows": 3,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP(@p) [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              0,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              1,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              2,
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p ROWS ONLY",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              3,
+              2
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT [c].[Id], [c].[Name]\nFROM [dbo].[Customers] AS [c]\nORDER BY [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "id": "R04.01",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.02",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.03",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.04",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.05",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.06",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.07",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] IS NULL\nORDER BY [c].[Id]",
+              "types": []
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.08",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] IS NOT NULL\nORDER BY [c].[Id]",
+              "types": []
+            },
+            "verifiedRows": 8,
+            "metadata": true
+          },
+          {
+            "id": "R04.09",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.10",
+            "command": {
+              "sql": "SELECT [c].[Id]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Name] = @name\nORDER BY [c].[Id]",
+              "types": [
+                "String"
+              ]
+            },
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R05.01",
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]",
+              "types": []
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.02",
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] = @n",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.03",
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] = @n",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.04",
+            "command": {
+              "sql": "SELECT COUNT(*)\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] = @n",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R06.01",
+            "command": {
+              "sql": "SELECT [c].[Id], [r].[Id] AS [RegionId], [r].[Code], [r].[Active]\nFROM [dbo].[Customers] AS [c]\nINNER JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 3,
+            "metadata": true
+          },
+          {
+            "id": "R06.02",
+            "command": {
+              "sql": "SELECT [c].[Id], [r].[Id] AS [RegionId], [r].[Code], [r].[Active]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 4,
+            "metadata": true
+          },
+          {
+            "id": "R06.03",
+            "command": {
+              "sql": "SELECT [c].[Id], [r].[Id] AS [RegionId], [r].[Code], [r].[Active]\nFROM [dbo].[Customers] AS [c]\nINNER JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R06.04",
+            "command": {
+              "sql": "SELECT [c].[Id], [r].[Id] AS [RegionId], [r].[Code], [r].[Active]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+              "types": [
+                "Int32"
+              ]
+            },
+            "verifiedRows": 1,
+            "metadata": true
+          }
+        ],
+        "dapper": [
+          {
+            "code": "R01",
+            "args": [
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c WHERE c.Id = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R01",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c WHERE c.Id = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R01",
+            "args": [
+              99
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c WHERE c.Id = @id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              0
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP (@n) c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP (@n) c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R02",
+            "args": [
+              3
+            ],
+            "verifiedRows": 3,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT TOP (@n) c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id",
+              "types": [
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              0,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              1,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              2,
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "code": "R03",
+            "args": [
+              3,
+              2
+            ],
+            "verifiedRows": 0,
+            "metadata": true,
+            "command": {
+              "sql": "SELECT c.Id, c.Name FROM dbo.Customers AS c ORDER BY c.Id OFFSET @k ROWS FETCH NEXT @n ROWS ONLY",
+              "types": [
+                "Int32",
+                "Int32"
+              ]
+            }
+          },
+          {
+            "id": "R04.01",
+            "command": null,
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.02",
+            "command": null,
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.03",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.04",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.05",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.06",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.07",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.08",
+            "command": null,
+            "verifiedRows": 8,
+            "metadata": true
+          },
+          {
+            "id": "R04.09",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.10",
+            "command": null,
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R05.01",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.02",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.03",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.04",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R06.01",
+            "command": null,
+            "verifiedRows": 3,
+            "metadata": true
+          },
+          {
+            "id": "R06.02",
+            "command": null,
+            "verifiedRows": 4,
+            "metadata": true
+          },
+          {
+            "id": "R06.03",
+            "command": null,
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R06.04",
+            "command": null,
+            "verifiedRows": 1,
+            "metadata": true
+          }
+        ],
+        "tedious": [
+          {
+            "code": "R01",
+            "args": [
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "code": "R01",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "code": "R01",
+            "args": [
+              99
+            ],
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "code": "R02",
+            "args": [
+              0
+            ],
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "code": "R02",
+            "args": [
+              1
+            ],
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "code": "R02",
+            "args": [
+              3
+            ],
+            "verifiedRows": 3,
+            "metadata": true
+          },
+          {
+            "code": "R03",
+            "args": [
+              0,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "code": "R03",
+            "args": [
+              1,
+              2
+            ],
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "code": "R03",
+            "args": [
+              2,
+              2
+            ],
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "code": "R03",
+            "args": [
+              3,
+              2
+            ],
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R04.01",
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.02",
+            "verifiedRows": 2,
+            "metadata": true
+          },
+          {
+            "id": "R04.03",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.04",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.05",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.06",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.07",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.08",
+            "verifiedRows": 8,
+            "metadata": true
+          },
+          {
+            "id": "R04.09",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R04.10",
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R05.01",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.02",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.03",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R05.04",
+            "verifiedRows": 1,
+            "metadata": true
+          },
+          {
+            "id": "R06.01",
+            "verifiedRows": 3,
+            "metadata": true
+          },
+          {
+            "id": "R06.02",
+            "verifiedRows": 4,
+            "metadata": true
+          },
+          {
+            "id": "R06.03",
+            "verifiedRows": 0,
+            "metadata": true
+          },
+          {
+            "id": "R06.04",
+            "verifiedRows": 1,
+            "metadata": true
+          }
+        ]
+      },
+      "guards": {
+        "guarded": 12,
+        "text": 6,
+        "mixed": true,
+        "recovered": true
+      },
+      "variants": 84,
+      "combinations": 18,
+      "sessions_after": 0
+    }
+  }
+}

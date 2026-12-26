@@ -21,11 +21,13 @@
 | D8 | Đã chấm 207 đường, còn PERF-08 | CHG-006, G7 và bàn giao A/B/C | [G8](../g8.md) · Kiểm bản ghép, chấm 207 đường, quay về G7 | COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 | D81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hồ sơ G8 và bàn giao A/B/C | [G8.1](../g8.1.md) · Tái hiện ba cặp, kiểm hồ sơ, điều phối 207 đường và chốt quyết định | PROOF-81, COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 | D91 | Đã kiểm ứng dụng qua ba đường client | A91, B91, C91 | [Bằng chứng](../g9/results.md) · Ba nghiệp vụ đọc, lỗi và hồi quy | R01–R03 |
-| D92.1–D92.4 | Đang kiểm trên bản ghép | [Hợp đồng](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
+| D92.1–D92.4 | Đã kiểm trên bản ghép | [Hợp đồng](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.2
+
+**[D xác nhận bản ghép `addb279`](../g9.2/results.md).** [Ma trận](../evidence/g9/addb279/g9.2/matrix.json) đạt 18/18 tổ hợp và 84/84 biến thể. D sửa lệnh gọi readiness của image ở `35758ae`, runner ghép `89870a5` giữ nguyên binary. [Lệnh chạy lại](../g9.2/runbook.md) tách kiểm cũ, kiểm mới, hồ sơ ứng dụng, PG, hai image và quan sát bổ sung. Giữ PERF-08 hoãn, staging mở 0/11.
 
 **[Kế hoạch](../g9.2.md) · Đã giao giao diện và runner.** D quản lý `posql-core`, hồ sơ ứng dụng, integration và quy tắc đo. A giữ thay đổi ở server. Bốn luồng dùng chung kiểu Rust tại `4997017`. Đối chiếu với [mã nguồn G9.1](https://github.com/OrgGem/posql/tree/g91/integration) tại `4b541ed`. PERF-08 hoãn, staging mở 0/11.
 

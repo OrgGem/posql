@@ -4,7 +4,19 @@
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
-**G9.2 · Đang đề xuất.** [CHG-009](coordination.md#chg-009) và [ADR 0008](decisions/0008-g92.md) mô tả thay đổi dự kiến cho bind, nguồn cột và phiên bản catalog. Hợp đồng dưới đây tiếp tục áp dụng cho G9.1.
+## v0.9 · CHG-009
+
+[ADR 0008](decisions/0008-g92.md) · [Dữ liệu lab](g9.2/cases.json) · [Cách vận hành](g9.2/runbook.md) · [Đối chiếu](g9.2/results.md). Hồ sơ `catalog-v1` chọn rõ [format 2](../crates/posql-catalog/src/lab-v2.toml). Giới hạn v0.8 còn hiệu lực nếu không ghi thay đổi dưới đây.
+
+| Giao diện | Quy tắc kiểm được |
+|---|---|
+| A → B | SQLBatch hoặc RPC `sp_executesql`. `BindValue` giữ kiểu cả khi NULL. Chấp nhận int và NVARCHAR(1..4000) theo đơn vị UTF-16. Phân biệt độ dài khai báo, giới hạn trên dây và độ dài thực. Dữ liệu chuỗi PLP, sai UTF-16, U+0000, vượt cỡ, sai kiểu hoặc sai hình dạng lệnh bị chặn trước PG |
+| B → C | Chỉ dùng ID từ snapshot hiện hành và giá trị bind. `CatalogPlan` mang epoch, hai nguồn khi có JOIN, nguồn từng cột và tham số có kiểu. Hằng dữ liệu không trở thành SQL tự do. C kiểm trong giao dịch chỉ đọc, khóa theo tên vật lý, xác minh OID, cột, quyền, FK hợp lệ và dùng statement đúng khóa cache |
+| R04 | `project` chỉ cho chiếu chuỗi. `eq_cs_as_space` cho phép `=` với tham số và `IS [NOT] NULL`. PG so TEXT với collation C sau khi bỏ U+0020 ở cuối hai vế. Phân biệt hoa thường, dấu và Unicode tổ hợp, không cắt ngắn khi chiếu. Chưa có `LIKE` hoặc sắp chuỗi |
+| R05 | Một `COUNT(*)` trên một bảng, có thể lọc. Trả một hàng int, metadata nullable, nhãn rỗng khi thiếu alias. Giới hạn 1.000 hàng áp cho đầu ra. Tràn int trả 50002 trong lab. Chưa đối chiếu số lỗi SQL Server |
+| R06 | Hai bảng có bí danh, một INNER hoặc LEFT JOIN theo FK int bên trái đến PK đơn bên phải đã duyệt. Bộ lọc và sắp xếp dùng int bên trái. Không phân trang trên JOIN. Các cột bên phải của LEFT JOIN đều nullable. BIT bắt buộc dùng `0x32`, BIT nullable dùng `0x68` với độ dài, kể cả khi tập rỗng. BIT bắt buộc cũng đổi mã trên format 1 |
+| C → A | Khi PG mất hợp đồng, lệnh liên quan báo 50002 và đóng phiên, readiness 503. Lỗi muộn buộc bỏ hàng dở. Mọi SQL ngoài tập được phép trả 50001 khi thông điệp hợp lệ, không thử lại bằng compiler khác |
+| Vòng đời | `POSQL_CATALOG_RELOAD=1` mở SIGHUP trên Unix cho format 2. Digest không đổi giữ phiên sau khi kiểm PG. Chỉ sau COMMIT thành công mới đổi snapshot, tăng epoch và rút phiên cũ. Thay đổi không tương thích yêu cầu khởi động lại có kiểm soát. Lịch sử tên đã bỏ chỉ tích lũy trong tiến trình. D phải đối chiếu lịch sử cấu hình trong Git khi khởi động lại |
 
 ## v0.8 · CHG-008
 

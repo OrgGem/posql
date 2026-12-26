@@ -1,0 +1,54 @@
+{
+  "mode": "quick",
+  "scored": false,
+  "comparisons": [
+    {
+      "workload": "customers",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "p95": 0.86050484116447,
+      "delta_ms": -17.231,
+      "rate": 1.1905765775029669
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 1,
+      "trial": 1,
+      "p95": 3.310957004160888,
+      "delta_ms": 24.993,
+      "rate": 0.2989424136593324
+    },
+    {
+      "workload": "sales",
+      "rows": 256,
+      "clients": 10,
+      "trial": 1,
+      "p95": 5.843104898725167,
+      "delta_ms": 149.681,
+      "rate": 0.20818505291830994
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 1,
+      "trial": 1,
+      "p95": 3.0802313510306987,
+      "delta_ms": 14.027,
+      "rate": 0.36035008564351345
+    },
+    {
+      "workload": "sales",
+      "rows": 1000,
+      "clients": 10,
+      "trial": 1,
+      "p95": 3.8093199359254406,
+      "delta_ms": 96.458,
+      "rate": 0.26493290203308867
+    }
+  ],
+  "violations": [],
+  "passed": true,
+  "stable_pairs": null
+}
