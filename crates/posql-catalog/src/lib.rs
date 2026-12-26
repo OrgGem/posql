@@ -377,6 +377,7 @@ fn fingerprint(
                 Kind::Int => 1,
                 Kind::Bit => 2,
                 Kind::NVarChar => 3,
+                _ => unreachable!("only legacy catalog types are accepted"),
             };
             hash.update([kind, c.nullable as u8]);
             if format == 2 {

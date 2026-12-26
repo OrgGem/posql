@@ -36,12 +36,8 @@ pub enum Command {
     Session(SessionCommand),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    Int,
-    NVarChar,
-    Bit,
-}
+mod types;
+pub use types::{BindValue, ComputeOp, Kind, TypeSpec, TypedValue, Value};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Column {
@@ -51,28 +47,19 @@ pub struct Column {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BindValue {
-    Int(Option<i32>),
-    NVarChar { units: u16, value: Option<String> },
-}
-
-impl BindValue {
-    pub fn valid(&self) -> bool {
-        match self {
-            Self::Int(_) => true,
-            Self::NVarChar { units, value } => {
-                (1..=4000).contains(units)
-                    && value.as_ref().is_none_or(|s| {
-                        !s.contains('\0') && s.encode_utf16().count() <= usize::from(*units)
-                    })
-            }
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OutputOrigin {
-    Mapped { occurrence: u8, column_id: u32 },
+    Computed {
+        op: ComputeOp,
+        kind: Kind,
+        nullable: bool,
+        columns: Vec<(u8, u32)>,
+        /// One-based positions in the plan's typed parameter list.
+        slots: Vec<usize>,
+    },
+    Mapped {
+        occurrence: u8,
+        column_id: u32,
+    },
     CountStar,
 }
 
@@ -85,9 +72,11 @@ pub struct CatalogJoin {
     pub left: bool,
 }
 
-/// Format 2 binds and logical dependencies, independent of physical lock order.
+/// Format 2 and 3 binds and logical dependencies, independent of physical lock order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogPlan {
+    /// Format 3 collects every referenced (table occurrence, column ID).
+    pub dependencies: Vec<(u8, u32)>,
     pub epoch: u64,
     pub join: Option<CatalogJoin>,
     pub params: Vec<BindValue>,
@@ -99,19 +88,11 @@ pub struct QueryPlan {
     pub mapping_version: &'static str,
     pub sql: String,
     pub source: Source,
-    /// Present only for format 2. Its typed params replace the integer list.
+    /// Present only for formats 2 and 3. Its typed params replace the integer list.
     pub catalog: Option<Box<CatalogPlan>>,
     /// Integer-only profiles, ordered by PG bind position starting at $1.
     pub params: Vec<Option<i32>>,
     pub columns: Vec<Column>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Value {
-    Int(i32),
-    Text(String),
-    Bit(bool),
-    Null,
 }
 
 /// Maximum rows delivered to a client in one response.

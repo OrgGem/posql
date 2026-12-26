@@ -220,7 +220,11 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                 && snapshot.epoch() == spec.epoch
                 && plan.params.is_empty()
                 && spec.params.len() <= 32
-                && spec.params.iter().all(BindValue::valid)
+                && spec.dependencies.is_empty()
+                && spec
+                    .params
+                    .iter()
+                    .all(|p| !matches!(p, BindValue::Typed(_)) && p.valid())
                 && (1..=posql_core::MAX_COLUMNS).contains(&plan.columns.len())
                 && spec.outputs.len() == plan.columns.len()
         }
@@ -270,6 +274,7 @@ fn outputs(
     let mut origins = Vec::with_capacity(plan.columns.len());
     for (output, column) in spec.outputs.iter().zip(&plan.columns) {
         match *output {
+            OutputOrigin::Computed { .. } => return Err(MISMATCH),
             OutputOrigin::Mapped {
                 occurrence,
                 column_id,

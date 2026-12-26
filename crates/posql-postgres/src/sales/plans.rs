@@ -90,6 +90,7 @@ fn check_rows(rows: &[Vec<Value>], after: i32) -> String {
                 Value::Int(i) => write!(page, "{i}").unwrap(),
                 Value::Text(s) => write!(page, "\"{s}\"").unwrap(),
                 Value::Bit(b) => write!(page, "{b}").unwrap(),
+                _ => panic!("unexpected sales result type"),
             }
         }
         page.push_str("]\n");

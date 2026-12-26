@@ -557,6 +557,7 @@ version = "0.1.0"
 name = "posql-postgres"
 version = "0.1.0"
 dependencies = [
+ "bytes",
  "futures-util",
  "posql-catalog",
  "posql-compiler",
