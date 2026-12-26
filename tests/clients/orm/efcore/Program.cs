@@ -20,6 +20,11 @@ var settings = new SqlConnectionStringBuilder
     ConnectRetryCount = 0,
     ConnectTimeout = 8
 };
+if (args is ["bench94", .. var benchArgs])
+{
+    await Bench94.Run(benchArgs, settings.ConnectionString);
+    return;
+}
 var capture = new Capture();
 var options = new DbContextOptionsBuilder<Lab>().UseSqlServer(settings.ConnectionString)
     .AddInterceptors(capture).Options;

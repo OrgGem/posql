@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 static class RelationalReads
 {
     sealed record Area(int Id, int? RegionId, string? Code, bool? Active);
-    record Input(string Id, string Op, JsonElement[] Args, JsonElement Rows);
+    internal record Input(string Id, string Op, JsonElement[] Args, JsonElement Rows);
 
     public static void Metadata(DbDataReader reader, string op)
     {
@@ -35,7 +35,7 @@ static class RelationalReads
         }
     }
 
-    static async Task<List<object?[]>> Linq(Lab db, Input input)
+    internal static async Task<List<object?[]>> Linq(Lab db, Input input)
     {
         var customers = db.Customers.AsNoTracking();
         var regions = db.Set<Region>().AsNoTracking();
@@ -63,7 +63,7 @@ static class RelationalReads
         return ids.Select(id => new object?[] { id }).ToList();
     }
 
-    static async Task<List<object?[]>> DapperRead(SqlConnection sql, Input input)
+    internal static async Task<List<object?[]>> DapperRead(SqlConnection sql, Input input)
     {
         const string Names = "SELECT c.Id FROM dbo.Customers AS c WHERE c.Name ";
         const string Count = "SELECT COUNT(*) FROM dbo.Customers AS c";
