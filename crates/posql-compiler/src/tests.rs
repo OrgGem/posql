@@ -329,6 +329,7 @@ fn expect_customers(
     params: &[Option<i32>],
 ) {
     let expected = QueryPlan {
+        catalog: None,
         mapping_version: "customers-v1",
         source: Source::Customers,
         sql: format!("{CUSTOMERS_SQL} {tail}"),

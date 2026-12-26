@@ -1,0 +1,33 @@
+# Logical names exposed to TDS clients. Contains no credentials.
+format = 2
+profile = "catalog-v1"
+database = { id = 1, name = "Sales" }
+role = { id = 2, postgres = "posql_reader" }
+
+[[tables]]
+id = 10
+logical = ["dbo", "Customers"]
+physical = ["public", "customers"]
+primary_key = [101]
+permissions = ["select"]
+columns = [
+  { id = 101, name = "Id", column = "customer_id", pg = "int4", tds = "int", nullable = false },
+  { id = 102, name = "Name", column = "customer_name", pg = "varchar(50)", tds = "nvarchar(50)", nullable = true, collation = "pg_catalog.default", text_ops = "eq_cs_as_space" },
+  { id = 103, name = "RegionId", column = "region_id", pg = "int4", tds = "int", nullable = true }
+]
+
+[[tables]]
+id = 20
+logical = ["dbo", "Regions"]
+physical = ["public", "regions"]
+primary_key = [201]
+permissions = ["select"]
+columns = [
+  { id = 201, name = "Id", column = "region_id", pg = "int4", tds = "int", nullable = false },
+  { id = 202, name = "Code", column = "region_code", pg = "varchar(50)", tds = "nvarchar(50)", nullable = false, collation = "pg_catalog.default", text_ops = "project" },
+  { id = 203, name = "Active", column = "is_active", pg = "bool", tds = "bit", nullable = false }
+]
+
+[[joins]]
+from = [10, 103]
+to = [20, 201]

@@ -619,6 +619,7 @@ fn plan(statements: &[Statement], params: &[(String, Option<i32>)]) -> Result<Qu
     }
     order_and_limit(query, select, limit, &mut sql)?;
     Ok(QueryPlan {
+        catalog: None,
         mapping_version: posql_core::MAPPING_VERSION,
         source: if binder.has_table {
             Source::Customers

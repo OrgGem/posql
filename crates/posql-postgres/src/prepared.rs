@@ -74,6 +74,7 @@ mod tests {
 
     fn plan() -> QueryPlan {
         QueryPlan {
+            catalog: None,
             mapping_version: posql_core::MAPPING_VERSION,
             sql: "SELECT customer_id FROM ONLY public.customers WHERE customer_id = $1".into(),
             source: Source::Customers,

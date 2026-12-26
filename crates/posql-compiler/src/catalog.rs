@@ -203,6 +203,7 @@ impl ResolvedPlan<'_> {
             write!(sql, " LIMIT {}", MAX_ROWS + 1).unwrap();
         }
         QueryPlan {
+            catalog: None,
             source: Source::Catalog {
                 table_id: self.table.id,
                 digest: self.digest,

@@ -273,6 +273,7 @@ pub(super) fn plan(
         return Err(INVALID_PARAM);
     }
     Ok(QueryPlan {
+        catalog: None,
         source: Source::CustomersOrders,
         mapping_version: SALES_MAPPING_VERSION,
         sql,
