@@ -2,6 +2,7 @@
 """Controlled TLS sessions and PostgreSQL barriers for G9.2."""
 import argparse
 from contextlib import contextmanager
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import select
@@ -14,10 +15,23 @@ from smoke import admin, lab_env, monitor, postgres
 
 JS = TEDIOUS.with_name("session92.mjs")
 BOUNDS = TEDIOUS.with_name("boundaries.mjs")
-BASE = CATALOG.read_text()
 EXTRA = '  { id = 104, name = "SortKey", column = "sort_key", pg = "int4", tds = "int", nullable = true }'
-ADDED = BASE.replace('\n]\n', ',\n' + EXTRA + '\n]\n', 1)
-RENAMED = ADDED.replace('name = "SortKey"', 'name = "RankKey", rename_from = "SortKey"')
+
+
+@dataclass(frozen=True)
+class Documents:
+    base: str
+    added: str
+    renamed: str
+
+    @classmethod
+    def read(cls, catalog):
+        base = catalog.read_text()
+        added = base.replace('\n]\n', ',\n' + EXTRA + '\n]\n', 1)
+        renamed = added.replace('name = "SortKey"', 'name = "RankKey", rename_from = "SortKey"')
+        return cls(base, added, renamed)
+
+
 WAITING = """SELECT count(*) FROM pg_stat_activity
              WHERE usename='posql_reader' AND wait_event_type='Lock'"""
 RESPONSES = {
@@ -99,29 +113,39 @@ def hup(service, path, contents, status, epoch, *, times=1, block=None):
     require(service.metric("catalog_epoch") == epoch, "publication mismatch")
 
 
-def invalid(cid, service, path):
+def invalid(cid, service, path, docs):
     wrong = {
         "syntax": "format = [",
-        "role": BASE.replace("posql_reader", "wrong_role"),
-        "id": BASE.replace("id = 102", "id = 109"),
-        "physical": BASE.replace('column = "customer_name"', 'column = "new_name"'),
-        "policy": BASE.replace("eq_cs_as_space", "project"),
-        "rename": RENAMED.replace('rename_from = "SortKey"', 'rename_from = "Unknown"')
+        "role": docs.base.replace("posql_reader", "wrong_role"),
+        "id": docs.base.replace("id = 102", "id = 109"),
+        "physical": docs.base.replace('column = "customer_name"', 'column = "new_name"'),
+        "policy": docs.base.replace("eq_cs_as_space", "project"),
+        "rename": docs.renamed.replace('rename_from = "SortKey"', 'rename_from = "Unknown"')
                          .replace('name = "Name"', 'name = "NewName", rename_from = "Absent"'),
-        "missing_column": ADDED.replace('column = "sort_key"', 'column = "absent"'),
-        "missing_table": BASE + """
+        "missing_column": docs.added.replace('column = "sort_key"', 'column = "absent"'),
+        "missing_table": docs.base + """
 [[tables]]
-id = 30
+id = 40
 logical = ["dbo", "Absent"]
 physical = ["public", "absent"]
-primary_key = [301]
+primary_key = [401]
 permissions = ["select"]
-columns = [{ id = 301, name = "Id", column = "id", pg = "int4", tds = "int", nullable = false }]
+columns = [{ id = 401, name = "Id", column = "id", pg = "int4", tds = "int", nullable = false }]
 """
     }
+    if "format = 3" in docs.base:
+        wrong.update(version=CATALOG.read_text(),
+                     price=docs.base.replace("(12,2)", "(12,3)"),
+                     scale=docs.base.replace("timestamp(3)", "timestamp(2)").replace("datetime2(3)", "datetime2(2)"),
+                     width=docs.base.replace("varbinary(16)", "varbinary(17)"))
+    else:
+        from fixture93 import CATALOG as next_version
+        wrong.update(version=next_version.read_text())
+    for label, candidate in wrong.items():
+        require(candidate != docs.base, f"ineffective negative case {label}")
     with session(service) as idle:
         idle.read("old")
-        for text in [BASE, BASE.replace('id = 1, name = "Sales"', 'name = "Sales", id = 1')]:
+        for text in [docs.base, docs.base.replace('id = 1, name = "Sales"', 'name = "Sales", id = 1')]:
             hup(service, path, text, "unchanged", 1)
             idle.read("join")
         for label, text in wrong.items():
@@ -129,7 +153,7 @@ columns = [{ id = 301, name = "Id", column = "id", pg = "int4", tds = "int", nul
             idle.read("old")
             print("rejected", label)
         with barrier(cid) as wait:
-            hup(service, path, ADDED, "rejected", 1, block=lambda: wait(1))
+            hup(service, path, docs.added, "rejected", 1, block=lambda: wait(1))
         idle.read("added", 50001)
         idle.read("join")
         idle.send("stop")
@@ -138,11 +162,11 @@ columns = [{ id = 301, name = "Id", column = "id", pg = "int4", tds = "int", nul
     return list(wrong) + ["probe_timeout"]
 
 
-def publish(cid, service, path):
+def publish(cid, service, path, docs):
     with session(service, pause=True) as pending, session(service) as active, session(service) as idle:
         active.read("join")
         idle.read("old")
-        replace(path, ADDED)
+        replace(path, docs.added)
         with barrier(cid) as wait:
             active.send("join")
             wait(1)
@@ -162,17 +186,17 @@ def publish(cid, service, path):
     require(service.metric("catalog_epoch") == 2, "missing first publish")
     with session(service) as reader:
         reader.read("added")
-        hup(service, path, RENAMED, "published", 3, times=4)
+        hup(service, path, docs.renamed, "published", 3, times=4)
         reader.expect("closed")
     with session(service) as reader:
         reader.read("added", 50001)
         reader.read("renamed")
         # Drop the marker. The retired name must remain reserved for this process.
-        copy = RENAMED.replace(', rename_from = "SortKey"', "")
+        copy = docs.renamed.replace(', rename_from = "SortKey"', "")
         reuse = copy.replace('\n]\n', ',\n' + EXTRA.replace("104", "105").replace("sort_key", "another")
                              + '\n]\n', 1)
         hup(service, path, reuse, "rejected", 3)
-        hup(service, path, RENAMED.replace("RankKey", "NewName"), "rejected", 3)
+        hup(service, path, docs.renamed.replace("RankKey", "NewName"), "rejected", 3)
         reader.read("renamed")
         reader.send("stop")
         reader.expect("closed")
@@ -182,7 +206,7 @@ def publish(cid, service, path):
     print("PASS old read, idle retirement, additive change, rename, reuse, coalesced signals")
 
 
-def drift(cid, service, path):
+def drift(cid, service, path, docs):
     drop = "ALTER TABLE public.customers DROP CONSTRAINT customers_region_id_fkey"
     add = "ALTER TABLE public.customers ADD FOREIGN KEY(region_id) REFERENCES public.regions"
     checks = {
@@ -203,7 +227,7 @@ def drift(cid, service, path):
             reader.read("join")
             admin(cid, apply)
             try:
-                hup(service, path, RENAMED, "rejected", 3)
+                hup(service, path, docs.renamed, "rejected", 3)
                 service.get("/live")
                 service.get("/ready", 503)
                 reader.read("join", 50002)
@@ -216,7 +240,7 @@ def drift(cid, service, path):
     return list(checks)
 
 
-def interrupt(cid, service, path):
+def interrupt(cid, service, path, docs):
     for action in ["cancel", "stop"]:
         before = service.metric("cancellations_total")
         with session(service) as reader, barrier(cid) as wait:
@@ -248,7 +272,7 @@ def interrupt(cid, service, path):
     require(bounds == dict(nullInt=True, extremes=True, duplicateInit=50001, recovered=True,
                            top=1000, partial=1000, overflow=50002, closed=True), "missing boundary")
     with barrier(cid) as wait:
-        replace(path, RENAMED.replace('name = "RankKey", rename_from = "SortKey"',
+        replace(path, docs.renamed.replace('name = "RankKey", rename_from = "SortKey"',
                                       'name = "NewName", rename_from = "RankKey"'))
         service.process.send_signal(signal.SIGHUP)
         wait(1)
@@ -262,21 +286,25 @@ def interrupt(cid, service, path):
     return bounds
 
 
-def run(out):
+def run(out, format3=False):
     require(not out.exists(), "choose a fresh report path")
     files = FILES | dict(reload=Path(__file__), session=JS, boundaries=BOUNDS)
-    report = dict(sha256=hashes(files), revision=sp.check_output(
+    import fixture93 as fx
+    files["catalog93"] = fx.CATALOG
+    docs = Documents.read(fx.CATALOG if format3 else CATALOG)
+    report = dict(format=3 if format3 else 2, sha256=hashes(files), revision=sp.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
         folder = Path(tmp)
         pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
         g91.declare_schema(cid)
+        fx.products(cid)
         path = folder / "catalog.toml"
-        replace(path, BASE)
+        replace(path, docs.base)
         pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(path))
         with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
             service.get("/ready")
-            replace(path, ADDED)
+            replace(path, docs.added)
             service.process.send_signal(signal.SIGHUP)
             with session(service) as reader:
                 reader.read("added", 50001)
@@ -288,14 +316,14 @@ def run(out):
             require(service.process.wait(timeout=12) == 0, "shutdown failed")
         g4.connections(cid, 0)
         print("PASS reload disabled")
-        replace(path, BASE)
+        replace(path, docs.base)
         pg.update(POSQL_CATALOG_RELOAD="1")
         with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
             service.get("/ready")
-            report["rejected"] = invalid(cid, service, path)
-            publish(cid, service, path)
-            report["drift"] = drift(cid, service, path)
-            report["bounds"] = interrupt(cid, service, path)
+            report["rejected"] = invalid(cid, service, path, docs)
+            publish(cid, service, path, docs)
+            report["drift"] = drift(cid, service, path, docs)
+            report["bounds"] = interrupt(cid, service, path, docs)
     require(report["sha256"] == hashes(files), "inputs changed")
     report.update(disabled=True, epochs=[1, 2, 3], unchanged=True, idle_closed=True, active_completed=True, login_resumed=True,
                   signals_coalesced=True, prevented_reuse=True, cancelled=True, disconnect=True,
@@ -307,4 +335,6 @@ def run(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    run(parser.parse_args().out)
+    parser.add_argument("--format3", action="store_true")
+    args = parser.parse_args()
+    run(args.out, args.format3)

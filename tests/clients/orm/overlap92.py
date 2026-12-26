@@ -17,10 +17,6 @@ from smoke import admin, lab_env, postgres
 
 JS = TEDIOUS.with_name("overlap92.mjs")
 EXTRA = lab.EXTRA.replace("104", "105").replace("sort_key", "another")
-NEW = lab.RENAMED.replace(', rename_from = "SortKey"', "")
-REUSE = NEW.replace('\n]\n', ',\n' + EXTRA + '\n]\n', 1)
-ALLOWED = REUSE.replace('name = "SortKey"', 'name = "Allowed"')
-FINAL = ALLOWED.replace('name = "Allowed"', 'name = "FinalName", rename_from = "Allowed"')
 
 
 class Hold:
@@ -188,13 +184,20 @@ def interrupt(cid, service, relay, path, action, epoch, document=None):
                 live_reader_during_signal=True, pg_cancel_sent=True, cause=cause, sessions_after=0)
 
 
-def run(out):
+def run(out, format3=False):
+    import fixture93 as fx
+    catalog = fx.CATALOG if format3 else CATALOG
+    docs = lab.Documents.read(catalog)
+    new = docs.renamed.replace(', rename_from = "SortKey"', "")
+    reuse = new.replace('\n]\n', ',\n' + EXTRA + '\n]\n', 1)
+    allowed = reuse.replace('name = "SortKey"', 'name = "Allowed"')
+    final = allowed.replace('name = "Allowed"', 'name = "FinalName", rename_from = "Allowed"')
     require(not out.exists(), "use a fresh output file")
     files = dict(observer=Path(__file__), client=JS, harness=Path(lab.__file__),
-                 session=lab.JS, connection=JS.with_name("connection92.mjs"), catalog=CATALOG,
+                 session=lab.JS, connection=JS.with_name("connection92.mjs"), catalog=catalog,
                  node_lock=JS.with_name("package-lock.json"), gateway=g91.GATEWAY)
     rev = sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    report = dict(revision=rev, sha256=hashes(files), started_utc=datetime.now(timezone.utc).isoformat(),
+    report = dict(format=3 if format3 else 2, revision=rev, sha256=hashes(files), started_utc=datetime.now(timezone.utc).isoformat(),
                   node=sp.check_output(["node","--version"], text=True).strip(),
                   method="TLS both hops, one PG response paused after 65536 ciphertext bytes, first TDS row observed",
                   columns=8, fixture_rows=1000, replay=[], interruptions=[])
@@ -202,6 +205,8 @@ def run(out):
         folder = Path(tmp)
         pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
         g91.declare_schema(cid)
+        if format3:
+            fx.products(cid)
         admin(cid, """
             ALTER TABLE public.customers ADD COLUMN another int;
             INSERT INTO public.customers(customer_id) SELECT generate_series(4,1000);
@@ -209,20 +214,20 @@ def run(out):
         """)
         report["postgres"] = admin(cid, "SHOW server_version")
         path = folder / "catalog.toml"
-        lab.replace(path, lab.BASE)
+        lab.replace(path, docs.base)
         pg.update(PGPORT=str(relay.server_address[1]), POSQL_SQL_PROFILE="catalog-v1",
                   POSQL_CATALOG_FILE=str(path), POSQL_CATALOG_RELOAD="1")
         with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
             service.get("/ready")
-            report["replay"].append(complete(cid, service, relay, path, 2, "Name", lab.ADDED, "added"))
-            report["replay"].append(complete(cid, service, relay, path, 3, "SortKey", lab.RENAMED, "renamed"))
-            lab.hup(service, path, REUSE, "rejected", 3)
-            report["interruptions"].append(interrupt(cid, service, relay, path, "cancel", 3, ALLOWED))
+            report["replay"].append(complete(cid, service, relay, path, 2, "Name", docs.added, "added"))
+            report["replay"].append(complete(cid, service, relay, path, 3, "SortKey", docs.renamed, "renamed"))
+            lab.hup(service, path, reuse, "rejected", 3)
+            report["interruptions"].append(interrupt(cid, service, relay, path, "cancel", 3, allowed))
             report["retired_name_rejected_then_fresh_name_accepted_same_physical_column"] = True
-            report["interruptions"].append(interrupt(cid, service, relay, path, "disconnect", 4, FINAL))
+            report["interruptions"].append(interrupt(cid, service, relay, path, "disconnect", 4, final))
             require(service.metric("catalog_reload_published_total") == 4, "duplicate publication")
             report["interruptions"].append(interrupt(cid, service, relay, path, "cancel", 5))
-        lab.replace(path, FINAL)
+        lab.replace(path, final)
         with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
             service.get("/ready")
             report["interruptions"].append(interrupt(cid, service, relay, path, "disconnect", 1))
@@ -235,4 +240,6 @@ def run(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    run(parser.parse_args().out)
+    parser.add_argument("--format3", action="store_true")
+    args = parser.parse_args()
+    run(args.out, args.format3)

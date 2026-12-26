@@ -29,6 +29,9 @@ def run(args):
     if args.catalog:
         from g91 import CATALOG, declare_schema
         files["catalog"] = CATALOG.with_name("lab-v2.toml") if args.format2 else CATALOG
+        if args.format3:
+            import fixture93 as fx
+            files["catalog"] = fx.CATALOG
     report = dict(scored=False, sha256=hashes(files), fixture_rows=10, profiles={},
                   sdk=sp.check_output(["dotnet", "--version"], text=True).strip(),
                   node=sp.check_output(["node", "--version"], text=True).strip(),
@@ -43,6 +46,8 @@ def run(args):
             fixture(cid, 10)
             if args.catalog:
                 declare_schema(cid)
+                if args.format3:
+                    fx.products(cid)
                 pg["POSQL_CATALOG_FILE"] = str(files["catalog"])
             pg["POSQL_SQL_PROFILE"] = profile
             clients = {}
@@ -86,8 +91,10 @@ if __name__ == "__main__":
                         help="repeat the original G9.0 probes on catalog-v1 only")
     parser.add_argument("--client", type=Path, default=HERE/"efcore/bin/Release/net10.0/PoSQL.Orm.dll")
     parser.add_argument("--node", type=Path, default=HERE/"tedious/probe.mjs")
-    parser.add_argument("--format2", action="store_true", help="same G9.0 probes with the approved format 2 catalog")
+    formats = parser.add_mutually_exclusive_group()
+    formats.add_argument("--format3", action="store_true", help="probe with the format 3 catalog")
+    formats.add_argument("--format2", action="store_true", help="same G9.0 probes with the approved format 2 catalog")
     args = parser.parse_args()
-    if args.format2:
+    if args.format2 or args.format3:
         args.catalog = True
     run(args)

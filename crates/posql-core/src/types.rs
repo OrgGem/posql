@@ -182,3 +182,118 @@ pub enum ComputeOp {
     Add,
     Subtract,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn null_has_a_checked_type_and_legacy_binds_keep_their_shape() {
+        for kind in [
+            Kind::TinyInt,
+            Kind::SmallInt,
+            Kind::Int,
+            Kind::BigInt,
+            Kind::Bit,
+            Kind::Decimal {
+                precision: 38,
+                scale: 38,
+            },
+            Kind::Date,
+            Kind::DateTime2(6),
+            Kind::VarBinary(8000),
+            Kind::Guid,
+            Kind::NVarCharN(4000),
+            Kind::Real,
+            Kind::Float,
+        ] {
+            let b = BindValue::new(kind, Value::Null).unwrap();
+            assert_eq!(b.kind(), kind);
+            assert!(b.valid());
+        }
+        assert_eq!(
+            BindValue::new(Kind::Int, Value::Int(-10)),
+            Some(BindValue::Int(Some(-10)))
+        );
+        assert_eq!(
+            BindValue::new(Kind::NVarChar, Value::Null),
+            Some(BindValue::NVarChar {
+                units: 50,
+                value: None
+            })
+        );
+        for kind in [
+            Kind::Decimal {
+                precision: 39,
+                scale: 0,
+            },
+            Kind::Decimal {
+                precision: 0,
+                scale: 0,
+            },
+            Kind::Decimal {
+                precision: 5,
+                scale: 6,
+            },
+            Kind::DateTime2(7),
+            Kind::VarBinary(0),
+            Kind::VarBinary(8001),
+            Kind::NVarCharN(4001),
+            Kind::NVarCharN(0),
+        ] {
+            assert!(TypedValue::new(kind, Value::Null).is_none());
+        }
+        assert!(!BindValue::Typed(TypedValue::new(Kind::Int, Value::Int(0)).unwrap()).valid());
+    }
+
+    #[test]
+    fn decimal_coefficient_is_bounded_even_at_the_signed_minimum() {
+        for precision in 1..=38 {
+            for scale in [0, precision] {
+                let k = Kind::Decimal { precision, scale };
+                let limit = 10i128.pow(precision.into());
+                for sign in [1, -1] {
+                    assert!(k.accepts(&Value::Decimal(sign * (limit - 1))));
+                    assert!(!k.accepts(&Value::Decimal(sign * limit)));
+                }
+                assert!(!k.accepts(&Value::Decimal(i128::MIN)));
+            }
+        }
+    }
+
+    #[test]
+    fn clock_bounds_are_independent_of_epoch_and_timezone() {
+        assert!(Kind::Date.accepts(&Value::Date(3_652_058)));
+        assert!(!Kind::Date.accepts(&Value::Date(3_652_059)));
+        for s in 0..=6 {
+            let kind = Kind::DateTime2(s);
+            let day = 86_400 * 10u64.pow(s.into());
+            assert!(kind.accepts(&Value::DateTime2 {
+                days: 3_652_058,
+                ticks: day - 1
+            }));
+            assert!(!kind.accepts(&Value::DateTime2 {
+                days: 0,
+                ticks: day
+            }));
+            assert!(!kind.accepts(&Value::DateTime2 {
+                days: 3_652_059,
+                ticks: 0
+            }));
+        }
+    }
+
+    #[test]
+    fn checked_values_keep_bytes_utf16_and_float_width_separate() {
+        assert!(Kind::NVarCharN(80).accepts(&Value::Text("😀".repeat(40))));
+        assert!(!Kind::NVarCharN(80).accepts(&Value::Text("😀".repeat(41))));
+        assert!(!Kind::NVarCharN(80).accepts(&Value::Text("a\0b".into())));
+        assert!(Kind::VarBinary(1).accepts(&Value::Binary(vec![])));
+        assert!(!Kind::VarBinary(1).accepts(&Value::Binary(vec![1, 2])));
+        assert!(!Kind::SmallInt.accepts(&Value::TinyInt(255)));
+        assert!(!Kind::Float.accepts(&Value::Real(0)));
+        assert!(!Kind::Real.accepts(&Value::Real(f32::NAN.to_bits())));
+        assert!(!Kind::Float.accepts(&Value::Float(f64::INFINITY.to_bits())));
+        assert!(Kind::Float.accepts(&Value::Float(f64::MAX.to_bits())));
+    }
+}
