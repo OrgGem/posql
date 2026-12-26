@@ -25,22 +25,35 @@
 | A92.2 · Ngày 3–5 | Đã kiểm Rust và bản ghép | Khai báo và TYPE_INFO từ A92.1 | Giải mã int và nvarchar có kiểu kể cả NULL, kiểm byte và lỗi trước PG | R04 |
 | A92.3 · Ngày 6–8 | Đã kiểm Rust và bản ghép | B giao cột kết quả, C giao hàng và lỗi | Đối chiếu COLMETADATA, ROW và token kết thúc với D | R05, R06 |
 | A92.4 · Ngày 9–11 | Đã kiểm Rust và bản ghép | B kiểm bản mới, C xác nhận COMMIT | Nạp lại, rút phiên cũ và giao D lịch kiểm tranh chấp | SIGHUP, ATTENTION, SIGTERM |
-| A93.1–A93.4 | Kế hoạch, chưa chạy | D giao kiểu và mẫu RPC, B giao schema, C giao hàng và lỗi | [Bind, byte TDS và vòng đời phiên](#bàn-giao-g93) | R01–R14 và các nhóm kiểm riêng |
+| A93.1–A93.4 | Đã kiểm Rust và STREAM-93 trong lab | D giao kiểu và mẫu RPC, B giao schema, C giao hàng và lỗi | [Bind, byte TDS và vòng đời phiên](#bàn-giao-g93) | R01–R14 và các nhóm kiểm riêng |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.3
 
-**Đề xuất, chưa triển khai.** Theo [giới hạn G9.3](../g9.3.md#giới-hạn-kế-hoạch-và-review) và [ADR 0009](../decisions/0009-g93.md), A sẽ phát triển bằng Rust trên `g93/a-tds` từ SHA kế hoạch D chốt. Chỉ đọc `review/g93/a-tds`. Giao kết quả cho D ghép trên `g93/integration`. Hoãn PERF-08 và 207 đường, staging mở 0/11.
+**Đã triển khai bằng Rust trên `g93/a-tds`.** Nền [kế hoạch](../g9.3.md#giới-hạn-kế-hoạch-và-review) `ef93624`, giao diện `2d7ba6d`, catalog `99e98eb`, fixture `3d98282`, compiler và nhận dạng NOCOUNT `0f41b35`. Mã và test A tại `7d200ba`, `8b696b2`, `c124994`, `6752f59` và `4d09496`. Xem [ADR 0009](../decisions/0009-g93.md), [tiêu chí](../g9.3/acceptance.md) và [sổ ghép của D](../status.md#bàn-giao-g93).
 
-| Việc | Đầu vào và thay đổi dự kiến | Kiểm thử và bàn giao |
+| Việc | Giao diện đã bàn giao | Kiểm chứng riêng của A |
 |---|---|---|
-| A93.1 · S0 | Từ `TypeSpec` của D và phiên bản catalog của B, chọn decoder trong [config.rs](../../crates/posql-server/src/config.rs) và [main.rs](../../crates/posql-server/src/main.rs). Đối chiếu [mẫu LINQ](../g9.3/linq.md) với RPC thực của hai driver. Trong [rpc.rs](../../crates/posql-tds/src/rpc.rs), phân biệt dấu phẩy của `decimal(12, 2)` với dấu ngăn tham số | RPC-93, LIMIT-93, R01–R06. Giao B tên, kiểu, cỡ và giá trị kể cả NULL. Giao D khai báo và TYPE_INFO đã lọc. Giữ format 1–2, trần RPC 128 KiB và 32 bind của catalog. Sai kiểu đủ khung trả 50001 trước PG, lệnh kế vẫn chạy. Khung bị cắt phải đóng |
-| A93.2 · S1–S2 | Ghép [RPC](../../crates/posql-server/src/typed_rpc.rs) và [phản hồi](../../crates/posql-tds/src/response.rs) theo schema B, hàng từ C. Tách INTN và BITN khỏi dạng cố định. Kiểm dấu, precision, scale và độ rộng DECIMALN, NUMERICN | R07, R11, R12 rồi R08. Giao C và D vector NUM-93 cho biên nguyên, NULL và 38 chữ số qua Rust, PG và giải mã byte độc lập. Kiểm nhãn, nullable của CAST, CASE, COALESCE cả khi rỗng |
-| A93.3 · S3–S5 | Mở lần lượt DATE, DATETIME2(0..6), GUID, VARBINARY, NVARCHAR theo cỡ, REAL và FLOAT(53). Phối hợp C kiểm miền, D kiểm kiểu client | R09, R10, R13, R14. TIME-93, BYTES-93, NUM-93 kiểm hai múi giờ, thứ tự byte GUID, NULL khác rỗng, đơn vị UTF-16 và số hữu hạn đúng bề rộng. RPC-93 kiểm từng kiểu và SQLBatch chiếu 13 cột cho sáu hàng hoặc tập rỗng |
-| A93.4 · S6 | C xác nhận COMMIT trước [công bố catalog](../../crates/posql-server/src/reload.rs). [stream.rs](../../crates/posql-server/src/stream.rs) chuyển hủy cho C khi ATTENTION, mất kết nối hoặc hết hạn rút phiên | LIVE-93 và STREAM-93. Giao D thứ tự token khi bật hoặc tắt NOCOUNT, dấu mốc epoch, lỗi muộn 50002, trạng thái đóng và dọn PG. Thử ranh giới 1.000 hàng, 1 MiB, client chậm, SIGHUP và SIGTERM. Tách mô phỏng hết hạn khỏi quan sát qua TLS |
+| A93.1 · RPC-93, LIMIT-93 | [Khai báo](../../crates/posql-tds/src/rpc/declaration.rs) giới hạn 32 tham số và 8.192 byte khai báo trên format 3. Phân biệt dấu phẩy của precision và scale. B nhận bind có tên và kiểu kể cả NULL | Thử qua TLS với đầu nhận lab `7d200ba`, 32 RPC mỗi client, tổng 192 tham số qua EF Core LINQ, Dapper và Tedious. Đầu nhận chủ động trả 50001 sau giải mã để tách bước kiểm này khỏi chạy PG |
+| A93.2 · NUM-93 | [Giải mã](../../crates/posql-tds/src/rpc/scalar.rs) kiểm độ dài, dấu và hệ số. SqlClient 6.1.8 gửi NUMERICN 0x6C dài 17 byte cho decimal(12,2). Tedious 18.6.1 gửi DECIMALN 0x6A dài 9 byte. Cả hai phải khớp precision và scale, kể cả NULL | [Test byte](../../crates/posql-tds/src/rpc/tests/v3.rs) kiểm mốc 1, 9, 10, 19, 20, 28, 29, 38 chữ số, biên có dấu, giá trị tràn và scale bằng precision. Đầu ra decimal(12,2) dài 9 byte gồm dấu |
+| A93.3 · TIME-93, BYTES-93 | [Mã hóa ROW và metadata](../../crates/posql-tds/src/scalar.rs) giữ bề rộng, số ngày, tick, thứ tự GUID và đơn vị UTF-16. C dùng cùng chi phí token khi tính trần phản hồi | Kiểm sáu vector của Tedious, datetime2 scale 0–6 ở tick cuối ngày, biên số gần đúng, NULL, dữ liệu rỗng, 8.000 byte nhị phân và 4.000 đơn vị UTF-16. [Schema không hợp lệ](../../crates/posql-tds/src/response.rs) bị từ chối trước metadata kể cả tập rỗng |
+| A93.4 · LIVE-93, STREAM-93 | Trên format 3, chỉ nhận `SET NOCOUNT ON` hoặc `OFF` ở SQLBatch riêng. Trạng thái thuộc từng kết nối. SIGHUP vẫn cần bật trên Unix, giữ cùng format và chưa công bố khi PG chưa COMMIT | [Test máy chủ](../../crates/posql-server/src/typed_rpc.rs) kiểm sai scale trả 50001 trước PG và lệnh sau vẫn đọc được. [Test thời hạn](../../crates/posql-server/src/reload.rs) kiểm ưu tiên rút phiên khi phản hồi đã sẵn sàng đúng hạn. D kiểm nạp lại thật trên bản ghép |
 
-**Dừng ghép** nếu bind mất kiểu, byte hoặc metadata sai dù tập rỗng, gửi DONE thành công sau lỗi, trộn epoch hay còn phiên PG sau dọn. Gửi D mã [ca nghiệm thu](../g9.3/acceptance.md), SHA, driver, giai đoạn và sai khác đầu tiên để chạy lại cùng B/C.
+### Kiểm lại A
+
+`cargo test --locked -p posql-tds -p posql-server --all-targets --features catalog-lab` trên mã đã chốt đạt 51 test TDS, 50 test server. Ba test server cần fixture riêng. Clippy cùng tham số với `-- -D warnings` đạt. Chỉ khi build với feature `posql-server/catalog-lab` và đặt `POSQL_PROFILE=1`, sự kiện `profile=rpc_type` mới ghi thứ tự truyền, kiểu đã kiểm, token và cỡ tối đa. Không ghi tên tham số, giá trị, SQL hoặc chiều dài thực.
+
+Trên bản ghép có executor của C, dùng [runner STREAM-93](../../tests/clients/orm/stream93.py) cùng [client Tedious](../../tests/clients/orm/tedious/stream93.mjs) sau khi cài dependency theo lockfile.
+
+```sh
+python3 tests/clients/orm/stream93.py --binary target/release/posql-server \
+  --catalog crates/posql-catalog/src/lab-v3.toml --out /tmp/stream93.json
+```
+
+Lần kiểm phát triển trên PG 17.12 tạm qua TLS xác nhận 32 cột, 214 ROW đầu mỗi ROW 4.883 byte. ROW cuối 3.613 hoặc 3.614 byte đạt tổng 1.048.575 hoặc 1.048.576 byte. Với 3.615 byte, không gửi ROW cuối. Đã thử dừng đọc 120 ms ở hàng đầu, cả hai trạng thái NOCOUNT, đúng 1.000 hàng, lỗi khi gặp hàng 1.001 và lỗi CAST trước hàng đầu. Cả ba ca lỗi trả 50002, token kết thúc thất bại rồi đóng. Tedious có thể báo thêm `ESOCKET` sau ERROR. Client kiểm riêng thứ tự sự kiện và không xem ngắt kết nối đơn thuần là đạt. Phiên khác đọc JOIN đúng năm lần. Sau dọn còn 0 kết nối tới PG. D lưu kết quả chạy lại trên SHA ứng viên riêng.
+
+Đã đọc review `8394ead` của `g92/a-tds@7e3a882`. Hai lưu ý về ưu tiên thời hạn và nạp lại tự chọn đã có kiểm tra cho format 3. Không ghi lên nhánh review. Hoãn PERF-08 và 207 đường, giữ staging mở 0/11.
 
 ## Bàn giao G9.2
 
