@@ -39,6 +39,9 @@ pub(super) fn resolve<'a>(
         }
     }
     let order = scope.order(query.order_by.as_ref(), &projection)?;
+    if catalog.format() == 4 && order.len() > 8 {
+        return Err(UNSUPPORTED);
+    }
     let page = binds.page(top, query.limit_clause.as_ref(), query.fetch.as_ref())?;
     if typed_exprs {
         binds

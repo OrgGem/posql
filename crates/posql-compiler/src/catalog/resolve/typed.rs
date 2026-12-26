@@ -30,7 +30,7 @@ fn wider(a: Kind, b: Kind) -> Result<Kind> {
     })
 }
 
-fn same_or_wider(a: Kind, b: Kind) -> Result<Kind> {
+pub(super) fn same_or_wider(a: Kind, b: Kind) -> Result<Kind> {
     if a == b { Ok(a) } else { wider(a, b) }
 }
 
