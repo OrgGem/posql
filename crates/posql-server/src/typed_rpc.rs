@@ -90,3 +90,98 @@ async fn complete_invalid_rpc_rejects_before_pg_then_typed_null_and_empty_still_
     assert_eq!(metrics.queries_rejected.get(), 4);
     assert_eq!(metrics.queries_started.get(), 2);
 }
+
+fn v3_request(sql: &str, decimal_scale: Option<u8>) -> Vec<u8> {
+    let mut body = vec![
+        22, 0, 0, 0, 18, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+    ];
+    let kind = if let Some(scale) = decimal_scale {
+        body.extend([0xff, 0xff, 10, 0, 2, 0]);
+        for text in [sql, "@p decimal(12, 2)"] {
+            body.extend([0, 0, 0xe7, 0x40, 0x1f, 9, 4, 0xd0, 0, 0x34]);
+            body.extend(((text.len() * 2) as u16).to_le_bytes());
+            body.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        }
+        body.extend([2, b'@', 0, b'p', 0, 0, 0x6a, 9, 12, scale, 0]);
+        3
+    } else {
+        body.extend(sql.encode_utf16().flat_map(u16::to_le_bytes));
+        1
+    };
+    let [hi, lo] = ((body.len() + 8) as u16).to_be_bytes();
+    let mut frame = vec![kind, 1, hi, lo, 0, 0, 1, 0];
+    frame.extend(body);
+    frame
+}
+
+#[tokio::test(start_paused = true)]
+async fn catalog_three_nocount_is_local_to_sqlbatch_and_rpc_mismatch_never_reaches_pg() {
+    use posql_core::Kind;
+    let sql = "SELECT Price FROM dbo.Products WHERE Price >= @p ORDER BY Id";
+    for (format, contents) in [
+        (2, include_str!("../../posql-catalog/src/lab-v2.toml")),
+        (3, include_str!("../../posql-catalog/src/lab-v3.toml")),
+    ] {
+        let catalog = CatalogSnapshot::parse(contents).unwrap();
+        let pinned = reload::fixture(QuerySurface::Catalog(catalog.into()));
+        let metrics = Metrics::default();
+        let (mut client, server) = duplex(2048);
+        let bind = BindValue::new(
+            Kind::Decimal {
+                precision: 12,
+                scale: 2,
+            },
+            Value::Null,
+        )
+        .unwrap();
+        let pg = Recording(vec![bind; 2]);
+        let (result, ()) = tokio::join!(requests(server, pg, 1, pinned, &metrics), async {
+            for frame in [
+                v3_request(sql, Some(3)),
+                v3_request("SET NOCOUNT ON", Some(2)),
+                v3_request("SET NOCOUNT ON; SELECT 1", None),
+            ] {
+                let rpc = frame[0] == 3;
+                client.write_all(&frame).await.unwrap();
+                assert_eq!(
+                    posql_tds::receive(&mut client).await.unwrap(),
+                    (4, posql_tds::error(50001, rpc))
+                );
+            }
+            assert_eq!(metrics.queries_started.get(), 0);
+            for (mode, flags) in [("ON", 1), ("OFF", 0x11)] {
+                client
+                    .write_all(&v3_request(&format!("SET NOCOUNT {mode}"), None))
+                    .await
+                    .unwrap();
+                let ack = if format == 3 {
+                    posql_tds::set_ack()
+                } else {
+                    posql_tds::error(50001, false)
+                };
+                assert_eq!(posql_tds::receive(&mut client).await.unwrap(), (4, ack));
+                client.write_all(&v3_request(sql, Some(2))).await.unwrap();
+                let (kind, data) = posql_tds::receive(&mut client).await.unwrap();
+                if format == 2 {
+                    assert_eq!(data, posql_tds::error(50001, true));
+                    continue;
+                }
+                assert_eq!(kind, 4);
+                assert_eq!(data[0], 0x81);
+                assert_eq!(data[9..13], [0x6a, 9, 12, 2]);
+                assert_eq!(data[data.len() - 31..][..3], [0xff, flags, 0]);
+                assert_eq!(data[data.len() - 13], 0xfe);
+            }
+            client.shutdown().await.unwrap();
+        });
+        result.unwrap();
+        assert_eq!(
+            metrics.queries_started.get(),
+            if format == 3 { 2 } else { 0 }
+        );
+        assert_eq!(
+            metrics.queries_rejected.get(),
+            if format == 3 { 3 } else { 7 }
+        );
+    }
+}

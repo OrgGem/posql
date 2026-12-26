@@ -264,10 +264,13 @@ mod tests {
             assert!(reload_enabled(Some("1"), &old).is_err());
             assert!(!reload_enabled(None, &old).unwrap());
         }
-        assert_eq!(reload_enabled(Some("1"), &v2).is_ok(), cfg!(unix));
-        assert!(!reload_enabled(None, &v2).unwrap());
-        assert!(!reload_enabled(Some("0"), &v2).unwrap());
-        assert!(reload_enabled(Some("yes"), &v2).is_err());
+        let v3 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v3.toml")).unwrap();
+        for current in [v2, v3] {
+            assert_eq!(reload_enabled(Some("1"), &current).is_ok(), cfg!(unix));
+            assert!(!reload_enabled(None, &current).unwrap());
+            assert!(!reload_enabled(Some("0"), &current).unwrap());
+            assert!(reload_enabled(Some("yes"), &current).is_err());
+        }
         assert!(read_catalog(".").is_err());
     }
 
