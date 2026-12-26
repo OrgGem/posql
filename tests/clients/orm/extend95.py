@@ -33,7 +33,8 @@ def matrix(cid, client, folder, small, extended):
                 results[mode].extend(group[mode])
         if extended:
             extra = g95.scoped(cid, client, g95.ctes(), inputs, False, cte=True)
-    return dict(matrix=sum(map(len, results.values())), cte=sum(map(len, extra.values())))
+    return dict(matrix=sum(map(len, results.values())), cte=sum(map(len, extra.values())),
+                clients=results, cte_clients=extra)
 
 
 def joins(reject):
@@ -117,30 +118,34 @@ def run(args):
                         results = matrix(cid, service.client | {"TZ": "UTC"}, folder, small, label == "seven")
                         report[label].append(results)
                     if requests:
-                        report["additional"][label] = batch(cid, service, folder, requests)
+                        report["additional"][label] = dict(sha256=hashes({"catalog": catalog}),
+                                                           reads=batch(cid, service, folder, requests))
                     service.get("/ready")
                     g4.connections(cid, 0, seconds=5)
                     service.process.terminate()
                     require(service.process.wait(timeout=12) == 0, "unclean exit")
                 print("PASS EXT-95", label, "small" if small else "large")
 
-            restart("six", six, list(joins(True)) if not small else [], replay=True)
+            direct = dict(id="mapped", sql="SELECT Id FROM dbo.Shipments ORDER BY Id",
+                          columns=["Id"], rows=[[201], [202], [203], [204], [205]])
+            restart("six", six, [direct | dict(reject=True), *joins(True)] if not small else [], replay=True)
             fx.extend(cid, small=small)
             restart("seven", seven, [] if small else [*joins(False), *scoped_reads()], replay=True)
             if small:
                 continue
             # The table and physical FK still exist. Remove only the catalog edge.
-            direct = dict(id="mapped", sql="SELECT Id FROM dbo.Shipments ORDER BY Id",
-                          columns=["Id"], rows=[[201], [202], [203], [204], [205]])
-            restart("unlinked", seven.rsplit("[[joins]]", 1)[0], [*joins(True), direct])
+            no_edge = [req | dict(reject=True) for req in scoped_reads() if req["id"].startswith("R")]
+            restart("unlinked", seven.rsplit("[[joins]]", 1)[0], [*joins(True), *no_edge, direct])
             # Test dots, embedded quotes and spaces as a single identifier component.
             admin(cid, '''ALTER TABLE public.shipments RENAME TO "Ship.""ment Data";
                           ALTER TABLE public."Ship.""ment Data" RENAME COLUMN delivered_day TO "Day."" At";''')
             quoted = appendix.replace('"shipments"', json.dumps('Ship."ment Data'))
             quoted = quoted.replace('"delivered_day"', json.dumps('Day." At'))
             restart("quoted", six + "\n" + quoted, [*joins(False), *scoped_reads()])
-            renamed = (quoted.replace("70", "170").replace('"Shipments"', '"Dispatches"')
-                       .replace('"OrderId"', '"OrderRef"').replace('"DeliveredDay"', '"ArrivalDay"'))
+            renamed = (quoted.replace("id = 70\n", "id = 170\n").replace("from = [70,", "from = [170,")
+                       .replace("701", "1701").replace("702", "1702").replace("703", "1703")
+                       .replace('"Shipments"', '"Dispatches"').replace('"OrderId"', '"OrderRef"')
+                       .replace('"DeliveredDay"', '"ArrivalDay"'))
             restart("logical", six + "\n" + renamed, [*joins(True), *scoped_reads(logical=True)])
     for label, expected in [("six", (396, 0)), ("seven", (420, 16))]:
         count = tuple(sum(run[key] for run in report[label]) for key in ("matrix", "cte"))

@@ -141,14 +141,18 @@ def diagnostics(gateway, report):
         require(0 < r["first_us"] <= r["total_us"] if r["rows"] else r["first_us"] == 0,
                 "invalid first row timing")
         outputs.append(compile_times.pop(key) | r)
-    for r in records(prefix + r"(?:pg=error |pg_cancel_sent=true cause=attention )"):
+    failures = list(records(prefix + r"pg=error "))
+    cancelled = list(records(prefix + r"pg_cancel_sent=true cause=attention "))
+    require(len(failures) == failed and len(cancelled) == 1, "incomplete failure diagnostics")
+    for r in failures + cancelled:
         key = r["session"], r["request"]
         require(key in compile_times, "failed request emitted success diagnostics")
         compile_times.pop(key)
     require(len(outputs) == peer + len(success) and sum(r["rows"] for r in outputs) == rows,
             "incomplete TDS diagnostics")
     report.update(sessions_after=0, expected_failures=failed, successful_reads=len(outputs), successful_rows=rows,
-                  setups=setups, tds_diagnostics=outputs, cancelled_active_cte=True)
+                  setups=setups, tds_diagnostics=outputs, failed_requests=failures,
+                  attention=cancelled[0], cancelled_active_cte=True)
 
 
 def run(args):
