@@ -27,21 +27,45 @@
 | A92.4 · Ngày 9–11 | Đã kiểm Rust và bản ghép | B kiểm bản mới, C xác nhận COMMIT | Nạp lại, rút phiên cũ và giao D lịch kiểm tranh chấp | SIGHUP, ATTENTION, SIGTERM |
 | A93.1–A93.4 | Đã kiểm Rust và STREAM-93 trong lab | D giao kiểu và mẫu RPC, B giao schema, C giao hàng và lỗi | [Bind, byte TDS và vòng đời phiên](#bàn-giao-g93) | R01–R14 và các nhóm kiểm riêng |
 | A94.1–A94.5 | Đã kiểm Rust, RPC và TLS trong lab | D giao core, B giao cột, C giao dạng lỗi | [TDS, RPC, metadata và phiên](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
-| A95.1–A95.5 | Đề xuất | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
+| A95.1–A95.5 | Kiểm chức năng trên `4ae74f6`, bàn giao số đo cho D | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.5
 
-[Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95). Nhánh dự kiến `g95/a-tds` lấy SHA kế hoạch khi chốt. Đọc `review/g95/a-tds`, ghi riêng SHA phụ thuộc. Chưa triển khai.
+[Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95).
 
-| Mã việc | Thực hiện | Bàn giao và kiểm lại |
-|---|---|---|
-| A95.1 · S0 · BASE-95 | Kiểm RPC và SQLBatch khi chọn v5. Tách thời gian kết nối, giải mã và lệnh. Dùng fake executor để chắc chắn lệnh bị từ chối không chạy PG. | B nhận danh sách kiểu và cờ phiên. D nhận hành vi v1–4 trước khi mở mới. |
-| A95.2 · S1–S2 · META-95 | Lập vector byte độc lập cho R27–R32, gồm COUNT rỗng, ID bắt buộc, một bind int và nhiều slot hằng. Thử sai tên, trùng và NULL có kiểu. | B đối chiếu thứ tự bind. D nhận metadata, NOCOUNT hai trạng thái và lỗi 50001 còn dùng được phiên. |
-| A95.3 · S3–S4 · CTE-95 | T1/T2 từng câu riêng. Kiểm cả SQLBatch dùng hằng và RPC. Đọc R33/R34, phân biệt NULL và 0. Giữ phiên cũ khi đổi tên cột với đồ thị bất biến. | D nhận đúng một bộ kết quả, không lộ tên CTE nội bộ. C xác nhận epoch và kiểu khi rỗng. |
-| A95.4 · S5–S6 · STREAM-95 | Kiểm lỗi scalar nhiều dòng, đọc chậm, cận byte, ATTENTION, ngắt và SIGTERM cùng C. Không báo DONE thành công sau lỗi. | D nhận số phiên, token lỗi, thứ tự hủy và dọn. Dừng nếu làm hỏng phiên khác. |
-| A95.5 · S0–S6 · BENCH-95 | Đo riêng decode, hàng đầu, ghi TLS và DONE. Không suy thời gian hàng đầu từ EF ToListAsync. Tắt quan sát chi tiết trong lượt chấm. | C nhận thời gian chờ hàng. D nhận đối chứng cho R16/R17 và các ca lồng. |
+**Nhánh `g95/a-tds`** từ kế hoạch `7ad398f`. Đã ghép core `e4ff764`, catalog `81b3856`, compiler `2b2b0ae`, adapter `3f24b87` và ứng dụng thử `11bf230`. A kiểm riêng tại `4ae74f6` bằng bản debug, PG 17.12 và TLS hai chặng trên loopback. D xác minh lại trên bản ghép và chốt [BENCH-95](../g9.5/performance.md) riêng. PERF-08 vẫn hoãn 207 đường. Staging mở 0/11.
+
+| Phần việc | Kết quả và điều kiện bàn giao |
+|---|---|
+| A95.1 · BASE-95, LIMIT-95 | [Máy chủ Rust](../../crates/posql-server/src/main.rs) nhận v5, giữ decoder vô hướng của v3. B nhận danh sách bind kiểu tường minh. SIGHUP chỉ bật khi cấu hình cho phép. Kiểm 128 KiB và thêm một byte ở cả tầng khung TDS lẫn thân RPC. Tầng khung tính cả ALL_HEADERS. Khung sai độ dài đóng phiên. |
+| A95.2 · META-95 | [Vector Rust độc lập](../../crates/posql-server/src/typed_rpc/scoped.rs) qua request thật trong bộ nhớ và executor giả kiểm 60 phản hồi R27–R34, T1/T2. Đối chiếu byte COLMETADATA, ROW, DONE, DONEINPROC, RETURNSTATUS, DONEPROC, NOCOUNT bật và tắt. Kiểm nhãn, NULL, COUNT bằng 0, kiểu và thứ tự slot PG. Sáu RPC sai đối số trả 50001, không gọi executor. Cùng phiên nhận RPC hợp lệ tiếp theo. |
+| A95.2 · RPC thật | [Bộ quan sát lab](../../tests/clients/orm/observe95.py) kiểm đủ 96 RPC nghiệp vụ và 16 RPC CTE. EF Core LINQ 32 và Dapper 40 qua SqlClient bật RPC_NOMETADATA. Tedious 40 lần đều tắt cờ này. Máy chủ luôn trả metadata mới, NOCOUNT tắt trong cả 112 lượt. Client kiểm tên và giá trị tham số theo mẫu. Codec xác nhận đối số thứ nhất là INTN `0x26`, bốn byte. Máy chủ kiểm số slot của kế hoạch, kể cả hằng 1 trong EXISTS. Không ghi SQL, tên hoặc giá trị vào log. |
+| A95.3 · EXT-95, CTE-95 | [Mở rộng catalog](../../tests/clients/orm/extend95.py) cùng một binary. Sáu bảng chạy 396 ca, thêm bảng 70 và FK rồi khởi động lại đạt 420 ca và 16 CTE. JOIN hai chiều hoạt động khi có cạnh, bị chặn khi chỉ bỏ cạnh dù còn bảng và FK thật. Kiểm T1/T2 với tám SQLBatch, lặp khi định danh vật lý có dấu chấm, khoảng trắng, dấu trích dẫn. Đổi tên logic bảng, cột và ID kèm FK mới vẫn đọc R33/R34. |
+| A95.4 · STREAM-95 | [Tedious qua TLS](../../tests/clients/orm/stream95.py) nhận 18 phản hồi thành công, 4.670 hàng, gồm tám lượt JOIN trên cùng phiên độc lập. Xác minh 1.000 hàng scalar tốn 10.000 byte ROW, CTE 8.000 byte. Cả hai vượt 1.000, phép chiếu rộng vượt 1 MiB một byte và lỗi scalar nhiều dòng tại đầu hoặc sau 999 hàng đều trả 50002. Năm phiên lỗi đóng, bỏ hàng dở, không phát DONE thành công. C thu hồi giao dịch và khóa. |
+| A95.4 · LIVE-95 | [Nạp lại](../../tests/clients/orm/reload.py) từ chối 16 trường hợp, gồm đổi format, role, cạnh FK và timeout. Tám thay đổi tại PG làm readiness chuyển 503 rồi phục hồi, kể cả xóa FK hoặc thu hồi quyền trên Shipments khi Orders rỗng. [Giữ reader cũ](../../tests/clients/orm/overlap92.py) với NOT EXISTS, hai khóa bảng, 1.000 hàng và 16 cột. Thêm, đổi tên cột chỉ tác động phiên mới. Đã kiểm ATTENTION, mất kết nối khi đợi khóa và đang truyền dưới SIGHUP hoặc SIGTERM. Khi hủy GROUP BY trong CTE, PG đang thực thi trên 500.000 hàng bổ sung, không còn phiên sau dọn. |
+| A95.4 · BACK-95 | [Quay lui](../../tests/clients/orm/back95.py) trên hai database lab. Ngừng nhận phiên mới, readiness 503 trong lúc đợi hoàn tất. G9.4 từ chối v5, sau đó đọc 324 ca trên v4. Băm dữ liệu, OID và thời điểm khởi động PG không đổi qua cả bốn lần kiểm ở từng database, kể cả bảng Shipments. |
+| A95.5 · BENCH-95 | A kiểm riêng thời gian khởi tạo tám phiên và 18 sự kiện hoàn thành, ghép theo cặp phiên và yêu cầu. Tách `tds_tls_us` trong `setup_us`, `decode_us`, `compile_us`, `first_us`, `encode_us`, `write_us` và `row_wait_us`. Hai ứng dụng quan sát được hàng đầu là Dapper và Tedious. Giữ tắt `POSQL_PROFILE` và feature `catalog-lab` khi D chạy lịch chấm. Điều tra riêng các mã nhiễu với B và C. |
+
+**Kiểm lại** trên checkout sạch có các ứng dụng thử đã build và image PostgreSQL lab. Cần đặt `G94_GATEWAY` trỏ đến bản G9.4 đã lưu tại `4183949` theo [SHA-256](../g9.4/verify.py). Chỉ client và bộ điều khiển lab dùng .NET, JavaScript và Python. `cargo fmt`, Clippy và 110 test Rust đạt. Ba test máy chủ cần fixture riêng do D chạy qua G4 và G7.
+
+```bash
+cargo fmt --all --check
+cargo clippy --locked -p posql-server -p posql-tds --all-targets --all-features -- -D warnings
+cargo test --locked -p posql-server -p posql-tds --all-features
+out=$(mktemp -d)
+client=tests/clients/orm
+cargo build --locked -p posql-server
+cp "${CARGO_TARGET_DIR:-target}/debug/posql-server" "$out/gateway"
+cargo build --locked -p posql-server --features catalog-lab
+python3 -B "$client/observe95.py" --binary "${CARGO_TARGET_DIR:-target}/debug/posql-server" --out "$out/meta.json"
+python3 -B "$client/extend95.py" --binary "$out/gateway" --out "$out/ext.json"
+python3 -B "$client/reload.py" --format5 --binary "$out/gateway" --out "$out/live.json"
+python3 -B "$client/overlap92.py" --format5 --binary "$out/gateway" --out "$out/overlap.json"
+python3 -B "$client/stream95.py" --binary "$out/gateway" --out "$out/stream.json"
+python3 -B "$client/back95.py" --binary "$out/gateway" --old "$G94_GATEWAY" --out "$out/back.json"
+```
 
 ## Bàn giao G9.4
 
