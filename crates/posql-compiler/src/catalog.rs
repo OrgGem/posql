@@ -65,11 +65,17 @@ fn compile(
         normalize_less_than_param(&mut tokens)?;
     }
     normalize_fetch(&mut tokens)?;
+    // Dispatch before the flat planner. A parenthesized SELECT is a
+    // subquery (or an unsupported derived source), never a flat UNION arm.
+    let nested = catalog.format() == 5 && resolve::scoped::nested(&tokens);
     let statements = parse(tokens)?;
     let [Statement::Query(query)] = statements.as_slice() else {
         return Err(UNSUPPORTED);
     };
     let timer = profile::Profile::parsed(start);
+    if nested || (catalog.format() == 5 && query.with.is_some()) {
+        return resolve::scoped::compile(catalog, query, params, timer);
+    }
     if matches!(catalog.format(), 4 | 5) && resolve::relational::applies(query) {
         return resolve::relational::compile(catalog, query, params, timer);
     }
@@ -433,3 +439,6 @@ mod typed_tests;
 
 #[cfg(test)]
 mod relational_tests;
+
+#[cfg(test)]
+mod scoped_tests;
