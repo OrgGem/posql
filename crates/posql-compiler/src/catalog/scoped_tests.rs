@@ -275,3 +275,111 @@ fn scalar_rejects_uncorrelated_modified_or_untyped_shapes() {
         assert!(arg(&sql, None).is_err(), "{sql}");
     }
 }
+const T1: &str = "WITH [Latest] AS (
+    SELECT [s].[OrderId], MAX([s].[DeliveredDay]) AS [LastDay]
+    FROM [dbo].[Shipments] AS [s]
+    GROUP BY [s].[OrderId]
+)
+SELECT [l].[OrderId], [l].[LastDay]
+FROM [Latest] AS [l]
+WHERE [l].[OrderId] <= @n
+ORDER BY [l].[OrderId]";
+const T2: &str = "WITH [Delivered] AS (
+    SELECT [s].[OrderId], [s].[DeliveredDay]
+    FROM [dbo].[Shipments] AS [s]
+    WHERE [s].[DeliveredDay] IS NOT NULL
+), [Totals] AS (
+    SELECT [d].[OrderId], COUNT(*) AS [DeliveredCount]
+    FROM [Delivered] AS [d]
+    GROUP BY [d].[OrderId]
+)
+SELECT [t].[OrderId], [t].[DeliveredCount]
+FROM [Totals] AS [t]
+WHERE [t].[OrderId] <= @n
+ORDER BY [t].[OrderId]";
+
+#[test]
+fn ordered_cte_outputs_preserve_type_nullability_and_physical_origin() {
+    use posql_core::ScopeSource;
+    for (sql, label, depth) in [(T1, "LastDay", 1), (T2, "DeliveredCount", 2)] {
+        let plan = check(sql, &[70], &[84]);
+        assert!(plan.sql.starts_with("WITH w0 AS (SELECT "));
+        assert_eq!(plan.sql.matches(" AS (SELECT ").count(), depth);
+        assert_eq!(plan.sql.matches(" FROM w").count(), depth);
+        assert!(!plan.sql.contains(label));
+        assert_eq!(plan.columns[0].name, "OrderId");
+        assert!(!plan.columns[0].nullable);
+        assert_eq!(plan.columns[1].name, label);
+        assert!(plan.columns[1].nullable);
+        assert_eq!(
+            plan.catalog.as_ref().unwrap().dependencies,
+            [(0, 702), (0, 703)]
+        );
+        let graph = scoped(&plan);
+        assert_eq!(graph.scopes.len(), depth + 1);
+        assert_eq!(graph.scopes[0].source, ScopeSource::Table(0));
+        for i in 1..=depth {
+            assert_eq!(graph.scopes[i - 1].usage, ScopeUse::Cte);
+            assert_eq!(graph.scopes[i].source, ScopeSource::Cte((i - 1) as u8));
+        }
+        let root = graph.root().unwrap();
+        assert_eq!(root.outputs[1].value, ScopeValue::Field(ScopeField::Cte(1)));
+        assert_eq!(root.inputs, [ScopeField::Cte(0), ScopeField::Cte(1)]);
+        assert_eq!(root.slots, [1]);
+        for n in [100, 101, 104, 106] {
+            let batch = query(&sql.replace("@n", &n.to_string())).unwrap();
+            assert_eq!(plan.sql, batch.sql);
+            assert_eq!(batch.catalog.unwrap().params, [BindValue::Int(Some(n))]);
+        }
+    }
+    let t1 = arg(T1, None).unwrap();
+    let t2 = arg(T2, None).unwrap();
+    assert_eq!(scoped(&t1).scopes[0].group, Some(ScopeField::Base(702)));
+    assert_eq!(scoped(&t2).scopes[1].group, Some(ScopeField::Cte(0)));
+    assert!(t2.sql.contains("count(*)::int4"));
+}
+
+#[test]
+fn cte_bind_positions_follow_definitions_before_root() {
+    let sql = "WITH FirstRows AS (SELECT o.Id AS Key1, o.PreviousOrderId AS Key2 FROM dbo.Orders o WHERE Id > 5 AND o.Id <= @n), SecondRows AS (SELECT f.Key2 AS Value2, f.Key1 FROM FirstRows f WHERE Key1 >= 6) SELECT s.Value2 AS OutValue FROM SecondRows s WHERE s.Key1 <= @N AND s.Value2 <> 7 ORDER BY OutValue";
+    let plan = check(sql, &[40], &[5, 84, 6, 7]);
+    assert!(plan.columns[0].nullable);
+    assert!(plan.sql.contains(r#"ORDER BY t2."v0" ASC NULLS FIRST"#));
+    let graph = scoped(&plan);
+    assert_eq!(graph.scopes[0].slots, [1, 2]);
+    assert_eq!(graph.scopes[1].slots, [3]);
+    assert_eq!(graph.scopes[2].slots, [2, 4]);
+    for original in ["FirstRows", "Key1", "SecondRows", "OutValue"] {
+        assert!(!plan.sql.contains(original));
+    }
+}
+
+#[test]
+fn cte_definitions_form_a_finite_chain_of_named_projection_boundaries() {
+    let body = "SELECT o.Id AS Key1 FROM dbo.Orders o";
+    let tail = "SELECT r.Key1 FROM MyRows r";
+    let command = format!("WITH MyRows AS ({body}) {tail}");
+    assert!(query(&command).is_ok());
+    for invalid in [
+        command.replace(body,"SELECT x.Key1 FROM MyRows x"),
+        command.replace(body,"SELECT x.Key1 FROM NextRows x").replace(tail, &format!(", NextRows AS ({body}) {tail}")),
+        command.replace("MyRows","orders"),
+        command.replace("MyRows AS","MyRows(Key1) AS"),
+        command.replace("Key1 FROM dbo", "Key1, o.CustomerId AS key1 FROM dbo"),
+        command.replace("o.Id AS Key1","COUNT(*)").replace("o)", "o GROUP BY o.Id)"),
+        command.replace("o.Id AS Key1","COUNT(*) AS Key1"),
+        command.replace("o.Id AS Key1","o.Id AS Key1, COUNT(*) AS N").replace("o)", "o GROUP BY o.CustomerId)"),
+        command.replace("o)", "o ORDER BY o.Id)"),
+        command.replace(body, "DELETE FROM dbo.Orders"),
+        command.replace(tail,"SELECT r.Id FROM MyRows r"),
+        command.replace(tail,"SELECT r.Key1 FROM MyRows r, MyRows x"),
+        command.replace(tail,"SELECT r.Key1 FROM MyRows r JOIN MyRows x ON x.Key1 = r.Key1"),
+        command.replace(tail,"SELECT r.Key1 FROM MyRows r WHERE EXISTS (SELECT 1 FROM dbo.OrderLines l WHERE l.OrderId = r.Key1)"),
+        command.replace(tail,"SELECT o.Id FROM dbo.Orders o"),
+        command.replace(tail,"SELECT r.Key1 FROM dbo.MyRows r"),
+        command.replace(tail,"SELECT r.Key1 FROM MyRows r WITH (NOLOCK)"),
+        command.replace(tail,&format!(", NextRows AS ({tail}) {tail}")),
+        command.replace(tail,&format!(", myrows AS ({tail}) {tail}")),
+        command.replace(tail,&format!(", SecondRows AS ({tail}), ThirdRows AS (SELECT s.Key1 FROM SecondRows s) SELECT t.Key1 FROM ThirdRows t")),
+    ] { assert!(query(&invalid).is_err(), "{invalid}"); }
+}
