@@ -1,0 +1,134 @@
+// Independent TDS client with an explicit metadata and completion contract.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { performance } from 'node:perf_hooks';
+import { Request, TYPES } from 'tedious';
+import { session } from './connection92.mjs';
+
+const [file, mode, code, warm, measure, threads] = process.argv.slice(2);
+const input = JSON.parse(readFileSync(file, 'utf8'));
+const set = op => 'SELECT o.PreviousOrderId FROM dbo.Orders AS o WHERE o.Id <= @n ' +
+  op + ' SELECT p.OrderId AS PreviousOrderId FROM dbo.Payments AS p WHERE p.Id <= @n';
+const lines = ' FROM dbo.Orders AS o INNER JOIN dbo.Customers AS c ON c.Id=o.CustomerId' +
+  ' INNER JOIN dbo.OrderLines AS l ON o.Id=l.OrderId INNER JOIN dbo.Products AS p ON p.Id=l.ProductId';
+const sql = {
+  R06: 'SELECT c.Id, r.Id AS RegionId, r.Code, r.Active FROM dbo.Customers AS c LEFT JOIN dbo.Regions AS r ON c.RegionId=r.Id WHERE c.Id <= @n ORDER BY c.Id',
+  R12: 'SELECT Id, CAST(Id AS bigint) AS Wide, COALESCE(Stock,@unit) AS Quantity, CASE WHEN Active=CAST(1 AS bit) THEN 1 ELSE 0 END AS State FROM dbo.Products WHERE Id<=@n ORDER BY Id',
+  R15: 'SELECT o.Id AS OrderId, l.LineNo,c.Id AS CustomerId,p.Id AS ProductId,p.Sku,l.LineTotal' + lines +
+    ' WHERE o.Id<=@n ORDER BY o.Id,l.LineNo',
+  R16: 'SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers AS c LEFT JOIN dbo.Orders AS o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY c.Id,o.Id',
+  R17: 'SELECT o.Id AS OrderId,l.LineNo,p.Id AS ProductId,r.Id AS RegionId,a.Id AS PaymentId,a.Amount' + lines +
+    ' LEFT JOIN dbo.Regions AS r ON c.RegionId=r.Id LEFT JOIN dbo.Payments AS a ON o.Id=a.OrderId WHERE o.Id<=@n ORDER BY o.Id,l.LineNo,a.Id',
+  R18: 'SELECT o.Id AS OrderId,b.Id AS PriorId FROM dbo.Orders AS o LEFT JOIN dbo.Orders AS b ON o.PreviousOrderId=b.Id WHERE o.Id<=@n ORDER BY o.Id',
+  R19: 'SELECT OrderId,COALESCE(SUM(Quantity),0) AS Units,COALESCE(SUM(LineTotal),0.0) AS Total,MIN(Quantity) AS Low,MAX(Quantity) AS High FROM dbo.OrderLines WHERE OrderId<=@n GROUP BY OrderId ORDER BY OrderId',
+  R20: 'SELECT CustomerId,COUNT(*) AS Orders FROM dbo.Orders GROUP BY CustomerId HAVING COUNT(*)>=@n ORDER BY CustomerId',
+  R21: 'SELECT OrderId,AVG(Amount) AS Mean FROM dbo.Payments WHERE Id<=@n GROUP BY OrderId ORDER BY OrderId',
+  R22: 'SELECT DISTINCT RegionId FROM dbo.Customers WHERE Id<=@n',
+  R23: set('UNION'), R24: set('UNION ALL'), R25: set('EXCEPT'), R26: set('INTERSECT')
+};
+const shapes = {
+  R06: 'Id RegionId? Code? Active?', R12: 'Id Wide Quantity? State',
+  R15: 'OrderId LineNo CustomerId ProductId Sku LineTotal', R16: 'CustomerId OrderId?',
+  R17: 'OrderId LineNo ProductId RegionId? PaymentId? Amount?', R18: 'OrderId PriorId?',
+  R19: 'OrderId Units Total Low? High?', R20: 'CustomerId Orders?', R21: 'OrderId? Mean?',
+  R22: 'RegionId?'
+};
+function expected(op) {
+  return (shapes[op] ?? 'PreviousOrderId?').split(' ').map(token => {
+    const opt = token.endsWith('?'), name = token.replace('?', '');
+    const [type, len, precision, scale] = {
+      Total: ['DecimalN',17,38,2], Mean: ['DecimalN',17,38,6],
+      LineTotal: ['DecimalN',9,12,2], Amount: ['DecimalN',9,12,2],
+      Wide: ['BigInt'], Sku: ['BigInt'], Quantity: ['IntN',2],
+      Code: ['NVarChar',100], Active: ['BitN',1]
+    }[name] ?? (opt ? ['IntN',4] : ['Int']);
+    return [name, type, opt, len, precision, scale];
+  });
+}
+const errors = [];
+session.on('errorMessage', info => errors.push(info.number));
+session.on('error', err => errors.push(err.code));
+function value({metadata, value}) {
+  if (value === null) return null;
+  if (metadata.type.name === 'BigInt') {
+    assert.notEqual(typeof value, 'number');
+    return String(value);
+  }
+  return metadata.type.name === 'DecimalN' ? value.toFixed(metadata.scale) : value;
+}
+const sorted = rows => rows.sort(([a],[b]) => (a ?? -Infinity) - (b ?? -Infinity));
+async function read(item, connection=session) {
+  const op = item.id.slice(0,3), meta = [], rows = [], done = [];
+  const start = performance.now();
+  const result = await new Promise(resolve => {
+    const cmd = new Request(sql[op], (err,n) => resolve({error:err?.number,n}));
+    cmd.on('columnMetadata', cols => meta.push(cols.map(c =>
+      [c.colName,c.type.name,Boolean(c.flags & 1),c.dataLength,c.precision,c.scale])));
+    cmd.on('row', cols => rows.push(cols.map(value)));
+    cmd.on('done', (n,m) => done.push(['plain', n,m]));
+    cmd.on('doneInProc', (n,m) => done.push(['in',n,m]));
+    cmd.on('doneProc', (n,m,s) => done.push(['proc',n,m,s]));
+    cmd.addParameter('n', TYPES.Int, item.args.at(-1));
+    if (op === 'R12') cmd.addParameter('unit',TYPES.SmallInt,item.args[0]);
+    connection.execSql(cmd);
+  });
+  const micros = Math.max(1,Math.round((performance.now()-start)*1000));
+  if (mode === 'baseline') {
+    assert.equal(result.error,50001);
+    assert.deepEqual(errors.splice(0),[50001]);
+    assert.equal(rows.length,0);
+    return {id:item.id,error:result.error};
+  }
+  assert.deepEqual(errors,[],item.id);
+  assert.equal(result.error,undefined);
+  assert.deepEqual(meta,[expected(op)],item.id);
+  assert.deepEqual(op >= 'R22' ? sorted(rows) : rows,item.rows,item.id);
+  assert.equal(result.n,rows.length);
+  assert.deepEqual(done,[['in',rows.length,true],['proc',undefined,false,0]]);
+  return mode === 'bench' ? micros : {id:item.id,verifiedRows:rows.length,metadata:true,done};
+}
+
+async function bench() {
+  assert.equal(input.id.slice(0,3),code.slice(0,3));
+  const lines = createInterface({input:process.stdin})[Symbol.asyncIterator]();
+  async function barrier(signal, response) {
+    console.log(signal);
+    assert.equal((await lines.next()).value,response);
+  }
+  const pool = [session];
+  while (pool.length < Number(threads)) {
+    const {session: worker} = await import('./connection92.mjs?worker=' + pool.length);
+    worker.on('errorMessage', info => errors.push(info.number));
+    worker.on('error', err => errors.push(err.code));
+    await new Promise((resolve, reject) => worker.connect(err=>err ? reject(err) : resolve()));
+    pool.push(worker);
+  }
+  const samples = pool.map(() => []);
+  async function loop(seconds, timed) {
+    const start = performance.now();
+    await Promise.all(pool.map(async (connection,i) => {
+      do {
+        const us = await read(input,connection);
+        if (timed) samples[i].push(us);
+      } while (performance.now()-start < seconds*1000);
+    }));
+    return Math.round((performance.now()-start)*1000);
+  }
+  await Promise.all(pool.map(worker => read(input,worker)));
+  await barrier('READY','GO');
+  await loop(+warm,false);
+  await barrier('WARMED','MEASURE');
+  const elapsed_us = await loop(+measure,true);
+  await barrier('FINISHED','DUMP');
+  console.log(JSON.stringify({elapsed_us,samples_us:samples.flat(),workers:samples.map(a=>a.length)}));
+  for (const c of pool.slice(1)) c.close();
+  await lines.return();
+}
+try {
+  await new Promise((resolve,reject) => session.connect(e=> e ? reject(e) : resolve()));
+  if (mode === 'bench') await bench();
+  else for (const item of input.cases) console.log(JSON.stringify(await read(item)));
+} finally {
+  session.close();
+}

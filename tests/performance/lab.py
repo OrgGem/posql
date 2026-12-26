@@ -1,0 +1,143 @@
+"""Private posql-bench bridge. Only provisions disposable PostgreSQL/TLS and external clients."""
+from contextlib import ExitStack, redirect_stdout
+from decimal import Decimal
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"clients/orm"))
+import fixture94 as fx
+import fixture93
+import g91
+import g92
+import g7_load
+import g5_load
+from g91 import require
+from load import gateway, startup, gateway_cpu_seconds, rss_peak_kib
+from smoke import admin, monitor, postgres, running
+
+
+def emit(**values):
+    print(json.dumps(values, separators=(",", ":"), allow_nan=False), file=sys.__stdout__, flush=True)
+
+
+def expected(cid, folder, item):
+    code = item["code"][:3]
+    target = folder / (code + ".json")
+    if not target.exists():
+        sql = (fx.FIXTURES / (code.lower()+".sql")).read_text()
+        n = item["n"]
+        params = "smallint,int" if code == "R12" else "int"
+        args = [-32768, 6] if code == "R12" else [4 if code == "R06" else n]
+        require(all(type(x) is int for x in args), "integer fixture expected")
+        # Retain SELECT order for the independent reference. Decimal and
+        # bigint values cross JSON as strings, never as a JS floating-point SKU.
+        raw = admin(cid, f"""
+            BEGIN READ ONLY; SET LOCAL ROLE posql_reader;
+            SET LOCAL search_path=pg_catalog,public;
+            PREPARE ref({params}) AS SELECT COALESCE(json_agg(r),'[]')
+              FROM ({sql}) r;
+            EXECUTE ref({','.join(map(str,args))}); COMMIT;
+        """)
+        def unpack(fields):
+            return [str(v) if isinstance(v, Decimal) or k in ("sku", "wide") else v for k, v in fields]
+        rows = json.loads(raw, parse_float=Decimal, object_pairs_hook=unpack)
+        if code >= "R22":
+            rows.sort(key=lambda v: (v[0] is not None, v[0]))
+        require(len(rows) == item["rows"], "unexpected reference count "+code)
+        if code == "R20":
+            require(sum(r[1] for r in rows) == item["orders"], "partial group input")
+        if code == "R24":
+            require(rows.count([None]) == 101, "lost duplicate nulls")
+        if code in ("R06","R12"):
+            fixture = g92.inventory() if code == "R06" else fixture93.inventory()
+            case = next(x for x in fixture["cases"] if x["id"] == ("R06.02" if code == "R06" else "R12.04"))
+            require(rows == case["rows"] and args == case["args"], "legacy oracle mismatch")
+        target.write_text(json.dumps(dict(id=code, args=args, rows=rows),ensure_ascii=False))
+    return target
+
+
+def checkpoint(client, token):
+    require(startup(client) == token, "missing barrier "+token)
+
+
+def measure(cid, observer, pg, cert, creds, folder, item):
+    path = expected(cid, folder, item)
+    code, mode = item["code"], item["client"]
+    workers, warm, duration = item["sessions"], item["warm"], item["duration"]
+    args = [str(workers), str(warm), str(duration), path]
+    port = None
+    require(g7_load.lab.sessions(observer) == 0, "leaked session on entry")
+    with ExitStack() as stack:
+        if item["side"] == "pg":
+            env = pg
+            cmd = [sys.argv[1], "postgres", code, *args]
+            server = None
+        else:
+            catalog = fx.CATALOG if item["format"] == 4 else fixture93.CATALOG
+            settings = pg | {"POSQL_SQL_PROFILE":"catalog-v1", "POSQL_CATALOG_FILE":str(catalog)}
+            server, env = stack.enter_context(gateway(settings, creds, cert, binary=item["binary"], secure=True))
+            port = int(server.stdout.readline().strip().rsplit(":",1)[1])
+            cmd = (["node", g91.TEDIOUS.with_name("g94.mjs"), path, "bench", code,
+                    str(warm), str(duration), str(workers)] if mode == "tedious"
+                   else ["dotnet", g91.CLIENT, "bench94", mode, code, *args])
+        start = time.monotonic()
+        with running(cmd, env | {"TZ":"UTC"}) as client:
+            checkpoint(client, "READY")
+            setup_ms = int((time.monotonic()-start)*1000)
+            pids = g7_load.tls_sessions(observer, workers)
+            emit(phase="warmup")
+            g5_load.send(client, "GO")
+            checkpoint(client, "WARMED")
+            before = g5_load.metrics(port) if port else {}
+            process = server or client
+            emit(phase="measure")
+            cpu = gateway_cpu_seconds(process)
+            started = time.monotonic()
+            g5_load.send(client, "MEASURE")
+            checkpoint(client, "FINISHED")
+            spent = time.monotonic()-started
+            cpu_us = round((gateway_cpu_seconds(process)-cpu)*1_000_000)
+            rss = rss_peak_kib(process)
+            require(spent >= duration - .002, "measurement shorter than requested")
+            require(g7_load.tls_sessions(observer, workers) == pids, "backend changed")
+            emit(phase="verify")
+            after = g5_load.metrics(port) if port else {}
+            raw, _ = client.communicate("DUMP\n",timeout=40)
+            require(client.returncode == 0, "worker failure")
+            result = json.loads(raw)
+        cleanup = g7_load.cleanup(observer,pids,port)
+        count = len(result["samples_us"])
+        if port:
+            for name, goal in (("queries_started_total",count),("rows_total",count*item["rows"]),
+                               ("queries_failed_total",0),("queries_rejected_total",0),
+                               ("query_duration_seconds_count",count)):
+                key="posql_"+name
+                require(after[key]-before[key] == goal, "counter mismatch: "+key)
+        result.update(setup_ms=setup_ms, cleanup_us=round(cleanup*1_000_000), rss_kib=rss,
+                      cpu_us=cpu_us, sessions_after=0, locks_after=0,
+                      verified_rows=count*item["rows"], oracle=hashlib.sha256(path.read_bytes()).hexdigest())
+        emit(result=result)
+
+
+def main():
+    scale = int(sys.argv[2])
+    with tempfile.TemporaryDirectory() as temp, postgres(parallel_lab=True) as (cid, pg):
+        folder = Path(temp)
+        pg, cert, tds, login = g7_load.secure_pg(cid, pg, folder)
+        fx.install(cid, orders=scale)
+        require(admin(cid, "SHOW server_version_num") == "170012", "expected PG 17.12")
+        with monitor(cid) as observer:
+            emit(phase="ready")
+            for line in sys.stdin:
+                item = json.loads(line)
+                require(item["orders"] == scale, "wrong scale")
+                measure(cid, observer, pg, cert, tds | login, folder, item)
+
+
+if __name__ == "__main__":
+    with redirect_stdout(sys.stderr):
+        main()

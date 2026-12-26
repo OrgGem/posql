@@ -28,7 +28,7 @@ static class ProductReads
 {
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     record Input(string Id, JsonElement[] Args, JsonElement Rows);
-    record Query(string[] Columns, string[] Params);
+    internal record Query(string[] Columns, string[] Params);
     static readonly Dictionary<string, (string Type, bool Nullable)> Schema = new()
     {
         ["Id"] = ("int",false), ["Sku"] = ("bigint",false), ["Tier"] = ("tinyint",false),
@@ -76,7 +76,7 @@ static class ProductReads
         _ => value
     };
 
-    static async Task<List<object?[]>> Linq(Lab db, string op, JsonElement[] args, string[] columns)
+    internal static async Task<List<object?[]>> Linq(Lab db, string op, JsonElement[] args, string[] columns)
     {
         var products = db.Set<Product>().AsNoTracking();
         async Task<List<object?[]>> Read<T>(IQueryable<T> query)
@@ -170,7 +170,7 @@ static class ProductReads
         }
     }
 
-    static async Task<List<object?[]>> DapperRead(SqlConnection sql, string op, Query query,
+    internal static async Task<List<object?[]>> DapperRead(SqlConnection sql, string op, Query query,
         JsonElement[] args, Capture capture)
     {
         var (projection, predicate) = op switch {
