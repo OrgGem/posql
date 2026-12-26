@@ -2,6 +2,7 @@
 //! Only the current source and (for explicit FK equality) its direct parent
 //! are visible during resolution. No AST or source aliases reach emission.
 mod condition;
+mod cte;
 mod emit;
 
 use super::{Bindings, Comparison, Relation, identifier, relational, typed};
@@ -48,7 +49,12 @@ pub(in crate::catalog) fn compile(
             order: vec![],
         },
     };
-    resolver.select(query, None)?;
+    let previous = query
+        .with
+        .as_ref()
+        .map(|w| resolver.definitions(w))
+        .transpose()?;
+    resolver.select(query, Entry::Root(previous))?;
     let plan = resolver.plan;
     if !plan.graph.valid_shape() {
         return Err(UNSUPPORTED);
@@ -89,6 +95,14 @@ struct Parent<'q> {
     key: Option<ScopeField>,
 }
 
+// CTEs see only the immediately preceding definition. A child can
+// instead see one explicitly qualified parent. These modes never mix.
+enum Entry<'q> {
+    Root(Option<&'q str>),
+    Cte(Option<&'q str>),
+    Child(Parent<'q>),
+}
+
 struct Block<'q> {
     local: Local<'q>,
     parent: Option<Parent<'q>>,
@@ -124,36 +138,70 @@ impl Resolver<'_, '_> {
         &mut self.plan.graph.scopes[id as usize]
     }
 
-    fn select<'q>(&mut self, query: &'q Query, parent: Option<Parent<'q>>) -> Result<u8> {
+    fn select<'q>(&mut self, query: &'q Query, entry: Entry<'q>) -> Result<u8> {
         let id = self.plan.graph.scopes.len();
-        if id >= ScopedPlan::MAX_SCOPES || (parent.is_some() && query.order_by.is_some()) {
+        if id >= ScopedPlan::MAX_SCOPES
+            || (!matches!(entry, Entry::Root(_)) && query.order_by.is_some())
+            || query.limit_clause.is_some()
+            || query.fetch.is_some()
+        {
             return Err(UNSUPPORTED);
         }
-        let id = id as u8;
-        let select = crate::simple_select(query)?;
+        let (parent, previous, usage) = match entry {
+            Entry::Cte(previous) => (None, previous, ScopeUse::Cte),
+            Entry::Root(previous) => (None, previous, ScopeUse::Root),
+            Entry::Child(parent) => {
+                if self
+                    .plan
+                    .graph
+                    .scopes
+                    .first()
+                    .is_some_and(|s| s.usage == ScopeUse::Cte)
+                {
+                    return Err(UNSUPPORTED);
+                }
+                // Child usage is finalized below, after resolving the edge.
+                (Some(parent), None, ScopeUse::Root)
+            }
+        };
+        let body = if matches!(entry, Entry::Root(Some(_))) {
+            crate::query_body_with(query)?
+        } else {
+            crate::query_body(query)?
+        };
+        let sqlparser::ast::SetExpr::Select(select) = body else {
+            return Err(UNSUPPORTED);
+        };
+        let groups = crate::validate_select(select)?;
         let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
             return Err(UNSUPPORTED);
         };
         if !joins.is_empty()
             || select.top.is_some()
+            || select.distinct.is_some()
+            || select.having.is_some()
             || (parent.is_some() && select.projection.len() != 1)
+            || (!groups.is_empty() && (usage != ScopeUse::Cte || groups.len() != 1))
         {
             return Err(UNSUPPORTED);
         }
-        let source = Relation::parse(self.catalog, relation)?;
-        let local = Local {
-            id,
-            alias: source.alias.ok_or(UNSUPPORTED)?,
+        let id = id as u8;
+        let (alias, source) = if let Some(name) = previous {
+            (cte::reference(relation, name)?, ScopeSource::Cte(id - 1))
+        } else {
+            let base = Relation::parse(self.catalog, relation)?;
+            self.plan.graph.tables.push(base.table.id);
+            (base.alias.ok_or(UNSUPPORTED)?, ScopeSource::Table(id))
         };
+        let local = Local { id, alias };
         let mut block = Block {
             local,
             parent,
             edge: None,
         };
-        self.plan.graph.tables.push(source.table.id);
         self.plan.graph.scopes.push(SelectScope {
-            usage: ScopeUse::Root, // finalized after checking the child edge
-            source: ScopeSource::Table(id),
+            usage,
+            source,
             outputs: vec![],
             inputs: vec![],
             slots: vec![],
@@ -173,6 +221,9 @@ impl Resolver<'_, '_> {
         }
         if let Some(expr) = &select.selection {
             self.plan.filters[id as usize] = Some(self.condition(&mut block, expr, 1)?);
+        }
+        if usage == ScopeUse::Cte {
+            self.group(local, groups)?;
         }
         if let Some(parent) = parent {
             self.scope_mut(id).usage = ScopeUse::Child {
@@ -218,6 +269,12 @@ impl Resolver<'_, '_> {
             {
                 self.aggregate(local, expr)?
             }
+            None if self.scope(local.id).usage == ScopeUse::Cte
+                && matches!(expr, Expr::Function(_)) =>
+            {
+                alias.ok_or(UNSUPPORTED)?;
+                self.aggregate(local, expr)?
+            }
             None if let Expr::Subquery(query) = expr => {
                 alias.ok_or(UNSUPPORTED)?;
                 let parent = Parent {
@@ -225,7 +282,7 @@ impl Resolver<'_, '_> {
                     op: SubqueryOp::ScalarSelect,
                     key: None,
                 };
-                ScopeValue::Scalar(self.select(query, Some(parent))?)
+                ScopeValue::Scalar(self.select(query, Entry::Child(parent))?)
             }
             _ => {
                 let (field, source) = self.field(local, expr)?;
@@ -268,8 +325,17 @@ impl Resolver<'_, '_> {
     }
 
     fn lookup(&self, id: u8, name: &str) -> Option<(ScopeField, Column)> {
-        let ScopeSource::Table(i) = self.scope(id).source else {
-            return None;
+        let i = match self.scope(id).source {
+            ScopeSource::Table(i) => i,
+            ScopeSource::Cte(i) => {
+                let (ordinal, output) = self
+                    .scope(i)
+                    .outputs
+                    .iter()
+                    .enumerate()
+                    .find(|(_, o)| o.column.name.eq_ignore_ascii_case(name))?;
+                return Some((ScopeField::Cte(ordinal as u8), output.column.clone()));
+            }
         };
         let table = self.catalog.by_id(self.plan.graph.tables[i as usize])?;
         let field = table.column(name)?;
