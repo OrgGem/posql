@@ -20,11 +20,11 @@ pub(super) fn resolve<'a>(
 ) -> Result<ResolvedPlan<'a>> {
     let select = select_shape(query)?;
     let (scope, join) = Scope::new(catalog, &select.from)?;
-    let mut binds = Bindings::new(params, catalog.format() == 3);
+    let mut binds = Bindings::new(params, matches!(catalog.format(), 3 | 4));
     // TOP is syntactically first, OFFSET/FETCH last. PG placeholder numbers
     // follow first use in T-SQL even when LIMIT precedes OFFSET in PG.
     let top = select.top.as_ref().map(|top| binds.top(top)).transpose()?;
-    let typed_exprs = catalog.format() == 3;
+    let typed_exprs = matches!(catalog.format(), 3 | 4);
     let projection = scope.project(&select.projection, catalog.format(), &mut binds)?;
     let mut predicates = Vec::new();
     if let Some(expr) = &select.selection {
@@ -299,7 +299,7 @@ impl<'a, 'q> Scope<'a, 'q> {
                     }
                     binds.budget.charge(1)?;
                     (Output::Mapped(field), alias.unwrap_or(&field.column.name))
-                } else if format == 3 && self.joined.is_none() {
+                } else if matches!(format, 3 | 4) && self.joined.is_none() {
                     let name = alias.ok_or(UNSUPPORTED)?;
                     (Output::Computed(self.scalar(expr, binds, 1)?), name)
                 } else {

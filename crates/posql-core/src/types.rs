@@ -181,6 +181,13 @@ pub enum ComputeOp {
     IsNull,
     Add,
     Subtract,
+    Sum,
+    Avg,
+    Min,
+    Max,
+    Count,
+    SumOrZero,
+    Set,
 }
 
 #[cfg(test)]
