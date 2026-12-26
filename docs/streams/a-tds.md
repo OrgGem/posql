@@ -25,8 +25,22 @@
 | A92.2 · Ngày 3–5 | Đã kiểm Rust và bản ghép | Khai báo và TYPE_INFO từ A92.1 | Giải mã int và nvarchar có kiểu kể cả NULL, kiểm byte và lỗi trước PG | R04 |
 | A92.3 · Ngày 6–8 | Đã kiểm Rust và bản ghép | B giao cột kết quả, C giao hàng và lỗi | Đối chiếu COLMETADATA, ROW và token kết thúc với D | R05, R06 |
 | A92.4 · Ngày 9–11 | Đã kiểm Rust và bản ghép | B kiểm bản mới, C xác nhận COMMIT | Nạp lại, rút phiên cũ và giao D lịch kiểm tranh chấp | SIGHUP, ATTENTION, SIGTERM |
+| A93.1–A93.4 | Kế hoạch, chưa chạy | D giao kiểu và mẫu RPC, B giao schema, C giao hàng và lỗi | [Bind, byte TDS và vòng đời phiên](#bàn-giao-g93) | R01–R14 và các nhóm kiểm riêng |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.3
+
+**Đề xuất, chưa triển khai.** Theo [giới hạn G9.3](../g9.3.md#giới-hạn-kế-hoạch-và-review) và [ADR 0009](../decisions/0009-g93.md), A sẽ phát triển bằng Rust trên `g93/a-tds` từ SHA kế hoạch D chốt. Chỉ đọc `review/g93/a-tds`. Giao kết quả cho D ghép trên `g93/integration`. Hoãn PERF-08 và 207 đường, staging mở 0/11.
+
+| Việc | Đầu vào và thay đổi dự kiến | Kiểm thử và bàn giao |
+|---|---|---|
+| A93.1 · S0 | Từ `TypeSpec` của D và phiên bản catalog của B, chọn decoder trong [config.rs](../../crates/posql-server/src/config.rs) và [main.rs](../../crates/posql-server/src/main.rs). Đối chiếu [mẫu LINQ](../g9.3/linq.md) với RPC thực của hai driver. Trong [rpc.rs](../../crates/posql-tds/src/rpc.rs), phân biệt dấu phẩy của `decimal(12, 2)` với dấu ngăn tham số | RPC-93, LIMIT-93, R01–R06. Giao B tên, kiểu, cỡ và giá trị kể cả NULL. Giao D khai báo và TYPE_INFO đã lọc. Giữ format 1–2, trần RPC 128 KiB và 32 bind của catalog. Sai kiểu đủ khung trả 50001 trước PG, lệnh kế vẫn chạy. Khung bị cắt phải đóng |
+| A93.2 · S1–S2 | Ghép [RPC](../../crates/posql-server/src/typed_rpc.rs) và [phản hồi](../../crates/posql-tds/src/response.rs) theo schema B, hàng từ C. Tách INTN và BITN khỏi dạng cố định. Kiểm dấu, precision, scale và độ rộng DECIMALN, NUMERICN | R07, R11, R12 rồi R08. Giao C và D vector NUM-93 cho biên nguyên, NULL và 38 chữ số qua Rust, PG và giải mã byte độc lập. Kiểm nhãn, nullable của CAST, CASE, COALESCE cả khi rỗng |
+| A93.3 · S3–S5 | Mở lần lượt DATE, DATETIME2(0..6), GUID, VARBINARY, NVARCHAR theo cỡ, REAL và FLOAT(53). Phối hợp C kiểm miền, D kiểm kiểu client | R09, R10, R13, R14. TIME-93, BYTES-93, NUM-93 kiểm hai múi giờ, thứ tự byte GUID, NULL khác rỗng, đơn vị UTF-16 và số hữu hạn đúng bề rộng. RPC-93 kiểm từng kiểu và SQLBatch chiếu 13 cột cho sáu hàng hoặc tập rỗng |
+| A93.4 · S6 | C xác nhận COMMIT trước [công bố catalog](../../crates/posql-server/src/reload.rs). [stream.rs](../../crates/posql-server/src/stream.rs) chuyển hủy cho C khi ATTENTION, mất kết nối hoặc hết hạn rút phiên | LIVE-93 và STREAM-93. Giao D thứ tự token khi bật hoặc tắt NOCOUNT, dấu mốc epoch, lỗi muộn 50002, trạng thái đóng và dọn PG. Thử ranh giới 1.000 hàng, 1 MiB, client chậm, SIGHUP và SIGTERM. Tách mô phỏng hết hạn khỏi quan sát qua TLS |
+
+**Dừng ghép** nếu bind mất kiểu, byte hoặc metadata sai dù tập rỗng, gửi DONE thành công sau lỗi, trộn epoch hay còn phiên PG sau dọn. Gửi D mã [ca nghiệm thu](../g9.3/acceptance.md), SHA, driver, giai đoạn và sai khác đầu tiên để chạy lại cùng B/C.
 
 ## Bàn giao G9.2
 

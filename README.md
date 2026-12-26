@@ -1,8 +1,10 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
-**Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Tình hình đồng bộ review](docs/status.md#đồng-bộ-review-g92)
+**Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
 **[G9.2 · Truy vấn đọc bằng Rust](docs/g9.2/results.md).** PoSQL nhận TDS qua TLS, phân giải T-SQL theo catalog và truy vấn PostgreSQL bằng tham số. EF Core LINQ, Dapper và Tedious đã đọc đúng 84/84 biến thể trong lab, gồm tra cứu, phân trang, lọc tên, `COUNT(*)` và `INNER` hoặc `LEFT JOIN` theo một khóa ngoại đã khai báo. [Cách chạy](docs/g9.2/runbook.md) · [Kiến trúc](docs/architecture.md) · [Bàn giao](docs/status.md#bàn-giao-g92).
+
+**[Kế hoạch G9.3](docs/g9.3.md)** mở rộng kiểu, điều kiện và phép chiếu trong sáu crate Rust. [Tám lệnh do EF Core sinh](docs/g9.3/linq.md) và [32 ca mới](docs/g9.3/cases.json) dùng để thiết kế. Chưa triển khai format 3. [Phân công A–D](docs/status.md#bàn-giao-g93) · [Tiêu chí nghiệm thu](docs/g9.3/acceptance.md).
 
 **Trước khi sử dụng với ứng dụng** hãy kiểm tra quy tắc so chuỗi. Catalog mẫu phân biệt hoa thường, dấu và cách mã hóa Unicode, chỉ bỏ dấu cách U+0020 cuối chuỗi khi so bằng. Nếu ứng dụng đang dùng collation không phân biệt hoa thường của SQL Server, kết quả có thể khác. Chỉ bật `text_ops = "eq_cs_as_space"` cho cột đã xác nhận quy tắc này.
 

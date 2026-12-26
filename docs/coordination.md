@@ -2,7 +2,7 @@
 
 ## Điều phối G9
 
-**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.2](status.md#đồng-bộ-review-g92). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
+**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.3](status.md#đồng-bộ-review-g93) và [kết quả đồng bộ G9.2](status.md#đồng-bộ-review-g92). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
 
 [Hướng sản phẩm](roadmap.md) · [Lịch theo chức năng](g9.md) · [Bằng chứng ban đầu](g9/baseline.md) · [Cấu trúc Rust](architecture.md#g9--kiến-trúc-rust)
 
@@ -13,9 +13,18 @@
 | G9.0 | D giao câu lệnh tổng hợp, phiên bản driver, dữ liệu kỳ vọng, trạng thái khởi tạo và lỗi. A lập danh sách token và lệnh SET | B/C xác định ranh giới giữa từ chối ở RPC, compiler, kiểm quyền, PG và giải mã |
 | G9.1 | B giao snapshot khởi động, kiểu Rust và kế hoạch đọc. C xác nhận ánh xạ và quyền. A kiểm khởi tạo Tedious và metadata | D kiểm R01–R03 trên ba client, thêm bảng khác và ca từ chối. Không thay LINQ bằng SQL tay |
 | G9.2 | A/B/C giao bind chuỗi, JOIN, COUNT, đổi catalog còn phiên cũ | D kiểm R01–R06, thay schema, thu hồi quyền và hoàn tác cấu hình |
-| G9.3–5 | A/B/C mở từng hàng của [ma trận](g9/coverage.md) | D kiểm đủ giá trị, kiểu, lỗi, hủy, dọn và ca ngoài phạm vi trước khi mở hàng kế |
+| [G9.3](g9.3.md) | D khóa kiểu và dữ liệu, A/B/C giao từng họ kiểu, cây biểu thức và chứng minh miền vật lý | D kiểm R01–R14, điều kiện dừng theo S0–S6 và đường lui về format 2 |
+| G9.4–5 | A/B/C mở từng hàng của [ma trận](g9/coverage.md) | D kiểm đủ giá trị, kiểu, lỗi, hủy, dọn và ca ngoài phạm vi trước khi mở hàng kế |
 
 Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
+
+### CHG-010
+
+**Đề xuất G9.3** · [v0.10](contracts.md#v010--chg-010) · [ADR 0009](decisions/0009-g93.md) · [Thứ tự ghép](g9.3.md#trình-tự-ghép) · [Bàn giao](status.md#bàn-giao-g93). Thay đổi ảnh hưởng sáu crate Rust. D ghi SHA kế hoạch được duyệt và commit chuyển giao diện vào bảng chung trước khi triển khai từng họ kiểu.
+
+- D sở hữu kiểu logic, giá trị có thể NULL, xuất xứ biểu thức, workspace và lockfile. A xác nhận khả năng biểu diễn cả hai chiều của kiểu TDS. B xác nhận luật phân giải, suy kiểu, ngữ nghĩa NULL và SQL đích. C xác nhận OID, typmod, ràng buộc và chi phí mỗi hàng. Cần cả bốn xác nhận trước khi bật một phép mới.
+- Khi bàn giao ghi mã việc, mã ca, SHA nguồn và phụ thuộc, phiên bản và digest catalog, kiểu vào, kiểu ra, lệnh tái hiện, kết quả mong đợi và quan sát, bằng chứng và chủ trì bước kế. Nếu lỗi, nêu tầng phát hiện đầu tiên. Duy trì dữ liệu tổng hợp, không ghi thông tin đăng nhập hoặc truy vấn thật.
+- D chặn ghép khi thay đổi hành vi format cũ, thiếu metadata lúc rỗng, mất chính xác hoặc thiếu bằng chứng kiểm miền. Khi cần thay đổi quy tắc, sửa ADR, bộ ca và hợp đồng trước, ghi các ca phải chạy lại. Không tự thay mẫu số khi một driver từ chối. Quay về binary và cấu hình G9.2 nếu không đạt [BACK-93](g9.3/acceptance.md#các-nhóm-bắt-buộc-ngoài-180-ca).
 
 ### CHG-009
 

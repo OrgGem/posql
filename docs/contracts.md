@@ -1,8 +1,12 @@
-# Hợp đồng tích hợp Rust v0.8
+# Hợp đồng tích hợp Rust v0.9
 
 **Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ mặc định là `customers-v1`.
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
+
+## v0.10 · CHG-010
+
+**Đề xuất, chưa có hiệu lực.** [G9.3](g9.3.md) thêm lựa chọn TOML format 3 cho `catalog-v1`. Theo [ADR 0009](decisions/0009-g93.md), giữ thông tin độ dài, precision, scale và khả năng NULL từ khai báo RPC đến metadata kết quả. `QueryPlan` ghi chữ ký từng slot, nguồn biểu thức và cột phụ thuộc, kể cả khi chỉ dùng để lọc. PostgreSQL phải xác minh kiểu và miền dữ liệu trước khi đọc. Chỉ bật từng họ kiểu theo [CHG-010](coordination.md#chg-010) sau khi kiểm trên cả ba client. [v0.9](#v09--chg-009) vẫn là hợp đồng của G9.2. Đổi phiên bản format cần khởi động lại.
 
 ## v0.9 · CHG-009
 

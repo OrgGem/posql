@@ -2,7 +2,7 @@
 
 **Hướng sản phẩm đã chốt ngày 25-12-2026.** PoSQL là dịch vụ độc lập bằng **Rust** nhận TDS và T‑SQL từ ứng dụng hiện có, dùng PostgreSQL làm nơi lưu trữ. Mục tiêu dài hạn là thay endpoint SQL Server theo phạm vi nghiệp vụ được chứng minh. Cần công bố rõ tính năng đã kiểm, tính năng khác ngữ nghĩa và phần còn thiếu. Chưa có căn cứ công bố tỷ lệ tương thích SQL Server tổng quát.
 
-**26-12-2026 · [Bản ghép G9.2](g9.2/results.md).** `catalog-v1` format 2 đã kiểm 18 tổ hợp qua ba client trên schema lab. [G9.3](g9.md) dự kiến mở dần họ kiểu, biểu thức và ép kiểu. Các đường ghi, thủ tục và công cụ quản trị còn ở các mốc riêng.
+**26-12-2026 · [Bản ghép G9.2](g9.2/results.md).** `catalog-v1` format 2 đã kiểm 18 tổ hợp qua ba client trên schema lab. [G9.3](g9.3.md) dự kiến thêm tám nghiệp vụ đọc Products, mở dần các kiểu, biểu thức và phép ép kiểu qua bốn luồng Rust. [Giới hạn còn lại](decisions/0009-g93.md#giới-hạn-còn-lại) cần quyết định riêng. Các đường ghi, thủ tục và công cụ quản trị còn ở các mốc riêng.
 
 ## Ranh giới công nghệ
 

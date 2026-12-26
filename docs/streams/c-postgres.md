@@ -22,8 +22,22 @@
 | C81 | Đã kiểm chức năng trên `44854f0` | Hằng dùng chung của D, SQL của B, bộ ghi của A | [G8.1](../g8.1/postgres.md) · Kiểm giới hạn đầu ra, lỗi muộn, băm SQL và chi phí PG | LIMIT-81, LOG-81, PROOF-81, DATA-08, PLAN-08, REG-08, LOAD-08, PERF-08 |
 | C91 | Đã kiểm bản ghép `4271fb7` | Catalog TOML của B/D, tham số int và metadata từ B | [Đọc một bảng](../g9.md) · Kiểm vai trò, cấu trúc và OID khi có khóa. Giữ nguyên hợp đồng G8.1 cho hai hồ sơ cũ | R01–R03, Regions, quyền và độ đúng khi dùng lại statement |
 | C92 | Đã kiểm PG 17.12 và bản ghép | Kiểu bind của D, kế hoạch có nguồn của B, vòng đời phiên của A | [G9.2](../g9.2.md) · Bind chuỗi, đếm, nối hai bảng, xác minh trước khi đổi catalog | R04–R06, nạp lại, thu hồi quyền và hủy |
+| C93.1–C93.4 | Kế hoạch, chưa chạy | Kiểu dùng chung của D, catalog và biểu thức của B, quy tắc truyền hàng của A | [G9.3](../g9.3.md) · Kiểm miền, bind, nguồn kết quả, cache và dọn giao dịch | R01–R14, MAP-93, PG-93, CACHE-93, LIVE-93, STREAM-93 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.3
+
+**Kế hoạch Rust, chưa triển khai.** [Giới hạn G9.3](../g9.3.md#giới-hạn-kế-hoạch-và-review) · [ADR 0009](../decisions/0009-g93.md) · [Nghiệm thu](../g9.3/acceptance.md). Dự kiến tách `g93/c-postgres` từ SHA kế hoạch do D chốt. Chỉ đọc `review/g93/c-postgres`, xử lý góp ý trên nhánh nguồn.
+
+| Mã và ca | Công việc dự kiến và bàn giao |
+|---|---|
+| C93.1 · MAP-93 | Nhận TOML theo từng đợt từ B và DDL lab từ D. Trong [catalog.rs](../../crates/posql-postgres/src/catalog.rs), kiểm toàn bộ snapshot khi khởi động, kiểm readiness và nạp lại. Khi đọc, khóa bảng `ONLY` trong giao dịch chỉ đọc, xác minh quyền, OID, attnum, typmod và CHECK đã validate đúng cột, kể cả cột chỉ dùng để lọc. Giao B/D mẫu được duyệt và ca sai cột, `NOT VALID`, nới điều kiện |
+| C93.2 · NUM-93, TIME-93, BYTES-93 | Từ `TypeSpec` của D và [lệnh R07–R14](../g9.3/linq.md), tách kiểu lưu, bind và kết quả trong [lib.rs](../../crates/posql-postgres/src/lib.rs). Theo S1–S5 kiểm INT2 có hai miền, INT8, BOOL, NUMERIC chính xác tới 38 chữ số, ngày giờ dân sự, UUID, BYTEA, UTF-16 và số gần đúng hữu hạn. Giao A/D giá trị chuẩn, NULL, biên và ca tràn |
+| C93.3 · PG-93, CACHE-93 | Nhận nguồn cột, slot và phép tính từ B. Kiểm cả tập rỗng, phân biệt cột gốc với CAST, COALESCE, CASE. Trong [prepared.rs](../../crates/posql-postgres/src/prepared.rs), so dữ liệu và lượt prepare khi đổi giá trị, kiểu, n/p/s, biểu thức, OID và epoch. Giao B/D ca sai nguồn, mất quyền và khôi phục trên phiên đã đọc |
+| C93.4 · LIVE-93, STREAM-93 | Phối hợp A/D kiểm [giao dịch](../../crates/posql-postgres/src/transaction.rs) qua TLS với client chậm, ATTENTION, SIGHUP và SIGTERM. Kiểm 1.000/1.001 hàng, 1 MiB và 32 cột rộng. Giao A lỗi thực thi để trả 50002, D bằng chứng không có thành công giả, rollback hoặc loại kết nối và không còn phiên hay khóa PG sau dọn |
+
+**Điều kiện chuyển đợt.** C dự kiến chạy test Rust riêng với feature `catalog-lab` trên PG 17.12 qua TLS do D điều phối bằng `tests/clients/orm/pg93.py`. Dừng mở kiểu nếu chưa chứng minh được miền trước khi đọc, mất độ chính xác, sai metadata hoặc còn giao dịch treo. Giữ hồi quy format 1–2, hoãn PERF-08 và để mở staging 0/11.
 
 ## Bàn giao G9.2
 

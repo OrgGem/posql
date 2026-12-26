@@ -4,6 +4,8 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
+**[G9.3 · Format 3 đề xuất](../g9.3.md)** chia phạm vi kiểm thành [R07–R14](../g9.3/linq.md), [ca biên và từ chối](../g9.3/acceptance.md) và [phần còn mở](../decisions/0009-g93.md#giới-hạn-còn-lại). Chưa cộng điểm G9.3 vào độ phủ ứng dụng.
+
 **[G9.2 · Format 2](../g9.2/results.md)** đã kiểm thêm tham số nvarchar(n), lọc tên theo chính sách được duyệt, `COUNT(*)` và một quan hệ FK với INNER hoặc LEFT JOIN. [Quy tắc so bằng](../g9.2/runbook.md) phân biệt hoa thường và dấu. Các kiểu và phép toán bên dưới vẫn là mục tiêu mở rộng trừ phần đã có bằng chứng.
 
 **Đã kiểm trong [G9.1](results.md).** Một bảng, bind int, đầu ra int, nvarchar(50) và bit, tên có định danh, điều kiện số nguyên, TOP và OFFSET/FETCH. Ba client đạt R01–R03. Bit và bí danh của Regions được kiểm riêng qua SQLBatch của Tedious. Chưa mở bind chuỗi hoặc phép so sánh chuỗi. [Hợp đồng khả dụng](runbook.md) ghi rõ giới hạn.
