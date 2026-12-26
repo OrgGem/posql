@@ -172,7 +172,8 @@ fn reload_enabled(value: Option<&str>, surface: &QuerySurface) -> io::Result<boo
     match value {
         None | Some("0") => Ok(false),
         Some("1")
-            if cfg!(unix) && matches!(surface, QuerySurface::Catalog(s) if s.format() == 2) =>
+            if cfg!(unix)
+                && matches!(surface, QuerySurface::Catalog(s) if matches!(s.format(), 2 | 3)) =>
         {
             Ok(true)
         }
@@ -255,7 +256,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reload_is_opt_in_and_only_valid_for_format_two_on_unix() {
+    fn reload_is_opt_in_for_versioned_catalogs_on_unix() {
         let profile = Some(CATALOG_MAPPING_VERSION);
         let v1 = QuerySurface::load(profile, Some("../posql-catalog/src/lab.toml")).unwrap();
         let v2 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v2.toml")).unwrap();

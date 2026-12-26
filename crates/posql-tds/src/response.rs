@@ -2,7 +2,9 @@
 //! B_VARCHAR/US_VARCHAR which count UTF-16 code units.
 use super::transport::{HEADER, PACKET, header};
 use bytes::BufMut;
-use posql_core::{Column, Kind, MAX_COLUMNS, Value};
+#[cfg(test)]
+use posql_core::Kind;
+use posql_core::{Column, MAX_COLUMNS, Value};
 use std::borrow::Cow;
 use std::io::{self, Error, ErrorKind};
 use std::time::{Duration, Instant};
@@ -103,18 +105,7 @@ fn metadata(out: &mut Vec<u8>, columns: &[Column]) {
     for col in columns {
         out.put_u32_le(0);
         out.put_u16_le(u16::from(col.nullable));
-        match col.kind {
-            Kind::Int if !col.nullable => out.put_u8(0x38), // INT4
-            Kind::Int => out.extend([0x26, 4]),             // INTN
-            Kind::Bit if !col.nullable => out.put_u8(0x32), // BIT
-            Kind::Bit => out.extend([0x68, 1]),             // BITN
-            Kind::NVarChar => {
-                out.put_u8(0xe7);
-                out.put_u16_le(100);
-                out.extend(COLLATION);
-            }
-            _ => unreachable!("unavailable in legacy profiles"),
-        }
+        crate::scalar::type_info(out, col, &COLLATION);
         short_string(out, &col.name);
     }
 }
@@ -125,42 +116,7 @@ fn encode_row(out: &mut Vec<u8>, columns: &[Column], row: &[Value]) -> Result<()
         return Err("unexpected row width");
     }
     for (col, val) in columns.iter().zip(row) {
-        match (col.kind, val) {
-            (Kind::Int, Value::Int(i)) => {
-                if col.nullable {
-                    out.put_u8(4);
-                }
-                out.put_i32_le(*i);
-            }
-            (Kind::Int, Value::Null) if col.nullable => out.put_u8(0),
-            (Kind::Bit, Value::Bit(value)) => {
-                if col.nullable {
-                    out.put_u8(1);
-                }
-                out.put_u8(u8::from(*value));
-            }
-            (Kind::Bit, Value::Null) if col.nullable => out.put_u8(0),
-            // ASCII bytes each map to one UTF-16LE unit. Bound the fast path
-            // before scanning, even when an unchecked input is very long.
-            (Kind::NVarChar, Value::Text(s)) if s.len() <= 50 && s.is_ascii() => {
-                out.put_u16_le((s.len() * 2) as u16);
-                out.extend(s.bytes().flat_map(|b| [b, 0]));
-            }
-            (Kind::NVarChar, Value::Text(s)) => {
-                let mark = out.len();
-                out.put_u16_le(0);
-                for unit in s.encode_utf16().take(51) {
-                    out.put_u16_le(unit);
-                }
-                let size = out.len() - mark - 2;
-                if size > 100 {
-                    return Err("nvarchar(50) overflow");
-                }
-                out[mark..mark + 2].copy_from_slice(&(size as u16).to_le_bytes());
-            }
-            (Kind::NVarChar, Value::Null) if col.nullable => out.put_u16_le(0xffff),
-            _ => return Err("unexpected column value"),
-        }
+        crate::scalar::encode(out, col, val)?;
     }
     Ok(())
 }
@@ -238,9 +194,10 @@ impl<'a, W: AsyncWrite + Unpin> ResponseWriter<'a, W> {
     fn check_schema(&self, columns: &[Column]) -> io::Result<()> {
         if !self.columns.is_empty()
             || !(1..=MAX_COLUMNS).contains(&columns.len())
-            || columns
-                .iter()
-                .any(|c| c.name.len() > 128 && c.name.encode_utf16().take(129).count() > 128)
+            || columns.iter().any(|c| {
+                !c.kind.valid()
+                    || c.name.len() > 128 && c.name.encode_utf16().take(129).count() > 128
+            })
         {
             return Err(Error::new(ErrorKind::InvalidData, "invalid result schema"));
         }

@@ -149,8 +149,13 @@ async fn requests(
                 compiled();
                 posql_compiler::classify(*profile, q.rpc, &q.sql, &q.params)
             }),
-            QuerySurface::Catalog(catalog) if catalog.format() == 2 => {
-                tds::decode_catalog_typed(kind, &packet).and_then(|q| {
+            QuerySurface::Catalog(catalog) if matches!(catalog.format(), 2 | 3) => {
+                let decode = if catalog.format() == 3 {
+                    tds::decode_catalog_v3
+                } else {
+                    tds::decode_catalog_typed
+                };
+                decode(kind, &packet).and_then(|q| {
                     compiled();
                     if init(q.rpc, &q.sql) {
                         return Ok(Command::Session(SessionCommand::SetNoCount(false)));

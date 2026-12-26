@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+catalog-lab = []
+
 [dependencies]
 posql-core.workspace = true
 tokio.workspace = true
