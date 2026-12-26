@@ -171,7 +171,7 @@ static class ProductReads
     }
 
     internal static async Task<List<object?[]>> DapperRead(SqlConnection sql, string op, Query query,
-        JsonElement[] args, Capture capture)
+        JsonElement[] args, Capture capture, Action? firstRow = null)
     {
         var (projection, predicate) = op switch {
             "R07" => ("Id,Sku,Tier,Stock,Active", "Sku=@sku"),
@@ -190,7 +190,10 @@ static class ProductReads
         Metadata(reader,query.Columns);
         List<object?[]> rows = [];
         while (await reader.ReadAsync())
+        {
+            if (rows.Count == 0) firstRow?.Invoke();
             rows.Add(query.Columns.Select((name,i) => Normalize(reader.GetValue(i),name)).ToArray());
+        }
         if (await reader.NextResultAsync()) throw new InvalidOperationException("Unexpected additional result");
         return rows;
     }

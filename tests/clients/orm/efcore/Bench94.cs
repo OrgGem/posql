@@ -15,6 +15,13 @@ static class Bench94
         bool bag;
         Func<Task<List<object?[]>>> execute = null!;
         public readonly List<long> Samples = [];
+        public readonly List<long> First = [];
+        public long Cold { get; private set; }
+        long firstRead;
+
+        // Dapper uses a live reader. EF's ToListAsync has no first-row signal.
+        void FirstRow() => firstRead = Stopwatch.GetTimestamp();
+        static long Microseconds(TimeSpan time) => Math.Max(1, time.Ticks / TimeSpan.TicksPerMicrosecond);
 
         public async Task Open(string op, JsonElement[] args)
         {
@@ -28,6 +35,7 @@ static class Bench94
             }
             else await sql.OpenAsync();
 
+            Action onFirst = FirstRow;
             switch (op)
             {
                 case "R06":
@@ -35,14 +43,14 @@ static class Bench94
                     capture.Operation = left.Op;
                     execute = linq
                         ? () => RelationalReads.Linq(db!, left)
-                        : () => RelationalReads.DapperRead(sql, left);
+                        : () => RelationalReads.DapperRead(sql, left, onFirst);
                     break;
                 case "R12":
                     var product = new ProductReads.Query(["Id","Wide","Quantity","State"], ["unit","n"]);
                     capture.Products = product.Columns;
                     execute = linq
                         ? () => ProductReads.Linq(db!, op, args, product.Columns)
-                        : () => ProductReads.DapperRead(sql, op, product, args, capture);
+                        : () => ProductReads.DapperRead(sql, op, product, args, capture, onFirst);
                     break;
                 default:
                     int n = args.Single().GetInt32();
@@ -51,13 +59,14 @@ static class Bench94
                     bag = OrderReads.Bag(op);
                     execute = linq
                         ? () => OrderReads.Linq(db!, op, n)
-                        : () => OrderReads.DapperRead(sql, op, n, capture);
+                        : () => OrderReads.DapperRead(sql, op, n, capture, onFirst);
                     break;
             }
         }
 
         public async Task Read(object?[][] expected, bool measure)
         {
+            firstRead = 0;
             var verified = capture.Verified;
             var start = Stopwatch.GetTimestamp();
             var rows = await execute();
@@ -76,7 +85,14 @@ static class Bench94
                     if (!Equals(value, expected[i][j])) throw new InvalidOperationException("Wrong result value");
                 }
             }
-            if (measure) Samples.Add(Math.Max(1, elapsed.Ticks / TimeSpan.TicksPerMicrosecond));
+            if ((firstRead != 0) != (mode == "dapper" && rows.Count > 0))
+                throw new InvalidOperationException("Unexpected first row signal");
+            if (Cold == 0) Cold = Microseconds(elapsed);
+            if (measure)
+            {
+                Samples.Add(Microseconds(elapsed));
+                if (firstRead != 0) First.Add(Microseconds(Stopwatch.GetElapsedTime(start, firstRead)));
+            }
         }
 
         public async ValueTask DisposeAsync()
@@ -145,10 +161,14 @@ static class Bench94
             await WaitFor("WARMED", "MEASURE");
             var elapsed = await Phase(seconds, true);
             await WaitFor("FINISHED", "DUMP");
-            Console.WriteLine(JsonSerializer.Serialize(new {
-                elapsed_us = elapsed, samples_us = workers.SelectMany(w => w.Samples),
-                workers = workers.Select(w => w.Samples.Count)
-            }));
+            var result = new Dictionary<string, object> {
+                ["elapsed_us"] = elapsed, ["samples_us"] = workers.SelectMany(w => w.Samples),
+                ["workers"] = workers.Select(w => w.Samples.Count),
+                ["cold_us"] = workers.Select(w => w.Cold)
+            };
+            if (mode == "dapper" && expected.Length != 0)
+                result["first_us"] = workers.SelectMany(w => w.First);
+            Console.WriteLine(JsonSerializer.Serialize(result));
         }
         finally
         {

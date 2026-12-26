@@ -63,7 +63,7 @@ static class RelationalReads
         return ids.Select(id => new object?[] { id }).ToList();
     }
 
-    internal static async Task<List<object?[]>> DapperRead(SqlConnection sql, Input input)
+    internal static async Task<List<object?[]>> DapperRead(SqlConnection sql, Input input, Action? firstRow = null)
     {
         const string Names = "SELECT c.Id FROM dbo.Customers AS c WHERE c.Name ";
         const string Count = "SELECT COUNT(*) FROM dbo.Customers AS c";
@@ -89,13 +89,18 @@ static class RelationalReads
             var parse = reader.GetRowParser<Area>();
             while (await reader.ReadAsync())
             {
+                if (rows.Count == 0) firstRow?.Invoke();
                 var row = parse(reader);
                 rows.Add([row.Id, row.RegionId, row.Code, row.Active]);
             }
         }
         else
         {
-            while (await reader.ReadAsync()) rows.Add([reader.GetInt32(0)]);
+            while (await reader.ReadAsync())
+            {
+                if (rows.Count == 0) firstRow?.Invoke();
+                rows.Add([reader.GetInt32(0)]);
+            }
         }
         if (await reader.NextResultAsync()) throw new InvalidOperationException("Unexpected result set");
         return rows;
