@@ -1,4 +1,5 @@
 //! Name resolution, expression typing and request-local bind values.
+mod typed;
 use super::{
     Comparison, FieldRef, Integer, OrderKey, Output, Page, Predicate, Projection, ResolvedJoin,
     ResolvedPlan, Slot,
@@ -19,17 +20,40 @@ pub(super) fn resolve<'a>(
 ) -> Result<ResolvedPlan<'a>> {
     let select = select_shape(query)?;
     let (scope, join) = Scope::new(catalog, &select.from)?;
-    let mut binds = Bindings::new(params);
+    let mut binds = Bindings::new(params, catalog.format() == 3);
     // TOP is syntactically first, OFFSET/FETCH last. PG placeholder numbers
     // follow first use in T-SQL even when LIMIT precedes OFFSET in PG.
     let top = select.top.as_ref().map(|top| binds.top(top)).transpose()?;
-    let projection = scope.project(&select.projection, catalog.format() == 2)?;
+    let typed_exprs = catalog.format() == 3;
+    let projection = scope.project(&select.projection, catalog.format(), &mut binds)?;
     let mut predicates = Vec::new();
     if let Some(expr) = &select.selection {
-        scope.filter(expr, &mut binds, &mut predicates)?;
+        if typed_exprs && join.is_none() {
+            predicates.push(Predicate::Tree(Box::new(
+                scope.condition(expr, &mut binds, 1)?,
+            )));
+        } else {
+            scope.filter(expr, &mut binds, &mut predicates, 1)?;
+        }
     }
     let order = scope.order(query.order_by.as_ref(), &projection)?;
     let page = binds.page(top, query.limit_clause.as_ref(), query.fetch.as_ref())?;
+    if typed_exprs {
+        for _ in &order {
+            binds.budget.charge(1)?;
+        }
+        if let Some(page) = &page {
+            binds.budget.charge(1)?;
+            if page.skip.is_some() {
+                binds.budget.charge(1)?;
+            }
+        }
+        if join.is_some() {
+            for _ in 0..3 {
+                binds.budget.charge(1)?;
+            }
+        }
+    }
     if (join.is_some() && page.is_some())
         || (projection
             .iter()
@@ -50,7 +74,8 @@ pub(super) fn resolve<'a>(
     }
     Ok(ResolvedPlan {
         table: scope.primary.table,
-        epoch: (catalog.format() == 2).then(|| catalog.epoch()),
+        typed_exprs,
+        epoch: (catalog.format() >= 2).then(|| catalog.epoch()),
         join,
         digest: catalog.digest(),
         projection,
@@ -151,7 +176,7 @@ impl<'a, 'q> Scope<'a, 'q> {
                     None,
                 ));
             }
-            [join] if !join.global && catalog.format() == 2 => join,
+            [join] if !join.global && catalog.format() >= 2 => join,
             _ => return Err(UNSUPPORTED),
         };
         let joined = Relation::parse(catalog, &join.relation)?;
@@ -250,7 +275,12 @@ impl<'a, 'q> Scope<'a, 'q> {
         }
     }
 
-    fn project(&self, items: &[SelectItem], allow_count: bool) -> Result<Vec<Projection<'a>>> {
+    fn project(
+        &self,
+        items: &[SelectItem],
+        format: u32,
+        binds: &mut Bindings<'_>,
+    ) -> Result<Vec<Projection<'a>>> {
         let mut columns: Vec<Projection<'_>> = Vec::with_capacity(items.len());
         for item in items {
             let (expr, alias) = match item {
@@ -258,29 +288,39 @@ impl<'a, 'q> Scope<'a, 'q> {
                 SelectItem::ExprWithAlias { expr, alias } => (expr, Some(identifier(alias)?)),
                 _ => return Err(UNSUPPORTED),
             };
-            if allow_count
+            if format >= 2
                 && items.len() == 1
                 && self.joined.is_none()
-                && matches!(expr, Expr::Function(_))
+                && let Ok([FunctionArg::Unnamed(FunctionArgExpr::Wildcard)]) =
+                    crate::function(expr, "COUNT")
             {
-                if !matches!(
-                    crate::function(expr, "COUNT")?,
-                    [FunctionArg::Unnamed(FunctionArgExpr::Wildcard)]
-                ) {
-                    return Err(UNSUPPORTED);
-                }
+                binds.budget.charge(1)?;
                 return Ok(vec![Projection {
                     output: Output::CountStar,
                     label: alias.unwrap_or_default().to_owned(),
                 }]);
             }
-            let field = self.column(expr)?;
-            let name = alias.unwrap_or(&field.column.name);
+            let (output, name) =
+                if matches!(expr, Expr::Identifier(_) | Expr::CompoundIdentifier(_)) {
+                    let field = self.column(expr)?;
+                    if self.joined.is_some()
+                        && !matches!(field.column.kind, Kind::Int | Kind::NVarChar | Kind::Bit)
+                    {
+                        return Err(UNSUPPORTED);
+                    }
+                    binds.budget.charge(1)?;
+                    (Output::Mapped(field), alias.unwrap_or(&field.column.name))
+                } else if format == 3 && self.joined.is_none() {
+                    let name = alias.ok_or(UNSUPPORTED)?;
+                    (Output::Computed(self.scalar(expr, binds, 1)?), name)
+                } else {
+                    return Err(UNSUPPORTED);
+                };
             if columns.iter().any(|p| p.label.eq_ignore_ascii_case(name)) {
                 return Err("Ambiguous output label");
             }
             columns.push(Projection {
-                output: Output::Mapped(field),
+                output,
                 label: name.to_owned(),
             });
         }
@@ -371,18 +411,25 @@ impl<'a, 'q> Scope<'a, 'q> {
         expr: &Expr,
         binds: &mut Bindings<'_>,
         out: &mut Vec<Predicate<'a>>,
+        depth: usize,
     ) -> Result<()> {
+        if binds.bounded {
+            binds.budget.charge(depth)?;
+        }
         match expr {
-            Expr::Nested(expr) => self.filter(expr, binds, out),
+            Expr::Nested(expr) => self.filter(expr, binds, out, depth + 1),
             Expr::BinaryOp {
                 left,
                 op: BinaryOperator::And,
                 right,
             } => {
-                self.filter(left, binds, out)?;
-                self.filter(right, binds, out)
+                self.filter(left, binds, out, depth + 1)?;
+                self.filter(right, binds, out, depth + 1)
             }
             Expr::IsNull(arg) | Expr::IsNotNull(arg) => {
+                if binds.bounded {
+                    binds.budget.charge(depth + 1)?;
+                }
                 let column = self.left_column(arg)?;
                 if (column.kind == Kind::NVarChar && !column.text_equality)
                     || (self.joined.is_some() && column.kind != Kind::Int)
@@ -396,15 +443,11 @@ impl<'a, 'q> Scope<'a, 'q> {
                 Ok(())
             }
             Expr::BinaryOp { left, op, right } => {
-                let op = match op {
-                    BinaryOperator::Eq => Comparison::Eq,
-                    BinaryOperator::NotEq => Comparison::Ne,
-                    BinaryOperator::Gt => Comparison::Gt,
-                    BinaryOperator::GtEq => Comparison::Ge,
-                    BinaryOperator::Lt => Comparison::Lt,
-                    BinaryOperator::LtEq => Comparison::Le,
-                    _ => return Err(UNSUPPORTED),
-                };
+                if binds.bounded {
+                    binds.budget.charge(depth + 1)?;
+                    binds.budget.charge(depth + 1)?;
+                }
+                let op = Comparison::parse(op)?;
                 if matches!(op, Comparison::Eq) && self.joined.is_none() {
                     for (field, value) in [(left, right), (right, left)] {
                         if let Expr::Identifier(id) = value.as_ref()
@@ -438,15 +481,35 @@ impl<'a, 'q> Scope<'a, 'q> {
     }
 }
 
+impl Comparison {
+    fn parse(op: &BinaryOperator) -> Result<Self> {
+        Ok(match op {
+            BinaryOperator::Eq => Self::Eq,
+            BinaryOperator::NotEq => Self::Ne,
+            BinaryOperator::Gt => Self::Gt,
+            BinaryOperator::GtEq => Self::Ge,
+            BinaryOperator::Lt => Self::Lt,
+            BinaryOperator::LtEq => Self::Le,
+            _ => return Err(UNSUPPORTED),
+        })
+    }
+}
+
 struct Bindings<'a> {
+    bounded: bool,
+    budget: super::Budget,
+    references: usize,
     inputs: &'a [(String, BindValue)],
     slots: [Option<Slot>; MAX_PARAMS],
     values: Vec<BindValue>,
 }
 
 impl<'a> Bindings<'a> {
-    fn new(inputs: &'a [(String, BindValue)]) -> Self {
+    fn new(inputs: &'a [(String, BindValue)], bounded: bool) -> Self {
         Self {
+            bounded,
+            budget: super::Budget::default(),
+            references: 0,
             inputs,
             slots: [None; MAX_PARAMS],
             values: Vec::with_capacity(inputs.len()),
