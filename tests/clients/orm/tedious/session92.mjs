@@ -6,6 +6,7 @@ import { session } from './connection92.mjs';
 const reads = {
   old: 'SELECT c.Id FROM dbo.Customers AS c ORDER BY c.Id',
   join: 'SELECT c.Id, r.Code FROM dbo.Customers AS c LEFT JOIN dbo.Regions AS r ON c.RegionId = r.Id ORDER BY c.Id',
+  group: 'SELECT p.OrderId, AVG(p.Amount) AS Mean FROM dbo.Payments AS p GROUP BY p.OrderId ORDER BY p.OrderId',
   added: 'SELECT SortKey FROM dbo.Customers ORDER BY Id',
   renamed: 'SELECT RankKey FROM dbo.Customers ORDER BY Id'
 };

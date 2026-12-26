@@ -1,4 +1,5 @@
-//! RPC-92 drives the TDS reader, compiler and writer with a recording PG stub.
+//! Typed RPC fixtures drive TDS, compiler and response encoding with a recording PG stub.
+mod relational;
 use crate::{Metrics, QuerySurface, reload, requests, stream::Backend};
 use posql_catalog::CatalogSnapshot;
 use posql_core::{BindValue, QueryPlan, Value};
@@ -92,17 +93,42 @@ async fn complete_invalid_rpc_rejects_before_pg_then_typed_null_and_empty_still_
 }
 
 fn v3_request(sql: &str, decimal_scale: Option<u8>) -> Vec<u8> {
+    match decimal_scale {
+        Some(scale) => catalog_frame(
+            sql,
+            Some((
+                "@p decimal(12, 2)",
+                &[2, b'@', 0, b'p', 0, 0, 0x6a, 9, 12, scale, 0],
+            )),
+        ),
+        None => catalog_frame(sql, None),
+    }
+}
+
+fn catalog_frame(sql: &str, rpc: Option<(&str, &[u8])>) -> Vec<u8> {
     let mut body = vec![
         22, 0, 0, 0, 18, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
     ];
-    let kind = if let Some(scale) = decimal_scale {
+    let kind = if let Some((declaration, arguments)) = rpc {
         body.extend([0xff, 0xff, 10, 0, 2, 0]);
-        for text in [sql, "@p decimal(12, 2)"] {
-            body.extend([0, 0, 0xe7, 0x40, 0x1f, 9, 4, 0xd0, 0, 0x34]);
-            body.extend(((text.len() * 2) as u16).to_le_bytes());
-            body.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        for text in [sql, declaration] {
+            let bytes = text
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes)
+                .collect::<Vec<_>>();
+            if bytes.len() <= 8000 {
+                body.extend([0, 0, 0xe7, 0x40, 0x1f, 9, 4, 0xd0, 0, 0x34]);
+                body.extend((bytes.len() as u16).to_le_bytes());
+                body.extend(bytes);
+            } else {
+                body.extend([0, 0, 0xe7, 0xff, 0xff, 9, 4, 0xd0, 0, 0x34]);
+                body.extend((bytes.len() as u64).to_le_bytes());
+                body.extend((bytes.len() as u32).to_le_bytes());
+                body.extend(bytes);
+                body.extend([0; 4]);
+            }
         }
-        body.extend([2, b'@', 0, b'p', 0, 0, 0x6a, 9, 12, scale, 0]);
+        body.extend(arguments);
         3
     } else {
         body.extend(sql.encode_utf16().flat_map(u16::to_le_bytes));

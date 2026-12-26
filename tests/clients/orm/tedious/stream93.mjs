@@ -4,7 +4,7 @@ import { Request, TYPES } from 'tedious';
 import { session } from './connection92.mjs';
 
 const mode = process.argv[2];
-assert.ok(['bytes', 'rows', 'early', 'recover'].includes(mode));
+assert.ok(['bytes', 'rows', 'early', 'recover', 'join', 'union'].includes(mode));
 const messages = [], transport = [], reports = [];
 const closed = new Promise(resolve => session.once('end', resolve));
 let receivedFailure = false;
@@ -48,11 +48,16 @@ async function setNoCount(enabled) {
 
 async function verify(last, rpc, noCount, expectedRows, expectedBytes, fails, slow = false) {
   const cap = rpc ? '@last' : String(last);
-  const sql = mode === 'bytes'
-    ? 'SELECT ' + wide + ' FROM dbo.Products WHERE (Id > 10000 AND Id <= 10214) OR Id = ' + cap + ' ORDER BY Id'
-    : mode === 'early'
-      ? 'SELECT CAST(Price AS decimal(3,2)) AS TooBig FROM dbo.Products WHERE Id = ' + cap
-      : 'SELECT Id, Sku, Tier, Price FROM dbo.Products WHERE Id > 10000 AND Id <= ' + cap + ' ORDER BY Id';
+  // Formats 3 and 4 share the same assertions for the actual token stream.
+  const sql = {
+    bytes: 'SELECT ' + wide + ' FROM dbo.Products WHERE (Id > 10000 AND Id <= 10214) OR Id = ' + cap + ' ORDER BY Id',
+    early: 'SELECT CAST(Price AS decimal(3,2)) AS TooBig FROM dbo.Products WHERE Id = ' + cap,
+    join: 'SELECT o.Id AS OrderId, l.LineNo, l.Quantity FROM dbo.Orders AS o INNER JOIN dbo.OrderLines AS l ' +
+          'ON o.Id = l.OrderId WHERE o.Id <= ' + cap + ' ORDER BY o.Id',
+    union: 'SELECT o.PreviousOrderId FROM dbo.Orders AS o WHERE o.Id <= ' + cap + ' AND o.Id <= 500 ' +
+           'UNION ALL SELECT p.OrderId AS PreviousOrderId FROM dbo.Payments AS p WHERE p.Id <= ' + cap +
+           ' ORDER BY PreviousOrderId'
+  }[mode] ?? ('SELECT Id, Sku, Tier, Price FROM dbo.Products WHERE Id > 10000 AND Id <= ' + cap + ' ORDER BY Id');
   let bytes = 0, paused = false, resumed = false;
   const result = await execute(sql, rpc ? last : undefined, (values, row, req) => {
     if (slow && row === 1) {
@@ -70,6 +75,13 @@ async function verify(last, rpc, noCount, expectedRows, expectedBytes, fails, sl
       assert.ok(names.every(name => name === label));
       // ROW, fixed INT4, binary length+data, 30 NVARCHAR lengths+UTF-16LE data.
       bytes += 1 + 4 + 2 + tag.length + names.reduce((n, text) => n + 2 + Buffer.byteLength(text, 'utf16le'), 0);
+    } else if (mode === 'join') {
+      assert.deepEqual(values, [row, 1, row]);
+      bytes += 1 + 3 * 4;
+    } else if (mode === 'union') {
+      // NULL once, 1..499 twice, 500 once. Never emit the extra 501.
+      assert.deepEqual(values, [row === 1 ? null : Math.floor(row / 2)]);
+      bytes += row === 1 ? 2 : 6; // ROW plus nullable INTN length and optional INT4
     } else {
       assert.deepEqual(values, [row + 10000, String(9007199254740992n + BigInt(row)), row % 256, 12.34]);
       bytes += 1 + 4 + 8 + 1 + 1 + 9; // ROW, INT4, INT8, INT1, DECIMALN.
@@ -80,9 +92,11 @@ async function verify(last, rpc, noCount, expectedRows, expectedBytes, fails, sl
   assert.equal(result.rows, expectedRows);
   assert.equal(bytes, expectedBytes);
   assert.equal(paused && resumed, slow);
-  const schema = mode === 'bytes'
-    ? [['Id','Int'], ['Tag','VarBinary'], ...labels.map(l => [l,'NVarChar'])]
-    : [['Id','Int'], ['Sku','BigInt'], ['Tier','TinyInt'], ['Price','DecimalN']];
+  const schema = {
+    bytes: [['Id','Int'], ['Tag','VarBinary'], ...labels.map(l => [l,'NVarChar'])],
+    join: [['OrderId','Int'], ['LineNo','Int'], ['Quantity','Int']],
+    union: [['PreviousOrderId','IntN']]
+  }[mode] ?? [['Id','Int'], ['Sku','BigInt'], ['Tier','TinyInt'], ['Price','DecimalN']];
   assert.deepEqual(result.metadata, mode === 'early' ? [] : [schema]);
   const count = noCount || fails ? undefined : expectedRows;
   if (rpc) {
@@ -115,6 +129,14 @@ try {
     await setNoCount(true);
     await verify(11000, false, true, 1000, 24000, false);
     await verify(11001, false, true, 1000, 24000, true);
+  } else if (mode === 'join' || mode === 'union') {
+    const cap = mode === 'join' ? 1000 : 500;
+    const bytes = mode === 'join' ? 13000 : 5996;
+    await verify(null, true, false, 0, 0, false);
+    await verify(cap, false, false, 1000, bytes, false);
+    await setNoCount(true);
+    await verify(cap, true, true, 1000, bytes, false, true);
+    await verify(cap + 1, true, true, 1000, bytes, true);
   } else if (mode === 'early') {
     await verify(10001, true, false, 0, 0, true);
   } else {
