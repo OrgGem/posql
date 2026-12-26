@@ -27,6 +27,7 @@ impl BindKind {
     fn of(value: &BindValue) -> Self {
         match value {
             BindValue::Int(_) => Self::Int,
+            BindValue::Typed(_) => unreachable!("not allowed on legacy profiles"),
             BindValue::NVarChar { units, .. } => Self::NVarChar(*units),
         }
     }
@@ -242,6 +243,7 @@ mod tests {
         };
         let text = |units| BindValue::NVarChar { units, value: None };
         plan.catalog = Some(Box::new(CatalogPlan {
+            dependencies: Vec::new(),
             epoch: 1,
             join: Some(join),
             params: vec![BindValue::Int(None), text(50)],

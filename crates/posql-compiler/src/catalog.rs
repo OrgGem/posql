@@ -295,6 +295,7 @@ impl ResolvedPlan<'_> {
             Some(epoch) => (
                 Vec::new(),
                 Some(Box::new(CatalogPlan {
+                    dependencies: Vec::new(),
                     epoch,
                     join,
                     params: self.params,

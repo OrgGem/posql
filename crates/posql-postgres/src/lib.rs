@@ -362,6 +362,7 @@ static CHECK_SALES: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
 fn bind(value: &BindValue) -> &(dyn tokio_postgres::types::ToSql + Sync) {
     match value {
         BindValue::Int(number) => number,
+        BindValue::Typed(_) => unreachable!("not allowed on legacy profiles"),
         BindValue::NVarChar { value, .. } => value,
     }
 }
@@ -503,9 +504,11 @@ async fn forward_rows<R>(
 fn physical_type(kind: Kind) -> (Type, i32) {
     match kind {
         Kind::Int => (Type::INT4, -1),
+
         Kind::Bit => (Type::BOOL, -1),
         // PostgreSQL varchar typmod includes its 4-byte varlena header.
         Kind::NVarChar => (Type::VARCHAR, MAX_NAME_UNITS as i32 + 4),
+        _ => (Type::UNKNOWN, -1),
     }
 }
 
@@ -533,6 +536,7 @@ fn decode_row(
                     .map_err(|_| MISMATCH)?,
                 budget,
             )?,
+            _ => return Err(MISMATCH),
         };
         if matches!(value, Value::Null) && !col.nullable {
             return Err(MISMATCH);

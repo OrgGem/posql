@@ -113,6 +113,7 @@ fn metadata(out: &mut Vec<u8>, columns: &[Column]) {
                 out.put_u16_le(100);
                 out.extend(COLLATION);
             }
+            _ => unreachable!("unavailable in legacy profiles"),
         }
         short_string(out, &col.name);
     }
