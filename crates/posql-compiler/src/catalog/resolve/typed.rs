@@ -83,7 +83,7 @@ impl<'a> Scalar<'a> {
     }
 }
 
-fn literal_int(expr: &Expr) -> Result<i32> {
+pub(super) fn literal_int(expr: &Expr) -> Result<i32> {
     if let Expr::UnaryOp {
         op: UnaryOperator::Minus,
         expr,
