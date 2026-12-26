@@ -200,3 +200,89 @@ fn catalog_nocount_requires_exactly_one_unquoted_command() {
         assert_eq!(catalog_nocount(sql), None);
     }
 }
+
+#[test]
+fn dapper_typed_commands_resolve_the_same_queries_as_ef() {
+    use Kind::*;
+    let cases = [
+        (
+            R07,
+            "SELECT Id,Sku,Tier,Stock,Active FROM dbo.Products WHERE Sku=@sku ORDER BY Id",
+            &[("@sku", BigInt)][..],
+        ),
+        (
+            R08,
+            "SELECT Id,Price,Active FROM dbo.Products WHERE Price>=@min AND Active=@flag ORDER BY Id",
+            &[
+                (
+                    "@min",
+                    Decimal {
+                        precision: 12,
+                        scale: 2,
+                    },
+                ),
+                ("@flag", Bit),
+            ][..],
+        ),
+        (
+            R09,
+            "SELECT Id,Published,Updated FROM dbo.Products WHERE Published>=@from AND Updated<@before ORDER BY Id",
+            &[("@from", Date), ("@before", DateTime2(3))][..],
+        ),
+        (
+            R10,
+            "SELECT Id,ExternalId,Tag,COALESCE(Tag,@fallback) AS Effective FROM dbo.Products WHERE ExternalId=@guid ORDER BY Id",
+            &[("@fallback", VarBinary(16)), ("@guid", Guid)][..],
+        ),
+        (
+            R11,
+            "SELECT Id FROM dbo.Products WHERE Id IN (@ids1,@ids2,@ids3) AND (Tier=@tier OR Active IS NULL) ORDER BY Id",
+            &[
+                ("@ids1", Int),
+                ("@ids2", Int),
+                ("@ids3", Int),
+                ("@tier", TinyInt),
+            ][..],
+        ),
+        (
+            R12,
+            "SELECT Id,CAST(Id AS bigint) AS Wide,COALESCE(Stock,@unit) AS Quantity,CASE WHEN Active=CAST(1 AS bit) THEN 1 ELSE 0 END AS State FROM dbo.Products WHERE Id<=@n ORDER BY Id",
+            &[("@unit", SmallInt), ("@n", Int)][..],
+        ),
+        (
+            R13,
+            "SELECT Id,Label FROM dbo.Products WHERE Label=@label ORDER BY Id",
+            &[("@label", NVarCharN(80))][..],
+        ),
+        (
+            R14,
+            "SELECT Id,Weight,Ratio FROM dbo.Products WHERE Weight<=@max AND Ratio>=@lower ORDER BY Id",
+            &[("@max", Real), ("@lower", Float)][..],
+        ),
+    ];
+    for (ef, sql, params) in cases {
+        let plan = typed(sql, params).unwrap_or_else(|e| panic!("{sql}: {e}"));
+        assert_eq!(plan, typed(ef, params).unwrap());
+    }
+}
+
+#[test]
+fn compact_less_than_does_not_erase_whitespace_or_qualifiers() {
+    let sql = "SELECT Id FROM dbo.Products WHERE Id<@p";
+    let params = [("@p", Kind::Int)];
+    let expected = typed("SELECT Id FROM dbo.Products WHERE Id < @p", &params).unwrap();
+    assert_eq!(typed(sql, &params).unwrap(), expected);
+    for bad in [
+        "<@ p",
+        "<@/*skip*/p",
+        "<@[p]",
+        "<@@p",
+        "<@p.other",
+        "<@",
+        "<@1",
+    ] {
+        assert!(typed(&sql.replace("<@p", bad), &params).is_err(), "{bad}");
+    }
+    assert!(typed(sql, &[]).is_err());
+    assert!(typed(sql, &[("@p", Kind::Guid)]).is_err());
+}

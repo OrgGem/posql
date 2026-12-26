@@ -57,12 +57,37 @@ fn compile(
     {
         return Err("Invalid catalog parameter");
     }
+    if catalog.format() == 3 {
+        normalize_less_than_param(&mut tokens)?;
+    }
     normalize_fetch(&mut tokens)?;
     let statements = parse(tokens)?;
     let [Statement::Query(query)] = statements.as_slice() else {
         return Err(UNSUPPORTED);
     };
     resolve::resolve(catalog, query, params)?.emit()
+}
+
+// sqlparser 0.64 tokenizes Updated<@before as the PostgreSQL operator
+// "<@" followed by the word "before" even in MsSqlDialect. Restore the
+// two T-SQL tokens only when adjacent. The regular name, type and slot
+// checks still apply. No quoted name, comment or string is re-tokenized.
+fn normalize_less_than_param(tokens: &mut [TokenWithSpan]) -> Result<()> {
+    let mut tokens = tokens.iter_mut();
+    while let Some(token) = tokens.next() {
+        if token.token == Token::ArrowAt {
+            let arg = tokens.next().ok_or(UNSUPPORTED)?;
+            let Token::Word(word) = &arg.token else {
+                return Err(UNSUPPORTED);
+            };
+            if word.quote_style.is_some() || word.value.starts_with('@') {
+                return Err(UNSUPPORTED);
+            }
+            arg.token = Token::make_word(&format!("@{}", word.value), None);
+            token.token = Token::Lt;
+        }
+    }
+    Ok(())
 }
 
 // sqlparser 0.64 parses FETCH quantities with parse_value rather than
