@@ -590,6 +590,61 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn aggregate_decimal38_tokens_are_stable_for_empty_null_negative_and_maximum() {
+        let columns = [
+            Column {
+                name: "Total".into(),
+                kind: Kind::Decimal {
+                    precision: 38,
+                    scale: 2,
+                },
+                nullable: false,
+            },
+            Column {
+                name: "Mean".into(),
+                kind: Kind::Decimal {
+                    precision: 38,
+                    scale: 6,
+                },
+                nullable: true,
+            },
+        ];
+        let rows = [
+            [Value::Decimal(-1020), Value::Decimal(3_336_667)],
+            [Value::Decimal(10_i128.pow(38) - 1), Value::Null],
+        ];
+        for (rpc, no_count) in [(false, false), (false, true), (true, false), (true, true)] {
+            for count in [0, 2] {
+                let mut wire = vec![];
+                let mut writer = ResponseWriter::new(&mut wire, rpc).with_no_count(no_count);
+                writer.start_borrowed(&columns).await.unwrap();
+                for row in &rows[..count] {
+                    writer.row(&columns, row).await.unwrap();
+                }
+                writer.finish(count).await.unwrap();
+                let mut expected = vec![0x81, 2, 0];
+                expected.extend([0, 0, 0, 0, 0, 0, 0x6a, 17, 38, 2, 5]);
+                expected.extend("Total".encode_utf16().flat_map(u16::to_le_bytes));
+                expected.extend([0, 0, 0, 0, 1, 0, 0x6a, 17, 38, 6, 4]);
+                expected.extend("Mean".encode_utf16().flat_map(u16::to_le_bytes));
+                if count != 0 {
+                    // Independent TDS sign + 16-byte LE magnitudes, not a codec round trip.
+                    expected.extend([0xd1, 17, 0, 252, 3]);
+                    expected.extend([0; 14]);
+                    expected.extend([17, 1, 219, 233, 50]);
+                    expected.extend([0; 13]);
+                    expected.extend([
+                        0xd1, 17, 1, 255, 255, 255, 255, 63, 34, 138, 9, 122, 196, 134, 90, 168,
+                        76, 59, 75, 0,
+                    ]);
+                }
+                expected.extend(expected_end(rpc, no_count, count as u64));
+                assert_eq!(packets(&wire).concat(), expected);
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn count_result_always_reports_one_row_unless_suppressed() {
         let columns = [Column {
             name: "Total".into(),
