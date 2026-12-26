@@ -183,7 +183,7 @@ static class OrderReads
         }
     }
 
-    public static async Task<List<object?[]>> DapperRead(SqlConnection sql, string op, int n, Capture capture)
+    public static async Task<List<object?[]>> DapperRead(SqlConnection sql, string op, int n, Capture capture, Action? firstRow = null)
     {
         const string Lines = " FROM dbo.Orders o JOIN dbo.Customers c ON o.CustomerId=c.Id" +
             " JOIN dbo.OrderLines l ON o.Id=l.OrderId JOIN dbo.Products p ON l.ProductId=p.Id";
@@ -219,6 +219,7 @@ static class OrderReads
         List<object?[]> rows = [];
         while (await reader.ReadAsync())
         {
+            if (rows.Count == 0) firstRow?.Invoke();
             var row = new object?[reader.FieldCount];
             for (int i = 0; i < row.Length; i++) row[i] = Normalize(reader.GetValue(i), op);
             rows.Add(row);
