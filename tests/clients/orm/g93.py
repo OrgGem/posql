@@ -107,6 +107,13 @@ def run(args):
         g91.declare_schema(cid)
         fx.products(cid)
         catalog, cases = stage(folder, args.catalog, args.step)
+        if args.remap:
+            admin(cid, 'ALTER TABLE public.products RENAME TO "Product.Items"; '
+                       'ALTER TABLE public."Product.Items" RENAME sku TO "Mixed SKU"')
+            text = catalog.read_text().replace('["public", "products"]', '["public", "Product.Items"]')
+            catalog = folder / "alternative.toml"
+            catalog.write_text(text.replace('column = "sku"', 'column = "Mixed SKU"'))
+            report["remapped"] = ["Product.Items", "Mixed SKU"]
         report["stage_hashes"] = hashes({"catalog": catalog, "cases": cases})
         pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(catalog), POSQL_PROFILE="1")
         if args.baseline:
@@ -130,9 +137,11 @@ def run(args):
             report["clients"] = results
             if args.step is None and not args.baseline:
                 [report["guards"]] = g92.execute(cid, client, ["node", TEDIOUS, cases, "guards"])
-                other = typed(cid, client | {"TZ": "Asia/Ho_Chi_Minh"}, cases)
+                admin(cid, "ALTER ROLE posql_reader SET timezone = 'Asia/Ho_Chi_Minh'")
+                civil = client | {"TZ": "Asia/Ho_Chi_Minh", "POSQL_LAB_CIVIL_CLOCK": "1"}
+                other = typed(cid, civil, cases)
                 require(all(results[m][28:] == other[m] for m in g92.CLIENTS), "time zone drift")
-                report["zones"] = ["UTC", "Asia/Ho_Chi_Minh"]
+                report["tedious_use_utc"] = {"UTC": True, "Asia/Ho_Chi_Minh": False}
             if image:
                 get_health(cid, "/ready", 200)
                 docker("stop", "--time", "15", service[0])
@@ -157,8 +166,11 @@ if __name__ == "__main__":
     target.add_argument("--binary", type=Path)
     parser.add_argument("--catalog", type=Path, default=fx.CATALOG)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--remap", action="store_true", help="repeat against alternate physical names")
     parser.add_argument("--step", type=int, choices=range(len(STEPS)))
     args = parser.parse_args()
+    if args.remap and (args.baseline or args.image or args.step is not None):
+        parser.error("remapping requires a full local format 3 run")
     if args.step is not None and (args.baseline or args.image):
         parser.error("steps use a local format 3 binary")
     run(args)

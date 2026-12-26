@@ -26,10 +26,23 @@ const schema = {
   Weight: ['FloatN', true, 4], Ratio: ['Float', false], State: ['Int', false],
   Wide: ['BigInt', false], Quantity: ['IntN', true, 2]
 };
+// Tedious 18.6.1 Request.validateParameters omits the UTC option when checking
+// year bounds. A UTC Date at 9999-12-31T23:59:59.999 maps to local year 10000
+// under UTC+7. Use local dates end to end for the separate civil-clock run.
+const local = process.env.POSQL_LAB_CIVIL_CLOCK === '1';
+const date = text => new Date(text + (local ? '' : 'Z'));
+function civil(v) {
+  if (!local) return v.toISOString().slice(0, -1);
+  const pad = (n, width = 2) => String(n).padStart(width, '0');
+  return pad(v.getFullYear(), 4) + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate()) +
+    'T' + pad(v.getHours()) + ':' + pad(v.getMinutes()) + ':' + pad(v.getSeconds()) + '.' +
+    pad(v.getMilliseconds(), 3);
+}
+
 const params = {
   sku: ['BigInt', BigInt], min: ['Decimal', Number, {precision: 12, scale: 2}], flag: ['Bit'],
-  from: ['Date', v => new Date(v + 'T00:00:00Z')],
-  before: ['DateTime2', v => new Date(v + 'Z'), {scale: 3}],
+  from: ['Date', v => date(v + 'T00:00:00')],
+  before: ['DateTime2', date, {scale: 3}],
   fallback: ['VarBinary', v => Buffer.from(v, 'hex'), {length: 16}], guid: ['UniqueIdentifier'],
   ids1: ['Int'], ids2: ['Int'], ids3: ['Int'], n: ['Int'], tier: ['TinyInt'], unit: ['SmallInt'],
   label: ['NVarChar', null, {length: 80}], max: ['Real'], lower: ['Float']
@@ -44,8 +57,8 @@ function normalize({metadata, value}) {
   switch (metadata.colName) {
     case 'Sku': case 'Wide': assert.notEqual(typeof value, 'number'); return String(value);
     case 'Price': return value.toFixed(2);
-    case 'Published': return value.toISOString().slice(0, 10);
-    case 'Updated': return value.toISOString().slice(0, -1);
+    case 'Published': return civil(value).slice(0, 10);
+    case 'Updated': return civil(value);
     case 'Tag': case 'Effective': return value.toString('hex');
     case 'ExternalId': return value.toLowerCase();
     case 'Weight': assert.equal(Math.fround(value), value); return value;
