@@ -386,6 +386,7 @@ impl ResolvedPlan<'_> {
             Some(epoch) => (
                 Vec::new(),
                 Some(Box::new(CatalogPlan {
+                    scoped: None,
                     relation: None,
                     dependencies: if self.typed_exprs {
                         inputs.columns
