@@ -175,3 +175,28 @@ fn projection_binds_precede_predicates_and_origins_track_only_local_inputs() {
             .contains(" = ($2::boolean)::boolean THEN $3::integer ELSE $4::integer")
     );
 }
+
+#[test]
+fn catalog_nocount_requires_exactly_one_unquoted_command() {
+    use crate::catalog_nocount;
+    use posql_core::SessionCommand::SetNoCount;
+    assert_eq!(
+        catalog_nocount(" \nSET NoCount On; "),
+        Some(SetNoCount(true))
+    );
+    assert_eq!(catalog_nocount("set nocount off"), Some(SetNoCount(false)));
+    for sql in [
+        "SET NOCOUNT ON; SELECT Id FROM dbo.Products",
+        "SET NOCOUNT ON; SET NOCOUNT OFF",
+        "SET [NOCOUNT] ON",
+        "SET NOCOUNT ON /* comment */",
+        "SET NOCOUNT 1",
+        "SELECT @@VERSION",
+        "SELECT DB_NAME()",
+        "SELECT",
+        "éé",
+        &format!("SET NOCOUNT ON{}", " ".repeat(8192)),
+    ] {
+        assert_eq!(catalog_nocount(sql), None);
+    }
+}

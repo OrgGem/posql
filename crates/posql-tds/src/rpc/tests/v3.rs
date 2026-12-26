@@ -190,3 +190,207 @@ fn declaration_grammar_distinguishes_scale_from_arguments_and_rejects_ambiguous_
         );
     }
 }
+
+#[test]
+fn fixed_and_nullable_integer_and_float_tokens_keep_width_and_sign() {
+    // First byte after TYPE_INFO is the value length only on nullable types.
+    macro_rules! vectors {
+        ($ty:literal, $kind:ident, $token:literal, $ntoken:literal, $values:expr) => {
+            for n in $values {
+                let data = n.to_le_bytes();
+                let width = data.len() as u8;
+                expect($ty, Kind::$kind, Value::$kind(n), &[$token], &data);
+                let mut body = vec![width];
+                body.extend(data);
+                expect($ty, Kind::$kind, Value::$kind(n), &[$ntoken, width], &body);
+            }
+        };
+    }
+    vectors!("tinyint", TinyInt, 0x30, 0x26, [0u8, 255]);
+    vectors!("smallint", SmallInt, 0x34, 0x26, [i16::MIN, i16::MAX]);
+    vectors!("int", Int, 0x38, 0x26, [i32::MIN, i32::MAX]);
+    vectors!(
+        "bigint",
+        BigInt,
+        0x7f,
+        0x26,
+        [i64::MIN, i64::MAX, 9_007_199_254_740_993]
+    );
+    vectors!(
+        "real",
+        Real,
+        0x3b,
+        0x6d,
+        [
+            0u32,
+            1,
+            (-0.0f32).to_bits(),
+            f32::MIN.to_bits(),
+            f32::MAX.to_bits()
+        ]
+    );
+    vectors!(
+        "float(53)",
+        Float,
+        0x3e,
+        0x6d,
+        [
+            0u64,
+            1,
+            (-0.0f64).to_bits(),
+            f64::MIN.to_bits(),
+            f64::MAX.to_bits()
+        ]
+    );
+    expect(
+        "float",
+        Kind::Float,
+        Value::Float(1),
+        &[0x3e],
+        &1u64.to_le_bytes(),
+    );
+    for bit in [false, true] {
+        expect("bit", Kind::Bit, Value::Bit(bit), &[0x32], &[u8::from(bit)]);
+        expect(
+            "bit",
+            Kind::Bit,
+            Value::Bit(bit),
+            &[0x68, 1],
+            &[1, u8::from(bit)],
+        );
+    }
+}
+
+#[test]
+fn decimal_thresholds_validate_precision_after_reading_every_magnitude_byte() {
+    for (precision, width) in [
+        (1, 5),
+        (9, 5),
+        (10, 9),
+        (19, 9),
+        (20, 13),
+        (28, 13),
+        (29, 17),
+        (38, 17),
+    ] {
+        for scale in [0, precision] {
+            let kind = Kind::Decimal { precision, scale };
+            let name = format!("numeric({precision},{scale})");
+            let limit = 10u128.pow(u32::from(precision));
+            for sign in [0, 1] {
+                let coefficient = (limit - 1) as i128;
+                let value = Value::Decimal(if sign == 0 { -coefficient } else { coefficient });
+                let mut data = vec![width, sign];
+                data.extend_from_slice(&(limit - 1).to_le_bytes()[..usize::from(width - 1)]);
+                expect(
+                    &name,
+                    kind,
+                    value.clone(),
+                    &[0x6a, width, precision, scale],
+                    &data,
+                );
+                // SqlClient 6.1.8 uses 17 bytes even for decimal(12,2).
+                let mut wide = vec![0x6c, 17, precision, scale, 17, sign];
+                wide.extend((limit - 1).to_le_bytes());
+                let (_, args) = decode_catalog_v3(&rpc(&name, &wide)).unwrap();
+                assert_eq!(args[0].1, BindValue::new(kind, value).unwrap());
+                for bad in [limit, u128::MAX] {
+                    wide[6..].copy_from_slice(&bad.to_le_bytes());
+                    assert!(decode_catalog_v3(&rpc(&name, &wide)).is_err());
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn datetime2_days_and_last_tick_are_checked_for_every_supported_scale() {
+    for (scale, width) in [(0, 3), (1, 3), (2, 3), (3, 4), (4, 4), (5, 5), (6, 5)] {
+        let ty = format!("datetime2({scale})");
+        let limit = 86_400u64 * 10u64.pow(u32::from(scale));
+        for days in [0u32, 730_119, 3_652_058] {
+            for ticks in [0, limit - 1] {
+                let mut data = vec![width + 3];
+                data.extend_from_slice(&ticks.to_le_bytes()[..usize::from(width)]);
+                data.extend_from_slice(&days.to_le_bytes()[..3]);
+                expect(
+                    &ty,
+                    Kind::DateTime2(scale),
+                    Value::DateTime2 { days, ticks },
+                    &[0x2a, scale],
+                    &data,
+                );
+            }
+        }
+        let mut invalid = vec![0x2a, scale, width + 3];
+        invalid.extend_from_slice(&limit.to_le_bytes()[..usize::from(width)]);
+        invalid.extend([0; 3]);
+        assert!(decode_catalog_v3(&rpc(&ty, &invalid)).is_err());
+    }
+    expect(
+        "date",
+        Kind::Date,
+        Value::Date(3_652_058),
+        &[0x28],
+        &[3, 0xda, 0xb9, 0x37],
+    );
+}
+
+#[test]
+fn binary_and_text_distinguish_empty_null_and_maximum_values() {
+    for n in [0, 1, 15, 16, 8000] {
+        let value = (0..n).map(|i| i as u8).collect::<Vec<_>>();
+        let limit = if n <= 16 { 16u16 } else { 8000 };
+        let mut wire = (n as u16).to_le_bytes().to_vec();
+        wire.extend_from_slice(&value);
+        let [lo, hi] = limit.to_le_bytes();
+        expect(
+            &format!("varbinary({limit})"),
+            Kind::VarBinary(limit),
+            Value::Binary(value),
+            &[0xa5, lo, hi],
+            &wire,
+        );
+    }
+    for units in [50u16, 80, 4000] {
+        let text = "😀".repeat(usize::from(units / 2));
+        let [lo, hi] = (units * 2).to_le_bytes();
+        let mut wire = vec![lo, hi];
+        wire.extend(unicode(&text));
+        expect(
+            &format!("nvarchar({units})"),
+            Kind::NVarCharN(units),
+            Value::Text(text),
+            &[0xe7, lo, hi, 9, 4, 0xd0, 0, 0x34],
+            &wire,
+        );
+    }
+    for bad in [&[0, 0][..], &[0, 0xd8], &[0, 0xdc], &[0]] {
+        let mut request = header("@id nvarchar(80)");
+        nvarchar(&mut request, 160, Some(bad));
+        assert!(decode_catalog_v3(&request).is_err());
+    }
+}
+
+#[test]
+fn format_three_strictly_limits_parameters_and_consumes_the_last_argument() {
+    for count in [32, 33] {
+        let declaration = (0..count)
+            .map(|i| format!("@p{i} decimal(38, 0)"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut input = header(&declaration);
+        for i in (0..count).rev() {
+            argument(&mut input, &format!("@p{i}"), &[0x6a, 17, 38, 0, 0]);
+        }
+        assert_eq!(decode_catalog_v3(&input).is_ok(), count == 32);
+        if count == 32 {
+            for n in 0..input.len() {
+                assert!(decode_catalog_v3(&input[..n]).is_err());
+            }
+        }
+        argument(&mut input, "@p0", &[0x6a, 17, 38, 0, 0]);
+        assert!(decode_catalog_v3(&input).is_err());
+    }
+    assert!(decode_catalog_v3(&vec![0; MAX_BODY + 1]).is_err());
+}

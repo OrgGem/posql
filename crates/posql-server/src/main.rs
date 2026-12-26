@@ -160,6 +160,12 @@ async fn requests(
                     if init(q.rpc, &q.sql) {
                         return Ok(Command::Session(SessionCommand::SetNoCount(false)));
                     }
+                    if catalog.format() == 3
+                        && !q.rpc
+                        && let Some(command) = posql_compiler::catalog_nocount(&q.sql)
+                    {
+                        return Ok(Command::Session(command));
+                    }
                     posql_compiler::compile_catalog_typed(catalog, &q.sql, &q.params)
                         .map(Command::Query)
                 })
