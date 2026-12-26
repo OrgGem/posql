@@ -1,8 +1,8 @@
 # Luồng B · Biên dịch T-SQL
 
-**Phụ trách** `crates/posql-compiler` và các ca kiểm thử của crate. Người nhận việc ghi tên và mã việc ở mục bàn giao.
+**Phụ trách** `crates/posql-compiler`, mô hình của `crates/posql-catalog` và các ca kiểm thử liên quan. Người nhận việc ghi tên và mã việc ở mục bàn giao.
 
-**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số int. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`.
+**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số int. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
 
 **Đầu ra** B trả `Command` cho A. C nhận `QueryPlan` gồm nguồn, phiên bản ánh xạ, SQL PostgreSQL, tham số theo thứ tự sử dụng và kiểu cột. D nhận các mẫu đối chiếu và danh sách ca từ chối.
 
@@ -20,12 +20,33 @@
 | B7 | Đã ghép và kiểm tra compiler tại `f31d5a7` | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
 | B8 | Đạt ORD và DATA trên `b5d0933` | CHG-006, khóa chính C xác minh, mẫu G6/G7 | [G8](../g8.md) · Bỏ chỉ định vị trí NULL trên hai khóa chính, giữ thứ tự SortKey | ORD-08, DATA-08, PLAN-08 |
 | B81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hằng chung do D giữ, ca biên của C | [G8.1](../g8.1.md) · Giới hạn số hàng PG trả về cho Customers và đối chiếu SQL trong PERF-08 | LIMIT-81, ORD-08, DATA-08, PROOF-81, PERF-08 |
+| B91 | Đã kiểm riêng compiler | [Catalog](../decisions/0006-catalog.md), [kế hoạch đã phân giải](../decisions/0007-resolved-plan.md) | Một bảng bất kỳ, bí danh, so sánh int, phân trang theo khóa, metadata ngay cả khi rỗng | R01–R03 và Regions |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9
 
-**[G9.0 · Đã có số liệu client](../g9/baseline.md).** Chủ trì crate Rust `posql-catalog` và [ResolvedPlan](../decisions/0007-resolved-plan.md). Dùng năm lệnh LINQ hiện bị từ chối làm ca đầu vào. Phân giải tên bảng và cột có alias trước TOP, OFFSET/FETCH. Giao C SQL và bind theo kiểu, A metadata, D các ca tên mơ hồ và quyền ở cột không chiếu. Xem [kế hoạch bốn luồng](../g9.md) và [đầu vào cần bàn giao](../coordination.md#điều-phối-g9).
+**G9.1 · Kiểm riêng compiler Rust ngày 26-12-2026.** Đã chạy `cargo test --locked -p posql-compiler` và `cargo clippy --locked -p posql-compiler --all-targets -- -D warnings`. Đạt 43/43 test mặc định, gồm [11 test catalog](../../crates/posql-compiler/src/catalog/tests.rs). D chạy riêng `tests::measure_compile` trong bộ hồi quy. [Bảng chung](../status.md#bàn-giao-g9) ghi kết quả đầu cuối. PERF-08 tiếp tục hoãn và staging mở 0/11.
+
+### Đầu vào và giới hạn
+
+[Catalog Rust](../../crates/posql-catalog/src/lib.rs) nạp [ánh xạ TOML](../../crates/posql-catalog/src/lab.toml) khi khởi động. [compile_catalog](../../crates/posql-compiler/src/catalog.rs) chỉ dùng catalog đã truyền vào. Hai hồ sơ lịch sử giữ cách phân giải cũ. Câu ngoài phạm vi bị từ chối trước khi gửi yêu cầu đọc đến PostgreSQL.
+
+- **A → B.** Giao một SELECT, tên biến và giá trị int có thể NULL. Giữ giới hạn 8.192 byte, 256 token có nghĩa, độ sâu parser 16 và 32 cột. sqlparser 0.64 chỉ đọc giá trị ở vị trí số lượng FETCH. Với đuôi `FETCH FIRST|NEXT @n ROW|ROWS ONLY` hợp lệ, B chuyển đúng token `@n` thành tham số rồi kiểm cả AST. Thiếu từ khóa, biểu thức tùy ý và biến chưa khai báo đều bị từ chối.
+- **B → C.** [Phân giải](../../crates/posql-compiler/src/catalog/resolve.rs) đúng một bảng có schema. Kiểm cả tên trong WHERE và ORDER BY. Bí danh bảng che tên gốc. B chỉ nhận tên logic ASCII không phân biệt hoa thường, trần 128 ký tự cho bí danh. Cột chiếu trực tiếp có kiểu int, bit hoặc nvarchar(50). Cho phép so sánh int, AND và kiểm NULL trên int hoặc bit. Chưa so sánh hay sắp xếp chuỗi. Cột lạ, nhãn trùng và tên ORDER BY mơ hồ bị từ chối.
+- **B → C.** `ResolvedPlan` chỉ tham chiếu cột trong cùng phiên bản catalog. Phát SQL với `FROM ONLY`, tên vật lý được trích dẫn từng phần, tên nội bộ `t0` và `v0`, `v1` theo vị trí. Giao mã bảng và digest của catalog. Mọi giá trị int, kể cả hằng của client, dùng bind INT4 theo lần đầu xuất hiện trong T-SQL, tối đa 32 vị trí. Biến lặp dùng lại vị trí cũ. Kiểm đủ mọi đầu vào, kể cả khi có hằng.
+- **B → A.** Tên logic hoặc bí danh đầu ra, thứ tự, kiểu và khả năng nhận NULL được xác định trước khi đọc hàng. Đổi bí danh đầu ra không đổi SQL vật lý. Nhờ đó metadata của yêu cầu mới vẫn chính xác khi C dùng lại statement.
+
+### Kiểm phân trang và chuyển tiếp
+
+| Ca | Điều kiện dành cho D |
+|---|---|
+| R01 | So sánh khóa với bind int, kể cả NULL. Giữ metadata trang rỗng. Khi không có phân trang, thêm LIMIT 1001 để C phát hiện tràn sau 1.000 hàng |
+| R02 | TOP ngoài 0–1.000 hoặc NULL bị từ chối trước PG. Sắp xếp bằng cột int, yêu cầu đủ mọi thành phần khóa chính. Cột nullable tăng dần có NULL đứng đầu, giảm dần có NULL đứng cuối |
+| R03 | OFFSET từ 0 đến 2.147.483.647, FETCH từ 1 đến 1.000. Bắt buộc cả hai, không ghép TOP. Thứ tự bind theo OFFSET trước FETCH, dù SQL PG dùng LIMIT trước OFFSET |
+| Bảng khác | Kiểm [Regions](../../tests/clients/orm/tedious/g91.mjs) bằng alias riêng. Test Rust còn thay tên bảng logic, thay tên vật lý có dấu ngoặc kép và kiểm khóa ghép |
+
+Đối chiếu [kết quả trước thay đổi](../g9/baseline.md) với [bộ ca thật](../../tests/clients/orm/cases.json). [G9.2](../g9.md) tiếp nhận bind chuỗi, collation, COUNT, JOIN và đổi phiên bản catalog khi còn phiên cũ. Chưa mở rộng R04–R06 ở G9.1.
 
 ## Bàn giao G8.1
 

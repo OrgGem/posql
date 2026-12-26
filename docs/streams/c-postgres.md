@@ -20,12 +20,26 @@
 | C7 | Đã ghép tại `f31d5a7`, đã kiểm riêng trong lab | Mẫu F/L, nguồn và kiểu từ B/D | [G7](../g7.md) · Hai bảng, kiểm quyền, cache theo OID | MAP-07, LIVE-07, CAN-07, LOAD-07 |
 | C8 | Đạt DATA và PLAN trên `b5d0933` | SQL của B, trạng thái phiên của A, lịch đo của D | [G8](../g8.md) · Giữ thứ tự dữ liệu, kiểm kế hoạch trên một triệu đơn và dọn phiên | DATA-08, PLAN-08, phối hợp LIFE-08, CAN-08, LOAD-08 và PERF-08 |
 | C81 | Đã kiểm chức năng trên `44854f0` | Hằng dùng chung của D, SQL của B, bộ ghi của A | [G8.1](../g8.1/postgres.md) · Kiểm giới hạn đầu ra, lỗi muộn, băm SQL và chi phí PG | LIMIT-81, LOG-81, PROOF-81, DATA-08, PLAN-08, REG-08, LOAD-08, PERF-08 |
+| C91 | Đã triển khai và kiểm riêng trên PostgreSQL 17.12 | Catalog TOML của B/D, tham số int và metadata từ B | [Đọc một bảng](../g9.md) · Kiểm vai trò, cấu trúc và OID khi có khóa. Giữ nguyên hợp đồng G8.1 cho hai hồ sơ cũ | R01–R03, Regions, quyền và độ đúng khi dùng lại statement |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9
 
-**[G9.0 · Đã có số liệu client](../g9/baseline.md).** Thực hiện phần xác minh [catalog](../decisions/0006-catalog.md) trong Rust với role thực thi. Kiểm quyền trước lúc phát hành và trong giao dịch giữ khóa. Tách statement theo epoch, OID, kiểu và tùy chọn. Giao B miền kiểu PG đã xác minh. Giao D hai bảng, ca thu hồi quyền, đổi OID, hủy và không rò phiên. Xem [kế hoạch bốn luồng](../g9.md) và [đầu vào cần bàn giao](../coordination.md#điều-phối-g9).
+**G9.1 · Kiểm riêng ngày 26-12-2026.** [Bộ kiểm catalog bằng Rust](../../crates/posql-postgres/src/catalog.rs) dùng cùng quyền và TLS với kết nối thực thi. [Cấu hình lab](../../crates/posql-catalog/src/lab.toml) có hai bảng. Hợp đồng theo [ADR 0006](../decisions/0006-catalog.md) và [ADR 0007](../decisions/0007-resolved-plan.md). [D ghi kết quả đầu cuối theo SHA bản ghép](../status.md#bàn-giao-g9).
+
+| Giao diện | Điều đã kiểm và cần duy trì |
+|---|---|
+| C → A | `Backend::with_catalog` giữ snapshot bất biến. `probe` kiểm mọi bảng trong một giao dịch trước khi nhận phiên và khi hỏi readiness. Mỗi lệnh chỉ khóa bảng của nó bằng `LOCK TABLE ONLY … IN ACCESS SHARE MODE` trong giao dịch `READ COMMITTED READ ONLY`. Giữ khóa tới khi COMMIT hoặc ROLLBACK. Khi PG từ chối, A trả 50002 và đóng phiên |
+| C → B | G9.1 chỉ chiếu cột gốc của một bảng. So OID nguồn của cột, kiểu và typmod khi chuẩn bị kể cả khi truy vấn không có dòng. Các kiểu hiện tại là int4, bool và varchar(50) có collation mặc định. Kiểm thêm trần 50 đơn vị UTF-16 khi đọc. Chỉ bind int4. Từ chối plan không đúng mã bảng, băm snapshot hoặc phiên bản ánh xạ |
+| C → D | Kiểm lại quyền và cấu trúc sau khi khóa trước mọi SELECT. Một ô nhớ câu kiểm chung và một ô SELECT trên mỗi kết nối. Khóa SELECT gồm nguồn, băm snapshot chứa vai trò, OID, phiên bản, SQL và kiểu bind. Giá trị bind không nằm trong khóa. Xóa bộ nhớ khi lỗi hoặc hủy. OID thay đổi cần kiểm đạt rồi chuẩn bị lại |
+| D → C | D giữ ca đầu cuối LINQ, Dapper và Tedious, dữ liệu chuẩn, quyền cột, thay bảng, sửa khóa chính, thay độ dài và trạng thái phiên. Tạm hoãn PERF-08. Staging mở 0/11 |
+
+**Quyền của role.** Trên PG 17.12, khi chỉ cấp SELECT theo cột, khóa ACCESS SHARE tường minh bị từ chối. Cần cấp SELECT cấp bảng và USAGE trên schema. Compiler chỉ cho phép các cột đã ánh xạ, bao gồm cột dùng để lọc và sắp xếp. Quyền ghi trên bất kỳ cột nào, kể cả cột không có trong catalog, làm bộ kiểm từ chối. Điều này cũng áp dụng cho quyền kế thừa. Hồ sơ này cần bảng thường lưu bền, không bật RLS và không cho role thực thi sở hữu bảng.
+
+**Bằng chứng kiểm riêng.** `cargo test --locked -p posql-postgres` đạt 20 test mặc định. Bốn test PG tích hợp cũ chạy riêng trong lịch của D. Clippy của crate đạt với `-D warnings`. Một chương trình Rust tạm bên ngoài repo đã chạy trực tiếp compiler và Session trên PG 17.12 có tên schema chứa dấu chấm và tên bảng chứa dấu nháy kép. Đọc đúng text Unicode, NULL, bit và trang rỗng. Thay bảng trên phiên nóng đọc được dữ liệu mới. Đổi collation, khả năng nhận NULL, khóa chính ghép, quyền UPDATE kế thừa hoặc chủ bảng đều làm cả probe và truy vấn từ chối. Khôi phục từng thay đổi thì đọc được. Còn 0 phiên PG sau khi đóng. Các kiểm tra riêng này chỉ hỗ trợ chẩn đoán, không tính thêm tổ hợp R01–R03.
+
+**Để G9.2.** Xác minh nhiều nguồn cùng lúc cho JOIN, bind chuỗi, collation khi so sánh và đổi phiên bản catalog trong lúc có phiên cũ. G9.1 nạp một lần khi khởi động. Đổi cấu hình cần khởi động lại.
 
 ## Bàn giao G8.1
 

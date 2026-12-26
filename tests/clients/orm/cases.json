@@ -1,0 +1,12 @@
+[
+  {"code":"R01","args":[2],"rows":[[2,"Huế"]]},
+  {"code":"R01","args":[1],"rows":[[1,null]]},
+  {"code":"R01","args":[99],"rows":[]},
+  {"code":"R02","args":[0],"rows":[]},
+  {"code":"R02","args":[1],"rows":[[1,null]]},
+  {"code":"R02","args":[3],"rows":[[1,null],[2,"Huế"],[3,"Đà Nẵng"]]},
+  {"code":"R03","args":[0,2],"rows":[[1,null],[2,"Huế"]]},
+  {"code":"R03","args":[1,2],"rows":[[2,"Huế"],[3,"Đà Nẵng"]]},
+  {"code":"R03","args":[2,2],"rows":[[3,"Đà Nẵng"]]},
+  {"code":"R03","args":[3,2],"rows":[]}
+]

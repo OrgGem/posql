@@ -20,12 +20,31 @@
 | A7 | Đã ghép tại `f31d5a7` | D7.1, lệnh S của B, metadata của C | [G7](../g7/results.md) · Trạng thái riêng từng phiên, BITN, hủy khi chờ khóa và ghi TLS | COMPAT-07, SES-07, TYPE-07, CAN-07, OPS-07 |
 | A8 | Đạt ADM, PEER, LIFE và CAN trên `b5d0933` | CHG-006, phiên PG của C và client của D | [G8](../g8.md) · Tách giới hạn trước đăng nhập và phiên đã xác thực, kiểm thời hạn, nguồn TCP và dọn phiên | ADM-08, PEER-08, LIFE-08, CAN-08 |
 | A81 | Đã kiểm chức năng trên `44854f0` | CHG-007, giao diện log của D/C, bản G8 `b5d0933` | [Tiếp nhận và vận hành](../g8.1/operations.md) · Giữ phiên hiện hữu, kiểm giới hạn, TLS và thời gian ghi | LOG-81, FAIR-81, AUTH-81, TLS-81, PERF-08 |
+| A9.1 | Đã kiểm riêng codec Rust | [Mẫu thật của Tedious](../g9/baseline.md), hợp đồng B/C | Khởi tạo hồ sơ catalog, RPC có tên, metadata khi trang rỗng | R01, R02, R03 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9
 
-**[G9.0 · Đã có số liệu client](../g9/baseline.md).** Giữ toàn bộ xử lý giao thức trong Rust. Lấy hai ca Tedious làm mốc. Tách lệnh SET khởi tạo khỏi batch truy vấn. Viết ca byte cho đối số vị trí, `@stmt` và `@statement` trước khi mở RPC. Chốt cùng B/C hợp đồng kiểu, nullability, metadata và lỗi. Giao D kết quả kiểm token và shutdown. Xem [kế hoạch bốn luồng](../g9.md) và [đầu vào cần bàn giao](../coordination.md#điều-phối-g9).
+**G9.1 · Kiểm riêng `posql-tds`.** Đã đối chiếu [lỗi khởi tạo và lỗi RPC ở G9.0](../g9/baseline.md) với Tedious 18.6.1. Đạt 38/38 test Rust của crate, fmt và Clippy với `-D warnings`. [Bảng chung](../status.md#bàn-giao-g9) ghi riêng kết quả chạy thực từ client qua PostgreSQL. Giữ PERF-08 hoãn và staging mở 0/11.
+
+### Hợp đồng phiên catalog
+
+Chỉ nhận [mẫu khởi tạo](../../crates/posql-tds/src/lib.rs) ở yêu cầu đầu tiên sau đăng nhập, dưới dạng SQLBatch trên hồ sơ `catalog-v1`. So đủ 15 dòng SET mặc định theo thứ tự. Trả DONE không có số hàng, không thay NOCOUNT và không chuyển batch này xuống PG. Thêm câu lệnh, đổi giá trị, bỏ dòng hoặc lặp lại batch ở yêu cầu sau đều nằm ngoài hợp đồng. Hai hồ sơ G8.1 vẫn dùng đường cũ.
+
+| Thiết lập của Tedious | Hiệu lực trong G9.1 |
+|---|---|
+| ANSI_NULLS ON, QUOTED_IDENTIFIER ON | Phép so sánh với NULL theo logic ba trị. Chỉ nhận định danh và phép so sánh do compiler cho phép |
+| IMPLICIT_TRANSACTIONS OFF, TRANSACTION ISOLATION LEVEL READ COMMITTED, XACT_ABORT OFF | C dùng một giao dịch PG chỉ đọc, READ COMMITTED, cho từng câu. Chưa có giao dịch kéo dài giữa hai yêu cầu |
+| LANGUAGE us_english, DATEFIRST 7, DATEFORMAT mdy | Ngôn ngữ đã trả lúc đăng nhập. Không có phép tính hay giải mã ngày tháng trong R01–R03 |
+| TEXTSIZE 2147483647 | Không cắt chuỗi. Kiểu chữ duy nhất trong phạm vi trả về là nvarchar(50) |
+| ANSI_NULL_DFLT_ON ON, ANSI_PADDING ON, ANSI_WARNINGS ON, ARITHABORT ON, CONCAT_NULL_YIELDS_NULL ON, NUMERIC_ROUNDABORT OFF | Tập đọc hiện tại không có DDL, ghi, phép toán thập phân hoặc nối chuỗi chịu ảnh hưởng. Phải kiểm lại ngữ nghĩa khi mở các phép toán đó |
+
+### Đầu ra cho B, C và D
+
+- **A → B.** [RPC](../../crates/posql-tds/src/rpc.rs) giữ đối số vị trí hoặc tên `stmt` và `params` như cũ. Riêng catalog nhận thêm cặp `@statement`, `@params` đúng thứ tự của Tedious. Khi không bind, Tedious chỉ gửi `@statement`. Kiểm tên, cờ input, khai báo int, giá trị INT4 hoặc INTN kể cả NULL và phần dư. B vẫn kiểm biến chưa khai báo hoặc chưa dùng, số bind và miền giá trị TOP, OFFSET, FETCH.
+- **B/C → A.** [COLMETADATA](../../crates/posql-tds/src/response.rs) theo thứ tự cột, đúng bí danh và cờ cho phép NULL ngay cả khi trang rỗng. Int không NULL dùng INT4, int nullable dùng INTN dài 4, bit dùng BITN dài 1. NVARCHAR có độ dài tối đa 100 byte. Đã kiểm theo byte cả hai biên int, NULL và giá trị bit.
+- **A → D.** [Client Tedious độc lập](../../tests/clients/orm/tedious/g91.mjs) dùng một phiên cho [10 biến thể](../../tests/clients/orm/cases.json) R01–R03 qua RPC và một SQLBatch đọc Regions. Kiểm sự kiện lỗi trước khi callback kết nối thành công, kiểu, độ dài, cờ NULL, tên cột và thứ tự qua `columnMetadata`. Đối chiếu từng hàng, tổng số hàng và các sự kiện kết thúc DONE với RETURNSTATUS khi có RPC. D kiểm [cả ba client](../g9.md) riêng biệt. Toàn bộ logic giao thức của gateway vẫn nằm trong Rust.
 
 ## Bàn giao G8.1
 

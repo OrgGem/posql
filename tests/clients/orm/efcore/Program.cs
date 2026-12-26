@@ -23,6 +23,12 @@ var settings = new SqlConnectionStringBuilder
 var capture = new Capture();
 var options = new DbContextOptionsBuilder<Lab>().UseSqlServer(settings.ConnectionString)
     .AddInterceptors(capture).Options;
+// Keep the G9.0 diagnostic intact. G9.1 is a separate, failing-on-mismatch gate.
+if (args is ["g91", var mode, var file])
+{
+    await CatalogReads.Run(mode, file, options, settings.ConnectionString, capture);
+    return;
+}
 var id = 2;
 var name = "synthetic-none";
 await Check("raw-value", true, db => db.Database.SqlQueryRaw<int>("SELECT 1 AS [Value]").ToListAsync(), [1]);
@@ -100,6 +106,20 @@ sealed class Customer
 sealed class Capture : DbCommandInterceptor
 {
     public object? Shape { get; set; }
+    public bool CheckSchema { get; set; }
+    public int Verified { get; private set; }
+
+    public override ValueTask<DbDataReader> ReaderExecutedAsync(
+        DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
+        CancellationToken cancellationToken = default)
+    {
+        if (CheckSchema)
+        {
+            CatalogReads.VerifySchema(result);
+            Verified++;
+        }
+        return ValueTask.FromResult(result);
+    }
 
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData data, InterceptionResult<DbDataReader> result,
