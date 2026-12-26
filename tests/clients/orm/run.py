@@ -26,17 +26,24 @@ def run(args):
     files = dict(client=args.client.resolve(), gateway=(RELEASE/"posql-server").resolve(),
                  dotnet_lock=args.client.resolve().parents[3]/"packages.lock.json",
                  node=args.node.resolve(), node_lock=args.node.resolve().parent/"package-lock.json")
+    if args.catalog:
+        from g91 import CATALOG, declare_schema
+        files["catalog"] = CATALOG
     report = dict(scored=False, sha256=hashes(files), fixture_rows=10, profiles={},
                   sdk=sp.check_output(["dotnet", "--version"], text=True).strip(),
                   node=sp.check_output(["node", "--version"], text=True).strip(),
                   revision=sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
     require(not args.out.exists(), "choose a new report")
-    for profile in PROFILES:
+    profiles = ("catalog-v1",) if args.catalog else PROFILES
+    for profile in profiles:
         with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
             pg, cert, tds, login = g7_lab.secure_pg(cid, pg, Path(tmp))
             if profile == "sales-v2":
                 g7_pg.fixture(cid)
             fixture(cid, 10)
+            if args.catalog:
+                declare_schema(cid)
+                pg["POSQL_CATALOG_FILE"] = str(CATALOG)
             pg["POSQL_SQL_PROFILE"] = profile
             clients = {}
             for label, command, expected in (("dotnet", ["dotnet", files["client"]], CASES),
@@ -75,6 +82,8 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--catalog", action="store_true",
+                        help="repeat the original G9.0 probes on catalog-v1 only")
     parser.add_argument("--client", type=Path, default=HERE/"efcore/bin/Release/net10.0/PoSQL.Orm.dll")
     parser.add_argument("--node", type=Path, default=HERE/"tedious/probe.mjs")
     run(parser.parse_args())
