@@ -44,13 +44,20 @@ struct Gateway {
 impl Gateway {
     async fn serve(&self, socket: TcpStream, id: u64, mut permit: Permit) -> io::Result<()> {
         socket.set_nodelay(true)?;
+        // Measure successful setup separately from all query distributions.
+        let setup = (*PROFILE).then(Instant::now);
+        let mut tls = Duration::ZERO;
         let established = login::establish(
             &mut permit,
             &self.metrics,
             &self.settings.auth,
             tds::Prelogin::read(socket),
             async |options| {
+                let handshake = (*PROFILE).then(Instant::now);
                 let (stream, suite) = options.accept(&self.settings.tls).await?;
+                if let Some(start) = handshake {
+                    tls = start.elapsed();
+                }
                 self.metrics.tls_accepted(suite);
                 Ok(stream)
             },
@@ -65,6 +72,13 @@ impl Gateway {
         let Some((stream, pg, pinned)) = login_outcome(established)? else {
             return Ok(());
         };
+        if let Some(start) = setup {
+            emit_event(format_args!(
+                "session={id} setup_us={} tds_tls_us={}",
+                start.elapsed().as_micros(),
+                tls.as_micros(),
+            ));
+        }
         requests(stream, pg, id, pinned, &self.metrics).await
     }
 }
