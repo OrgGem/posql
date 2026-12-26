@@ -12,7 +12,7 @@ primary_key = [101]
 permissions = ["select"]
 columns = [
   { id = 101, name = "Id", column = "customer_id", pg = "int4", tds = "int", nullable = false },
-  { id = 102, name = "Name", column = "customer_name", pg = "varchar(50)", tds = "nvarchar(50)", nullable = true, collation = "pg_catalog.default", text_ops = "eq_cs_as_space" },
+  { id = 102, name = "Name", column = "customer_name", pg = "varchar(50)", tds = "nvarchar(50)", legacy_nvarchar = true, nullable = true, collation = "pg_catalog.default", text_ops = "eq_cs_as_space" },
   { id = 103, name = "RegionId", column = "region_id", pg = "int4", tds = "int", nullable = true }
 ]
 
@@ -24,7 +24,7 @@ primary_key = [201]
 permissions = ["select"]
 columns = [
   { id = 201, name = "Id", column = "region_id", pg = "int4", tds = "int", nullable = false },
-  { id = 202, name = "Code", column = "region_code", pg = "varchar(50)", tds = "nvarchar(50)", nullable = false, collation = "pg_catalog.default", text_ops = "project" },
+  { id = 202, name = "Code", column = "region_code", pg = "varchar(50)", tds = "nvarchar(50)", legacy_nvarchar = true, nullable = false, collation = "pg_catalog.default", text_ops = "project" },
   { id = 203, name = "Active", column = "is_active", pg = "bool", tds = "bit", nullable = false }
 ]
 

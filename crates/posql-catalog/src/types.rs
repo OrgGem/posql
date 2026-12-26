@@ -41,11 +41,7 @@ pub(super) fn parse(
         {
             return Err(INVALID);
         }
-        if n == 50 {
-            Kind::NVarChar
-        } else {
-            Kind::NVarCharN(n)
-        }
+        Kind::NVarCharN(n)
     } else {
         match (pg, tds) {
             ("int2", "tinyint") => Kind::TinyInt,
@@ -91,7 +87,7 @@ pub(super) fn tag(kind: Kind) -> [u8; 3] {
         Kind::DateTime2(scale) => [9, 0, scale],
         Kind::Guid => [10, 0, 0],
         Kind::VarBinary(n) => [11, (n >> 8) as u8, n as u8],
-        Kind::NVarCharN(n) => [3, (n >> 8) as u8, n as u8],
+        Kind::NVarCharN(n) => [14, (n >> 8) as u8, n as u8],
         Kind::Real => [12, 0, 0],
         Kind::Float => [13, 0, 0],
     }

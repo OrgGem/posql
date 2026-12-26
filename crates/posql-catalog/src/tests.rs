@@ -311,3 +311,23 @@ fn typed_digests_and_reload_track_every_type_argument_and_policy() {
     assert!(prior.reload(&upgraded).is_err());
     assert!(new.reload(V2).is_err());
 }
+
+#[test]
+fn format_three_requires_an_explicit_legacy_text_exception() {
+    let current = CatalogSnapshot::parse(V3).unwrap();
+    let updated = V3.replace("legacy_nvarchar = true, ", "");
+    let strict = CatalogSnapshot::parse(&updated).unwrap();
+    let name = |s: &CatalogSnapshot| s.by_id(10).unwrap().column("Name").unwrap().kind;
+    assert_eq!(name(&current), Kind::NVarChar);
+    assert_eq!(name(&strict), Kind::NVarCharN(50));
+    assert_ne!(current.digest(), strict.digest());
+    assert!(current.reload(&updated).is_err());
+    for src in [SAMPLE, V2, V3] {
+        let bad = src.replace(
+            "column = \"customer_id\"",
+            "column = \"customer_id\", legacy_nvarchar = true",
+        );
+        assert!(CatalogSnapshot::parse(&bad).is_err());
+    }
+    assert!(CatalogSnapshot::parse(&V3.replace("varchar(50)", "varchar(80)")).is_err());
+}

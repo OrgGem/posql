@@ -126,6 +126,7 @@ struct ColumnSpec {
     nullable: bool,
     collation: Option<String>,
     text_ops: Option<String>,
+    legacy_nvarchar: Option<bool>,
 }
 
 fn physical(s: &str) -> bool {
@@ -158,6 +159,7 @@ impl ColumnSpec {
         ) {
             ("int4", "int", None, None) => Kind::Int,
             ("bool", "bit", None, None) => Kind::Bit,
+            (pg, tds, collation, ops) if format == 3 => types::parse(pg, tds, collation, ops)?,
             ("varchar(50)", "nvarchar(50)", Some("pg_catalog.default"), Some("project")) => {
                 Kind::NVarChar
             }
@@ -166,7 +168,14 @@ impl ColumnSpec {
             {
                 Kind::NVarChar
             }
-            (pg, tds, collation, ops) if format == 3 => types::parse(pg, tds, collation, ops)?,
+
+            _ => return Err(INVALID),
+        };
+        // New format-3 text mappings require a PG width constraint even at
+        // n=50. An explicit compatibility marker preserves the old policy.
+        let kind = match (format, self.legacy_nvarchar, kind) {
+            (3, Some(true), Kind::NVarCharN(50)) => Kind::NVarChar,
+            (_, None, kind) => kind,
             _ => return Err(INVALID),
         };
         Ok(MappedColumn {
