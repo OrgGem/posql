@@ -1,3 +1,4 @@
+<!-- posql-review: source-branch=plan/g9 reviewed-commit=2898cf460c34bd3f3f0a82f7a1aa6c055c4bfd6a updated=2026-12-26T03:59:38Z -->
 # Review: `plan/g9`
 
 **Commit đã review:** `2898cf4` · **So với:** `review/g8.1-performance` (nhánh cha thực sự)
