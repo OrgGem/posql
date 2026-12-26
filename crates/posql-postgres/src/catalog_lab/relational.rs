@@ -14,7 +14,7 @@ async fn step(name: &'static str) {
     change_fixture("G94PG", name).await;
 }
 
-fn bound(catalog: &CatalogSnapshot, sql: &str, value: Option<i32>) -> QueryPlan {
+pub(super) fn bound(catalog: &CatalogSnapshot, sql: &str, value: Option<i32>) -> QueryPlan {
     compile(catalog, sql, &[("@n".into(), BindValue::Int(value))])
         .unwrap_or_else(|err| panic!("failed to compile fixture {sql} with {err}"))
 }
@@ -393,7 +393,7 @@ async fn boundaries(backend: &Backend, pg: &mut Session, catalog: &CatalogSnapsh
     .await;
 }
 
-async fn stream(pg: &mut Session, catalog: &CatalogSnapshot, sql: &str) {
+pub(super) async fn stream(pg: &mut Session, catalog: &CatalogSnapshot, sql: &str) {
     let full = bound(catalog, sql, Some(2000));
     let too_many = bound(catalog, sql, Some(2001));
     let first = bound(catalog, sql, Some(1001));

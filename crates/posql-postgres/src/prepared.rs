@@ -448,3 +448,6 @@ mod tests {
         assert!(Key::new(IDS, &plan).is_none());
     }
 }
+
+#[cfg(test)]
+mod scoped_tests;
