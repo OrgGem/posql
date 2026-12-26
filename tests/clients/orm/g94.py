@@ -11,7 +11,7 @@ import fixture94 as fx
 import g91
 import g92
 import g93
-from g91 import CLIENT, ROOT, g4, g7_lab, hashes, require, save
+from g91 import CLIENT, g4, g7_lab, hashes, require, save
 from images import image_gateway
 from smoke import admin, docker, postgres
 
@@ -96,6 +96,17 @@ def run(args):
             pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
             report["postgres"] = admin(cid, "SHOW server_version")
             fx.install(cid, small=small)
+            if args.remap:
+                require(not args.format3 and not image, "remapping needs native v4")
+                catalog = folder / "alternate.toml"
+                text = fx.CATALOG.read_text()
+                for old, new in (("orders", "Customer.Orders"), ("order_lines", "Order Items"),
+                                 ("payments", "Paid.With Space")):
+                    admin(cid, f'ALTER TABLE public.{old} RENAME TO "{new}"')
+                    text = text.replace(f'["public", "{old}"]', f'["public", "{new}"]')
+                admin(cid, 'ALTER TABLE public."Order Items" RENAME COLUMN line_no TO "Line.Number"')
+                catalog.write_text(text.replace('column = "line_no"', 'column = "Line.Number"'))
+                report["remap"] = hashes({"catalog": catalog})
             pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(catalog))
             ctx = (image_gateway(image, cid, folder, tds, pg, login, cert, catalog)
                    if image else g4.gateway(cert, pg, tds, login, binary=binary))
@@ -127,6 +138,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--stage", type=int, choices=range(5), default=4)
     parser.add_argument("--format3", action="store_true")
+    parser.add_argument("--remap", action="store_true")
     parser.add_argument("--base", action="store_true")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--binary", type=Path)
