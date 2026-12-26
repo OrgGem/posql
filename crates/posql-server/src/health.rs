@@ -64,7 +64,8 @@ async fn respond(mut socket: TcpStream, gw: &Gateway) -> io::Result<()> {
     let (status, body) = match path(&buf[..len]) {
         Some("/live") => ("200 OK", "live\n".into()),
         Some("/ready") => {
-            if ready(&gw.admission, &gw.probe, gw.settings.backend.probe()).await {
+            let pinned = gw.settings.active.pin();
+            if ready(&gw.admission, &gw.probe, pinned.backend.probe()).await && pinned.admits() {
                 ("200 OK", "ready\n".into())
             } else {
                 ("503 Service Unavailable", "not ready\n".into())

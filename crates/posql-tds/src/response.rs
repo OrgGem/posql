@@ -106,6 +106,7 @@ fn metadata(out: &mut Vec<u8>, columns: &[Column]) {
         match col.kind {
             Kind::Int if !col.nullable => out.put_u8(0x38), // INT4
             Kind::Int => out.extend([0x26, 4]),             // INTN
+            Kind::Bit if !col.nullable => out.put_u8(0x32), // BIT
             Kind::Bit => out.extend([0x68, 1]),             // BITN
             Kind::NVarChar => {
                 out.put_u8(0xe7);
@@ -131,7 +132,12 @@ fn encode_row(out: &mut Vec<u8>, columns: &[Column], row: &[Value]) -> Result<()
                 out.put_i32_le(*i);
             }
             (Kind::Int, Value::Null) if col.nullable => out.put_u8(0),
-            (Kind::Bit, Value::Bit(value)) => out.extend([1, u8::from(*value)]),
+            (Kind::Bit, Value::Bit(value)) => {
+                if col.nullable {
+                    out.put_u8(1);
+                }
+                out.put_u8(u8::from(*value));
+            }
             (Kind::Bit, Value::Null) if col.nullable => out.put_u8(0),
             // ASCII bytes each map to one UTF-16LE unit. Bound the fast path
             // before scanning, even when an unchecked input is very long.
@@ -588,14 +594,39 @@ mod tests {
             let mut expected = vec![0x81, 2, 0];
             expected.extend([0, 0, 0, 0, 1, 0, 0x26, 4, 6]);
             expected.extend("Region".encode_utf16().flat_map(u16::to_le_bytes));
-            expected.extend([0, 0, 0, 0, 0, 0, 0x68, 1, 6]);
+            expected.extend([0, 0, 0, 0, 0, 0, 0x32, 6]);
             expected.extend("Active".encode_utf16().flat_map(u16::to_le_bytes));
             if n != 0 {
-                expected.extend([0xd1, 0, 1, 0]);
-                expected.extend([0xd1, 4, 0, 0, 0, 0x80, 1, 1]);
-                expected.extend([0xd1, 4, 0xff, 0xff, 0xff, 0x7f, 1, 0]);
+                expected.extend([0xd1, 0, 0]);
+                expected.extend([0xd1, 4, 0, 0, 0, 0x80, 1]);
+                expected.extend([0xd1, 4, 0xff, 0xff, 0xff, 0x7f, 0]);
             }
             expected.extend(expected_end(true, false, n as u64));
+            assert_eq!(packets(&wire).concat(), expected);
+        }
+    }
+
+    #[tokio::test]
+    async fn unnamed_count_and_null_extended_join_have_exact_intn_metadata() {
+        for (label, row, bytes) in [
+            ("", Value::Int(0), &[4, 0, 0, 0, 0][..]),
+            ("Joined", Value::Null, &[0][..]),
+        ] {
+            let columns = [Column {
+                name: label.into(),
+                kind: Kind::Int,
+                nullable: true,
+            }];
+            let mut wire = vec![];
+            let mut writer = ResponseWriter::new(&mut wire, true);
+            writer.start_borrowed(&columns).await.unwrap();
+            writer.row(&columns, &[row]).await.unwrap();
+            writer.finish(1).await.unwrap();
+            let mut expected = vec![0x81, 1, 0, 0, 0, 0, 0, 1, 0, 0x26, 4, label.len() as u8];
+            expected.extend(label.encode_utf16().flat_map(u16::to_le_bytes));
+            expected.push(0xd1);
+            expected.extend(bytes);
+            expected.extend(expected_end(true, false, 1));
             assert_eq!(packets(&wire).concat(), expected);
         }
     }

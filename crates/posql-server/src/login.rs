@@ -2,9 +2,10 @@
 use crate::{
     admission::{Permit, Promotion},
     metrics::{Counter, Metrics},
+    reload::Generation,
 };
 use posql_tds::{self as tds, Login, LoginStatus};
-use std::io;
+use std::{io, sync::Arc};
 use tokio::{
     io::{AsyncRead, AsyncWrite},
     sync::watch,
@@ -55,8 +56,8 @@ pub async fn establish<P, S, C>(
     auth: &Login,
     options: impl Future<Output = io::Result<P>>,
     secure: impl AsyncFnOnce(P) -> io::Result<S>,
-    connect: impl AsyncFnOnce() -> Result<C, &'static str>,
-) -> io::Result<(S, C)>
+    connect: impl AsyncFnOnce() -> Result<(C, Arc<Generation>), &'static str>,
+) -> io::Result<(S, C, Arc<Generation>)>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -109,8 +110,8 @@ async fn open_session<S: AsyncWrite + Unpin, C>(
     permit: &mut Permit,
     metrics: &Metrics,
     mut stream: S,
-    connect: impl AsyncFnOnce() -> Result<C, &'static str>,
-) -> io::Result<(S, C)> {
+    connect: impl AsyncFnOnce() -> Result<(C, Arc<Generation>), &'static str>,
+) -> io::Result<(S, C, Arc<Generation>)> {
     match permit.promote()? {
         Promotion::Granted => (),
         Promotion::Cooldown => return cooldown(&mut stream, metrics).await,
@@ -120,7 +121,7 @@ async fn open_session<S: AsyncWrite + Unpin, C>(
         }
     }
     permit.check_login()?;
-    let pg = match connect().await {
+    let (pg, generation) = match connect().await {
         Ok(pg) => pg,
         Err(_) => {
             permit.check_login()?;
@@ -129,9 +130,19 @@ async fn open_session<S: AsyncWrite + Unpin, C>(
         }
     };
     permit.check_login()?;
-    tds::send(&mut stream, &tds::login_ack()).await?;
+    // A reload can occur while opening PG or while writing LOGINACK.
+    // Never retry a partially written acknowledgement on a new generation.
+    let ack = tds::login_ack();
+    tokio::select! {
+        biased;
+        _ = generation.retired() => return Err(io::ErrorKind::Interrupted.into()),
+        result = tds::send(&mut stream, &ack) => result?,
+    }
     permit.check_login()?;
-    Ok((stream, pg))
+    if !generation.admits() {
+        return Err(io::ErrorKind::Interrupted.into());
+    }
+    Ok((stream, pg, generation))
 }
 
 #[cfg(test)]
@@ -206,6 +217,45 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn retirement_during_pg_open_or_partial_loginack_disposes_the_session() {
+        let metrics = Metrics::default();
+        let auth = Login::new("u", "p").unwrap();
+        for partial in [false, true] {
+            let gate = gate();
+            let pinned = test_generation();
+            let (mut peer, socket) = duplex(16);
+            let mut permit = accept(&gate, &metrics);
+            let handshake = establish(
+                &mut permit,
+                &metrics,
+                &auth,
+                ready(Ok(socket)),
+                async |s| Ok(s),
+                async || {
+                    if !partial {
+                        pinned.retire(Instant::now());
+                    }
+                    Ok(((), pinned.clone()))
+                },
+            );
+            let (result, ()) = tokio::join!(handshake, async {
+                peer.write_all(&fixture()).await.unwrap();
+                if partial {
+                    assert_eq!(peer.read_u8().await.unwrap(), 4);
+                    pinned.retire(Instant::now());
+                }
+            });
+            assert_eq!(result.err().unwrap().kind(), io::ErrorKind::Interrupted);
+            drop(permit);
+            let mut remaining = vec![];
+            peer.read_to_end(&mut remaining).await.unwrap();
+            assert_eq!(remaining.len(), if partial { 15 } else { 0 });
+            assert_eq!(gate.snapshot().sessions, 0);
+            assert_eq!(metrics.login_failures.get(), 0);
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn two_logins_compete_for_one_session_before_opening_pg() {
         let gate = gate();
         let metrics = Metrics::default();
@@ -215,7 +265,7 @@ mod tests {
             calls.set(calls.get() + 1);
             assert_eq!(gate.snapshot().sessions, 1);
             tokio::task::yield_now().await;
-            Ok(())
+            Ok(((), test_generation()))
         };
         let (mut first, a) = duplex(512);
         let (mut second, b) = duplex(512);
@@ -264,7 +314,7 @@ mod tests {
                 async |s| Ok(s),
                 async || {
                     assert_eq!(case, "pg");
-                    Err::<(), _>("unavailable")
+                    Err::<((), Arc<Generation>), _>("unavailable")
                 },
             )
             .await;
@@ -342,7 +392,13 @@ mod tests {
         check_cooldown(peer, &gate, &metrics).await;
     }
 
-    async fn unexpected_pg() -> Result<(), &'static str> {
+    fn test_generation() -> Arc<Generation> {
+        crate::reload::fixture(crate::QuerySurface::Legacy(
+            posql_core::SqlProfile::CustomersV1,
+        ))
+    }
+
+    async fn unexpected_pg() -> Result<((), Arc<Generation>), &'static str> {
         panic!("PG must not be opened")
     }
 
@@ -375,10 +431,10 @@ mod tests {
                 &auth,
                 tds::Prelogin::read(socket),
                 async |_| -> io::Result<DuplexStream> { unreachable!() },
-                async || Ok(()),
+                unexpected_pg,
             )
             .await;
-            assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+            assert_eq!(result.err().unwrap().kind(), io::ErrorKind::TimedOut);
             assert!(Instant::now() >= permit.first_deadline());
             drop(permit);
             assert_eq!(gate.snapshot().preauth, 0);
@@ -419,7 +475,7 @@ mod tests {
                         if stage == "connect" {
                             pending::<()>().await;
                         }
-                        Ok(())
+                        Ok(((), test_generation()))
                     },
                 );
                 let (result, ()) = tokio::join!(handshake, async {
@@ -449,7 +505,7 @@ mod tests {
                 };
                 assert_eq!(Instant::now() - start, Duration::from_secs(seconds));
                 assert_eq!(
-                    result.unwrap_err().kind(),
+                    result.err().unwrap().kind(),
                     if drain {
                         io::ErrorKind::Interrupted
                     } else {

@@ -1,4 +1,5 @@
 //! Lab stays local by default. Enabling remote access is an explicit TLS-only profile.
+use crate::reload::Active;
 use posql_catalog::CatalogSnapshot;
 use posql_core::{CATALOG_MAPPING_VERSION, MAPPING_VERSION, SALES_MAPPING_VERSION, SqlProfile};
 use posql_postgres::Backend;
@@ -18,8 +19,8 @@ pub struct Settings {
     pub limits: Limits,
     pub auth: Login,
     pub tls: TlsAcceptor,
-    pub backend: Backend,
-    pub surface: QuerySurface,
+    pub active: Active,
+    pub reload_path: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,18 +145,46 @@ pub enum QuerySurface {
     Catalog(Arc<CatalogSnapshot>),
 }
 
+pub fn read_catalog(path: &str) -> io::Result<String> {
+    let invalid_file = || invalid("POSQL_CATALOG_FILE");
+    let limit = posql_catalog::MAX_BYTES as u64;
+    // Reject devices and pipes before opening, then recheck the open file.
+    // Read a bounded extra byte in case it grows after the metadata check.
+    if !fs::metadata(path).map_err(|_| invalid_file())?.is_file() {
+        return Err(invalid_file());
+    }
+    let file = fs::File::open(path).map_err(|_| invalid_file())?;
+    let metadata = file.metadata().map_err(|_| invalid_file())?;
+    if !metadata.is_file() || metadata.len() > limit {
+        return Err(invalid_file());
+    }
+    let mut contents = String::new();
+    file.take(limit + 1)
+        .read_to_string(&mut contents)
+        .map_err(|_| invalid_file())?;
+    if contents.len() > posql_catalog::MAX_BYTES {
+        return Err(invalid_file());
+    }
+    Ok(contents)
+}
+
+fn reload_enabled(value: Option<&str>, surface: &QuerySurface) -> io::Result<bool> {
+    match value {
+        None | Some("0") => Ok(false),
+        Some("1")
+            if cfg!(unix) && matches!(surface, QuerySurface::Catalog(s) if s.format() == 2) =>
+        {
+            Ok(true)
+        }
+        _ => Err(invalid("POSQL_CATALOG_RELOAD")),
+    }
+}
+
 impl QuerySurface {
     fn load(profile: Option<&str>, path: Option<&str>) -> io::Result<Self> {
         match (profile, path) {
             (Some(CATALOG_MAPPING_VERSION), Some(path)) => {
-                let mut contents = String::new();
-                let file = fs::File::open(path).map_err(|_| invalid("POSQL_CATALOG_FILE"))?;
-                if !file.metadata()?.is_file() {
-                    return Err(invalid("POSQL_CATALOG_FILE"));
-                }
-                file.take(posql_catalog::MAX_BYTES as u64 + 1)
-                    .read_to_string(&mut contents)
-                    .map_err(|_| invalid("POSQL_CATALOG_FILE"))?;
+                let contents = read_catalog(path)?;
                 let catalog = CatalogSnapshot::parse(&contents).map_err(io::Error::other)?;
                 Ok(Self::Catalog(Arc::new(catalog)))
             }
@@ -169,10 +198,15 @@ impl QuerySurface {
 
 impl Settings {
     pub fn load() -> io::Result<Self> {
-        let surface = QuerySurface::load(
-            optional("POSQL_SQL_PROFILE")?.as_deref(),
-            optional("POSQL_CATALOG_FILE")?.as_deref(),
-        )?;
+        let path = optional("POSQL_CATALOG_FILE")?;
+        let surface =
+            QuerySurface::load(optional("POSQL_SQL_PROFILE")?.as_deref(), path.as_deref())?;
+        let reload_path = if reload_enabled(optional("POSQL_CATALOG_RELOAD")?.as_deref(), &surface)?
+        {
+            path
+        } else {
+            None
+        };
         let bind = optional("POSQL_BIND")?.map_or(Ok(Ipv4Addr::LOCALHOST), |s| {
             s.parse().map_err(|_| invalid("POSQL_BIND"))
         })?;
@@ -210,11 +244,8 @@ impl Settings {
             auth: Login::new(&required("POSQL_USER")?, &secret("POSQL_PASSWORD")?)
                 .map_err(io::Error::other)?,
             tls,
-            backend: match &surface {
-                QuerySurface::Legacy(profile) => backend.with_sql_profile(*profile),
-                QuerySurface::Catalog(snapshot) => backend.with_catalog(snapshot.clone()),
-            },
-            surface,
+            active: Active::new(surface, backend),
+            reload_path,
         })
     }
 }
@@ -222,6 +253,22 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reload_is_opt_in_and_only_valid_for_format_two_on_unix() {
+        let profile = Some(CATALOG_MAPPING_VERSION);
+        let v1 = QuerySurface::load(profile, Some("../posql-catalog/src/lab.toml")).unwrap();
+        let v2 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v2.toml")).unwrap();
+        for old in [v1, QuerySurface::Legacy(SqlProfile::SalesV2)] {
+            assert!(reload_enabled(Some("1"), &old).is_err());
+            assert!(!reload_enabled(None, &old).unwrap());
+        }
+        assert_eq!(reload_enabled(Some("1"), &v2).is_ok(), cfg!(unix));
+        assert!(!reload_enabled(None, &v2).unwrap());
+        assert!(!reload_enabled(Some("0"), &v2).unwrap());
+        assert!(reload_enabled(Some("yes"), &v2).is_err());
+        assert!(read_catalog(".").is_err());
+    }
 
     #[test]
     fn admission_limits_are_checked_before_binding() {

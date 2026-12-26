@@ -1,6 +1,8 @@
 //! One TDS 7.4 sp_executesql request, after ALL_HEADERS.
 
-pub type Rpc = (String, Vec<(String, Option<i32>)>);
+use posql_core::BindValue;
+
+pub type Rpc<T = Option<i32>> = (String, Vec<(String, T)>);
 type Result<T> = std::result::Result<T, &'static str>;
 
 const MAX_BODY: usize = 128 * 1024;
@@ -76,6 +78,30 @@ impl<'a> Reader<'a> {
         utf16(&data)
     }
 
+    // Unlike the SQL and declaration strings, data is a bounded NVARCHAR,
+    // never PLP. N in the declaration and the wire maximum are independent.
+    fn data(&mut self, declared: Declared) -> Result<BindValue> {
+        let Declared::NVarChar(units) = declared else {
+            return self.integer().map(BindValue::Int);
+        };
+        if self.byte()? != NVARCHAR {
+            return Err("Expected nvarchar argument");
+        }
+        let max = self.word()?;
+        if !(2..=8000).contains(&max) || max % 2 != 0 {
+            return Err("Invalid nvarchar wire maximum");
+        }
+        self.take(5)?; // COLLATION, never reused for comparison policy
+        let size = self.word()?;
+        let value = match size {
+            u16::MAX => None,
+            n if n <= max && n <= units * 2 => Some(utf16(self.take(usize::from(n))?)?),
+            _ => return Err("Invalid nvarchar size"),
+        };
+        let bind = BindValue::NVarChar { units, value };
+        bind.valid().then_some(bind).ok_or("Invalid nvarchar data")
+    }
+
     fn integer(&mut self) -> Result<Option<i32>> {
         match self.byte()? {
             INT4 => (),
@@ -100,10 +126,16 @@ fn utf16(bytes: &[u8]) -> Result<String> {
         .map_err(|_| "Invalid UTF-16")
 }
 
-fn declarations(text: &str) -> Result<Vec<&str>> {
-    let mut names: Vec<&str> = Vec::new();
+enum Declared {
+    Int,
+    NVarChar(u16),
+}
+
+fn declarations(text: &str, typed: bool) -> Result<Vec<(&str, Declared)>> {
+    let mut names: Vec<(&str, Declared)> = Vec::new();
+    let limit = if typed { 32 } else { MAX_PARAMETERS };
     for decl in text.split(',') {
-        if names.len() == MAX_PARAMETERS {
+        if names.len() == limit {
             return Err("Too many RPC parameters");
         }
         let mut parts = decl.split_ascii_whitespace();
@@ -115,18 +147,28 @@ fn declarations(text: &str) -> Result<Vec<&str>> {
             || !ident
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b == b'_')
-            || names.iter().any(|n| n.eq_ignore_ascii_case(name))
+            || names.iter().any(|(n, _)| n.eq_ignore_ascii_case(name))
         {
             return Err("Invalid or duplicate RPC parameter name");
         }
-        if !parts
-            .next()
-            .is_some_and(|ty| ty.eq_ignore_ascii_case("int"))
-            || parts.next().is_some()
-        {
-            return Err("Only int input parameters are supported");
+        let ty = parts.next().ok_or("Missing parameter type")?;
+        if parts.next().is_some() {
+            return Err("Invalid RPC declaration");
         }
-        names.push(name);
+        let declared = if ty.eq_ignore_ascii_case("int") {
+            Declared::Int
+        } else if typed
+            && let Some((ty, width)) = ty.split_once('(')
+            && ty.eq_ignore_ascii_case("nvarchar")
+            && let Some(n) = width.strip_suffix(')')
+            && n.bytes().all(|b| b.is_ascii_digit())
+            && let Ok(units @ 1..=4000) = n.parse::<u16>()
+        {
+            Declared::NVarChar(units)
+        } else {
+            return Err("Invalid RPC parameter type");
+        };
+        names.push((name, declared));
     }
     Ok(names)
 }
@@ -141,14 +183,23 @@ fn standard_name(name: &str, expected: &str) -> bool {
 }
 
 pub fn decode(body: &[u8]) -> Result<Rpc> {
-    decode_rpc(body, false)
+    decode_rpc(body, false, false, |input, _| input.integer())
 }
 
 pub fn decode_catalog(body: &[u8]) -> Result<Rpc> {
-    decode_rpc(body, true)
+    decode_rpc(body, true, false, |input, _| input.integer())
 }
 
-fn decode_rpc(body: &[u8], allow_tedious: bool) -> Result<Rpc> {
+pub fn decode_catalog_typed(body: &[u8]) -> Result<Rpc<BindValue>> {
+    decode_rpc(body, true, true, |input, ty| input.data(ty))
+}
+
+fn decode_rpc<T>(
+    body: &[u8],
+    allow_tedious: bool,
+    typed: bool,
+    read: impl Fn(&mut Reader<'_>, Declared) -> Result<T>,
+) -> Result<Rpc<T>> {
     if body.len() > MAX_BODY {
         return Err("RPC exceeds size limit");
     }
@@ -191,16 +242,16 @@ fn decode_rpc(body: &[u8], allow_tedious: bool) -> Result<Rpc> {
         return Err("Unexpected sp_executesql argument");
     }
     let decl = input.text()?;
-    let mut pending = declarations(&decl)?;
+    let mut pending = declarations(&decl, typed)?;
     let mut parameters = Vec::with_capacity(pending.len());
     while !pending.is_empty() {
         let name = input.parameter_name()?;
         let index = pending
             .iter()
-            .position(|n| n.eq_ignore_ascii_case(&name))
+            .position(|(n, _)| n.eq_ignore_ascii_case(&name))
             .ok_or("RPC parameter does not match declaration")?;
-        pending.swap_remove(index);
-        parameters.push((name, input.integer()?));
+        let (_, ty) = pending.swap_remove(index);
+        parameters.push((name, read(&mut input, ty)?));
     }
     if !input.0.is_empty() {
         return Err("Unexpected arguments or multiple RPC requests");
@@ -253,6 +304,121 @@ mod tests {
         out.extend(unicode(name));
         out.push(0);
         out.extend(data);
+    }
+
+    fn nvarchar(out: &mut Vec<u8>, max: u16, bytes: Option<&[u8]>) {
+        argument(out, "@ID", &[NVARCHAR]);
+        out.extend(max.to_le_bytes());
+        out.extend([0; 5]);
+        out.extend(bytes.map_or(u16::MAX, |v| v.len() as u16).to_le_bytes());
+        out.extend(bytes.unwrap_or_default());
+    }
+
+    #[test]
+    fn typed_rpc_preserves_declared_width_null_empty_and_supplementary_characters() {
+        for (units, max, value) in [
+            (1, 2, None),
+            (1, 2, Some(String::new())),
+            (1, 2, Some("Đ".to_owned())),
+            (50, 100, Some("📚".repeat(25))),
+            (4000, 8000, Some("📚".repeat(2000))),
+        ] {
+            let mut request = header(&format!("@id NVarChar({units})"));
+            nvarchar(&mut request, max, value.as_deref().map(unicode).as_deref());
+            assert!(decode_catalog(&request).is_err());
+            assert!(decode(&request).is_err());
+            assert_eq!(
+                decode_catalog_typed(&request).unwrap(),
+                (
+                    SQL.into(),
+                    vec![("@ID".into(), BindValue::NVarChar { units, value })]
+                )
+            );
+        }
+    }
+
+    #[test]
+    fn tedious_rpc_resolves_mixed_arguments_by_name_and_preserves_repeat_reference() {
+        let mut request = PROC.to_vec();
+        let sql = "SELECT @id, @a, @id";
+        named_text(&mut request, "@statement", sql, Some(UNKNOWN_PLP_SIZE));
+        named_text(&mut request, "@params", "@a INT, @id nvarchar(50)", None);
+        nvarchar(&mut request, 100, Some(&unicode("Một")));
+        argument(&mut request, "@a", &[INTN, 4, 0]);
+        assert_eq!(
+            decode_catalog_typed(&request).unwrap(),
+            (
+                sql.into(),
+                vec![
+                    (
+                        "@ID".into(),
+                        BindValue::NVarChar {
+                            units: 50,
+                            value: Some("Một".into())
+                        }
+                    ),
+                    ("@a".into(), BindValue::Int(None))
+                ]
+            )
+        );
+        for n in 0..request.len() {
+            // A complete @statement by itself is Tedious' zero-bind form.
+            if let Ok((_, parameters)) = decode_catalog_typed(&request[..n]) {
+                assert!(parameters.is_empty());
+            }
+        }
+        argument(&mut request, "@a", &[INTN, 4, 0]);
+        assert!(decode_catalog_typed(&request).is_err());
+    }
+
+    #[test]
+    fn invalid_typed_data_is_rejected_before_compilation() {
+        for (max, value) in [
+            (0, vec![]),
+            (1, vec![]),
+            (3, unicode("a")),
+            (8002, vec![]),
+            (2, unicode("ab")),
+            (8000, unicode("📚")),
+            (2, vec![0]),
+            (2, vec![0, 0xd8]),
+            (2, vec![0, 0xdc]),
+            (2, vec![0, 0]),
+        ] {
+            let mut request = header("@id nvarchar(1)");
+            nvarchar(&mut request, max, Some(&value));
+            assert!(decode_catalog_typed(&request).is_err());
+        }
+        for ty in [
+            "nvarchar(0)",
+            "nvarchar(4001)",
+            "nvarchar(max)",
+            "nvarchar(+1)",
+            "nvarchar(1) OUTPUT",
+            "varchar(1)",
+            "int",
+            "nvarchar(1), @ID int",
+        ] {
+            let mut request = header(&format!("@id {ty}"));
+            nvarchar(&mut request, 2, None);
+            assert!(decode_catalog_typed(&request).is_err(), "{ty}");
+        }
+        let mut request = header("@id nvarchar(1)");
+        named_text(&mut request, "@id", "a", Some(2));
+        assert!(decode_catalog_typed(&request).is_err());
+        let mut wrong = header("@id nvarchar(1)");
+        argument(&mut wrong, "@id", &[INTN, 4, 0]);
+        assert!(decode_catalog_typed(&wrong).is_err());
+        let declaration = (0..33)
+            .map(|i| format!("@p{i} int"))
+            .collect::<Vec<_>>()
+            .join(",");
+        let mut excess = header(&declaration);
+        for i in 0..33 {
+            argument(&mut excess, &format!("@p{i}"), &[INTN, 4, 0]);
+        }
+        assert!(decode_catalog_typed(&excess).is_err());
+        assert!(decode_catalog(&excess).is_ok());
     }
 
     #[test]

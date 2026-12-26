@@ -63,6 +63,10 @@ impl Histogram {
 
 #[derive(Default)]
 pub struct Metrics {
+    pub catalog_epoch: Counter,
+    pub reload_unchanged: Counter,
+    pub reload_published: Counter,
+    pub reload_rejected: Counter,
     pub preauth_rejected: Counter,
     pub preauth_reserved_rejected: Counter,
     pub peer_limit_rejected: Counter,
@@ -135,6 +139,19 @@ impl Metrics {
             ("peer_entries", state.peer_entries),
         ] {
             writeln!(out, "posql_{name} {value}").unwrap();
+        }
+        let epoch = self.catalog_epoch.get();
+        if epoch > 0 {
+            writeln!(out, "# TYPE posql_catalog_epoch gauge").unwrap();
+            writeln!(out, "posql_catalog_epoch {epoch}").unwrap();
+            for (key, counter) in [
+                ("unchanged", &self.reload_unchanged),
+                ("published", &self.reload_published),
+                ("rejected", &self.reload_rejected),
+            ] {
+                writeln!(out, "# TYPE posql_catalog_reload_{key}_total counter").unwrap();
+                writeln!(out, "posql_catalog_reload_{key}_total {}", counter.get()).unwrap();
+            }
         }
         if let Some(log) = crate::logging::active() {
             writeln!(out, "posql_log_queue_depth {}", log.depth()).unwrap();
