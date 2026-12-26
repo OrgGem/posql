@@ -12,6 +12,7 @@ static class Bench94
         readonly Capture capture = new();
         readonly SqlConnection sql = new(connectionString);
         Lab? db;
+        bool bag;
         Func<Task<List<object?[]>>> execute = null!;
         public readonly List<long> Samples = [];
 
@@ -43,7 +44,15 @@ static class Bench94
                         ? () => ProductReads.Linq(db!, op, args, product.Columns)
                         : () => ProductReads.DapperRead(sql, op, product, args, capture);
                     break;
-                default: throw new ArgumentException(nameof(op));
+                default:
+                    int n = args.Single().GetInt32();
+                    capture.ExpectedN = n;
+                    capture.OrderQuery = op;
+                    bag = OrderReads.Bag(op);
+                    execute = linq
+                        ? () => OrderReads.Linq(db!, op, n)
+                        : () => OrderReads.DapperRead(sql, op, n, capture);
+                    break;
             }
         }
 
@@ -56,6 +65,7 @@ static class Bench94
             if (db != null && capture.Verified != verified + 1)
                 throw new InvalidOperationException("Expected one LINQ command per iteration");
             if (rows.Count != expected.Length) throw new InvalidOperationException("Wrong result size");
+            if (bag) rows.Sort(OrderReads.Compare);
             for (int i = 0; i < rows.Count; i++)
             {
                 var row = rows[i];
@@ -105,6 +115,7 @@ static class Bench94
         var args = item.GetProperty("args").Deserialize<JsonElement[]>()!;
         var expected = item.GetProperty("rows").EnumerateArray()
             .Select(row => row.EnumerateArray().Select(Value).ToArray()).ToArray();
+        if (OrderReads.Bag(op)) Array.Sort(expected, OrderReads.Compare);
         var workers = Enumerable.Range(0, sessions).Select(_ => new Worker(connectionString,mode)).ToArray();
 
         async Task<long> Phase(int duration, bool timed)
