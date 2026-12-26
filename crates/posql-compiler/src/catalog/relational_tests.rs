@@ -421,3 +421,167 @@ fn r22_distinct_orders_only_by_projected_keys_and_preserves_nullable_shape() {
     }
     assert!(read(V3, R22, &[("@n".into(), BindValue::Int(None))]).is_err());
 }
+const R23: &str = "SELECT [o].[PreviousOrderId]
+FROM [dbo].[Orders] AS [o]
+WHERE [o].[Id] <= @n
+UNION
+SELECT [p].[OrderId] AS [PreviousOrderId]
+FROM [dbo].[Payments] AS [p]
+WHERE [p].[Id] <= @n";
+const R24: &str = "SELECT [o].[PreviousOrderId]
+FROM [dbo].[Orders] AS [o]
+WHERE [o].[Id] <= @n
+UNION ALL
+SELECT [p].[OrderId] AS [PreviousOrderId]
+FROM [dbo].[Payments] AS [p]
+WHERE [p].[Id] <= @n";
+const R25: &str = "SELECT [o].[PreviousOrderId]
+FROM [dbo].[Orders] AS [o]
+WHERE [o].[Id] <= @n
+EXCEPT
+SELECT [p].[OrderId] AS [PreviousOrderId]
+FROM [dbo].[Payments] AS [p]
+WHERE [p].[Id] <= @n";
+const R26: &str = "SELECT [o].[PreviousOrderId]
+FROM [dbo].[Orders] AS [o]
+WHERE [o].[Id] <= @n
+INTERSECT
+SELECT [p].[OrderId] AS [PreviousOrderId]
+FROM [dbo].[Payments] AS [p]
+WHERE [p].[Id] <= @n";
+
+#[test]
+fn r23_r26_bind_one_shared_parameter_and_limit_only_the_combined_output() {
+    use posql_core::{ComputeOp, SetOp};
+    for (sql, expected, op) in [
+        (R23, " UNION ", SetOp::Union),
+        (R24, " UNION ALL ", SetOp::UnionAll),
+        (R25, " EXCEPT ", SetOp::Except),
+        (R26, " INTERSECT ", SetOp::Intersect),
+    ] {
+        let p = bound(sql).unwrap();
+        assert_eq!(shape(&p).tables, [40, 60]);
+        assert_eq!(shape(&p).set, Some(op));
+        assert_eq!(p.columns[0].name, "PreviousOrderId");
+        assert_eq!(p.columns[0].kind, Kind::Int);
+        assert_eq!(nulls(&p), [true]);
+        assert!(p.sql.contains(expected));
+        assert!(p.sql.ends_with(" LIMIT 1001"));
+        assert_eq!(p.sql.matches("LIMIT").count(), 1);
+        assert!(!p.sql.contains("ORDER BY"));
+        assert_eq!(p.sql.matches("FROM ONLY").count(), 2);
+        assert_eq!(p.sql.matches("$1").count(), 2);
+        let spec = p.catalog.unwrap();
+        assert_eq!(spec.params, [BindValue::Int(None)]);
+        assert_eq!(
+            spec.outputs,
+            [OutputOrigin::Computed {
+                op: ComputeOp::Set,
+                kind: Kind::Int,
+                nullable: true,
+                columns: vec![(0, 403), (1, 602)],
+                slots: vec![],
+            }]
+        );
+        for key in [(0, 401), (0, 403), (1, 601), (1, 602)] {
+            assert!(spec.dependencies.contains(&key));
+        }
+        assert!(read(V3, sql, &[("@n".into(), BindValue::Int(None))]).is_err());
+    }
+}
+
+#[test]
+fn sets_have_local_scopes_and_widen_before_combining_with_left_labels() {
+    for (op, nullable) in [
+        ("UNION", true),
+        ("UNION ALL", true),
+        ("EXCEPT", false),
+        ("INTERSECT", false),
+    ] {
+        let p = bound(&format!("SELECT v.Tier AS K, v.Sku FROM dbo.Products v WHERE v.Id>11 AND v.Id <= @n
+                          {op} SELECT v.Stock AS Other, v.Id FROM dbo.Products v WHERE v.Id> @n AND v.Id<>22 ORDER BY K DESC, Sku")).unwrap();
+        assert_eq!(shape(&p).tables, [30, 30]);
+        assert_eq!(nulls(&p), [nullable, false]);
+        assert_eq!(p.columns[0].name, "K");
+        assert_eq!(p.columns[0].kind, Kind::SmallInt);
+        assert_eq!(p.columns[1].kind, Kind::BigInt);
+        assert!(p.sql.contains(r#"t0."tier"::smallint"#));
+        assert!(p.sql.contains(r#"t1."product_id"::bigint"#));
+        let suffix = if nullable { " NULLS LAST" } else { "" };
+        assert!(p.sql.ends_with(&format!(
+            r#"ORDER BY "v0" DESC{suffix}, "v1" ASC LIMIT 1001"#
+        )));
+        assert_eq!(
+            p.catalog.unwrap().params,
+            [
+                BindValue::Int(Some(11)),
+                BindValue::Int(None),
+                BindValue::Int(Some(22))
+            ]
+        );
+    }
+    let p=query("SELECT Price, Updated, Published, Active FROM dbo.Products UNION ALL SELECT Price, Updated, Published, Active FROM dbo.Products").unwrap();
+    assert_eq!(
+        p.columns[0].kind,
+        Kind::Decimal {
+            precision: 12,
+            scale: 2
+        }
+    );
+    assert_eq!(p.columns[1].kind, Kind::DateTime2(3));
+    assert_eq!(nulls(&p), [false, false, true, true]);
+}
+
+#[test]
+fn sets_reject_nested_or_incompatible_shapes_and_cross_scope_references() {
+    for sql in [
+        "SELECT Id FROM dbo.Orders UNION SELECT OrderId FROM dbo.Payments INTERSECT SELECT Id FROM dbo.Orders",
+        "SELECT Id FROM dbo.Orders EXCEPT ALL SELECT OrderId FROM dbo.Payments",
+        "SELECT Id FROM dbo.Orders INTERSECT ALL SELECT OrderId FROM dbo.Payments",
+        "SELECT Id FROM dbo.Orders UNION SELECT OrderId, Id FROM dbo.Payments",
+        "SELECT Id FROM dbo.Orders UNION SELECT Amount FROM dbo.Payments",
+        "SELECT Active FROM dbo.Products UNION SELECT Id FROM dbo.Orders",
+        "SELECT Label FROM dbo.Products UNION ALL SELECT Label FROM dbo.Products",
+        "SELECT ExternalId FROM dbo.Products INTERSECT SELECT ExternalId FROM dbo.Products",
+        "SELECT TOP 1 Id FROM dbo.Orders UNION SELECT OrderId FROM dbo.Payments",
+        "SELECT Id FROM dbo.Orders UNION SELECT DISTINCT OrderId FROM dbo.Payments",
+        "SELECT Id FROM dbo.Orders UNION SELECT COUNT(*) AS C FROM dbo.Payments",
+        "SELECT Id FROM dbo.Orders EXCEPT SELECT OrderId FROM dbo.Payments GROUP BY OrderId",
+        "SELECT Id FROM dbo.Orders UNION SELECT p.OrderId FROM dbo.Payments p JOIN dbo.Orders o ON p.OrderId=o.Id",
+        "SELECT Id FROM dbo.Orders o UNION SELECT o.OrderId FROM dbo.Payments p",
+        "SELECT Id FROM dbo.Orders o UNION SELECT OrderId FROM dbo.Payments p WHERE o.Id=0",
+        "SELECT Id FROM dbo.Orders o UNION SELECT OrderId FROM dbo.Payments p ORDER BY o.Id",
+        "SELECT Id FROM dbo.Orders UNION SELECT OrderId FROM dbo.Payments ORDER BY OrderId",
+        "SELECT Id FROM dbo.Orders UNION SELECT OrderId FROM dbo.Payments ORDER BY Id, Id",
+        "SELECT Id FROM dbo.Orders UNION SELECT OrderId FROM dbo.Payments ORDER BY Id OFFSET 1 ROWS",
+        "SELECT Id, Id FROM dbo.Orders UNION SELECT Id, OrderId FROM dbo.Payments",
+        "SELECT Id FROM dbo.Orders UNION (SELECT OrderId FROM dbo.Payments ORDER BY OrderId)",
+    ] {
+        assert!(query(sql).is_err(), "{sql}");
+    }
+    let v4 = V4.replace(
+        "numeric(12,2)\", tds = \"decimal(12,2)\", nullable = true",
+        "numeric(12,3)\", tds = \"decimal(12,3)\", nullable = true",
+    );
+    assert!(CatalogSnapshot::parse(&v4).is_ok());
+    assert!(
+        read(
+            &v4,
+            "SELECT Price FROM dbo.Products UNION SELECT Amount FROM dbo.Payments",
+            &[]
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn sets_share_literal_budget_across_branches() {
+    let ids = (1..=16)
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    let branch = format!("SELECT Id FROM dbo.Orders WHERE Id IN ({ids})");
+    let sql = format!("{branch} UNION ALL {branch}");
+    assert_eq!(query(&sql).unwrap().catalog.unwrap().params.len(), 32);
+    assert!(query(&format!("{sql} AND Id>0")).is_err());
+}
