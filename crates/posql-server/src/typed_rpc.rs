@@ -1,5 +1,6 @@
 //! Typed RPC fixtures drive TDS, compiler and response encoding with a recording PG stub.
 mod relational;
+mod scoped;
 use crate::{Metrics, QuerySurface, reload, requests, stream::Backend};
 use posql_catalog::CatalogSnapshot;
 use posql_core::{BindValue, QueryPlan, Value};

@@ -7,7 +7,7 @@ const CATALOG: &str = include_str!("../../../posql-catalog/src/lab-v4.toml");
 const SET: &str = "SELECT o.PreviousOrderId AS K FROM dbo.Orders o WHERE o.Id<=@n \
                    UNION ALL SELECT p.OrderId AS K FROM dbo.Payments p WHERE p.Id<=@n";
 
-fn arguments(values: &[Option<i32>]) -> Vec<u8> {
+pub(super) fn arguments(values: &[Option<i32>]) -> Vec<u8> {
     let mut bytes = vec![];
     for n in values {
         bytes.extend([2, b'@', 0, b'n', 0, 0, 0x26, 4]); // @n, input, INTN(4)
@@ -21,7 +21,7 @@ fn arguments(values: &[Option<i32>]) -> Vec<u8> {
     bytes
 }
 
-fn rpc(sql: &str, values: &[Option<i32>]) -> Vec<u8> {
+pub(super) fn rpc(sql: &str, values: &[Option<i32>]) -> Vec<u8> {
     catalog_frame(sql, Some(("@n int", &arguments(values))))
 }
 
@@ -64,7 +64,7 @@ impl Backend for Executor {
     }
 }
 
-async fn exchange(client: &mut tokio::io::DuplexStream, frame: &[u8], expected: &[u8]) {
+pub(super) async fn exchange(client: &mut tokio::io::DuplexStream, frame: &[u8], expected: &[u8]) {
     client.write_all(frame).await.unwrap();
     let (kind, bytes) = posql_tds::receive(client).await.unwrap();
     assert_eq!(kind, 4);
