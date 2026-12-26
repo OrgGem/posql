@@ -9,9 +9,10 @@ import tempfile
 import fixture93
 import fixture94 as fx
 import g92
+import g94
 from g91 import CLIENT, ROOT, g4, g7_lab, hashes, require, save
 from g94 import TEDIOUS
-from smoke import postgres
+from smoke import admin, postgres
 
 TYPE = re.compile(r"^profile=rpc_type ordinal=(\d+) kind=(.+) token=(0x[0-9a-f]+) max_bytes=(\d+)$", re.M)
 
@@ -42,11 +43,33 @@ def observe(cid, gateway, mode, cases):
     return fields
 
 
+def sku_bounds(cid, gateway, folder):
+    # Independent of the 144 RPC observations. Only the disposable fixture
+    # owner changes the second order line, selecting the other signed boundary.
+    admin(cid, "UPDATE public.order_lines SET product_id=5 WHERE order_id=101 AND line_no=2")
+    item = dict(id="R15.SKU", args=[101], rows=[
+        [101, 1, 1, 1, "-9223372036854775808", "0.00"],
+        [101, 2, 1, 5, "9223372036854775807", "19.98"],
+    ])
+    data = fx.inventory() | dict(cases=[item])
+    reads = g94.relational(cid, gateway.client, data, folder / "sku-bounds.json", False)
+    checked = {}
+    for mode in g92.CLIENTS:
+        (read,) = reads[mode]
+        require(read["id"] == item["id"] and read["metadata"] and read["verifiedRows"] == 2,
+                "incomplete signed bigint boundary read")
+        checked[mode] = dict(metadata=True, verifiedRows=2)
+    require(gateway.metric("queries_started_total") == 3 and not TYPE.findall(gateway.log.read_text()),
+            "SKU checks must run independently of TYPE_INFO observation")
+    print("PASS R15 signed BIGINT bounds, 3 additional reads")
+    return checked
+
+
 def run(args):
     require(not args.out.exists(), "use a fresh report path")
     require(not sp.check_output(["git", "status", "--porcelain"], cwd=ROOT), "dirty candidate")
     inputs = g92.FILES | dict(gateway=args.binary.resolve(), observer=Path(__file__), catalog94=fx.CATALOG,
-                              fixture94=Path(fx.__file__), orders94=fx.DDL, cases94=fx.CASES,
+                              fixture94=Path(fx.__file__), runner94=Path(g94.__file__), orders94=fx.DDL, cases94=fx.CASES,
                               products=fixture93.DDL, cases93=fixture93.CASES, tedious94=TEDIOUS)
     report = dict(revision=sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                   format=4, build_feature="posql-server/catalog-lab", sha256=hashes(inputs), clients={})
@@ -63,6 +86,11 @@ def run(args):
                     and gateway.metric("queries_rejected_total") == 0, "unexpected execution counters")
             require(len(TYPE.findall(gateway.log.read_text())) == 144, "missing or duplicate arguments")
             gateway.get("/ready")
+        g4.connections(cid, 0, seconds=5)
+        pg["POSQL_PROFILE"] = "0"
+        with g4.gateway(cert, pg, tds, login, binary=inputs["gateway"]) as separate:
+            separate.get("/ready")
+            report["additional_sku_bounds"] = sku_bounds(cid, separate, Path(tmp))
         g4.connections(cid, 0, seconds=5)
     require(report["sha256"] == hashes(inputs), "changed observer input")
     report.update(sessions_after=0, arguments=144)
