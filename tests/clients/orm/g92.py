@@ -118,7 +118,7 @@ def run(args):
                 require(guards == dict(guarded=12, text=6, mixed=True, recovered=True), "missing guard checks")
                 report["guards"] = guards
             if image:
-                get_health(cid, service[0], "/ready", 200)
+                get_health(cid, "/ready", 200)
                 docker("stop", "--time", "15", service[0])
                 require(docker("inspect", "-f", "{{.State.ExitCode}}", service[0]) == "0", "image shutdown")
             else:
