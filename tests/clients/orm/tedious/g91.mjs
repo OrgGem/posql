@@ -15,7 +15,7 @@ const customers = [['Id', 'Int', false, undefined], ['Name', 'NVarChar', true, 1
 const regions = [
   ['AreaId', 'Int', false, undefined],
   ['Code', 'NVarChar', false, 100],
-  ['Active', 'BitN', false, 1]
+  process.argv[2] === 'baseline91' ? ['Active', 'BitN', false, 1] : ['Active', 'Bit', false, undefined]
 ];
 
 const session = new Connection({

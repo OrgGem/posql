@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Controlled TLS sessions and PostgreSQL barriers for G9.2."""
+import argparse
+from contextlib import contextmanager
+import json
+from pathlib import Path
+import select
+import signal
+import subprocess as sp
+import tempfile
+
+from g92 import CATALOG, FILES, ROOT, TEDIOUS, execute, g4, g7_lab, g91, hashes, require, save
+from smoke import admin, lab_env, monitor, postgres
+
+JS = TEDIOUS.with_name("session92.mjs")
+BOUNDS = TEDIOUS.with_name("boundaries.mjs")
+BASE = CATALOG.read_text()
+EXTRA = '  { id = 104, name = "SortKey", column = "sort_key", pg = "int4", tds = "int", nullable = true }'
+ADDED = BASE.replace('\n]\n', ',\n' + EXTRA + '\n]\n', 1)
+RENAMED = ADDED.replace('name = "SortKey"', 'name = "RankKey", rename_from = "SortKey"')
+WAITING = """SELECT count(*) FROM pg_stat_activity
+             WHERE usename='posql_reader' AND wait_event_type='Lock'"""
+RESPONSES = {
+    "old": dict(labels=["Id"], rows=[[1], [2], [3]]),
+    "join": dict(labels=["Id", "Code"], rows=[[1, None], [2, "North"], [3, "South"]]),
+    "added": dict(labels=["SortKey"], rows=[[None], [2], [1]]),
+    "renamed": dict(labels=["RankKey"], rows=[[None], [2], [1]])
+}
+
+
+class Session:
+    def __init__(self, process):
+        self.p = process
+
+    def send(self, key):
+        self.p.stdin.write((key + "\n").encode())
+
+    def receive(self):
+        require(select.select([self.p.stdout], [], [], 12)[0], "session stalled")
+        line = self.p.stdout.readline()
+        require(line, "client exited unexpectedly")
+        return json.loads(line)
+
+    def expect(self, expected):
+        observed = self.receive()
+        require(observed == expected, f"response mismatch: {observed}")
+
+    def read(self, key, error=None):
+        self.send(key)
+        if error:
+            result = self.receive()
+            require(result["error"] == error and not result["rows"], f"wrong rejection {result}")
+        else:
+            self.expect(RESPONSES[key])
+
+
+@contextmanager
+def session(service, *, pause=False):
+    with sp.Popen(["node", JS, "pause" if pause else "plain"], env=lab_env() | service.client, bufsize=0,
+                  stdin=sp.PIPE, stdout=sp.PIPE) as process:
+        try:
+            client = Session(process)
+            client.expect("tls" if pause else "ready")
+            yield client
+            if process.poll() is None:
+                process.stdin.close()
+            require(process.wait(timeout=12) == 0, "client exit")
+        finally:
+            if process.poll() is None:
+                process.kill()
+
+
+@contextmanager
+def barrier(cid):
+    with monitor(cid) as lock, monitor(cid) as observe:
+        lock("BEGIN; LOCK TABLE public.customers IN ACCESS EXCLUSIVE MODE; SELECT 1;")
+        try:
+            yield lambda n: g4.eventually(lambda: observe(WAITING + ";") == str(n),
+                                          f"expected {n} waiting PG requests", seconds=7 if n == 0 else 3)
+        finally:
+            lock("ROLLBACK; SELECT 1;")
+
+
+def replace(path, contents):
+    temp = path.with_suffix(".next")
+    temp.write_text(contents)
+    temp.replace(path)
+
+
+def hup(service, path, contents, status, epoch, *, times=1, block=None):
+    replace(path, contents)
+    metric = f"catalog_reload_{status}_total"
+    before = service.metric(metric)
+    for _ in range(times):
+        service.process.send_signal(signal.SIGHUP)
+    if block:
+        block()
+    g4.eventually(lambda: service.metric(metric) == before + 1, f"expected {status} epoch {epoch}", seconds=8)
+    require(service.metric("catalog_epoch") == epoch, "publication mismatch")
+
+
+def invalid(cid, service, path):
+    wrong = {
+        "syntax": "format = [",
+        "role": BASE.replace("posql_reader", "wrong_role"),
+        "id": BASE.replace("id = 102", "id = 109"),
+        "physical": BASE.replace('column = "customer_name"', 'column = "new_name"'),
+        "policy": BASE.replace("eq_cs_as_space", "project"),
+        "rename": RENAMED.replace('rename_from = "SortKey"', 'rename_from = "Unknown"')
+                         .replace('name = "Name"', 'name = "NewName", rename_from = "Absent"'),
+        "missing_column": ADDED.replace('column = "sort_key"', 'column = "absent"'),
+        "missing_table": BASE + """
+[[tables]]
+id = 30
+logical = ["dbo", "Absent"]
+physical = ["public", "absent"]
+primary_key = [301]
+permissions = ["select"]
+columns = [{ id = 301, name = "Id", column = "id", pg = "int4", tds = "int", nullable = false }]
+"""
+    }
+    with session(service) as idle:
+        idle.read("old")
+        for text in [BASE, BASE.replace('id = 1, name = "Sales"', 'name = "Sales", id = 1')]:
+            hup(service, path, text, "unchanged", 1)
+            idle.read("join")
+        for label, text in wrong.items():
+            hup(service, path, text, "rejected", 1)
+            idle.read("old")
+            print("rejected", label)
+        with barrier(cid) as wait:
+            hup(service, path, ADDED, "rejected", 1, block=lambda: wait(1))
+        idle.read("added", 50001)
+        idle.read("join")
+        idle.send("stop")
+        idle.expect("closed")
+    service.get("/ready")
+    return list(wrong) + ["probe_timeout"]
+
+
+def publish(cid, service, path):
+    with session(service, pause=True) as pending, session(service) as active, session(service) as idle:
+        active.read("join")
+        idle.read("old")
+        replace(path, ADDED)
+        with barrier(cid) as wait:
+            active.send("join")
+            wait(1)
+            service.process.send_signal(signal.SIGHUP)
+            wait(2)
+            require(service.metric("catalog_epoch") == 1, "published before verification")
+            service.get("/live")
+        active.expect(RESPONSES["join"])
+        idle.expect("closed")
+        active.expect("closed")
+        g4.connections(cid, 0)
+        pending.send("resume")
+        pending.expect("ready")
+        pending.read("added")
+        pending.send("stop")
+        pending.expect("closed")
+    require(service.metric("catalog_epoch") == 2, "missing first publish")
+    with session(service) as reader:
+        reader.read("added")
+        hup(service, path, RENAMED, "published", 3, times=4)
+        reader.expect("closed")
+    with session(service) as reader:
+        reader.read("added", 50001)
+        reader.read("renamed")
+        # Drop the marker. The retired name must remain reserved for this process.
+        copy = RENAMED.replace(', rename_from = "SortKey"', "")
+        reuse = copy.replace('\n]\n', ',\n' + EXTRA.replace("104", "105").replace("sort_key", "another")
+                             + '\n]\n', 1)
+        hup(service, path, reuse, "rejected", 3)
+        hup(service, path, RENAMED.replace("RankKey", "NewName"), "rejected", 3)
+        reader.read("renamed")
+        reader.send("stop")
+        reader.expect("closed")
+    require(service.metric("catalog_reload_published_total") == 2, "duplicate publication")
+    service.get("/ready")
+    g4.connections(cid, 0)
+    print("PASS old read, idle retirement, additive change, rename, reuse, coalesced signals")
+
+
+def drift(cid, service, path):
+    drop = "ALTER TABLE public.customers DROP CONSTRAINT customers_region_id_fkey"
+    add = "ALTER TABLE public.customers ADD FOREIGN KEY(region_id) REFERENCES public.regions"
+    checks = {
+        "dropped_fk": (drop, add),
+        "pending_fk": (drop + "; " + add + " NOT VALID",
+                       "ALTER TABLE public.customers VALIDATE CONSTRAINT customers_region_id_fkey"),
+        "left": ("REVOKE SELECT ON public.customers FROM posql_reader",
+                 "GRANT SELECT ON public.customers TO posql_reader"),
+        "right": ("REVOKE SELECT ON public.regions FROM posql_reader",
+                  "GRANT SELECT ON public.regions TO posql_reader"),
+        "collation": ('ALTER TABLE public.regions ALTER region_code TYPE varchar(50) COLLATE "C"',
+                      'ALTER TABLE public.regions ALTER region_code TYPE varchar(50) COLLATE "default"'),
+        "write": ("CREATE ROLE writer; GRANT UPDATE(sort_key) ON public.customers TO writer;"
+                  "GRANT writer TO posql_reader", "REVOKE writer FROM posql_reader")
+    }
+    for label, (apply, undo) in checks.items():
+        with session(service) as reader:
+            reader.read("join")
+            admin(cid, apply)
+            try:
+                hup(service, path, RENAMED, "rejected", 3)
+                service.get("/live")
+                service.get("/ready", 503)
+                reader.read("join", 50002)
+                reader.expect("closed")
+            finally:
+                admin(cid, undo)
+        service.get("/ready")
+        g4.connections(cid, 0)
+        print("PASS fail closed and restore", label)
+    return list(checks)
+
+
+def interrupt(cid, service, path):
+    for action in ["cancel", "stop"]:
+        before = service.metric("cancellations_total")
+        with session(service) as reader, barrier(cid) as wait:
+            reader.send("old")
+            wait(1)
+            reader.send(action)
+            if action == "cancel":
+                result = reader.receive()
+                require(result["error"] in {"ECANCEL", "ECONNRESET"} and not result["rows"], f"unexpected ATTENTION {result}")
+            else:
+                outcome = reader.receive()
+                if outcome != "closed":
+                    require(outcome.get("error") and not outcome["rows"], "false success on disconnect")
+                    reader.expect("closed")
+            if action == "cancel":
+                reader.expect("closed")
+            wait(0)
+        g4.connections(cid, 0)
+        require(service.metric("cancellations_total") == before + 1, "missing cancellation")
+        cause = "attention" if action == "cancel" else "disconnect"
+        marker = f"pg_cancel_sent=true cause={cause}"
+        g4.eventually(lambda: marker in service.log.read_text(), f"missing {cause} cancellation")
+        print("PASS", action)
+    admin(cid, """
+        INSERT INTO public.customers(customer_id) VALUES (-2147483648), (2147483647);
+        INSERT INTO public.customers(customer_id) SELECT generate_series(4,999);
+    """)
+    [bounds] = execute(cid, service.client, ["node", BOUNDS])
+    require(bounds == dict(nullInt=True, extremes=True, duplicateInit=50001, recovered=True,
+                           top=1000, partial=1000, overflow=50002, closed=True), "missing boundary")
+    with barrier(cid) as wait:
+        replace(path, RENAMED.replace('name = "RankKey", rename_from = "SortKey"',
+                                      'name = "NewName", rename_from = "RankKey"'))
+        service.process.send_signal(signal.SIGHUP)
+        wait(1)
+        service.process.terminate()
+        # A disconnected PG probe can wait for statement_timeout (5s) before seeing EOF.
+        require(service.process.wait(timeout=12) == 0, "shutdown failed")
+        wait(0)
+    g4.connections(cid, 0)
+    log = service.log.read_text()
+    require(log.count("catalog_reload=published") == 2 and "epoch=4" not in log, "late publication")
+    return bounds
+
+
+def run(out):
+    require(not out.exists(), "choose a fresh report path")
+    files = FILES | dict(reload=Path(__file__), session=JS, boundaries=BOUNDS)
+    report = dict(sha256=hashes(files), revision=sp.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
+    with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
+        folder = Path(tmp)
+        pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
+        g91.declare_schema(cid)
+        path = folder / "catalog.toml"
+        replace(path, BASE)
+        pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(path))
+        with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
+            service.get("/ready")
+            replace(path, ADDED)
+            service.process.send_signal(signal.SIGHUP)
+            with session(service) as reader:
+                reader.read("added", 50001)
+                reader.read("join")
+                reader.send("stop")
+                reader.expect("closed")
+            require(service.metric("catalog_epoch") == 1, "reload unexpectedly enabled")
+            service.process.terminate()
+            require(service.process.wait(timeout=12) == 0, "shutdown failed")
+        g4.connections(cid, 0)
+        print("PASS reload disabled")
+        replace(path, BASE)
+        pg.update(POSQL_CATALOG_RELOAD="1")
+        with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
+            service.get("/ready")
+            report["rejected"] = invalid(cid, service, path)
+            publish(cid, service, path)
+            report["drift"] = drift(cid, service, path)
+            report["bounds"] = interrupt(cid, service, path)
+    require(report["sha256"] == hashes(files), "inputs changed")
+    report.update(disabled=True, epochs=[1, 2, 3], unchanged=True, idle_closed=True, active_completed=True, login_resumed=True,
+                  signals_coalesced=True, prevented_reuse=True, cancelled=True, disconnect=True,
+                  shutdown_during_probe=True, sessions_after=0)
+    save(out, report)
+    print("PASS live TLS reload, PG drift, cancellation, shutdown")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    run(parser.parse_args().out)

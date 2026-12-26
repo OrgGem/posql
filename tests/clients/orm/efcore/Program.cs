@@ -23,6 +23,11 @@ var settings = new SqlConnectionStringBuilder
 var capture = new Capture();
 var options = new DbContextOptionsBuilder<Lab>().UseSqlServer(settings.ConnectionString)
     .AddInterceptors(capture).Options;
+if (args is ["g92", var client92, var cases92])
+{
+    await RelationalReads.Run(client92, cases92, options, settings.ConnectionString, capture);
+    return;
+}
 // Keep the G9.0 diagnostic intact. G9.1 is a separate, failing-on-mismatch gate.
 if (args is ["g91", var mode, var file])
 {
@@ -94,6 +99,8 @@ sealed class Lab(DbContextOptions<Lab> options) : DbContext(options)
     public DbSet<Customer> Customers => Set<Customer>();
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<Region>().ToTable("Regions", "dbo").HasKey(r => r.Id);
+        model.Entity<Region>().Property(r => r.Code).HasMaxLength(50);
         model.Entity<Customer>().ToTable("Customers", "dbo").HasKey(c => c.Id);
         model.Entity<Customer>().Property(c => c.Name).HasMaxLength(50);
     }
@@ -102,10 +109,18 @@ sealed class Customer
 {
     public int Id { get; set; }
     public string? Name { get; set; }
+    public int? RegionId { get; set; }
+}
+sealed class Region
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = null!;
+    public bool Active { get; set; }
 }
 sealed class Capture : DbCommandInterceptor
 {
     public object? Shape { get; set; }
+    public string? Operation { get; set; }
     public bool CheckSchema { get; set; }
     public int Verified { get; private set; }
 
@@ -113,6 +128,11 @@ sealed class Capture : DbCommandInterceptor
         DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
         CancellationToken cancellationToken = default)
     {
+        if (Operation is string operation)
+        {
+            RelationalReads.Metadata(result, operation);
+            Verified++;
+        }
         if (CheckSchema)
         {
             CatalogReads.VerifySchema(result);

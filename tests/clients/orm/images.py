@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Repeat the G9.1 client matrix through an immutable image with a mounted catalog."""
 import argparse
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import re
@@ -20,7 +21,7 @@ def get_health(cid, path, expected):
     return raw
 
 
-def mounts(folder, tds, pg, login):
+def mounts(folder, tds, pg, login, catalog=CATALOG):
     mount = folder / "mount"
     mount.mkdir(mode=0o755)
     mount.chmod(0o755)
@@ -28,7 +29,7 @@ def mounts(folder, tds, pg, login):
     for name, value in [
         ("pg.pem", Path(pg["POSQL_PG_CA"]).read_bytes()),
         ("gateway.pfx", Path(tds["POSQL_PFX"]).read_bytes()),
-        ("catalog.toml", CATALOG.read_bytes()),
+        ("catalog.toml", catalog.read_bytes()),
         ("pfx", tds["POSQL_PFX_PASSWORD"].encode()),
         ("pg", pg["PGPASSWORD"].encode()),
         ("gateway", login["POSQL_PASSWORD"].encode()),
@@ -39,6 +40,31 @@ def mounts(folder, tds, pg, login):
     return mount
 
 
+@contextmanager
+def image_gateway(image_id, cid, folder, tds, pg, login, cert, catalog=CATALOG):
+    mount = mounts(folder, tds, pg, login, catalog)
+    settings = dict(POSQL_MODE="staging", POSQL_BIND="0.0.0.0", POSQL_HEALTH_PORT="8080",
+                    POSQL_USER="lab", POSQL_PFX="/run/lab/gateway.pfx",
+                    POSQL_PASSWORD_FILE="/run/lab/gateway", POSQL_PFX_PASSWORD_FILE="/run/lab/pfx",
+                    PGUSER="posql_reader", PGDATABASE="postgres", PGHOST=g4.HOST,
+                    PGPASSWORD_FILE="/run/lab/pg", POSQL_PG_CA="/run/lab/pg.pem",
+                    POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE="/run/lab/catalog.toml",
+                    POSQL_PROFILE="1")
+    env = [part for k, v in settings.items() for part in ("-e", f"{k}={v}")]
+    gateway = docker("run", "--pull=never", "-d", "--network", f"container:{cid}",
+                     "--read-only", "--cap-drop=ALL", "--security-opt", "no-new-privileges",
+                     "--mount", f"type=bind,src={mount},dst=/run/lab,readonly", *env, image_id)
+    try:
+        g4.eventually(lambda: "PoSQL health on " in docker("logs", gateway),
+                      "gateway did not verify the mounted catalog")
+        get_health(cid, "/ready", 200)
+        client = login | dict(POSQL_PORT=docker("port", cid, "1433/tcp").rsplit(":", 1)[1],
+                              SSL_CERT_FILE=str(cert / "ca.pem"))
+        yield gateway, client
+    finally:
+        docker("rm", "-fv", gateway)
+
+
 def check_image(image, out):
     from g81_lab import tls_evidence
     require(not out.exists(), "choose a fresh report")
@@ -47,24 +73,7 @@ def check_image(image, out):
         folder = Path(tmp)
         pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
         declare_schema(cid)
-        mount = mounts(folder, tds, pg, login)
-        settings = dict(POSQL_MODE="staging", POSQL_BIND="0.0.0.0", POSQL_HEALTH_PORT="8080",
-                        POSQL_USER="lab", POSQL_PFX="/run/lab/gateway.pfx",
-                        POSQL_PASSWORD_FILE="/run/lab/gateway", POSQL_PFX_PASSWORD_FILE="/run/lab/pfx",
-                        PGUSER="posql_reader", PGDATABASE="postgres", PGHOST=g4.HOST,
-                        PGPASSWORD_FILE="/run/lab/pg", POSQL_PG_CA="/run/lab/pg.pem",
-                        POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE="/run/lab/catalog.toml",
-                        POSQL_PROFILE="1")
-        env = [part for k, v in settings.items() for part in ("-e", f"{k}={v}")]
-        gateway = docker("run", "--pull=never", "-d", "--network", f"container:{cid}",
-                         "--read-only", "--cap-drop=ALL", "--security-opt", "no-new-privileges",
-                         "--mount", f"type=bind,src={mount},dst=/run/lab,readonly", *env, image_id)
-        try:
-            g4.eventually(lambda: "PoSQL health on " in docker("logs", gateway),
-                          "gateway did not verify the mounted catalog")
-            get_health(cid, "/ready", 200)
-            client = login | dict(POSQL_PORT=docker("port", cid, "1433/tcp").rsplit(":", 1)[1],
-                                  SSL_CERT_FILE=str(cert / "ca.pem"))
+        with image_gateway(image_id, cid, folder, tds, pg, login, cert) as (gateway, client):
             evidence = {}
             for mode in ("linq", "dapper", "tedious"):
                 cmd = ["node", TEDIOUS] if mode == "tedious" else dotnet(mode)
@@ -125,8 +134,7 @@ def check_image(image, out):
                            rpc=edges, invalidated=[case[0] for case in drift],
                            reads=evidence, live=checks, oid_select_hit=hits[-3:], tls=tls))
             print("PASS G9.1 image", image_id)
-        finally:
-            docker("rm", "-fv", gateway)
+
 
 
 if __name__ == "__main__":
