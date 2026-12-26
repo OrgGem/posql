@@ -44,7 +44,7 @@ fn digest_identifies_the_policy_and_ignores_declaration_order() {
 #[test]
 fn rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches() {
     for (old, new) in [
-        ("format = 1", "format = 4"),
+        ("format = 1", "format = 5"),
         ("catalog-v1", "sales-v2"),
         ("Sales", "Other"),
         ("select", "insert"),
@@ -348,6 +348,10 @@ fn stable_mapping_identities() {
             V3,
             "deae048b22ac61e25db87b5405949862d4c6c1f40ef24ba55316758b344632bb",
         ),
+        (
+            V4,
+            "5b6ee2f2c9e3ba17523392021add7420b7bef11e8c9f1d91843dd4c983ca4fe4",
+        ),
     ] {
         let mut digest = String::new();
         for byte in CatalogSnapshot::parse(src).unwrap().digest() {
@@ -355,4 +359,57 @@ fn stable_mapping_identities() {
         }
         assert_eq!(digest, expected);
     }
+}
+
+const V4: &str = include_str!("lab-v4.toml");
+
+#[test]
+fn directed_relationships_are_versioned_and_order_independent() {
+    let lab = CatalogSnapshot::parse(V4).unwrap();
+    assert_eq!(lab.format(), 4);
+    assert_eq!(lab.tables().len(), 6);
+    assert_eq!(lab.joins().len(), 6);
+    assert!(lab.joins().contains(&([40, 403], [40, 401])));
+    assert_eq!(lab.by_id(50).unwrap().primary_key, [501, 502]);
+    let (head, edges) = V4.split_once("[[joins]]\nfrom = [40, 402]").unwrap();
+    let mut reversed = format!("\nfrom = [40, 402]{edges}")
+        .rsplit("[[joins]]")
+        .map(str::to_string)
+        .collect::<Vec<_>>();
+    reversed.insert(0, head.into());
+    assert_eq!(
+        lab.reload(&reversed.join("[[joins]]")).unwrap().digest(),
+        lab.digest()
+    );
+    for (a, b) in [
+        ("[40, 403]", "[40, 401]"),
+        ("[40, 403]", "[60, 603]"),
+        ("[40, 403]", "[60, 602]"),
+        ("[10, 101]", "[50, 501]"),
+        ("[40, 403]", "[40, 602]"),
+        ("id = 603", "id = 60"),
+        ("id = 603", "id = 1"),
+        ("format = 4", "format = 3"),
+    ] {
+        assert!(
+            CatalogSnapshot::parse(&V4.replace(a, b)).is_err(),
+            "{a} -> {b}"
+        );
+    }
+    for (a, b) in [
+        ("[501, 502]", "[502, 501]"),
+        ("[40, 403]", "[40, 402]"),
+        ("order_lines", "Odd.Schema Name"),
+    ] {
+        let changed = V4.replace(a, b);
+        assert_ne!(
+            CatalogSnapshot::parse(&changed).unwrap().digest(),
+            lab.digest()
+        );
+        assert!(lab.reload(&changed).is_err());
+    }
+    let v3 = CatalogSnapshot::parse(V3).unwrap();
+    let v4 = V3.replace("format = 3", "format = 4");
+    assert_ne!(v3.digest(), CatalogSnapshot::parse(&v4).unwrap().digest());
+    assert!(v3.reload(&v4).is_err());
 }

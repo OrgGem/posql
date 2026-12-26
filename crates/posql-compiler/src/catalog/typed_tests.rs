@@ -118,6 +118,20 @@ fn ef_core_captured_commands_get_native_widths_and_deterministic_metadata() {
                 .contains(&(0, 301))
         );
         assert_eq!(plan.sql, typed(sql, params).unwrap().sql);
+        let upgraded =
+            CatalogSnapshot::parse(include_str!("../../../posql-catalog/src/lab-v4.toml")).unwrap();
+        let inputs = params
+            .iter()
+            .map(|(name, kind)| {
+                (
+                    name.to_string(),
+                    BindValue::new(*kind, Value::Null).unwrap(),
+                )
+            })
+            .collect::<Vec<_>>();
+        let v4 = compile_catalog_typed(&upgraded, sql, &inputs).unwrap();
+        assert_eq!(v4.sql, plan.sql);
+        assert_eq!(v4.columns, plan.columns);
     }
 }
 

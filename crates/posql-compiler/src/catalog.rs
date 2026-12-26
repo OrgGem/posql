@@ -34,7 +34,7 @@ pub fn compile_catalog(
     compile(catalog, tokens, &inputs)
 }
 
-/// Format 2 and 3 binds are typed even for NULL. Format 1 remains integer-only.
+/// Formats 2 through 4 binds are typed even for NULL. Format 1 remains integer-only.
 pub fn compile_catalog_typed(
     catalog: &CatalogSnapshot,
     sql: &str,
@@ -57,7 +57,7 @@ fn compile(
     {
         return Err("Invalid catalog parameter");
     }
-    if catalog.format() == 3 {
+    if matches!(catalog.format(), 3 | 4) {
         normalize_less_than_param(&mut tokens)?;
     }
     normalize_fetch(&mut tokens)?;
