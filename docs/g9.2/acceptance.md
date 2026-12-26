@@ -1,6 +1,6 @@
 # Nghiệm thu G9.2 · Đọc dữ liệu qua ba client
 
-**Trạng thái ban đầu là chưa chạy.** Đây là điều kiện bàn giao cho [kế hoạch G9.2](../g9.2.md). [ADR 0008](../decisions/0008-g92.md) mô tả ngữ nghĩa dự kiến. Mọi số liệu dưới đây là yêu cầu cho bản Rust tương lai. Bằng chứng [G9.1](../g9/results.md) chỉ dùng so sánh.
+**Phạm vi review** — Theo [giới hạn G9.2](../g9.2.md#giới-hạn-kế-hoạch-và-review), chỉ kiểm tính đầy đủ và khả năng tái hiện các ca dự kiến ở đây. **Trạng thái ban đầu là chưa chạy.** Đây là điều kiện bàn giao cho [kế hoạch G9.2](../g9.2.md). [ADR 0008](../decisions/0008-g92.md) mô tả ngữ nghĩa dự kiến. Mọi số liệu dưới đây là yêu cầu cho bản Rust tương lai. Bằng chứng [G9.1](../g9/results.md) chỉ dùng so sánh.
 
 ## Đếm đúng nghiệp vụ
 

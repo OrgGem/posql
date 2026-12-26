@@ -47,6 +47,27 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
+## Đồng bộ review G9.2
+
+[Quy tắc và cách kiểm GitHub](branch-review.md) · [Giới hạn review](g9.2.md#giới-hạn-kế-hoạch-và-review). Bảng sau ghi lần kiểm **26-12-2026 03:57 UTC trước khi cập nhật quy ước**, không đại diện cho HEAD các lần push sau. D đối chiếu lại trên remote khi nhận bàn giao. Sau mỗi push, giữ trạng thái chờ cho SHA mới đến khi có báo cáo tương ứng.
+
+| Nguồn · chủ trì | Nhánh review | Nền hoặc phụ thuộc | Lần kiểm đã ghi nhận |
+|---|---|---|---|
+| `plan/g9.2` · D | `review/plan/g9.2` | `g91/integration@4b541ed` | [`cd95908`](https://github.com/OrgGem/posql/blob/cd959084a3bdc8a9a697a4cd8d8db80a55b706aa/REVIEW.md) đánh giá [`a2678e5`](https://github.com/OrgGem/posql/commit/a2678e54af9dca5c11b24421c63784f9bb0901ef), không nêu lỗi chặn. Cần review riêng mỗi SHA mới |
+| `g92/a-tds` · A | `review/g92/a-tds` | SHA kế hoạch chốt, kiểu của D và metadata B/C | Chưa tạo |
+| `g92/b-compiler` · B | `review/g92/b-compiler` | SHA kế hoạch chốt, kiểu của D và mẫu RPC từ A | Chưa tạo |
+| `g92/c-postgres` · C | `review/g92/c-postgres` | SHA kế hoạch chốt, kiểu của D và nguồn cột từ B | Chưa tạo |
+| `g92/d-integration` · D | `review/g92/d-integration` | SHA kế hoạch chốt, dữ liệu và bộ ứng dụng G9.1 | Chưa tạo |
+| `g92/integration` · D | `review/g92/integration` | SHA kế hoạch chốt và các phần việc A–D đã ghép | Chưa tạo |
+
+**Xử lý review kế hoạch `cd95908`.** D giữ ba mục dưới đây để các luồng tiếp nhận. [Review G9.1](https://github.com/OrgGem/posql/blob/497a9383d976d0981b6d78c98e39668ef197ea17/REVIEW.md) là bối cảnh của mốc trước. Không chuyển kết luận đó sang G9.2.
+
+| Mục | Người nhận | Quyết định và bước tiếp |
+|---|---|---|
+| G92-REV-1 · Khác collation của ứng dụng | B và D | Đã nêu rõ giới hạn so sánh R04 trong kế hoạch. B kiểm `eq_cs_as_space`, D giữ các ca khác dấu và hoa thường. Chưa nhận tương đương collation đích |
+| G92-REV-2 · Thời gian cho reload | A, C và D | Giữ RELOAD-92 là điều kiện riêng. Sau R06 đánh giá lại lịch, nếu cần tách mốc thì trình chủ dự án trước khi thay tiêu chí. Không tự bỏ ca |
+| G92-REV-3 · Mã lỗi COUNT tràn | A, C và D | Giữ 50002 cho lab. Đưa đối chiếu mã lỗi SQL Server vào phần ánh xạ lỗi G10 và xác minh G15. Không tính mô phỏng là đối chiếu thật |
+
 ## Bàn giao G9.2
 
 **[CHG-009](coordination.md#chg-009) · [ADR dự kiến](decisions/0008-g92.md) · [Điều kiện đạt](g9.2/acceptance.md).** Chưa có SHA triển khai. Mục tiêu là 18 tổ hợp, 84 biến thể, 5 câu LINQ lịch sử và 10 nhóm kiểm riêng. Không chạy PERF-08 hoặc staging.

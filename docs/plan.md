@@ -1,5 +1,7 @@
 # Kế hoạch triển khai và nghiệm thu
 
+**Giới hạn tài liệu** — Đây là mục lục các mốc. Khi review một kế hoạch, chỉ xét thay đổi của mốc đang làm theo [khối giới hạn ở đầu kế hoạch](g9.2.md#giới-hạn-kế-hoạch-và-review). Từ G9.2, dùng [mẫu chung](branch-review.md#mẫu-đầu-kế-hoạch) và đăng ký cả nhánh kế hoạch lẫn nhánh code trước khi tách luồng.
+
 **[G9.2 · Kế hoạch bốn luồng Rust](g9.2.md).** Tiếp tục từ [G9.1 đã đẩy](https://github.com/OrgGem/posql/tree/g91/integration). Bổ sung lọc tên, đếm, quan hệ hai bảng và chuyển phiên bản catalog. [18 tổ hợp và 84 biến thể dự kiến](g9.2/acceptance.md) chưa chạy. Hoãn PERF-08, staging mở 0/11.
 
 **[G9.1 · Đã kiểm ứng dụng](g9/results.md).** Mốc đọc đầu tiên của [kế hoạch G9](g9.md) đạt trong lab qua EF Core LINQ, Dapper và Tedious trên PostgreSQL có sẵn. Theo [hướng G9–G15](roadmap.md), tiếp tục tập trung vào compiler Rust, kiểu và hành vi ứng dụng, giữ hoãn PERF-08.

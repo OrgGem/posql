@@ -2,6 +2,8 @@
 
 ## Điều phối G9
 
+**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.2](status.md#đồng-bộ-review-g92). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
+
 [Hướng sản phẩm](roadmap.md) · [Lịch theo chức năng](g9.md) · [Bằng chứng ban đầu](g9/baseline.md) · [Cấu trúc Rust](architecture.md#g9--kiến-trúc-rust)
 
 Đầu ra của mỗi lượt ghép là một luồng nghiệp vụ chạy từ client qua TDS đến PostgreSQL và quay lại. Giữ lịch 207 đường G8.1 ở trạng thái hoãn. D duy trì bảng trạng thái theo từng tổ hợp nghiệp vụ và driver. Mọi ca chưa chạy vẫn thuộc mẫu số đã khóa. Staging mở 0/11.

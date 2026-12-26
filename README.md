@@ -1,5 +1,7 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
+**Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Tình hình đồng bộ review](docs/status.md#đồng-bộ-review-g92)
+
 **[G9.1 · Compiler Rust cho truy vấn đọc một bảng](docs/g9/results.md).** Hồ sơ `catalog-v1` nạp ánh xạ TOML, xác minh bằng PostgreSQL và thực thi truy vấn có tham số qua TDS. Đã kiểm 9/9 tổ hợp R01–R03 qua EF Core LINQ, Dapper và Tedious. [Bật hồ sơ và chạy bộ thử](docs/g9/runbook.md) · [Kiến trúc](docs/architecture.md) · [Bàn giao bốn luồng](docs/status.md#bàn-giao-g9).
 
 Mặc định vẫn là `customers-v1`. Đường mới chỉ xử lý phạm vi đọc [đã công bố](docs/contracts.md#v08--chg-008). Chưa hỗ trợ ghi, JOIN tổng quát, tham số chuỗi hay migrations. [Kế hoạch G9.2 cho bốn luồng Rust](docs/g9.2.md) · [Các mốc G9](docs/g9.md) · [Lộ trình G9–G15](docs/roadmap.md).
