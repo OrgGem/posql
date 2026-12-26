@@ -397,11 +397,37 @@ async fn read_rows(
     profile.stream_wait = profile.elapsed() - read_start;
     let mut budget = MAX_ROW_BYTES;
     let rows = stream.map(|row| row.map_err(|_| "PostgreSQL read failed"));
-    // COUNT(*) has nullable metadata for clients, but exactly one non-NULL value.
-    let aggregate = plan.catalog.as_deref().is_some_and(|spec| {
-        spec.outputs == [OutputOrigin::CountStar]
-            && !spec.relation.as_ref().is_some_and(|r| r.grouped)
-    });
+    // SQL Server exposes nullable metadata for both counts, but each
+    // returned value is non-negative and non-NULL. GROUP BY may produce
+    // several rows and HAVING can discard the one implicit global group.
+    let counts: Vec<_> = plan
+        .catalog
+        .iter()
+        .flat_map(|spec| spec.outputs.iter())
+        .enumerate()
+        .filter_map(|(i, origin)| {
+            matches!(
+                origin,
+                OutputOrigin::CountStar
+                    | OutputOrigin::Computed {
+                        op: posql_core::ComputeOp::Count,
+                        ..
+                    }
+            )
+            .then_some(i)
+        })
+        .collect();
+    let global_count = !counts.is_empty()
+        && !plan
+            .catalog
+            .as_ref()
+            .and_then(|spec| spec.relation.as_ref())
+            .is_some_and(|r| r.grouped);
+    let require_count = global_count
+        && plan
+            .catalog
+            .as_ref()
+            .is_some_and(|spec| spec.relation.is_none());
     let mut seen = false;
     let count = forward_rows(rows, output, profile, |row| {
         let values = if typed_rows {
@@ -409,16 +435,18 @@ async fn read_rows(
         } else {
             decode_row(&row, &plan.columns, &mut budget)?
         };
-        if aggregate {
-            if seen || !matches!(values.as_slice(), [Value::Int(0..)]) {
-                return Err(MISMATCH);
-            }
-            seen = true;
+        if (global_count && seen)
+            || counts
+                .iter()
+                .any(|&i| !matches!(values.get(i), Some(Value::Int(0..))))
+        {
+            return Err(MISMATCH);
         }
+        seen = true;
         Ok(values)
     })
     .await?;
-    if aggregate && !seen {
+    if require_count && !seen {
         return Err(MISMATCH);
     }
     profile.read = profile.elapsed() - read_start;
