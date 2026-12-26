@@ -1,6 +1,8 @@
 # PoSQL · Cổng TDS cho PostgreSQL
 
-**[G9 · Gateway Rust cho ứng dụng SQL Server](docs/g9.md).** Mục tiêu đầu tiên là đọc bằng EF Core LINQ trên schema PostgreSQL có sẵn. [Đã thử trên hai cấu hình](docs/g9/baseline.md). Mỗi cấu hình đạt 0/5 LINQ, 3/3 EF Core với SQL viết tay, 2/2 Dapper và 0/2 phiên Tedious hoàn chỉnh. [Lộ trình G9–G15](docs/roadmap.md) · [Kiến trúc Rust](docs/architecture.md) · [Bàn giao bốn luồng](docs/status.md#bàn-giao-g9).
+**[G9.1 · Compiler Rust cho truy vấn đọc một bảng](docs/g9/results.md).** Hồ sơ `catalog-v1` nạp ánh xạ TOML, xác minh bằng PostgreSQL và thực thi truy vấn có tham số qua TDS. Đã kiểm 9/9 tổ hợp R01–R03 qua EF Core LINQ, Dapper và Tedious. [Bật hồ sơ và chạy bộ thử](docs/g9/runbook.md) · [Kiến trúc](docs/architecture.md) · [Bàn giao bốn luồng](docs/status.md#bàn-giao-g9).
+
+Mặc định vẫn là `customers-v1`. Đường mới chỉ xử lý phạm vi đọc [đã công bố](docs/contracts.md#v08--chg-008). Chưa hỗ trợ ghi, JOIN tổng quát, tham số chuỗi hay migrations. [G9.2 và các mốc tiếp theo](docs/g9.md) · [Lộ trình G9–G15](docs/roadmap.md).
 
 **[G8.1 · Chốt kiểm thử chức năng](docs/g8.1/results.md).** Đã xử lý hai góp ý về số liệu sau bản review `6655f71`. Đạt 53/53 bước chức năng, hồi quy và chẩn đoán trên `44854f0`. Tạm hoãn 207 đường để ưu tiên G9. PERF-08 vẫn mở, giữ G7 làm mốc lab, staging mở 0/11.
 

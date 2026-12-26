@@ -1,0 +1,61 @@
+{
+  "image": "sha256:5b437071e7d4783823af068522bb939a5df897a24b444c74232d264b78ffe9e7",
+  "passed": true,
+  "profile": "catalog-v1",
+  "sha256": {
+    "catalog": "a65aa221a114759e2ed0d02280179c5a98bc8aa12751a14a5580d06299a2e5bb",
+    "cases": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+    "client": "9142677cca19046ec8d45832122d8ede9c473331bf916b0f8fbc4b565d07fc04",
+    "tedious": "d512e1da3375e900663c7b0744eb9cb91512663999a854308a3e2063ae804e38",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "harness": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+    "runner": "f8fbb527eaa0fc6ae0d67d49bcd6e2c3753d3d947e2fd855066705be3ff2f183",
+    "boundaries": "d7b334e6ff25515741a87a86f89b731b42f8c6c0d4d1eb9f47a50ac740213b76"
+  },
+  "rpc": {
+    "nullInt": true,
+    "extremes": true,
+    "duplicateInit": 50001,
+    "recovered": true,
+    "top": 1000,
+    "partial": 1000,
+    "overflow": 50002,
+    "closed": true
+  },
+  "invalidated": [
+    "collation",
+    "nullable",
+    "inherited_write"
+  ],
+  "reads": {
+    "linq": 10,
+    "dapper": 10,
+    "tedious": 11
+  },
+  "live": {
+    "rejected": [
+      "hidden_write",
+      "missing_key",
+      "type",
+      "select"
+    ],
+    "replacement_oid": true,
+    "sessions_after": 0
+  },
+  "oid_select_hit": [
+    0,
+    1,
+    0
+  ],
+  "tls": {
+    "version": "TLSv1.2",
+    "suites": {
+      "posql_tls_ecdhe_rsa_aes128_gcm_total": 1,
+      "posql_tls_ecdhe_rsa_aes256_gcm_total": 2,
+      "posql_tls_ecdhe_ecdsa_aes128_gcm_total": 0,
+      "posql_tls_ecdhe_ecdsa_aes256_gcm_total": 0
+    },
+    "policy": "5d224cbd54dd6cf36f06ff9e99b58f3c726423629e7c021165c7403e616d390b"
+  }
+}

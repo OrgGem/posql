@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**25-12-2026 · [G9.0 · Đo đầu vào](g9/baseline.md).** Gateway Rust tiếp tục là sản phẩm chính. [Kế hoạch G9](g9.md) bắt đầu từ LINQ đọc trên schema sẵn có, thêm Dapper và Tedious. [Hai ADR](architecture.md) đang ở mức đề xuất.
+**26-12-2026 · [Kết quả G9.1](g9/results.md).** [Kế hoạch đã push](https://github.com/OrgGem/posql/tree/plan/g9) tại `2898cf4`. Rust tại `03c73f6`, bản ghép kiểm ứng dụng `4271fb7`. Hồ sơ mới đạt 9/9 tổ hợp R01–R03 và 30/30 biến thể. Đã kiểm 53/53 bước hồi quy và cả hai image. Cùng bộ 5 câu LINQ từ [G9.0](g9/baseline.md), hồ sơ mới đạt 3/5, hai hồ sơ cũ giữ nguyên 0/5. [Mở G9.2](g9.md) cho tham số chuỗi, phép nối, COUNT và đổi cấu hình có phiên cũ. Tạm hoãn PERF-08 và giữ staging mở 0/11.
 
 **25-12-2026 · [G8.1 · 53/53 bước lab](g8.1/results.md).** Trên `44854f0` đã kiểm khối chức năng cho 15 mã. Tạm hoãn 207 đường, chưa chốt REG-08, LOAD-08, PERF-08 và PROOF-81 trên bản này. Giữ G7 trong lab. Staging mở 0/11.
 
@@ -41,20 +41,22 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G7 · Phiên và đơn hàng | Đạt 12/12 tiêu chí lab trên `f31d5a7` | [16 đầu việc](g7.md), [CHG-005](coordination.md), [ADR 0003](decisions/0003-sales.md), [ma trận](g7/acceptance.md). Dùng PG tạm |
 | G8 · ORDER BY và tiếp nhận | [12/13 tiêu chí lab](g8/results.md), giữ G7 | [16 đầu việc](g8.md), [CHG-006](coordination.md), [ADR 0004](decisions/0004-g8.md), [ma trận](g8/acceptance.md). Giữ G7 trong lab |
 | G8.1 · Review và PERF-08 | [Đã kiểm chức năng, hoãn chấm](g8.1/results.md) | [16 đầu việc](g8.1.md), [CHG-007](coordination.md#chg-007), [ADR 0005](decisions/0005-g8.1.md), [tiêu chí](g8.1/acceptance.md). Giữ G7 |
-| G9 · Đọc qua ORM | Đang thiết kế, đã có số liệu đầu vào | [Kế hoạch](g9.md), [ma trận](g9/coverage.md), [ca thực tế trong lab](g9/baseline.md) |
+| G9 · Đọc qua ORM | [G9.1 đạt trong lab, G9.2 chưa chạy](g9/results.md) | [Kế hoạch](g9.md), [ma trận](g9/coverage.md), [ca thực tế trong lab](g9/baseline.md) |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Bàn giao G9
 
-Chưa chấm R01–R06. [Bằng chứng hiện tại](g9/baseline.md) dùng phiên bản trước khi có catalog động và compiler mới. [Quy tắc cập nhật](coordination.md#điều-phối-g9) · [Lộ trình](roadmap.md).
+**Bản ghép `4271fb7` · [CHG-008](coordination.md#chg-008) · [Hướng dẫn lab](g9/runbook.md).** Ba nghiệp vụ trên ba đường client đã đạt ở hồ sơ mới. R04–R06 chưa được nghiệm thu. [Bộ thử G9.0](g9/baseline.md) dùng mẫu số khác.
 
-| Đầu mối | Quan sát trên `44854f0` ở mỗi cấu hình | Đầu ra phải giao cho G9.1 |
+| Luồng | Đã giao G9.1 | Trước khi mở G9.2 |
 |---|---|---|
-| [A · TDS](streams/a-tds.md#bàn-giao-g9) | Tedious báo 50001 khi khởi tạo ở cả 2 phiên. Sau đó batch đúng, RPC lỗi | Lệnh SET có ngữ nghĩa, RPC theo tên và vị trí, metadata, kiểm độc lập từng pha |
-| [B · Compiler](streams/b-compiler.md#bàn-giao-g9) | 0/5 LINQ. Cả năm đều có bí danh bảng | Catalog nạp từ TOML, ghim phiên bản cho từng phiên, phân giải tên và kiểu, TOP có bind, OFFSET/FETCH |
-| [C · PG](streams/c-postgres.md#bàn-giao-g9) | Ứng dụng đóng kết nối, không còn phiên PG. Lệnh LINQ bị từ chối trước thực thi | Kiểm quyền, OID và kiểu theo snapshot. Thực thi có bind trên Customers và Regions |
-| [D · Đối chiếu](streams/d-integration.md#bàn-giao-g9) | 3/3 EF Core raw và 2/2 Dapper dùng SQL viết tay | Khóa R01–R03 × ba đường client. Tách lỗi khởi tạo, lệnh, kết quả và metadata |
+| [A · TDS](streams/a-tds.md#bàn-giao-g9) | Nhận đúng khởi tạo Tedious, cả RPC theo tên lẫn vị trí. Kiểm metadata khi rỗng và NULL | Kiểu NVARCHAR có độ dài, khai báo và giá trị NULL trên dây. Chốt hợp đồng với B/C |
+| [B · Compiler](streams/b-compiler.md#bàn-giao-g9) | Catalog theo vai trò, alias, tham chiếu, bind int, TOP và OFFSET/FETCH có thứ tự | Luật so sánh chuỗi, phạm vi hai bảng, NULL từ LEFT JOIN và COUNT đúng kiểu |
+| [C · PostgreSQL](streams/c-postgres.md#bàn-giao-g9) | Xác minh quyền và cấu trúc ở khởi động, readiness và từng lần đọc. Chuẩn bị lại sau đổi OID | Khóa nhiều nguồn theo một thứ tự, xác minh collation, giữ snapshot và kiểm chuyển phiên bản |
+| [D · Ứng dụng](streams/d-integration.md#bàn-giao-g9) | Khóa [10 biến thể](../tests/clients/orm/cases.json), kiểm kết quả, kiểu và lỗi, đối chiếu hồi quy hai hồ sơ cũ | Giữ 9 tổ hợp đã đạt. Khóa thêm 9 tổ hợp ứng với R04–R06 trước khi phát triển. Tách độ phủ và tải |
+
+**Điểm chưa chốt.** Không suy ra tương thích SQL Server toàn diện từ lab. Chưa xác nhận collation của ứng dụng, [Q-01/Q-03/Q-04](g4/inputs.md) hoặc kết quả thực trên SQL Server. [11 ca staging](g4/acceptance.md) vẫn mở.
 
 ## Bàn giao G8.1
 

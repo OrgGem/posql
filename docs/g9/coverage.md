@@ -4,6 +4,8 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
+**Đã kiểm trong [G9.1](results.md).** Một bảng, bind int, đầu ra int, nvarchar(50) và bit, tên có định danh, điều kiện số nguyên, TOP và OFFSET/FETCH. Ba client đạt R01–R03. Bit và bí danh của Regions được kiểm riêng qua SQLBatch của Tedious. Chưa mở bind chuỗi hoặc phép so sánh chuỗi. [Hợp đồng khả dụng](runbook.md) ghi rõ giới hạn.
+
 ## Kiểu và phép chuyển
 
 | Nhóm | Kiểu logic cần phủ | Ánh xạ PG dự kiến và lỗi phải thử |

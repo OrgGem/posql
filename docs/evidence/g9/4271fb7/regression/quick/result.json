@@ -1,0 +1,126 @@
+{
+  "passed": true,
+  "scored": false,
+  "violations": [],
+  "pairs": [
+    {
+      "case": "customers walk256 x1",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.8061896184706075,
+      "rate": 1.167483830897766
+    },
+    {
+      "case": "customers walk256 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.8982009144523225,
+      "rate": 1.1992283196380533
+    },
+    {
+      "case": "customers walk1000 x1",
+      "trial": 1,
+      "calibration": false,
+      "p95": 1.276790248857288,
+      "rate": 0.9507111178756094
+    },
+    {
+      "case": "customers walk1000 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 1.0331513886659174,
+      "rate": 1.090703170776275
+    },
+    {
+      "case": "sales walk256 x1",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.9022792970248906,
+      "rate": 1.2287855396496565
+    },
+    {
+      "case": "sales walk256 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.9043872689982964,
+      "rate": 1.1387113744768569
+    },
+    {
+      "case": "sales walk1000 x1",
+      "trial": 1,
+      "calibration": false,
+      "p95": 1.0362622806049233,
+      "rate": 0.9941195243824861
+    },
+    {
+      "case": "sales walk1000 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.9866728164295772,
+      "rate": 0.9741260062132736
+    },
+    {
+      "case": "million first256 x1",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.011364615367327293,
+      "rate": 91.03391185741494
+    },
+    {
+      "case": "million first256 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.006120184297977989,
+      "rate": 169.73925714867227
+    },
+    {
+      "case": "million first1000 x1",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.015937737281700837,
+      "rate": 59.25036229967473
+    },
+    {
+      "case": "million first1000 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.013618144206036784,
+      "rate": 90.90799908608155
+    },
+    {
+      "case": "million middle256 x1",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.019281799898204745,
+      "rate": 55.79107175884429
+    },
+    {
+      "case": "million middle256 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.008327366198113107,
+      "rate": 118.70358309582076
+    },
+    {
+      "case": "million middle1000 x1",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.07715147016496751,
+      "rate": 12.9067899079654
+    },
+    {
+      "case": "million middle1000 x10",
+      "trial": 1,
+      "calibration": false,
+      "p95": 0.06935713914504646,
+      "rate": 13.398074599824021
+    }
+  ],
+  "median_p95": {},
+  "workloads": [
+    "customers",
+    "sales",
+    "million"
+  ],
+  "complete_perf": false
+}

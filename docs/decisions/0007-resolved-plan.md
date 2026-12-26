@@ -2,9 +2,13 @@
 
 **Đề xuất ngày 25-12-2026 cho [G9](../g9.md).** Áp dụng trước cho truy vấn đọc của EF Core và Dapper. Toàn bộ compiler và catalog nằm trong Rust. Ứng dụng thử bên ngoài chỉ gửi lệnh TDS. Các kiểu dưới đây là thiết kế dự kiến. [Hợp đồng G8.1](../contracts.md) tiếp tục áp dụng cho hai hồ sơ cũ.
 
+## Phần đã áp dụng trong G9.1
+
+[`ResolvedPlan`](../../crates/posql-compiler/src/catalog.rs) hiện đại diện một truy vấn đọc một bảng. [Bộ phân giải](../../crates/posql-compiler/src/catalog/resolve.rs) gắn từng tham chiếu với cột của snapshot, kiểm kiểu và vị trí bind, sau đó phát SQL đã trích dẫn. `Source::Catalog` mang ID bảng và digest của snapshot. Tên cột TDS nằm trong `Column`, độc lập với bí danh nội bộ của PG. `Kind` giới hạn ở int, bit và nvarchar(50), giá trị bind hiện chỉ là int hoặc NULL của int. Hợp đồng `TypeSpec` tổng quát, JOIN và biểu thức lồng trong đề xuất còn ở các mốc sau. [G9.1](../g9/results.md) công bố đúng tập ca đã thử.
+
 ## Vì sao cần thêm một bước
 
-Trong [`requests`](../../crates/posql-server/src/main.rs), `tds::decode` chuyển SQLBatch hoặc RPC tới [`classify`](../../crates/posql-compiler/src/lib.rs). Lệnh phiên được xử lý tại gateway. Với dữ liệu, `sqlparser` tạo cây cú pháp (AST). Hàm `plan` cho Customers và [`sales::plan`](../../crates/posql-compiler/src/sales.rs) cho JOIN vừa kiểm mẫu vừa sinh SQL. [`QueryPlan`](../../crates/posql-core/src/lib.rs) đã chứa SQL PostgreSQL, nguồn hữu hạn, cột và bind int có thể NULL. [`Prepared::select`](../../crates/posql-postgres/src/prepared.rs) chuẩn bị mọi bind bằng INT4.
+Trước G9.1, trong [`requests`](../../crates/posql-server/src/main.rs), `tds::decode` chuyển SQLBatch hoặc RPC tới [`classify`](../../crates/posql-compiler/src/lib.rs). Lệnh phiên được xử lý tại gateway. Với dữ liệu, `sqlparser` tạo cây cú pháp (AST). Hàm `plan` cho Customers và [`sales::plan`](../../crates/posql-compiler/src/sales.rs) cho JOIN vừa kiểm mẫu vừa sinh SQL. [`QueryPlan`](../../crates/posql-core/src/lib.rs) đã chứa SQL PostgreSQL, nguồn hữu hạn, cột và bind int có thể NULL. [`Prepared::select`](../../crates/posql-postgres/src/prepared.rs) chuẩn bị mọi bind bằng INT4.
 
 AST mô tả những gì client viết. Với `LEFT JOIN`, cột khóa chính bên phải có thể trả NULL. Với `UNION`, hai nhánh có thể cần chuyển kiểu trước khi loại trùng. In lại AST hoặc thay tên hàm trực tiếp không giải quyết được các quyết định này.
 

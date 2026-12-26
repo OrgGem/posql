@@ -20,11 +20,13 @@
 | C7 | Đã ghép tại `f31d5a7`, đã kiểm riêng trong lab | Mẫu F/L, nguồn và kiểu từ B/D | [G7](../g7.md) · Hai bảng, kiểm quyền, cache theo OID | MAP-07, LIVE-07, CAN-07, LOAD-07 |
 | C8 | Đạt DATA và PLAN trên `b5d0933` | SQL của B, trạng thái phiên của A, lịch đo của D | [G8](../g8.md) · Giữ thứ tự dữ liệu, kiểm kế hoạch trên một triệu đơn và dọn phiên | DATA-08, PLAN-08, phối hợp LIFE-08, CAN-08, LOAD-08 và PERF-08 |
 | C81 | Đã kiểm chức năng trên `44854f0` | Hằng dùng chung của D, SQL của B, bộ ghi của A | [G8.1](../g8.1/postgres.md) · Kiểm giới hạn đầu ra, lỗi muộn, băm SQL và chi phí PG | LIMIT-81, LOG-81, PROOF-81, DATA-08, PLAN-08, REG-08, LOAD-08, PERF-08 |
-| C91 | Đã triển khai và kiểm riêng trên PostgreSQL 17.12 | Catalog TOML của B/D, tham số int và metadata từ B | [Đọc một bảng](../g9.md) · Kiểm vai trò, cấu trúc và OID khi có khóa. Giữ nguyên hợp đồng G8.1 cho hai hồ sơ cũ | R01–R03, Regions, quyền và độ đúng khi dùng lại statement |
+| C91 | Đã kiểm bản ghép `4271fb7` | Catalog TOML của B/D, tham số int và metadata từ B | [Đọc một bảng](../g9.md) · Kiểm vai trò, cấu trúc và OID khi có khóa. Giữ nguyên hợp đồng G8.1 cho hai hồ sơ cũ | R01–R03, Regions, quyền và độ đúng khi dùng lại statement |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9
+
+**[D xác nhận G9.1](../g9/results.md) · `4271fb7`.** Đổi OID, thu hồi SELECT, cấp thêm UPDATE ở cột ẩn, đổi kiểu và bỏ khóa chính đều được kiểm trên phiên đã đọc. Lúc thay bảng hợp lệ, client nhận dữ liệu mới. Cả hai image ghi nhận `select_hit = 0, 1, 0` qua lần thay OID và phát hiện thay đổi collation, nullability, quyền ghi kế thừa. [Phần bàn giao G9.2](../status.md#bàn-giao-g9). Hoãn PERF-08 và giữ staging mở 0/11.
 
 **G9.1 · Kiểm riêng ngày 26-12-2026.** [Bộ kiểm catalog bằng Rust](../../crates/posql-postgres/src/catalog.rs) dùng cùng quyền và TLS với kết nối thực thi. [Cấu hình lab](../../crates/posql-catalog/src/lab.toml) có hai bảng. Hợp đồng theo [ADR 0006](../decisions/0006-catalog.md) và [ADR 0007](../decisions/0007-resolved-plan.md). [D ghi kết quả đầu cuối theo SHA bản ghép](../status.md#bàn-giao-g9).
 

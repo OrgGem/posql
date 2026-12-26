@@ -1,0 +1,266 @@
+{
+  "baseline": "316658d64fc55ce024c7e118ed583d2226f46cd1",
+  "revision": "4271fb7804ac0e50d32ea26d9671b8bc7289c0a1",
+  "criteria": "14f35f40ef40eead74587e075cf4c401c0c87ccc",
+  "sha256": {
+    "g5": "15156c326b5ca1024da2f84659157b2de47284fef85a268b74567777ae629bb0",
+    "g6": "134de1bd880e07b1c4694bc617598a68e4af400dcd8cee38a1a324e515e5b02b",
+    "client": "e80c2fac01cc7fdf3829cb893cf7e4600cbd5c5fa30405c7e275beb844b2c694"
+  },
+  "pg": {
+    "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "explain": [
+      {
+        "size": 256,
+        "position": "first",
+        "rows": 256,
+        "hits": 4,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Index Scan"
+        ],
+        "label": "256-first",
+        "plan": {
+          "operation": "Limit",
+          "rows": 256,
+          "loops": 1,
+          "hits": 4,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 256,
+              "loops": 1,
+              "hits": 4,
+              "reads": 0,
+              "removed": 0,
+              "children": []
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "size": 256,
+        "position": "middle",
+        "rows": 256,
+        "hits": 5,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Index Scan"
+        ],
+        "label": "256-middle",
+        "plan": {
+          "operation": "Limit",
+          "rows": 256,
+          "loops": 1,
+          "hits": 5,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 256,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0,
+              "removed": 0,
+              "children": []
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "size": 256,
+        "position": "last",
+        "rows": 197,
+        "hits": 4,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Index Scan"
+        ],
+        "label": "256-last",
+        "plan": {
+          "operation": "Limit",
+          "rows": 197,
+          "loops": 1,
+          "hits": 4,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 197,
+              "loops": 1,
+              "hits": 4,
+              "reads": 0,
+              "removed": 0,
+              "children": []
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "size": 1000,
+        "position": "first",
+        "rows": 1000,
+        "hits": 11,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Index Scan"
+        ],
+        "label": "1000-first",
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 11,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 11,
+              "reads": 0,
+              "removed": 0,
+              "children": []
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "size": 1000,
+        "position": "middle",
+        "rows": 1000,
+        "hits": 12,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Index Scan"
+        ],
+        "label": "1000-middle",
+        "plan": {
+          "operation": "Limit",
+          "rows": 1000,
+          "loops": 1,
+          "hits": 12,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 1000,
+              "loops": 1,
+              "hits": 12,
+              "reads": 0,
+              "removed": 0,
+              "children": []
+            }
+          ]
+        },
+        "sort_nodes": 0
+      },
+      {
+        "size": 1000,
+        "position": "last",
+        "rows": 501,
+        "hits": 7,
+        "reads": 0,
+        "nodes": [
+          "Limit",
+          "Index Scan"
+        ],
+        "label": "1000-last",
+        "plan": {
+          "operation": "Limit",
+          "rows": 501,
+          "loops": 1,
+          "hits": 7,
+          "reads": 0,
+          "removed": 0,
+          "children": [
+            {
+              "operation": "Index Scan",
+              "rows": 501,
+              "loops": 1,
+              "hits": 7,
+              "reads": 0,
+              "removed": 0,
+              "children": []
+            }
+          ]
+        },
+        "sort_nodes": 0
+      }
+    ],
+    "tls": true,
+    "reuse": true,
+    "reprepare": true,
+    "live": true,
+    "sessions_after": 0,
+    "prepared_checks": {
+      "top": [
+        "literal",
+        "parameter"
+      ],
+      "sizes": [
+        256,
+        1000
+      ],
+      "walks_per_session": 2,
+      "selects_per_session": 4,
+      "catalogs_per_session": 1
+    },
+    "empty_rejections": [
+      "mapping",
+      "metadata",
+      "revoke",
+      "write",
+      "type",
+      "key",
+      "invalid_table"
+    ]
+  },
+  "pages": {
+    "rejected": 22,
+    "rejected_executed": 0,
+    "sizes": [
+      1,
+      16,
+      255,
+      256,
+      257,
+      1000
+    ],
+    "rows": 2501,
+    "directions": [
+      "ASC",
+      "DESC"
+    ],
+    "changed_size": true,
+    "reopened": true,
+    "concurrent": true,
+    "edge_keys": true,
+    "empty": true,
+    "partial_error": true,
+    "live": true
+  },
+  "rollback": {
+    "refused_ms": 1.1675230000491865,
+    "restored_ms": 355.966436000017,
+    "drained_ms": 365.84444499999336,
+    "pages": 11,
+    "rows": 2501,
+    "sessions_after": 0
+  }
+}

@@ -1,8 +1,20 @@
-# Hợp đồng tích hợp Rust v0.7.1
+# Hợp đồng tích hợp Rust v0.8
 
 **Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ mặc định là `customers-v1`.
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
+
+## v0.8 · CHG-008
+
+Hồ sơ `catalog-v1` của [G9.1](g9/results.md) được chọn riêng. [Cách chạy](g9/runbook.md) · [Catalog](decisions/0006-catalog.md) · [Kế hoạch truy vấn](decisions/0007-resolved-plan.md) · [Quy tắc phối hợp](coordination.md#chg-008). Hai hồ sơ cũ tiếp tục v0.7.1.
+
+| Bên giao | Bên nhận | Dữ liệu và bất biến |
+|---|---|---|
+| Server | B/C | Một `Arc<CatalogSnapshot>` đã xác minh lúc khởi động, cố định trong tiến trình. B nhận snapshot theo tham chiếu. Vai trò và quyền thuộc cấu hình |
+| A | B | SQLBatch hoặc RPC `sp_executesql`, tối đa 32 bind int có thể NULL. Tách riêng trước compiler lệnh SET khởi tạo đã duyệt của Tedious, duy nhất ở batch đầu |
+| B | C | `QueryPlan` với `Source::Catalog { table_id, digest }`. Một nguồn đã duyệt, SQL phát từ `ResolvedPlan` và vị trí bind int4 theo lần xuất hiện. Không chuyển AST thô |
+| C | A | Đối chiếu quyền, OID, PK, kiểu, độ dài, nullability, collation và nguồn cột trước khi gửi. Giao dịch READ COMMITTED READ ONLY. Giữ giới hạn, hủy và rollback của v0.7.1 |
+| B/C | D | Metadata trước hàng đầu, kể cả khi rỗng. Trả 50001 với lệnh không hỗ trợ, 50002 nếu ánh xạ PG không hợp lệ. Tệp bằng chứng không chứa chuỗi kết nối |
 
 ## v0.7.1 · CHG-007
 

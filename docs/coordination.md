@@ -2,7 +2,7 @@
 
 ## Điều phối G9
 
-[Hướng sản phẩm](roadmap.md) · [Lịch theo chức năng](g9.md) · [Bằng chứng ban đầu](g9/baseline.md) · [Cấu trúc Rust](architecture.md#g9--kiến-trúc-rust-đề-xuất)
+[Hướng sản phẩm](roadmap.md) · [Lịch theo chức năng](g9.md) · [Bằng chứng ban đầu](g9/baseline.md) · [Cấu trúc Rust](architecture.md#g9--kiến-trúc-rust)
 
 Đầu ra của mỗi lượt ghép là một luồng nghiệp vụ chạy từ client qua TDS đến PostgreSQL và quay lại. Giữ lịch 207 đường G8.1 ở trạng thái hoãn. D duy trì bảng trạng thái theo từng tổ hợp nghiệp vụ và driver. Mọi ca chưa chạy vẫn thuộc mẫu số đã khóa. Staging mở 0/11.
 
@@ -14,6 +14,10 @@
 | G9.3–5 | A/B/C mở từng hàng của [ma trận](g9/coverage.md) | D kiểm đủ giá trị, kiểu, lỗi, hủy, dọn và ca ngoài phạm vi trước khi mở hàng kế |
 
 Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
+
+### CHG-008
+
+**26-12-2026 · [Hợp đồng G9.1](contracts.md#v08--chg-008) · [Bàn giao](status.md#bàn-giao-g9).** Kích hoạt `catalog-v1` bằng hai biến môi trường, chỉ công bố sau khi PG xác minh thành công. Chốt 9 tổ hợp và 30 biến thể từ [cases.json](../tests/clients/orm/cases.json). Giữ nguyên mốc quay lui G7. [Hồ sơ G9.1](g9/results.md) tách ứng dụng, kiểm quyền, hồi quy, image và tình trạng staging. Khi đổi kiểu, quyền, giới hạn hoặc cách khởi tạo, thêm ca mới và công bố thay đổi hợp đồng.
 
 ## Điều phối G8.1
 

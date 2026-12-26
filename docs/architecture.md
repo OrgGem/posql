@@ -1,8 +1,8 @@
 # Kiến trúc hệ thống và cấu trúc thư mục
 
-## G9 · Kiến trúc Rust đề xuất
+## G9 · Kiến trúc Rust
 
-**Dịch vụ tiếp tục là một binary Rust.** [Lộ trình](roadmap.md) phân biệt chức năng hiện có với thiết kế mới. Giữ năm crate hiện tại, đề xuất bổ sung `posql-catalog` cho [catalog ánh xạ](decisions/0006-catalog.md). [Bước phân giải](decisions/0007-resolved-plan.md) và phát SQL nằm trong `posql-compiler`. Mọi luồng dùng cùng hợp đồng kiểu. PostgreSQL thực hiện tối ưu vật lý.
+**Dịch vụ tiếp tục là một binary Rust.** [Lộ trình](roadmap.md) phân biệt chức năng hiện có với thiết kế mới. G9.1 bổ sung crate thứ sáu [`posql-catalog`](../crates/posql-catalog/src/lib.rs) cho [catalog ánh xạ](decisions/0006-catalog.md). [Bước phân giải](decisions/0007-resolved-plan.md) và phát SQL nằm trong `posql-compiler`. Mọi luồng dùng cùng hợp đồng kiểu. PostgreSQL thực hiện tối ưu vật lý.
 
 ```text
 Ứng dụng SQL Server → TDS qua TLS → phiên Rust với danh tính và bản catalog cố định
@@ -14,16 +14,15 @@
         → kiểm kiểu từng cột → metadata, hàng và trạng thái TDS → ứng dụng
 ```
 
-Cấu trúc dưới đây là **đích thiết kế** cho G9. Cây mã thực tế tại G8.1 chưa có crate catalog và các module phân giải mới.
+Cây mã của [G9.1](g9/results.md) giữ đường biên dịch cũ trong `lib.rs` và `sales.rs`. Hồ sơ mới không thử lại bằng một hồ sơ cũ nếu gặp lỗi.
 
 ```text
 crates/
-  posql-core/src/        TypeSpec, bind, ColumnSpec, lỗi và hạn mức dùng chung
+  posql-core/src/        Kind, Column, QueryPlan, Source, bind và hạn mức dùng chung
   posql-catalog/src/     Cấu hình TOML, định danh, quyền, CatalogSnapshot
   posql-compiler/src/
-    resolve/             Phạm vi tên, liên kết cột và suy luận kiểu
-    plan/                Nút ResolvedPlan và kiểm giới hạn
-    emit/                Phát SQL PG và vị trí bind, không chuyển tiếp SQL thô
+    catalog/resolve.rs   Phạm vi tên, kiểu, vị trí bind và kiểm giới hạn
+    catalog.rs           ResolvedPlan và phát SQL PG, không chuyển tiếp SQL thô
   posql-tds/src/         Gói TDS, TLS, RPC, metadata và mã hóa kết quả
   posql-postgres/src/    Kiểm catalog, khóa, giao dịch, bind, đọc hàng và hủy
   posql-server/src/      TCP, xác thực, vòng đời phiên, công bố phiên bản catalog
@@ -31,7 +30,7 @@ tests/clients/
   dotnet/                Client SqlClient hồi quy
   orm/                   Ứng dụng độc lập EF Core, Dapper và Tedious
 docs/
-  decisions/             Hai ADR cần duyệt
+  decisions/             ADR catalog và kế hoạch truy vấn có kiểu
   g9/                    Phạm vi, giao thức, số liệu đo đầu vào
   evidence/g9/           Báo cáo đã loại dữ liệu kết nối, theo SHA gateway
   streams/               Bàn giao A, B, C, D

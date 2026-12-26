@@ -1,6 +1,6 @@
 # Kế hoạch triển khai và nghiệm thu
 
-**[Hướng G9–G15](roadmap.md) · [G9 đọc qua ORM](g9.md).** Gateway tiếp tục viết bằng Rust. Chốt chức năng G8.1, hoãn lịch 207 đường và ưu tiên khả năng chạy ứng dụng, bắt đầu bằng LINQ trên schema sẵn có.
+**[G9.1 · Đã kiểm ứng dụng](g9/results.md).** Mốc đọc đầu tiên của [kế hoạch G9](g9.md) đạt trong lab qua EF Core LINQ, Dapper và Tedious trên PostgreSQL có sẵn. Theo [hướng G9–G15](roadmap.md), tiếp tục tập trung vào compiler Rust, kiểu và hành vi ứng dụng, giữ hoãn PERF-08.
 
 **[G8.1 · Chốt chức năng](g8.1/results.md).** Bốn luồng đã ghép và xử lý thêm hai mục review trên `44854f0`. Đã kiểm khối chức năng của 15 mã. [19 tiêu chí](g8.1/acceptance.md) vẫn được giữ để tham chiếu khi mở lại lịch chấm. [Bàn giao](status.md#bàn-giao-g81). Giữ G7 trong lab và staging mở 0/11.
 

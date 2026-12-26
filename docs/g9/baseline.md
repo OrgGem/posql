@@ -4,6 +4,8 @@
 
 [Báo cáo theo từng lệnh](../evidence/g9/44854f0/clients.json) · [Ứng dụng thử](../../tests/clients/orm) · [Kế hoạch G9](../g9.md) · [Kiểu và chức năng cần kiểm](coverage.md)
 
+**Cập nhật G9.1.** [Bộ kiểm sau thay đổi](results.md) chạy R01–R03 trên hồ sơ riêng. Hai hồ sơ cũ đã được kiểm lại để so với kết quả dưới đây.
+
 ## Kết quả ngày 25-12-2026
 
 Các phép thử chạy với Rust gateway `44854f07dbeec45c578963f447be90aae2b1e4a6`, PostgreSQL 17.12 tạm thời và [10 khách hàng tổng hợp](../../tests/g5_load.py) có sẵn. Dùng TLS xác minh chứng chỉ, tắt MARS và pooling. Mỗi hồ sơ chạy cùng bộ câu lệnh trên Customers. Chưa thử JOIN, DML, migration, ánh xạ cả thực thể, bảng ngoài catalog cũ, đối chứng SQL Server hoặc ứng dụng thật.

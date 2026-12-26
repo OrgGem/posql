@@ -2,6 +2,8 @@
 
 **Hướng sản phẩm đã chốt ngày 25-12-2026.** PoSQL là dịch vụ độc lập bằng **Rust** nhận TDS và T‑SQL từ ứng dụng hiện có, dùng PostgreSQL làm nơi lưu trữ. Mục tiêu dài hạn là thay endpoint SQL Server theo phạm vi nghiệp vụ được chứng minh. Cần công bố rõ tính năng đã kiểm, tính năng khác ngữ nghĩa và phần còn thiếu. Chưa có căn cứ công bố tỷ lệ tương thích SQL Server tổng quát.
 
+**26-12-2026 · [Đã qua G9.1 trong lab](g9/results.md).** `catalog-v1` là lựa chọn riêng cho một bảng. Kế tiếp là R04–R06. Việc này chưa chứng minh tương thích các đường ghi hoặc toàn bộ SQL Server.
+
 ## Ranh giới công nghệ
 
 - **Rust là ngôn ngữ duy nhất cho dịch vụ và mọi crate mới.** Giữ Cargo workspace, Tokio, `sqlparser` và `tokio-postgres`. Catalog, phân giải tên và kiểu, phát SQL, codec TDS, trạng thái phiên, giao dịch, quản lý quyền và pool đều nằm trong tiến trình Rust. Không thêm dịch vụ dịch SQL, runtime .NET, Node.js hay Python vào đường xử lý truy vấn hoặc image.
@@ -46,4 +48,4 @@ D xây cấu trúc đối chiếu từ G9. Ghi lệnh khởi tạo, kiểu bind,
 
 ## Cách điều phối
 
-Giữ G7 làm mốc lab. G8.1 giữ kiểm thử chức năng và hai sửa lỗi quan sát, hoãn 207 đường. [G9](g9.md) được mở để thiết kế và chốt bộ đầu vào ứng dụng. Không dùng lịch đo dài của G8.1 làm điều kiện để phân tích G9. Đặt lại dự toán sau khi chạy được lát cắt LINQ đầu tiên trên ba đường client và biết số dạng SQL, kiểu và tùy chọn còn thiếu.
+Giữ G7 làm mốc lab. G8.1 giữ kiểm thử chức năng và hai sửa lỗi quan sát, hoãn 207 đường. [G9](g9.md) đã có bộ đầu vào và kết quả mốc đọc đầu tiên. Không dùng lịch đo dài của G8.1 làm điều kiện để phân tích G9. Đặt lại dự toán sau khi chạy được lát cắt LINQ đầu tiên trên ba đường client và biết số dạng SQL, kiểu và tùy chọn còn thiếu.

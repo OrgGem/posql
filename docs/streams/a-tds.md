@@ -20,11 +20,13 @@
 | A7 | Đã ghép tại `f31d5a7` | D7.1, lệnh S của B, metadata của C | [G7](../g7/results.md) · Trạng thái riêng từng phiên, BITN, hủy khi chờ khóa và ghi TLS | COMPAT-07, SES-07, TYPE-07, CAN-07, OPS-07 |
 | A8 | Đạt ADM, PEER, LIFE và CAN trên `b5d0933` | CHG-006, phiên PG của C và client của D | [G8](../g8.md) · Tách giới hạn trước đăng nhập và phiên đã xác thực, kiểm thời hạn, nguồn TCP và dọn phiên | ADM-08, PEER-08, LIFE-08, CAN-08 |
 | A81 | Đã kiểm chức năng trên `44854f0` | CHG-007, giao diện log của D/C, bản G8 `b5d0933` | [Tiếp nhận và vận hành](../g8.1/operations.md) · Giữ phiên hiện hữu, kiểm giới hạn, TLS và thời gian ghi | LOG-81, FAIR-81, AUTH-81, TLS-81, PERF-08 |
-| A9.1 | Đã kiểm riêng codec Rust | [Mẫu thật của Tedious](../g9/baseline.md), hợp đồng B/C | Khởi tạo hồ sơ catalog, RPC có tên, metadata khi trang rỗng | R01, R02, R03 |
+| A91 | Đã kiểm bản ghép `4271fb7` | [Mẫu thật của Tedious](../g9/baseline.md), hợp đồng B/C | Khởi tạo hồ sơ catalog, RPC có tên, metadata khi trang rỗng | R01, R02, R03 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9
+
+**[D xác nhận G9.1](../g9/results.md) · `4271fb7`.** Tedious khởi tạo sạch, 10 truy vấn RPC và SQLBatch Regions đúng token, kết quả và metadata. Dùng `catalog-v1` để nhận `@statement`. Hai image đã kiểm bind int NULL và hai biên, lặp SET bị từ chối rồi tiếp tục đọc được, lỗi muộn 50002 đóng kết nối. [Phần bàn giao G9.2](../status.md#bàn-giao-g9). Hoãn PERF-08 và giữ staging mở 0/11.
 
 **G9.1 · Kiểm riêng `posql-tds`.** Đã đối chiếu [lỗi khởi tạo và lỗi RPC ở G9.0](../g9/baseline.md) với Tedious 18.6.1. Đạt 38/38 test Rust của crate, fmt và Clippy với `-D warnings`. [Bảng chung](../status.md#bàn-giao-g9) ghi riêng kết quả chạy thực từ client qua PostgreSQL. Giữ PERF-08 hoãn và staging mở 0/11.
 

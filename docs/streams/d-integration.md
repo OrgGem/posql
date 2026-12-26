@@ -20,12 +20,22 @@
 | D7 | Đạt 12/12 tiêu chí lab trên `f31d5a7` | Đối chứng G6, CHG-005 và bàn giao A/B/C | [G7](../g7.md) · Ghép, đo tải và quay lui | COMPAT-07, OPS-07, REG-07, LOAD-07, BACK-07 |
 | D8 | Đã chấm 207 đường, còn PERF-08 | CHG-006, G7 và bàn giao A/B/C | [G8](../g8.md) · Kiểm bản ghép, chấm 207 đường, quay về G7 | COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 | D81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hồ sơ G8 và bàn giao A/B/C | [G8.1](../g8.1.md) · Tái hiện ba cặp, kiểm hồ sơ, điều phối 207 đường và chốt quyết định | PROOF-81, COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
+| D91 | Đã kiểm ứng dụng qua ba đường client | A91, B91, C91 | [Bằng chứng](../g9/results.md) · Ba nghiệp vụ đọc, lỗi và hồi quy | R01–R03 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9
 
-**[G9.0 · Đã có số liệu client](../g9/baseline.md).** Duy trì [bộ thử ứng dụng](../../tests/clients/orm) tách biệt với gateway Rust. Khóa dữ liệu, SQL do LINQ sinh ra, điều kiện khởi tạo, metadata và lỗi. Ghi 9 tổ hợp R01–R03 trước khi A/B/C triển khai. Chỉ chấm đủ 18 tổ hợp sau khi thêm R04–R06. So sánh trên dữ liệu tổng hợp trước khi có SQL Server được cấp phép. Xem [kế hoạch bốn luồng](../g9.md) và [đầu vào cần bàn giao](../coordination.md#điều-phối-g9).
+**G9.1 · [Bản ghép `4271fb7`](../g9/results.md).** D giữ [bộ ca](../../tests/clients/orm/cases.json), [lệnh chạy](../g9/runbook.md), báo cáo khách hàng tổng hợp và kiểm hai hồ sơ cũ. Một tổ hợp chỉ đạt khi mọi biến thể đạt, kể cả metadata tập rỗng, trạng thái khởi tạo và đọc đến cuối. Đã đối chiếu 53 bước hồi quy, 51 tệp bằng chứng và kết quả `catalog-v1` trên hai image. Cùng bộ lệnh G9.0, 3/5 câu LINQ chạy đúng, hai câu còn thiếu dùng tham số chuỗi và COUNT. Theo dõi riêng `SELECT 1` không có bảng nếu ứng dụng dùng nó để kiểm tra kết nối.
+
+| Đầu mối | Kết quả bàn giao |
+|---|---|
+| D → A | Tedious 18.6.1 dùng SET đầu phiên rồi RPC `@statement`. Kiểm SQLBatch Regions qua tên cột, bit, độ dài NVARCHAR và token kết thúc |
+| D → B | Cả ba mẫu LINQ được EF Core 10.0.6 sinh tự động, có tham số và dấu ngoặc vuông. Ghi lại khi Skip và Take dùng chung bind |
+| D → C | Kiểm quyền và OID khi đã có statement, thử ánh xạ sang schema và bảng tên có dấu chấm hoặc khoảng trắng, kiểm dọn về 0 phiên |
+| D → G9.2 | Chốt chính sách collation lab cho R04, giá trị và kiểu của COUNT cho R05, NULL khi không có vùng cho R06. Chạy đủ 18 tổ hợp trên cùng ứng viên mới |
+
+Giao thức, catalog, compiler, truy cập PG và quản lý phiên tiếp tục viết bằng Rust. C# và Node.js chỉ là ứng dụng thử bên ngoài. Giữ PERF-08 hoãn, staging mở 0/11. Không suy ra tỷ lệ tương thích tổng quát từ 9/9 tổ hợp.
 
 ## Bàn giao G8.1
 

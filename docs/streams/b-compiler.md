@@ -20,11 +20,13 @@
 | B7 | Đã ghép và kiểm tra compiler tại `f31d5a7` | AST mẫu, kiểu của D, mapping của C | [G7](../g7.md) · Phân loại, JOIN, COUNT và ISNULL | SES-07, JOIN-07, TYPE-07, REJ-07 |
 | B8 | Đạt ORD và DATA trên `b5d0933` | CHG-006, khóa chính C xác minh, mẫu G6/G7 | [G8](../g8.md) · Bỏ chỉ định vị trí NULL trên hai khóa chính, giữ thứ tự SortKey | ORD-08, DATA-08, PLAN-08 |
 | B81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hằng chung do D giữ, ca biên của C | [G8.1](../g8.1.md) · Giới hạn số hàng PG trả về cho Customers và đối chiếu SQL trong PERF-08 | LIMIT-81, ORD-08, DATA-08, PROOF-81, PERF-08 |
-| B91 | Đã kiểm riêng compiler | [Catalog](../decisions/0006-catalog.md), [kế hoạch đã phân giải](../decisions/0007-resolved-plan.md) | Một bảng bất kỳ, bí danh, so sánh int, phân trang theo khóa, metadata ngay cả khi rỗng | R01–R03 và Regions |
+| B91 | Đã kiểm bản ghép `4271fb7` | [Catalog](../decisions/0006-catalog.md), [kế hoạch đã phân giải](../decisions/0007-resolved-plan.md) | Một bảng bất kỳ, bí danh, so sánh int, phân trang theo khóa, metadata ngay cả khi rỗng | R01–R03 và Regions |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9
+
+**[D xác nhận G9.1](../g9/results.md) · `4271fb7`.** EF Core sinh hai dạng OFFSET/FETCH. `Skip(2).Take(2)` dùng cùng tham số hai lần. D kiểm dạng SQL, thứ tự bind và 5 lần dùng lại statement của LINQ. [Phần bàn giao G9.2](../status.md#bàn-giao-g9). Hoãn PERF-08 và giữ staging mở 0/11.
 
 **G9.1 · Kiểm riêng compiler Rust ngày 26-12-2026.** Đã chạy `cargo test --locked -p posql-compiler` và `cargo clippy --locked -p posql-compiler --all-targets -- -D warnings`. Đạt 43/43 test mặc định, gồm [11 test catalog](../../crates/posql-compiler/src/catalog/tests.rs). D chạy riêng `tests::measure_compile` trong bộ hồi quy. [Bảng chung](../status.md#bàn-giao-g9) ghi kết quả đầu cuối. PERF-08 tiếp tục hoãn và staging mở 0/11.
 

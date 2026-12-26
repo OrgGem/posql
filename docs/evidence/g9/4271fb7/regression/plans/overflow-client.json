@@ -1,0 +1,134 @@
+{
+  "revision": "4271fb7804ac0e50d32ea26d9671b8bc7289c0a1",
+  "criteria": "d601ffd30f1efee84bd48c2fef3efdb4b839f529",
+  "sha256": {
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "134de1bd880e07b1c4694bc617598a68e4af400dcd8cee38a1a324e515e5b02b"
+  },
+  "profiles": {
+    "customers-v1": [
+      {
+        "mode": "page-boundary",
+        "queries": 9,
+        "completed_rows": 4001,
+        "partial_rows": 0,
+        "error": null,
+        "closed_by_gateway": false,
+        "previous": null,
+        "checkpoint": null
+      },
+      {
+        "mode": "page-implicit",
+        "queries": 2,
+        "completed_rows": 256,
+        "partial_rows": 1000,
+        "error": 50002,
+        "closed_by_gateway": true,
+        "previous": 256,
+        "checkpoint": 256
+      },
+      {
+        "mode": "page-large-top",
+        "queries": 2,
+        "completed_rows": 256,
+        "partial_rows": 1000,
+        "error": 50002,
+        "closed_by_gateway": true,
+        "previous": 256,
+        "checkpoint": 256
+      },
+      {
+        "mode": "page-no-top",
+        "queries": 1,
+        "completed_rows": 0,
+        "partial_rows": 1000,
+        "error": 50002,
+        "closed_by_gateway": true,
+        "previous": null,
+        "checkpoint": null
+      },
+      {
+        "mode": "page-overflow",
+        "queries": 1,
+        "completed_rows": 0,
+        "partial_rows": 1000,
+        "error": 50002,
+        "closed_by_gateway": true,
+        "previous": null,
+        "checkpoint": null
+      },
+      {
+        "mode": "page-boundary",
+        "queries": 9,
+        "completed_rows": 4001,
+        "partial_rows": 0,
+        "error": null,
+        "closed_by_gateway": false,
+        "previous": null,
+        "checkpoint": null
+      }
+    ],
+    "sales-v2": [
+      {
+        "mode": "page-boundary",
+        "queries": 9,
+        "completed_rows": 4001,
+        "partial_rows": 0,
+        "error": null,
+        "closed_by_gateway": false,
+        "previous": null,
+        "checkpoint": null
+      },
+      {
+        "mode": "page-implicit",
+        "queries": 2,
+        "completed_rows": 256,
+        "partial_rows": 1000,
+        "error": 50002,
+        "closed_by_gateway": true,
+        "previous": 256,
+        "checkpoint": 256
+      },
+      {
+        "mode": "page-large-top",
+        "queries": 2,
+        "completed_rows": 256,
+        "partial_rows": 1000,
+        "error": 50002,
+        "closed_by_gateway": true,
+        "previous": 256,
+        "checkpoint": 256
+      },
+      {
+        "mode": "page-no-top",
+        "queries": 1,
+        "completed_rows": 0,
+        "partial_rows": 1000,
+        "error": 50002,
+        "closed_by_gateway": true,
+        "previous": null,
+        "checkpoint": null
+      },
+      {
+        "mode": "page-overflow",
+        "queries": 1,
+        "completed_rows": 0,
+        "partial_rows": 1000,
+        "error": 50002,
+        "closed_by_gateway": true,
+        "previous": null,
+        "checkpoint": null
+      },
+      {
+        "mode": "page-boundary",
+        "queries": 9,
+        "completed_rows": 4001,
+        "partial_rows": 0,
+        "error": null,
+        "closed_by_gateway": false,
+        "previous": null,
+        "checkpoint": null
+      }
+    ]
+  }
+}

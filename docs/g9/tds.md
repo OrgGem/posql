@@ -1,15 +1,17 @@
 # TDS, driver và giao dịch từ G9 đến G15
 
-**Đề xuất cho [G9](../g9.md).** Đích đầu tiên là đọc bằng LINQ qua EF Core trên schema có sẵn. Tách kết quả theo phiên bản driver, phương thức gọi và hồ sơ SQL. Giữ staging mở 0/11.
+**Hợp đồng kiểm thử [G9](../g9.md).** Đích đầu tiên là đọc bằng LINQ qua EF Core trên schema có sẵn. Tách kết quả theo phiên bản driver, phương thức gọi và hồ sơ SQL. Giữ staging mở 0/11.
+
+**G9.1 · [Bằng chứng](results.md).** Chấp nhận chính xác mẫu SET khởi tạo của Tedious 18.6.1 ở SQLBatch đầu tiên, bổ sung dạng `@statement` cho RPC khi chọn `catalog-v1`. Khởi tạo, RPC, metadata cả tập rỗng, Unicode, SQLBatch Regions và kết thúc yêu cầu đã kiểm bằng ứng dụng thật trên dữ liệu lab. Bộ thử .NET lấy metadata qua `GetSchemaTable()`. Giữ nguyên hai cấu hình cũ.
 
 ## G9 · Đo trên ứng dụng
 
 | Tác nhân | Ca cần chạy | Bằng chứng |
 |---|---|---|
-| Microsoft.Data.SqlClient 6.1.8 | Mở kết nối mới, SQLBatch và RPC `sp_executesql` | Tách lỗi bắt tay, lệnh khởi tạo và câu đọc. Kiểm `GetColumnSchema()`, NULL và kiểu CLR |
+| Microsoft.Data.SqlClient 6.1.8 | Mở kết nối mới, SQLBatch và RPC `sp_executesql` | Tách lỗi bắt tay, lệnh khởi tạo và câu đọc. Kiểm `GetSchemaTable()`, NULL và kiểu CLR |
 | EF Core với provider SQL Server | Ánh xạ sẵn Customers và Regions rồi mở rộng sang Orders. Chạy LINQ `AsNoTracking()` với lọc tham số, sắp xếp theo khóa, phân trang và projection có cột nullable | Đọc đến cuối bằng `ToListAsync()`. So đối tượng, thứ tự và dữ liệu trang rỗng. `ToQueryString()` chỉ giúp chẩn đoán |
 | Dapper trên cùng SqlClient | Chạy `QueryAsync<T>` với mẫu tương ứng, khai báo rõ kiểu và cỡ tham số | So ánh xạ theo tên, Unicode, giá trị rỗng và NULL. Kiểm cả kiểu trên reader vì DTO có thể che sai lệch |
-| Tedious trên Node.js, driver độc lập đề xuất | Chạy `execSqlBatch` và `execSql` có tham số | So sự kiện `columnMetadata`, `row`, lỗi và kết quả khi hoàn tất yêu cầu |
+| Tedious trên Node.js, driver độc lập | Chạy `execSqlBatch` và `execSql` có tham số | So sự kiện `columnMetadata`, `row`, lỗi và kết quả khi hoàn tất yêu cầu |
 
 EF Core và Dapper dùng chung một triển khai TDS. Ưu tiên Tedious vì lab đã có Node.js. Ghi phiên bản provider và driver thực nạp. Kiểm 0, 1 và nhiều hàng. Báo số ca đạt trên tổng ca từng đường. SQL do ORM sinh ra phải sửa tay được tính riêng.
 

@@ -2,6 +2,10 @@
 
 Các lệnh chạy từ gốc repo trên Linux với Docker BuildKit. Bộ kiểm tra dùng socket Docker cục bộ `/var/run/docker.sock`. Mọi thao tác ở đây chỉ tạo ảnh cục bộ hoặc container dùng một lần. Chưa cấp lưu lượng ứng dụng.
 
+## Hồ sơ đọc qua catalog
+
+Đặt `POSQL_SQL_PROFILE=catalog-v1` và `POSQL_CATALOG_FILE=/run/posql/catalog.toml` trên gateway. Gắn [TOML đã duyệt](../crates/posql-catalog/src/lab.toml) chỉ đọc ở đúng đường dẫn cho UID 65532, không đặt bí mật trong tệp. Image không chứa catalog triển khai hoặc trình chạy client. Đối chiếu [điều kiện khởi động, quyền PG và cấu trúc mẫu](../docs/g9/runbook.md) trước khi bật. Để giữ hồ sơ cũ, không truyền biến đường dẫn này. Kiểm `/ready` sau mỗi lần khởi động. G9.1 chưa nạp lại cấu hình khi tiến trình đang chạy.
+
 ## Build từ mã nguồn
 
 Dùng checkout sạch khi gắn mã commit. Dockerfile ghim Rust 1.95.0 theo digest, dùng Cargo.lock và chỉ sao chép binary, trình nạp, thư viện động cần thiết và cấu hình DNS vào ảnh `scratch`. Ảnh chạy với UID và GID 65532, cổng TDS 1433 và nhận SIGTERM trực tiếp. `.dockerignore` chỉ cho phép mã Rust, manifest, lockfile và script chuẩn bị thư mục runtime.
