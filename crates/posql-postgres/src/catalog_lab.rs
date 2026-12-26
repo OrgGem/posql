@@ -1,5 +1,6 @@
 //! PG-92, CACHE-92, COUNT-92. The Python fixture owner performs all DDL.
 //! This session only has the reader's grants and uses the production adapter.
+mod relational;
 mod typed;
 
 use crate::{Backend, Session, pagination::execute};
@@ -15,7 +16,11 @@ use tokio_postgres::{Config, error::SqlState};
 const LAB: &str = include_str!("../../posql-catalog/src/lab-v2.toml");
 
 async fn change(step: &'static str) {
-    println!("G92PG {step}");
+    change_fixture("G92PG", step).await;
+}
+
+async fn change_fixture(prefix: &str, step: &'static str) {
+    println!("{prefix} {step}");
     tokio::task::spawn_blocking(move || {
         let mut reply = String::new();
         std::io::stdin().read_line(&mut reply).unwrap();
