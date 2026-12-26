@@ -4,7 +4,10 @@ use super::*;
 use crate::catalog::valid_plan;
 use ScopeField::{Base, Cte};
 use ScopeValue::{CountStar, Field, One, Scalar};
-use posql_core::{CATALOG_MAPPING_VERSION, CatalogJoin, Column, ScopeEdge, ScopeOutput, Source};
+use posql_core::{
+    CATALOG_MAPPING_VERSION, CatalogJoin, Column, ComputeOp, JoinKind, RelationJoin, RelationPlan,
+    ScopeEdge, ScopeOutput, Source,
+};
 
 fn output(name: &str, nullable: bool, value: ScopeValue) -> ScopeOutput {
     ScopeOutput {
@@ -58,6 +61,10 @@ fn check(catalog: &CatalogSnapshot, p: &QueryPlan) -> Result<Checked> {
     if !valid_plan(Some(catalog), p) {
         return Err(MISMATCH);
     }
+    observed_metadata(catalog, p)
+}
+
+fn observed_metadata(catalog: &CatalogSnapshot, p: &QueryPlan) -> Result<Checked> {
     let graph = p
         .catalog
         .as_ref()
@@ -85,9 +92,7 @@ fn rejects(catalog: &CatalogSnapshot, p: &QueryPlan, mutate: fn(&mut ScopedPlan)
 
 const LAB5: &str = include_str!("../../../../posql-catalog/src/lab-v5.toml");
 
-#[test]
-fn child_inputs_and_exists_constant_are_scope_local() {
-    let catalog = CatalogSnapshot::parse(LAB5).unwrap();
+fn exists_plan(catalog: &CatalogSnapshot) -> QueryPlan {
     let root = SelectScope {
         usage: ScopeUse::Root,
         source: ScopeSource::Table(0),
@@ -111,15 +116,99 @@ fn child_inputs_and_exists_constant_are_scope_local() {
         slots: vec![2, 1],
         group: None,
     };
-    let mut p = plan(
-        &catalog,
+    plan(
+        catalog,
         ScopedPlan {
             tables: vec![40, 70],
             scopes: vec![root, child],
         },
         vec![(0, 401), (1, 702), (1, 703)],
         vec![BindValue::Int(None), BindValue::Int(Some(1))],
-    );
+    )
+}
+
+#[test]
+fn scoped_and_flat_plans_cannot_share_a_route() {
+    let catalog = CatalogSnapshot::parse(LAB5).unwrap();
+    let valid = |p: &QueryPlan| valid_plan(Some(&catalog), p);
+    let mut p = exists_plan(&catalog);
+    assert!(valid(&p));
+
+    // The flat relation has the same root and a valid FK. Mixing both
+    // representations must fail independently of any table/column error.
+    let flat = RelationPlan {
+        tables: vec![40, 70],
+        joins: vec![RelationJoin {
+            kind: JoinKind::Inner,
+            from: (1, 702),
+            to: (0, 401),
+        }],
+        set: None,
+        grouped: false,
+        distinct: false,
+    };
+    assert!(flat.valid_shape());
+    p.catalog.as_mut().unwrap().relation = Some(flat);
+    assert!(!valid(&p));
+    p.catalog.as_mut().unwrap().join = Some(CatalogJoin {
+        table_id: 70,
+        from_column: 401,
+        to_column: 702,
+        left: false,
+    });
+    assert!(!valid(&p));
+
+    let spec = p.catalog.as_mut().unwrap();
+    spec.join = None;
+    spec.scoped = None;
+    assert!(!valid(&p)); // orphan Scoped ordinal, even with a valid flat shape
+    p.catalog.as_mut().unwrap().outputs[0] = OutputOrigin::Mapped {
+        occurrence: 0,
+        column_id: 401,
+    };
+    assert!(valid(&p));
+
+    let mut orphan = exists_plan(&catalog);
+    orphan.catalog.as_mut().unwrap().scoped = None;
+    assert!(!valid(&orphan));
+}
+
+#[test]
+fn scoped_metadata_checks_every_output_ordinal_including_mapped_fields() {
+    let catalog = CatalogSnapshot::parse(LAB5).unwrap();
+    let mut p = exists_plan(&catalog);
+    let second = output("Second", false, Field(Base(401)));
+    p.columns.push(second.column.clone());
+    let spec = p.catalog.as_mut().unwrap();
+    spec.scoped.as_mut().unwrap().scopes[0].outputs.push(second);
+    spec.outputs.push(OutputOrigin::Scoped { ordinal: 1 });
+    assert!(check(&catalog, &p).is_ok());
+
+    // Keep the first projection correct and change only the second.
+    for wrong in [
+        OutputOrigin::Scoped { ordinal: 0 },
+        OutputOrigin::Mapped {
+            occurrence: 0,
+            column_id: 401,
+        },
+        OutputOrigin::Computed {
+            op: ComputeOp::Coalesce,
+            kind: Kind::Int,
+            nullable: false,
+            columns: vec![(0, 401)],
+            slots: vec![],
+        },
+        OutputOrigin::CountStar,
+    ] {
+        p.catalog.as_mut().unwrap().outputs[1] = wrong;
+        assert!(observed_metadata(&catalog, &p).is_err());
+    }
+}
+
+#[test]
+fn child_inputs_and_exists_constant_are_scope_local() {
+    let catalog = CatalogSnapshot::parse(LAB5).unwrap();
+    let mut p = exists_plan(&catalog);
     assert_eq!(
         check(&catalog, &p).unwrap().origins.unwrap(),
         [(Some(1040), Some(7))]
