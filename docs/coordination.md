@@ -2,7 +2,7 @@
 
 ## Điều phối G9
 
-**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.3](status.md#đồng-bộ-review-g93) và [kết quả đồng bộ G9.2](status.md#đồng-bộ-review-g92). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
+**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.4](status.md#đồng-bộ-review-g94) và [kết quả đồng bộ G9.3](status.md#đồng-bộ-review-g93). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
 
 [Hướng sản phẩm](roadmap.md) · [Lịch theo chức năng](g9.md) · [Bằng chứng ban đầu](g9/baseline.md) · [Cấu trúc Rust](architecture.md#g9--kiến-trúc-rust)
 
@@ -14,9 +14,16 @@
 | G9.1 | B giao snapshot khởi động, kiểu Rust và kế hoạch đọc. C xác nhận ánh xạ và quyền. A kiểm khởi tạo Tedious và metadata | D kiểm R01–R03 trên ba client, thêm bảng khác và ca từ chối. Không thay LINQ bằng SQL tay |
 | G9.2 | A/B/C giao bind chuỗi, JOIN, COUNT, đổi catalog còn phiên cũ | D kiểm R01–R06, thay schema, thu hồi quyền và hoàn tác cấu hình |
 | [G9.3](g9.3.md) | D khóa kiểu và dữ liệu, A/B/C giao từng họ kiểu, cây biểu thức và chứng minh miền vật lý | D kiểm R01–R14, điều kiện dừng theo S0–S6 và đường lui về format 2 |
-| G9.4–5 | A/B/C mở từng hàng của [ma trận](g9/coverage.md) | D kiểm đủ giá trị, kiểu, lỗi, hủy, dọn và ca ngoài phạm vi trước khi mở hàng kế |
+| [G9.4](g9.4.md) | D phát hành core, A kiểm TDS, B phân giải và C xác minh toàn bộ nguồn dưới khóa | D đối chiếu 324 ca, kiểm riêng giới hạn, hai image và quay lui G9.3 |
+| G9.5 | A/B/C mở từng hàng của [ma trận](g9/coverage.md) | D kiểm đủ giá trị, kiểu, lỗi, hủy, dọn và ca ngoài phạm vi trước khi mở hàng kế |
 
 Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
+
+### CHG-011
+
+**Đề xuất G9.4** · [v0.11](contracts.md#v011--chg-011) · [ADR 0010](decisions/0010-g94.md) · [Bảng chung](status.md#bàn-giao-g94). D kiểm đủ sáu cặp G9.4 cùng các báo cáo G9.3 còn thiếu. Chỉ sau khi chốt kế hoạch mới tách các luồng. Ghi giao diện chung dưới một SHA có thể build và đã kiểm tương thích. B sở hữu catalog, SQL và metadata logic. C duyệt miền vật lý. A duyệt mã hóa và vòng đời. D sở hữu core, dữ liệu, lockfile và quyết định ghép theo [S0–S6](g9.4.md#trình-tự-ghép).
+
+Mỗi lần bàn giao ghi `mã việc / mã ca / SHA nguồn và phụ thuộc / format và digest / input, slot, cột trả về / kỳ vọng và quan sát / lệnh tái hiện / bằng chứng / người nhận / bước kế`. Nếu có lỗi, ghi tầng đầu tiên phát hiện và điều kiện kiểm lại. Dừng phần phụ thuộc khi đổi kiểu, giới hạn hoặc hợp đồng. Cập nhật ADR và ca kiểm trước khi ghép. Không sửa nhánh review hoặc tự push khi phát hiện báo cáo mới.
 
 ### CHG-010
 

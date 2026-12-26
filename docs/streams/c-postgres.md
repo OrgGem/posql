@@ -23,8 +23,22 @@
 | C91 | Đã kiểm bản ghép `4271fb7` | Catalog TOML của B/D, tham số int và metadata từ B | [Đọc một bảng](../g9.md) · Kiểm vai trò, cấu trúc và OID khi có khóa. Giữ nguyên hợp đồng G8.1 cho hai hồ sơ cũ | R01–R03, Regions, quyền và độ đúng khi dùng lại statement |
 | C92 | Đã kiểm PG 17.12 và bản ghép | Kiểu bind của D, kế hoạch có nguồn của B, vòng đời phiên của A | [G9.2](../g9.2.md) · Bind chuỗi, đếm, nối hai bảng, xác minh trước khi đổi catalog | R04–R06, nạp lại, thu hồi quyền và hủy |
 | C93.1–C93.4 | Đã kiểm adapter, giao D nghiệm thu bản ghép | Kiểu dùng chung của D, catalog và biểu thức của B, quy tắc truyền hàng của A | [G9.3](../g9.3.md) · Kiểm miền, bind, nguồn kết quả, cache và dọn giao dịch | R01–R14, MAP-93, PG-93, CACHE-93, LIVE-93, STREAM-93 |
+| C94.1–C94.4 | Đề xuất, chờ S0 | B giao ánh xạ và plan, A giao chi phí ROW | [Đồ thị vật lý, khóa và kiểu kết quả](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.4
+
+[Giới hạn](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [CHG-011](../coordination.md#chg-011) · [ADR 0010](../decisions/0010-g94.md) · [Nghiệm thu](../g9.4/acceptance.md). Chưa triển khai. Tạo `g94/c-postgres` từ SHA kế hoạch đã chốt. Kiểm `review/g94/c-postgres` ở chế độ chỉ đọc theo [quy trình](../branch-review.md).
+
+| Việc | Thực hiện bằng Rust và kiểm trong lab | Người nhận và điều kiện ghép |
+|---|---|---|
+| C94.1 · S0 · MAP-94 | Dùng `catalog_lab` dựng sáu bảng và kiểm PK ghép, FK theo thứ tự cột, self FK, quyền đọc, miền và kiểu trên PG 17.12. | B nhận mô tả vật lý. D nhận kết quả khi bỏ hoặc thay ràng buộc. Chặn khi sai khác vẫn qua probe. |
+| C94.2 · S1 · PG-94, CACHE-94 | Trong `catalog` và `prepared` kiểm toàn bộ nguồn dưới khóa theo thứ tự ổn định. Tách bí danh khỏi quan hệ vật lý và chữ ký cache. | D nhận lịch hai phiên đảo thứ tự bảng và số lần prepare. Chặn nếu tái dùng sau thay OID hay mất quyền. |
+| C94.3 · S2–S4 · AGG-94, SET-94 | Đối chiếu OID, typmod, nguồn cột và miền decimal trong `domains` và `codec`. Kiểm tràn, nhóm NULL, nguồn chỉ lọc và vế rỗng. | A nhận dạng lỗi trước và sau hàng đầu, B nhận sai khác kiểu. D đối chiếu tổng và trung bình có dấu với dữ liệu chuẩn. |
+| C94.4 · S5–S6 · LIVE-94, STREAM-94 | Thay DDL và quyền khi phiên cũ tồn tại, đổi epoch, gây lỗi muộn và hủy lúc kênh đầy. Kiểm giới hạn trên kết quả cuối. | A và D nhận bằng chứng rollback, không còn khóa, dọn cache và khả năng dùng lại phiên. Chặn ghép nếu rò giao dịch. |
+
+Kiểm nhanh từ gốc repo bằng `cargo test --locked -p posql-postgres`. Ghi kết quả riêng cho từng nhóm [ngoài ma trận](../g9.4/acceptance.md#nhóm-kiểm-bắt-buộc-ngoài-ma-trận) trước khi D xác nhận bước tương ứng. Nếu bị chặn, giữ bước đã đạt gần nhất và ghi mã ca, SHA, lỗi và người tiếp nhận vào [bảng chung](../status.md#bàn-giao-g94).
 
 ## Bàn giao G9.3
 

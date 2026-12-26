@@ -23,8 +23,22 @@
 | D91 | Đã kiểm ứng dụng qua ba đường client | A91, B91, C91 | [Bằng chứng](../g9/results.md) · Ba nghiệp vụ đọc, lỗi và hồi quy | R01–R03 |
 | D92.1–D92.4 | Đã kiểm trên bản ghép | [Hợp đồng](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
 | D93.1–D93.4 | Đã kiểm bản ghép trong lab | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
+| D94.1–D94.4 | Đề xuất, chờ S0 | Nhận SHA kế hoạch, các mốc A/B/C và kết quả lab | [Core, ứng dụng và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.4
+
+[Giới hạn](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [CHG-011](../coordination.md#chg-011) · [ADR 0010](../decisions/0010-g94.md) · [Nghiệm thu](../g9.4/acceptance.md). Chưa triển khai. Tạo `g94/d-integration` từ SHA kế hoạch đã chốt. Kiểm `review/g94/d-integration` ở chế độ chỉ đọc theo [quy trình](../branch-review.md).
+
+| Việc | Thực hiện bằng Rust và kiểm trong lab | Người nhận và điều kiện ghép |
+|---|---|---|
+| D94.1 · S0 · BASE-94 | Xác nhận G9.3, khóa hai bộ dữ liệu và lệnh EF rồi giao commit kiểu Rust trong `posql-core` cùng mọi thay đổi để workspace build được. | A/B/C nhận cùng SHA, digest và ca biên. Dừng khi thiếu đường lui hoặc 180 ca cũ sai. |
+| D94.2 · S1–S4 · R15–R26 | Điều phối `tests/clients/orm`. Chạy LINQ thật, Dapper và Tedious qua TDS. Ghi SQL do provider sinh, bind và kết quả đã ẩn dữ liệu theo từng mã lab. | Giao lỗi đầu tiên cho đúng luồng. Các mốc lũy kế là 228, 252, 276 rồi 324 ca. Không chấp nhận tính toán phía client. |
+| D94.3 · S5 · BACK-94 | Ghép ca âm, tải lại, hủy và khôi phục G9.3 bằng format 3 trên cùng DB sau khi rút hết phiên. | A/C xác nhận dọn tài nguyên. B xác nhận mapping. D đối chiếu lại 180 ca. Không chuyển bước nếu mất dữ liệu. |
+| D94.4 · S6 · LAB-94 | Tại `g94/integration` ghi SHA nguồn, phụ thuộc và SHA đã đo. Chạy toàn bộ 53 bước, hai image với bốn format, ma trận và nhóm kiểm riêng. | Giao hồ sơ có thể kiểm từ clone sạch và sổ review cho cả bốn luồng. Tách commit bằng chứng khỏi mã chạy lab. Chưa có kết quả G9.4. |
+
+Kiểm nhanh từ gốc repo bằng `cargo test --locked -p posql-core`. Ghi kết quả riêng cho từng nhóm [ngoài ma trận](../g9.4/acceptance.md#nhóm-kiểm-bắt-buộc-ngoài-ma-trận) trước khi D xác nhận bước tương ứng. Nếu bị chặn, giữ bước đã đạt gần nhất và ghi mã ca, SHA, lỗi và người tiếp nhận vào [bảng chung](../status.md#bàn-giao-g94).
 
 ## Bàn giao G9.3
 

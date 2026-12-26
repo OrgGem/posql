@@ -4,6 +4,18 @@
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
+## v0.11 · CHG-011
+
+**Đề xuất cho G9.4, chưa có hiệu lực.** Giữ v0.10 với binary G9.3. [ADR 0010](decisions/0010-g94.md) · [Sáu bảng](g9.4/fixture.md) · [Điểm bàn giao](coordination.md#chg-011) · [Kiểm giao diện](g9.4/acceptance.md#metadata-và-tham-số).
+
+| Biên tích hợp | Hợp đồng dự kiến |
+|---|---|
+| A → B | Một SQLBatch hoặc RPC mỗi yêu cầu. RPC gắn kiểu cho cả NULL, bind lặp tên trong SQL chỉ khai báo một lần. Format 4 nhận kiểu và NOCOUNT của format 3. Khai báo sai hoặc phép ngoài phạm vi trả 50001 nếu khung hợp lệ |
+| D → A/B/C | Core giữ kiểu Rust đóng, ID từng occurrence, cặp cột đã xác minh, danh sách nguồn và phép tính của mỗi đầu ra, chữ ký tham số, snapshot và epoch. D khóa constructor trước khi các luồng mở đường chạy |
+| B → C | Chỉ SQL có bind do compiler phát. Giữ nguồn cả hai nhánh, số lần xuất hiện theo logic, thứ tự và kiểu slot kể cả hằng. Không đẩy giới hạn bảo vệ kết quả xuống đầu vào. Không mở thêm ngữ pháp ở format 1–3 |
+| B/C → A | Xác minh RowDescription và quyền trước metadata dù rỗng. Chốt nhãn, NULL, độ rộng, precision và scale theo [bảng từng mã](g9.4/acceptance.md#metadata-và-tham-số). Lỗi thực thi trả 50002, không kết thúc thành công khi chỉ trả được một phần |
+| A/C → D | Một luồng hàng cuối cùng, trần 1.000 hàng và 1 MiB ROW. Giao trạng thái hoàn thành, hủy, dọn khóa và kết nối. Không ghi SQL thực hoặc dữ liệu nhạy cảm vào log |
+
 ## v0.10 · CHG-010
 
 **Đã kiểm trong lab trên `b439cd3`.** [G9.3](g9.3.md) thêm lựa chọn TOML format 3 cho `catalog-v1`. Theo [ADR 0009](decisions/0009-g93.md), giữ thông tin độ dài, precision, scale và khả năng NULL từ khai báo RPC đến metadata kết quả. `QueryPlan` ghi chữ ký từng slot, nguồn biểu thức và cột phụ thuộc, kể cả khi chỉ dùng để lọc. PostgreSQL phải xác minh kiểu và miền dữ liệu trước khi đọc. Chỉ bật từng họ kiểu theo [CHG-010](coordination.md#chg-010) sau khi kiểm trên cả ba client. [v0.9](#v09--chg-009) vẫn là hợp đồng của G9.2. Đổi phiên bản format cần khởi động lại.

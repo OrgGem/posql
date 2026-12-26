@@ -1,0 +1,118 @@
+{
+  "milestone": "G9.4",
+  "status": "planned",
+  "clients": ["linq", "dapper", "tedious"],
+  "targets": {"combinations": 78, "variants_per_client": 108, "variants": 324},
+  "existing": [
+    {"file":"../../tests/clients/orm/cases.json","sha256":"f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e","cases":10},
+    {"file":"../g9.2/cases.json","sha256":"1cd99b3894df255457fac71b0abcf4e7c2714cf1bda6225a1e68e181cc5b1287","cases":18},
+    {"file":"../g9.3/cases.json","sha256":"d4e34a6deca955e2bcf8a5716c8c8e898c440e2d8636cedfece8edd032688630","cases":32}
+  ],
+  "fixture": {
+    "from": {
+      "Customers":{"file":"../g9.2/cases.json","path":"fixture.Customers"},
+      "Regions":{"file":"../g9.2/cases.json","path":"fixture.Regions"},
+      "Products":{"file":"../g9.3/cases.json","path":"fixture"}
+    },
+    "Orders": {
+      "columns":["Id","CustomerId","PreviousOrderId"],
+      "rows":[
+        [101,1,null],
+        [102,2,101],
+        [103,2,101],
+        [104,3,102],
+        [105,1,null],
+        [106,4,105]
+      ]
+    },
+    "OrderLines": {
+      "columns":["OrderId","LineNo","ProductId","Quantity","LineTotal"],
+      "rows":[
+        [101,1,1,1,"0.00"],
+        [101,2,3,2,"19.98"],
+        [102,1,4,1,"10.00"],
+        [103,1,2,3,"0.30"],
+        [103,2,6,1,"-10.50"],
+        [105,1,3,1,"9.99"],
+        [106,1,4,2,"20.00"]
+      ]
+    },
+    "Payments": {
+      "columns":["Id","OrderId","Amount"],
+      "rows":[
+        [101,101,"10.00"],
+        [102,101,"9.98"],
+        [103,102,null],
+        [104,null,"1.00"],
+        [105,104,"8.00"],
+        [106,104,"2.01"],
+        [107,104,"0.00"],
+        [108,null,null]
+      ]
+    }
+  },
+  "queries": {
+    "R15":{"params":["n"],"columns":["OrderId","LineNo","CustomerId","ProductId","Sku","LineTotal"],"comparison":"ordered"},
+    "R16":{"params":["n"],"columns":["CustomerId","OrderId"],"comparison":"ordered"},
+    "R17":{"params":["n"],"columns":["OrderId","LineNo","ProductId","RegionId","PaymentId","Amount"],"comparison":"ordered"},
+    "R18":{"params":["n"],"columns":["OrderId","PriorId"],"comparison":"ordered"},
+    "R19":{"params":["n"],"columns":["OrderId","Units","Total","Low","High"],"comparison":"ordered"},
+    "R20":{"params":["n"],"columns":["CustomerId","Orders"],"comparison":"ordered"},
+    "R21":{"params":["n"],"columns":["OrderId","Mean"],"comparison":"ordered"},
+    "R22":{"params":["n"],"columns":["RegionId"],"comparison":"bag"},
+    "R23":{"params":["n"],"columns":["PreviousOrderId"],"comparison":"bag"},
+    "R24":{"params":["n"],"columns":["PreviousOrderId"],"comparison":"bag"},
+    "R25":{"params":["n"],"columns":["PreviousOrderId"],"comparison":"bag"},
+    "R26":{"params":["n"],"columns":["PreviousOrderId"],"comparison":"bag"}
+  },
+  "cases":[
+    {"id":"R15.01","args":[100],"rows":[]},
+    {"id":"R15.02","args":[101],"rows":[[101,1,1,1,"-9223372036854775808","0.00"],[101,2,1,3,"0","19.98"]]},
+    {"id":"R15.03","args":[103],"rows":[[101,1,1,1,"-9223372036854775808","0.00"],[101,2,1,3,"0","19.98"],[102,1,2,4,"9007199254740993","10.00"],[103,1,2,2,"-9007199254740993","0.30"],[103,2,2,6,"42","-10.50"]]},
+    {"id":"R15.04","args":[106],"rows":[[101,1,1,1,"-9223372036854775808","0.00"],[101,2,1,3,"0","19.98"],[102,1,2,4,"9007199254740993","10.00"],[103,1,2,2,"-9007199254740993","0.30"],[103,2,2,6,"42","-10.50"],[105,1,1,3,"0","9.99"],[106,1,4,4,"9007199254740993","20.00"]]},
+    {"id":"R16.01","args":[0],"rows":[]},
+    {"id":"R16.02","args":[1],"rows":[[1,101],[1,105]]},
+    {"id":"R16.03","args":[4],"rows":[[1,101],[1,105],[2,102],[2,103],[3,104],[4,106]]},
+    {"id":"R16.04","args":[9],"rows":[[1,101],[1,105],[2,102],[2,103],[3,104],[4,106],[5,null],[6,null],[7,null],[8,null],[9,null]]},
+    {"id":"R17.01","args":[100],"rows":[]},
+    {"id":"R17.02","args":[101],"rows":[[101,1,1,null,101,"10.00"],[101,1,1,null,102,"9.98"],[101,2,3,null,101,"10.00"],[101,2,3,null,102,"9.98"]]},
+    {"id":"R17.03","args":[103],"rows":[[101,1,1,null,101,"10.00"],[101,1,1,null,102,"9.98"],[101,2,3,null,101,"10.00"],[101,2,3,null,102,"9.98"],[102,1,4,10,103,null],[103,1,2,10,null,null],[103,2,6,10,null,null]]},
+    {"id":"R17.04","args":[106],"rows":[[101,1,1,null,101,"10.00"],[101,1,1,null,102,"9.98"],[101,2,3,null,101,"10.00"],[101,2,3,null,102,"9.98"],[102,1,4,10,103,null],[103,1,2,10,null,null],[103,2,6,10,null,null],[105,1,3,null,null,null],[106,1,4,10,null,null]]},
+    {"id":"R18.01","args":[100],"rows":[]},
+    {"id":"R18.02","args":[101],"rows":[[101,null]]},
+    {"id":"R18.03","args":[103],"rows":[[101,null],[102,101],[103,101]]},
+    {"id":"R18.04","args":[106],"rows":[[101,null],[102,101],[103,101],[104,102],[105,null],[106,105]]},
+    {"id":"R19.01","args":[100],"rows":[]},
+    {"id":"R19.02","args":[101],"rows":[[101,3,"19.98",1,2]]},
+    {"id":"R19.03","args":[103],"rows":[[101,3,"19.98",1,2],[102,1,"10.00",1,1],[103,4,"-10.20",1,3]]},
+    {"id":"R19.04","args":[106],"rows":[[101,3,"19.98",1,2],[102,1,"10.00",1,1],[103,4,"-10.20",1,3],[105,1,"9.99",1,1],[106,2,"20.00",2,2]]},
+    {"id":"R20.01","args":[1],"rows":[[1,2],[2,2],[3,1],[4,1]]},
+    {"id":"R20.02","args":[2],"rows":[[1,2],[2,2]]},
+    {"id":"R20.03","args":[3],"rows":[]},
+    {"id":"R20.04","args":[0],"rows":[[1,2],[2,2],[3,1],[4,1]]},
+    {"id":"R21.01","args":[100],"rows":[]},
+    {"id":"R21.02","args":[103],"rows":[[101,"9.990000"],[102,null]]},
+    {"id":"R21.03","args":[104],"rows":[[null,"1.000000"],[101,"9.990000"],[102,null]]},
+    {"id":"R21.04","args":[108],"rows":[[null,"1.000000"],[101,"9.990000"],[102,null],[104,"3.336667"]]},
+    {"id":"R22.01","args":[0],"rows":[]},
+    {"id":"R22.02","args":[1],"rows":[[null]]},
+    {"id":"R22.03","args":[4],"rows":[[null],[10],[20]]},
+    {"id":"R22.04","args":[9],"rows":[[null],[10],[20]]},
+    {"id":"R23.01","args":[100],"rows":[]},
+    {"id":"R23.02","args":[101],"rows":[[null],[101]]},
+    {"id":"R23.03","args":[103],"rows":[[null],[101],[102]]},
+    {"id":"R23.04","args":[108],"rows":[[null],[101],[102],[104],[105]]},
+    {"id":"R24.01","args":[100],"rows":[]},
+    {"id":"R24.02","args":[101],"rows":[[null],[101]]},
+    {"id":"R24.03","args":[103],"rows":[[null],[101],[101],[101],[101],[102]]},
+    {"id":"R24.04","args":[108],"rows":[[null],[null],[null],[null],[101],[101],[101],[101],[102],[102],[104],[104],[104],[105]]},
+    {"id":"R25.01","args":[100],"rows":[]},
+    {"id":"R25.02","args":[101],"rows":[[null]]},
+    {"id":"R25.03","args":[103],"rows":[[null]]},
+    {"id":"R25.04","args":[108],"rows":[[105]]},
+    {"id":"R26.01","args":[100],"rows":[]},
+    {"id":"R26.02","args":[101],"rows":[]},
+    {"id":"R26.03","args":[103],"rows":[[101]]},
+    {"id":"R26.04","args":[108],"rows":[[null],[101],[102]]}
+  ]
+}

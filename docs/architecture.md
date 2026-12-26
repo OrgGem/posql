@@ -2,6 +2,8 @@
 
 ## G9 · Kiến trúc Rust
 
+**[Đề xuất G9.4](g9.4.md#kiến-trúc-và-thư-mục)** giữ sáu crate Rust. [ADR 0010](decisions/0010-g94.md) phân biệt nguồn theo bí danh SQL với bảng vật lý duy nhất cần khóa. Hai nhánh tập hợp có phạm vi tên riêng, dùng chung các slot và một giao dịch chỉ đọc. [Hợp đồng đề xuất](contracts.md#v011--chg-011) chỉ áp dụng khi chọn format 4.
+
 **[G9.3](g9.3.md#kiến-trúc-và-ranh-giới-thư-mục)** giữ sáu crate và bổ sung thông tin kiểu, nguồn biểu thức và miền vật lý xuyên suốt từ TDS tới PostgreSQL. [ADR 0009](decisions/0009-g93.md) áp dụng trong [CHG-010](contracts.md#v010--chg-010). [Format 3](g9.3/runbook.md) giữ kiểu của tham số NULL, nguồn biểu thức và danh sách cột phụ thuộc, kiểm ràng buộc trên PG 17.12 trước khi trả metadata. [Bản ghép G9.2](g9.2/results.md) vẫn dùng hợp đồng v0.9.
 
 **Dịch vụ tiếp tục là một binary Rust.** [Lộ trình](roadmap.md) phân biệt chức năng hiện có với thiết kế mới. G9.1 bổ sung crate thứ sáu [`posql-catalog`](../crates/posql-catalog/src/lib.rs) cho [catalog ánh xạ](decisions/0006-catalog.md). [Bước phân giải](decisions/0007-resolved-plan.md) và phát SQL nằm trong `posql-compiler`. Mọi luồng dùng cùng hợp đồng kiểu. PostgreSQL thực hiện tối ưu vật lý.

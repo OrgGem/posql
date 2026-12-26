@@ -2,6 +2,8 @@
 
 **Hợp đồng kiểm thử [G9](../g9.md).** Đích đầu tiên là đọc bằng LINQ qua EF Core trên schema có sẵn. Tách kết quả theo phiên bản driver, phương thức gọi và hồ sơ SQL. Giữ staging mở 0/11.
 
+**[G9.4 · Đề xuất v0.11](../contracts.md#v011--chg-011).** Một bộ kết quả cho cả hai nhánh tập hợp. [Đầu ra dự kiến](../g9.4/acceptance.md#metadata-và-tham-số) tách metadata logic, số slot PG, số tham số RPC và token kết thúc. Phải kiểm lại dữ liệu có NULL do phép nối, kể cả đối với PK bắt buộc.
+
 **[G9.3 · Hợp đồng v0.10](../contracts.md#v010--chg-010).** Hai driver dùng [TYPE_INFO thực tế](../evidence/g9/b439cd3/g9.3/types.json) khác nhau cho decimal(12,2). SqlClient 6.1.8 gửi NUMERICN `0x6C` dài 17 byte. Tedious 18.6.1 gửi DECIMALN `0x6A` dài 9 byte. Gateway giữ precision và scale, xuất 9 byte gồm dấu. [Hướng dẫn](../g9.3/runbook.md) ghi rõ cấu hình giờ dân sự, giới hạn decimal của JavaScript và cách xử lý lỗi muộn.
 
 **[G9.2 · Hợp đồng v0.9](../contracts.md#v09--chg-009).** RPC cho format 2 có `BindValue::NVarChar` ngoài int. Kết quả `COUNT(*)` là INTN 4 byte, nullable. Cột `bit` bắt buộc trên format 1 và 2 phát BIT cố định, không gửi thêm byte độ dài ở ROW. BITN giữ cho cột có thể NULL, gồm bên phải LEFT JOIN. [Kết quả qua hai driver](../g9.2/results.md) ghi lỗi SqlClient ban đầu và các giới hạn còn lại.
