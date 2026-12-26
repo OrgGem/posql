@@ -68,6 +68,7 @@ fn lock_sql<'a>(tables: impl IntoIterator<Item = &'a Table>) -> String {
     // Lock order is independent of the logical FROM/JOIN order.
     let mut tables: Vec<_> = tables.into_iter().collect();
     tables.sort_unstable_by_key(|table| &table.physical);
+    tables.dedup_by_key(|table| &table.physical);
     let names = tables
         .into_iter()
         .map(Table::quoted)
@@ -176,7 +177,9 @@ async fn verify_fk(
 ) -> Result<(), &'static str> {
     let (fk, fk_num) = from.column(from_id)?;
     let (pk, pk_num) = to.column(to_id)?;
-    if from.oid == to.oid
+    // A self-reference is legitimate only between distinct columns of the
+    // same configured table. Both still have to match the physical FK.
+    if (from.oid == to.oid && (from.table.id != to.table.id || fk_num == pk_num))
         || fk.kind != Kind::Int
         || pk.kind != Kind::Int
         || to.table.primary_key != [to_id]
@@ -243,18 +246,18 @@ pub(super) async fn probe(
 pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -> bool {
     match (snapshot, plan.catalog.as_deref()) {
         (Some(snapshot), Some(spec)) => {
-            let v3 = snapshot.format() == 3;
-            matches!(snapshot.format(), 2 | 3)
+            let typed = matches!(snapshot.format(), 3 | 4);
+            matches!(snapshot.format(), 2..=4)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
                 && plan.params.is_empty()
                 && spec.params.len() <= 32
-                && (v3 || spec.dependencies.is_empty())
+                && (typed || spec.dependencies.is_empty())
                 && spec.dependencies.len() <= 256
                 && spec
                     .params
                     .iter()
-                    .all(|p| (v3 || !matches!(p, BindValue::Typed(_))) && p.valid())
+                    .all(|p| (typed || !matches!(p, BindValue::Typed(_))) && p.valid())
                 && (1..=posql_core::MAX_COLUMNS).contains(&plan.columns.len())
                 && spec.outputs.len() == plan.columns.len()
         }
@@ -267,8 +270,8 @@ type Origin = (Option<u32>, Option<i16>);
 
 pub(super) struct Checked {
     pub ids: Relations,
-    pub format_three: bool,
-    // Formats 2 and 3 declare a logical origin per column.
+    pub typed_rows: bool,
+    // Formats 2–4 declare a logical origin per column.
     origins: Option<Vec<Origin>>,
 }
 
@@ -276,7 +279,7 @@ impl Checked {
     pub fn legacy(ids: Relations) -> Self {
         Self {
             ids,
-            format_three: false,
+            typed_rows: false,
             origins: None,
         }
     }
@@ -337,7 +340,7 @@ fn distinct<T: PartialEq>(items: &[T]) -> bool {
 }
 
 fn outputs(
-    format_three: bool,
+    typed_rows: bool,
     plan: &QueryPlan,
     first: &Verified<'_>,
     second: Option<&Verified<'_>>,
@@ -361,7 +364,7 @@ fn outputs(
         }
         lookup(occurrence, id)?;
     }
-    if format_three
+    if typed_rows
         && spec.join.is_some_and(|j| {
             !seen.contains(&(0, j.from_column)) || !seen.contains(&(1, j.to_column))
         })
@@ -382,7 +385,7 @@ fn outputs(
                 // CASE arm. PostgreSQL reports neither those arms nor their
                 // dependencies. Require the independent projection schema,
                 // every input ID/slot and the physical result to agree.
-                if !format_three
+                if !typed_rows
                     || second.is_some()
                     || kind != column.kind
                     || nullable != column.nullable
@@ -418,7 +421,7 @@ fn outputs(
                 occurrence,
                 column_id,
             } => {
-                if format_three && !seen.contains(&(occurrence, column_id)) {
+                if typed_rows && !seen.contains(&(occurrence, column_id)) {
                     return Err(MISMATCH);
                 }
                 let table = match occurrence {
@@ -446,7 +449,7 @@ fn outputs(
         }
     }
     Ok(Checked {
-        format_three,
+        typed_rows,
         ids,
         origins: Some(origins),
     })
@@ -485,8 +488,7 @@ pub(super) async fn begin_locked(
     // These expressions may also occur inside WHERE or another expression,
     // so inspecting just the projection is insufficient. The compiler binds
     // all literals. Retain them as Params until the executor selects an arm.
-    if snapshot.format() == 3
-        && joined.is_none()
+    if (snapshot.format() == 4 || (snapshot.format() == 3 && joined.is_none()))
         && plan.catalog.as_ref().is_some_and(|s| !s.params.is_empty())
     {
         batch.push_str("; SET LOCAL plan_cache_mode = force_generic_plan");
@@ -510,7 +512,12 @@ pub(super) async fn begin_locked(
         None
     };
     profile.catalog = profile.elapsed() - profile.lock;
-    outputs(snapshot.format() == 3, plan, &first, second.as_ref())
+    outputs(
+        matches!(snapshot.format(), 3 | 4),
+        plan,
+        &first,
+        second.as_ref(),
+    )
 }
 
 #[cfg(test)]
@@ -532,6 +539,16 @@ mod tests {
         assert_eq!(
             lock_sql(catalog.tables()),
             r#"BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY; LOCK TABLE ONLY "A.B"."Mixed ""Regions""", ONLY "public"."customers" IN ACCESS SHARE MODE"#
+        );
+    }
+
+    #[test]
+    fn self_joins_lock_one_copy_of_each_relation() {
+        let catalog = CatalogSnapshot::parse(LAB).unwrap();
+        let tables = catalog.tables();
+        assert_eq!(
+            lock_sql(tables.iter().rev().chain(tables)),
+            lock_sql(tables)
         );
     }
 

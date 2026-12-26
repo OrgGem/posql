@@ -376,10 +376,10 @@ async fn read_rows(
         .select(client, relations.as_ref().map(|r| r.ids), plan)
         .await?;
     profile.select_hit = hit;
-    let format_three = if matches!(plan.source, Source::Catalog { .. }) {
+    let typed_rows = if matches!(plan.source, Source::Catalog { .. }) {
         let checked = relations.as_ref().ok_or(MISMATCH)?;
         checked.check_origins(&statement)?;
-        checked.format_three
+        checked.typed_rows
     } else {
         false
     };
@@ -407,7 +407,7 @@ async fn read_rows(
         .is_some_and(|spec| spec.outputs == [OutputOrigin::CountStar]);
     let mut seen = false;
     let count = forward_rows(rows, output, profile, |row| {
-        let values = if format_three {
+        let values = if typed_rows {
             codec::decode_row(&row, &plan.columns, &mut budget)?
         } else {
             decode_row(&row, &plan.columns, &mut budget)?
