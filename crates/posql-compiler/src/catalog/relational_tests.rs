@@ -343,3 +343,81 @@ fn grouping_scope_checks_columns_inside_scalars_and_rejects_all_unsafe_aggregate
     assert!(query(eight).is_ok());
     assert!(query(&format!("{eight},Id")).is_err());
 }
+const R21: &str = "SELECT [p].[OrderId], AVG([p].[Amount]) AS [Mean]
+FROM [dbo].[Payments] AS [p]
+WHERE [p].[Id] <= @n
+GROUP BY [p].[OrderId]
+ORDER BY [p].[OrderId]";
+const R22: &str = "SELECT DISTINCT [c].[RegionId]
+FROM [dbo].[Customers] AS [c]
+WHERE [c].[Id] <= @n";
+
+#[test]
+fn r21_exact_average_checks_sum_and_rounds_once_at_destination_scale() {
+    let p = bound(R21).unwrap();
+    assert!(shape(&p).grouped);
+    assert_eq!(
+        p.columns[1].kind,
+        Kind::Decimal {
+            precision: 38,
+            scale: 6
+        }
+    );
+    assert_eq!(nulls(&p), [true, true]);
+    let sum = r#"sum(t0."amount")::numeric(38,2)"#;
+    let n = r#"count(t0."amount")::numeric"#;
+    assert!(p.sql.contains(&format!("sign({sum}) * div(2 * abs({sum}) * 1000000 + {n}, NULLIF(2 * {n}, 0)) * 0.000001)::numeric(38,6)")));
+    assert_eq!(p.catalog.unwrap().params.len(), 1);
+    let v4 = V4.replace("(12,2)", "(20,8)");
+    let scaled = read(&v4, "SELECT AVG(Price) AS Mean FROM dbo.Products", &[]).unwrap();
+    assert!(scaled.sql.contains("* 0.00000001)::numeric(38,8)"));
+    let q = query(
+        "SELECT AVG(Stock) AS A, AVG(Id) AS B, AVG(Tier) AS C, AVG(Sku) AS D FROM dbo.Products",
+    )
+    .unwrap();
+    assert_eq!(nulls(&q), [true; 4]);
+    assert_eq!(
+        q.columns.iter().map(|c| c.kind).collect::<Vec<_>>(),
+        [Kind::Int, Kind::Int, Kind::Int, Kind::BigInt]
+    );
+    assert!(
+        q.sql
+            .contains(r#"sum(t0."stock")::integer / NULLIF(count(t0."stock"), 0))::integer"#)
+    );
+    assert!(
+        q.sql
+            .contains(r#"sum(t0."sku")::bigint / NULLIF(count(t0."sku"), 0))::bigint"#)
+    );
+    for x in ["Active", "Published", "Ratio", "*", "ExternalId", "Label"] {
+        assert!(query(&format!("SELECT AVG({x}) AS A FROM dbo.Products")).is_err());
+    }
+    assert!(read(V3, R21, &[("@n".into(), BindValue::Int(None))]).is_err());
+}
+
+#[test]
+fn r22_distinct_orders_only_by_projected_keys_and_preserves_nullable_shape() {
+    let p = bound(R22).unwrap();
+    assert!(shape(&p).distinct);
+    assert_eq!(nulls(&p), [true]);
+    assert!(p.sql.starts_with("SELECT DISTINCT "));
+    assert!(!p.sql.contains("ORDER BY"));
+    assert!(p.sql.ends_with(" LIMIT 1001"));
+    let q = query("SELECT DISTINCT RegionId AS R FROM dbo.Customers ORDER BY R").unwrap();
+    assert!(
+        q.sql
+            .ends_with(r#"ORDER BY t0."region_id" ASC NULLS FIRST LIMIT 1001"#)
+    );
+    for sql in [
+        "SELECT DISTINCT Name FROM dbo.Customers",
+        "SELECT DISTINCT Id FROM dbo.Customers ORDER BY RegionId",
+        "SELECT DISTINCT RegionId FROM dbo.Customers GROUP BY RegionId",
+        "SELECT DISTINCT SUM(Id) AS C FROM dbo.Customers",
+        "SELECT DISTINCT COALESCE(RegionId, 0) AS R FROM dbo.Customers",
+        "SELECT DISTINCT TOP 1 Id FROM dbo.Customers ORDER BY Id",
+        "SELECT DISTINCT Id FROM dbo.Customers ORDER BY Id OFFSET 1 ROWS",
+        "SELECT DISTINCT Id FROM dbo.Customers ORDER BY Id DESC, Id",
+    ] {
+        assert!(query(sql).is_err(), "{sql}");
+    }
+    assert!(read(V3, R22, &[("@n".into(), BindValue::Int(None))]).is_err());
+}
