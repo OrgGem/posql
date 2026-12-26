@@ -1,6 +1,7 @@
 //! Exactly one catalog statement and at most one generated table SELECT per
 //! PostgreSQL session. No bind values, rows or permission decisions are cached.
-use posql_core::{BindValue, CatalogJoin, CatalogPlan, QueryPlan, Source};
+use super::codec::bind_type;
+use posql_core::{BindValue, CatalogJoin, CatalogPlan, Kind, OutputOrigin, QueryPlan, Source};
 use tokio_postgres::{GenericClient, Statement, types::Type};
 
 const MAX_SQL_BYTES: usize = 8 * 1024;
@@ -17,33 +18,12 @@ pub(super) struct Relations {
     pub joined: Option<u32>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum BindKind {
-    Int,
-    NVarChar(u16),
-}
-
-impl BindKind {
-    fn of(value: &BindValue) -> Self {
-        match value {
-            BindValue::Int(_) => Self::Int,
-            BindValue::Typed(_) => unreachable!("not allowed on legacy profiles"),
-            BindValue::NVarChar { units, .. } => Self::NVarChar(*units),
-        }
-    }
-
-    fn pg_type(self) -> Type {
-        match self {
-            Self::Int => Type::INT4,
-            Self::NVarChar(_) => Type::TEXT,
-        }
-    }
-}
-
 struct TypedKey {
     epoch: u64,
     join: Option<CatalogJoin>,
-    binds: Box<[BindKind]>,
+    binds: Box<[Kind]>,
+    outputs: Box<[OutputOrigin]>,
+    dependencies: Box<[(u8, u32)]>,
 }
 
 impl TypedKey {
@@ -51,23 +31,27 @@ impl TypedKey {
         Self {
             epoch: spec.epoch,
             join: spec.join,
-            binds: spec.params.iter().map(BindKind::of).collect(),
+            binds: spec.params.iter().map(BindValue::kind).collect(),
+            outputs: spec.outputs.clone().into(),
+            dependencies: spec.dependencies.clone().into(),
         }
     }
 
     fn matches(&self, spec: &CatalogPlan, bind_types: &[Type]) -> bool {
         self.epoch == spec.epoch
             && self.join == spec.join
+            && self.outputs.as_ref() == spec.outputs
+            && self.dependencies.as_ref() == spec.dependencies
             && self
                 .binds
                 .iter()
                 .copied()
-                .eq(spec.params.iter().map(BindKind::of))
+                .eq(spec.params.iter().map(BindValue::kind))
             && self
                 .binds
                 .iter()
                 .copied()
-                .map(BindKind::pg_type)
+                .map(bind_type)
                 .eq(bind_types.iter().cloned())
     }
 }
@@ -124,8 +108,8 @@ impl Prepared {
             Some(spec) => spec
                 .params
                 .iter()
-                .map(BindKind::of)
-                .map(BindKind::pg_type)
+                .map(BindValue::kind)
+                .map(bind_type)
                 .collect(),
             None => vec![Type::INT4; plan.params.len()],
         };

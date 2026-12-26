@@ -3,7 +3,7 @@
 
 use super::{MISMATCH, Profile, ReadTransaction, Relations, Session, physical_type};
 use posql_catalog::{CatalogSnapshot, MappedColumn, Table};
-use posql_core::{BindValue, Kind, OutputOrigin, QueryPlan, Source};
+use posql_core::{BindValue, ComputeOp, Kind, OutputOrigin, QueryPlan, Source};
 use tokio_postgres::{Client, Statement, types::Type};
 
 const INVALID: &str = "PostgreSQL schema or permissions mismatch";
@@ -27,6 +27,24 @@ const CHECK: &str = r#"
       AND t.relkind = 'r' AND t.relpersistence = 'p' AND NOT t.relispartition
       AND NOT (t.relrowsecurity OR t.relforcerowsecurity)
       AND k.convalidated AND a.attnum > 0 AND NOT a.attisdropped
+      AND CASE WHEN ($5::text[])[requested.ord] IS NULL THEN true ELSE
+        current_setting('server_version_num')::int = 170012
+        AND EXISTS (
+          SELECT 1 FROM pg_catalog.pg_constraint c
+          WHERE c.conrelid = t.oid AND c.contype = 'c' AND c.convalidated
+            AND c.conkey = ARRAY[a.attnum]
+            AND pg_catalog.pg_get_expr(c.conbin, c.conrelid, false) COLLATE "C" =
+                replace(($5::text[])[requested.ord], '@col', quote_ident(a.attname))
+            -- Built-ins pinned by PG have no dependency rows. Reject all
+            -- recorded dependencies outside this exact physical column.
+            AND NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_depend d
+              WHERE d.classid = 'pg_catalog.pg_constraint'::regclass
+                AND d.objid = c.oid
+                AND (d.refclassid <> 'pg_catalog.pg_class'::regclass
+                     OR d.refobjid <> t.oid OR d.refobjsubid <> a.attnum)
+            )
+        ) END
       AND current_user = session_user AND current_user::text = $3
       AND EXISTS (
         SELECT 1 FROM pg_catalog.pg_roles r
@@ -65,7 +83,13 @@ async fn prepare(client: &Client) -> Result<Statement, &'static str> {
     client
         .prepare_typed(
             CHECK,
-            &[Type::TEXT, Type::TEXT, Type::TEXT, Type::TEXT_ARRAY],
+            &[
+                Type::TEXT,
+                Type::TEXT,
+                Type::TEXT,
+                Type::TEXT_ARRAY,
+                Type::TEXT_ARRAY,
+            ],
         )
         .await
         .map_err(|_| INVALID)
@@ -97,8 +121,13 @@ async fn verify<'a>(
     let role = snapshot.role();
     let [schema, name] = &table.physical;
     let names: Vec<_> = table.columns.iter().map(|c| c.column.as_str()).collect();
+    let proofs: Vec<_> = table
+        .columns
+        .iter()
+        .map(|c| super::domains::required(c.kind))
+        .collect();
     let rows = client
-        .query(check, &[schema, name, &role, &names])
+        .query(check, &[schema, name, &role, &names, &proofs])
         .await
         .map_err(|_| INVALID)?;
     if rows.len() != table.columns.len() {
@@ -125,7 +154,7 @@ async fn verify<'a>(
             || row.try_get::<_, bool>(5).map_err(|_| INVALID)? != (ty == Type::VARCHAR)
             || row.try_get::<_, i32>(6).map_err(|_| INVALID)? != table.primary_key.len() as i32
             || row.try_get::<_, Option<i32>>(7).map_err(|_| INVALID)? != key_position
-            || (snapshot.format() == 2 && !row.try_get::<_, bool>(9).map_err(|_| INVALID)?)
+            || (snapshot.format() >= 2 && !row.try_get::<_, bool>(9).map_err(|_| INVALID)?)
         {
             return Err(INVALID);
         }
@@ -216,15 +245,18 @@ pub(super) async fn probe(
 pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -> bool {
     match (snapshot, plan.catalog.as_deref()) {
         (Some(snapshot), Some(spec)) => {
-            snapshot.format() == 2
+            let v3 = snapshot.format() == 3;
+            matches!(snapshot.format(), 2 | 3)
+                && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
                 && plan.params.is_empty()
                 && spec.params.len() <= 32
-                && spec.dependencies.is_empty()
+                && (v3 || spec.dependencies.is_empty())
+                && spec.dependencies.len() <= 256
                 && spec
                     .params
                     .iter()
-                    .all(|p| !matches!(p, BindValue::Typed(_)) && p.valid())
+                    .all(|p| (v3 || !matches!(p, BindValue::Typed(_))) && p.valid())
                 && (1..=posql_core::MAX_COLUMNS).contains(&plan.columns.len())
                 && spec.outputs.len() == plan.columns.len()
         }
@@ -237,13 +269,18 @@ type Origin = (Option<u32>, Option<i16>);
 
 pub(super) struct Checked {
     pub ids: Relations,
-    // Only format 2 declares a logical origin per column.
+    pub format_three: bool,
+    // Formats 2 and 3 declare a logical origin per column.
     origins: Option<Vec<Origin>>,
 }
 
 impl Checked {
     pub fn legacy(ids: Relations) -> Self {
-        Self { ids, origins: None }
+        Self {
+            ids,
+            format_three: false,
+            origins: None,
+        }
     }
 
     pub fn check_origins(&self, statement: &Statement) -> Result<(), &'static str> {
@@ -259,7 +296,43 @@ impl Checked {
     }
 }
 
+/// Check every column's storage type and modifier before reading the stream.
+/// Computed text deliberately uses TEXT. CASE/COALESCE can lose typmod
+/// in PostgreSQL, so their numeric/date precision is rechecked per value.
+pub(super) fn check_types(plan: &QueryPlan, statement: &Statement) -> bool {
+    plan.columns.len() == statement.columns().len()
+        && plan
+            .columns
+            .iter()
+            .zip(statement.columns())
+            .enumerate()
+            .all(|(i, (column, actual))| {
+                let computed = plan
+                    .catalog
+                    .as_ref()
+                    .and_then(|p| p.outputs.get(i))
+                    .and_then(|origin| match origin {
+                        OutputOrigin::Computed { op, .. } => Some(*op),
+                        _ => None,
+                    });
+                let (ty, modifier) = if computed.is_some() && column.kind.units().is_some() {
+                    (Type::TEXT, -1)
+                } else {
+                    physical_type(column.kind)
+                };
+                *actual.type_() == ty
+                    && (actual.type_modifier() == modifier
+                        || (actual.type_modifier() == -1
+                            && matches!(
+                                computed,
+                                Some(ComputeOp::Case | ComputeOp::IsNull | ComputeOp::Coalesce)
+                            )
+                            && matches!(ty, Type::NUMERIC | Type::TIMESTAMP)))
+            })
+}
+
 fn outputs(
+    format_three: bool,
     plan: &QueryPlan,
     first: &Verified<'_>,
     second: Option<&Verified<'_>>,
@@ -271,14 +344,69 @@ fn outputs(
     let Some(spec) = plan.catalog.as_deref() else {
         return Ok(Checked::legacy(ids));
     };
+    let lookup = |occurrence, id| match occurrence {
+        0 => first.column(id),
+        1 => second.ok_or(MISMATCH)?.column(id),
+        _ => Err(MISMATCH),
+    };
+    let mut seen = std::collections::HashSet::new();
+    for &(occurrence, id) in &spec.dependencies {
+        if !seen.insert((occurrence, id)) {
+            return Err(MISMATCH);
+        }
+        lookup(occurrence, id)?;
+    }
+    if format_three
+        && spec.join.is_some_and(|j| {
+            !seen.contains(&(0, j.from_column)) || !seen.contains(&(1, j.to_column))
+        })
+    {
+        return Err(MISMATCH);
+    }
     let mut origins = Vec::with_capacity(plan.columns.len());
     for (output, column) in spec.outputs.iter().zip(&plan.columns) {
         match *output {
-            OutputOrigin::Computed { .. } => return Err(MISMATCH),
+            OutputOrigin::Computed {
+                op,
+                kind,
+                nullable,
+                ref columns,
+                ref slots,
+            } => {
+                if !format_three
+                    || second.is_some()
+                    || kind != column.kind
+                    || nullable != column.nullable
+                    || (columns.is_empty() && slots.is_empty())
+                    || columns.iter().any(|id| !seen.contains(id))
+                    || slots.iter().any(|n| !(1..=spec.params.len()).contains(n))
+                    || !match op {
+                        ComputeOp::Add | ComputeOp::Subtract => {
+                            matches!(kind, Kind::Int | Kind::BigInt)
+                        }
+                        ComputeOp::Cast => matches!(
+                            kind,
+                            Kind::TinyInt
+                                | Kind::SmallInt
+                                | Kind::Int
+                                | Kind::BigInt
+                                | Kind::Bit
+                                | Kind::Decimal { .. }
+                        ),
+                        ComputeOp::Case | ComputeOp::Coalesce | ComputeOp::IsNull => true,
+                    }
+                {
+                    return Err(MISMATCH);
+                }
+                origins.push((None, None));
+            }
             OutputOrigin::Mapped {
                 occurrence,
                 column_id,
             } => {
+                if format_three && !seen.contains(&(occurrence, column_id)) {
+                    return Err(MISMATCH);
+                }
                 let table = match occurrence {
                     0 => first,
                     1 => second.ok_or(MISMATCH)?,
@@ -304,6 +432,7 @@ fn outputs(
         }
     }
     Ok(Checked {
+        format_three,
         ids,
         origins: Some(origins),
     })
@@ -358,7 +487,7 @@ pub(super) async fn begin_locked(
         None
     };
     profile.catalog = profile.elapsed() - profile.lock;
-    outputs(plan, &first, second.as_ref())
+    outputs(snapshot.format() == 3, plan, &first, second.as_ref())
 }
 
 #[cfg(test)]
