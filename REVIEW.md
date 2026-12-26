@@ -1,4 +1,4 @@
-<!-- posql-review: source-branch=plan/g9.2 reviewed-commit=a2678e54af9dca5c11b24421c63784f9bb0901ef updated=2026-12-26T03:59:38Z -->
+<!-- posql-review: source-branch=plan/g9.2 reviewed-commit=6c91e369ce1d76b615f045b80fa88892c5298aff updated=2026-12-26T06:00:00Z -->
 # Review: `plan/g9.2`
 
 **Commit đã review:** `a2678e5` · **So với:** `g91/integration` (`4b541ed`, nhánh cha thực sự)
@@ -50,3 +50,18 @@ Kế hoạch này bám sát và giải quyết trực tiếp các giới hạn t
 ## Kết luận
 
 Kế hoạch chất lượng cao, bám sát đúng khoảng trống đã xác định, có tiêu chí nghiệm thu đo được rõ ràng. Rủi ro lớn nhất không nằm ở kỹ thuật mà ở **kỳ vọng tương thích**: quy tắc so sánh chuỗi case-sensitive khác mặc định SQL Server cần được truyền đạt rõ ràng ra ngoài tài liệu kỹ thuật nội bộ, nếu không sẽ có ứng dụng "chạy được nhưng sai dữ liệu" — đây là loại lỗi khó phát hiện nhất. Không có gì trong plan này cần chặn lại trước khi bắt đầu code.
+
+## Cập nhật 2026-12-26 UTC · tới commit `6c91e36`
+
+Hai commit mới (`54519eb`, `6c91e36`) chỉ sửa tài liệu — không có file `crates/` hay `tests/` nào thay đổi, nên đây là review quy trình/kế hoạch, không phải code flow.
+
+**Nội dung chính:**
+
+- `AGENTS.md` (mới) và `docs/branch-review.md` (mới, ~130 dòng) hình thức hoá quy ước đặt tên nhánh review (`review/<toàn bộ tên nhánh nguồn>`, giữ nguyên `plan/` và dấu `/` lồng nhau) và vòng đời push → review → xử lý → bàn giao cho cả sáu cặp nhánh dự kiến của G9.2 (`plan/g9.2`, `g92/{a-tds,b-compiler,c-postgres,d-integration,integration}`). Quy ước này khớp với quy tắc đặt tên nhánh review mà bản thân tôi đang áp dụng (`review/<B>` giữ nguyên `/`), nên không có xung đột thực tế giữa tài liệu và quy trình review tự động.
+- `docs/g9.2.md` thêm khối "Giới hạn kế hoạch và review" ở đầu (trạng thái, nhánh/nền so sánh, trong/ngoài phạm vi, điều kiện đạt, phụ thuộc) — đúng mẫu mà `docs/branch-review.md` đề ra. Đây là phản hồi trực tiếp cho **G92-REV-1** đã nêu ở bản review trước của chính nhánh này: thêm đoạn "**Giới hạn đối chiếu R04**" nói rõ so sánh chuỗi lab phân biệt hoa/thường và dấu khác mặc định SQL Server, cần xác minh collation đích riêng trước khi áp dụng ứng dụng thật — đúng điều tôi khuyến nghị (gắn nhãn rõ ràng "không phải tương đương mặc định SQL Server").
+- `docs/status.md` thêm bảng "Đồng bộ review G9.2" ghi lại chính xác kết luận của bản review trước (`a2678e5`, không có lỗi chặn) và liệt kê ba mục xử lý G92-REV-1/2/3 kèm người nhận — đúng tinh thần "ghi lại người nhận, quyết định, bước tiếp" mà tài liệu mới tự đề ra cho chính nó.
+- `docs/g9.2/acceptance.md` thêm một câu giới hạn phạm vi review ở đầu, không đổi nội dung nghiệm thu.
+
+**Một điểm đáng lưu ý (không chặn):** `docs/branch-review.md` phần "Kiểm tra từ GitHub" đề nghị agent phát triển chạy một vòng lặp `while sleep 900; do posql_review_snapshot; done` trong một terminal riêng để tự động dò nhánh mỗi 15 phút trong suốt phiên làm việc. Đây là hướng dẫn vận hành cho agent phát triển/tích hợp (không nhắm vào hệ thống review tự động), nhưng một vòng lặp nền chạy vô thời hạn như vậy dễ bị quên tắt và tốn tài nguyên phiên một cách không cần thiết so với việc kiểm tra theo sự kiện hoặc theo lịch đã có sẵn — đáng cân nhắc thay bằng một bước kiểm tường minh trước các mốc nêu trong bảng, thay vì một tiến trình nền thường trực.
+
+**Không phát hiện vấn đề nào mới cần chặn ở kế hoạch G9.2.** Phần nội dung kỹ thuật (R04–R06, hot-reload, tiêu chí nghiệm thu) không đổi so với lần review trước; thay đổi lần này chỉ củng cố quy trình và đóng vòng phản hồi cho các mục đã nêu.
