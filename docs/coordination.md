@@ -21,7 +21,7 @@ Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, m�
 
 ### CHG-011
 
-**Đề xuất G9.4** · [v0.11](contracts.md#v011--chg-011) · [ADR 0010](decisions/0010-g94.md) · [Bảng chung](status.md#bàn-giao-g94). D kiểm đủ sáu cặp G9.4 và mọi báo cáo G9.3 thay đổi. Chỉ sau khi chốt kế hoạch mới tách các luồng. Ghi giao diện chung dưới một SHA có thể build và đã kiểm tương thích. B sở hữu catalog, SQL và metadata logic. C duyệt miền vật lý. A duyệt mã hóa và vòng đời. D sở hữu core, dữ liệu, lockfile và quyết định ghép theo [S0–S6](g9.4.md#trình-tự-ghép).
+**G9.4 · Đã ghép bốn luồng tại [`4183949`](g9.4/results.md)** · [v0.11](contracts.md#v011--chg-011) · [ADR 0010](decisions/0010-g94.md) · [Bảng chung](status.md#bàn-giao-g94). D kiểm đủ sáu cặp G9.4 và mọi báo cáo G9.3 thay đổi. Gốc chung `d29c78c`. Bản S0 `cd253ed` kiểm 180 ca cũ trên format 4. B sở hữu catalog, SQL và metadata logic. C duyệt miền vật lý. A duyệt mã hóa và vòng đời. D sở hữu core, dữ liệu, lockfile và quyết định ghép theo [S0–S6](g9.4.md#trình-tự-ghép).
 
 Mỗi lần bàn giao ghi `mã việc / mã ca / SHA nguồn và phụ thuộc / format và digest / input, slot, cột trả về / kỳ vọng và quan sát / lệnh tái hiện / bằng chứng / người nhận / bước kế`. Nếu có lỗi, ghi tầng đầu tiên phát hiện và điều kiện kiểm lại. Dừng phần phụ thuộc khi đổi kiểu, giới hạn hoặc hợp đồng. Cập nhật ADR và ca kiểm trước khi ghép. Không sửa nhánh review hoặc tự push khi phát hiện báo cáo mới.
 

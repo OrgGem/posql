@@ -1,0 +1,120 @@
+{
+  "revision": "41839491882fa903442489f7edc61fd6038b3392",
+  "entries": [
+    {
+      "check": "quick0",
+      "outcome": "lab startup timeout before measurement",
+      "log_sha256": "5eb14d800517ab955533290bc59c03238c3af05405c08682876394d33fcab737",
+      "action": "Consumed buffered health endpoint directly. New complete run in bench/quick0."
+    },
+    {
+      "check": "development snapshots",
+      "outcome": "non-final binaries and checkouts",
+      "action": "See steps.json. All five prefixes repeated from clean release with SHA and input checks."
+    },
+    {
+      "check": "qa5",
+      "outcome": "intentional pause after step 4; different revision refused",
+      "log_sha256": "fe5b0bd7423bb03bdae9c5ecc9ea230237fbbdcb1a053d67f02c30334ee95ce0",
+      "wrong_revision_sha256": "3745c60ee5a1f4847fc499f20949821bbbfa5210a1087b290b5d41c64bfcf7fc",
+      "kept": 2,
+      "restart": 3,
+      "action": "Preserved first group. Replayed from step 3, including the two unsealed steps."
+    },
+    {
+      "check": "LOAD-01",
+      "outcome": "two of nine p95 deltas exceeded 10 ms on a shared machine",
+      "original": {
+        "sha256": "45b8e924a5b85cb38cd08bf99a028fdfe3e8effc7f1569078c375ebce657956e",
+        "trials": 9,
+        "over_limit": 2,
+        "errors": 0,
+        "deltas_ms": [
+          3.634,
+          2.453,
+          3.005,
+          14.768,
+          6.136,
+          12.792,
+          2.643,
+          4.758,
+          5.409
+        ]
+      },
+      "repeat": {
+        "sha256": "06f9ea30209216eb59a9ec5f32603872f766c9c3b570423ae44b17217b7bec65",
+        "trials": 9,
+        "over_limit": 0,
+        "errors": 0,
+        "deltas_ms": [
+          0.418,
+          0.506,
+          0.404,
+          1.327,
+          1.35,
+          1.414,
+          2.325,
+          2.052,
+          2.54
+        ]
+      },
+      "ci": {
+        "sha256": "adc9ac2061baf7d6f8fd3275cc72f7c00d785797c1a596010e887509ba5e26ee",
+        "trials": 9,
+        "over_limit": 0,
+        "errors": 0,
+        "deltas_ms": [
+          0.326,
+          0.388,
+          0.364,
+          0.888,
+          0.936,
+          0.855,
+          1.683,
+          1.766,
+          1.763
+        ]
+      },
+      "history": "../regression/functional/coverage.json",
+      "action": "Paused other lab schedules between runs. Same revision, thresholds and controls."
+    },
+    {
+      "check": "R16 x10 on L",
+      "outcome": "50002 on A (S1) in a two-CPU preflight alongside build and other jobs",
+      "log_sha256": "5f732c6115e5ac73a20f21cf4178f3e3b7a0a80cde8329f2e405f2be81f84781",
+      "cause": "not established",
+      "action": "Exclusive diagnostic on CPUs 0-4. PG, A and B complete, followed by full runs 158-164.",
+      "replay_max_us": [
+        282704,
+        3451619,
+        2924701
+      ]
+    },
+    {
+      "check": "reg6",
+      "outcome": "intentional pause after A before B, step 28",
+      "kept": 20,
+      "restart": 21,
+      "log_sha256": "7d0add5472cd41c197af6948262073770d7be434f4d2172ed129d07e91245fd0",
+      "action": "Preserved group 1. Restarted group 2 including A/A. Discarded eight unsealed steps."
+    },
+    {
+      "check": "R17 and calibration",
+      "outcome": "S6 full warning in group 4. Three full and two regression groups with noisy A/A.",
+      "action": "Replayed A/A and R17 separately on frozen fixtures and binaries. Follow-up evidence is partial and never substitutes for the original reports."
+    },
+    {
+      "check": "release identity",
+      "outcome": "Cargo feature unification of tokio test-util",
+      "discarded_combined_release": "a26027cd4e9c5b61beb6f2b849efce99a86297b1bed905a8406134698f088fb5",
+      "used_release": "0c4735c69e59d3be74302eb3c65b1b2a1ffc14ad0cc73ea13da325e4f16d3019",
+      "action": "The 53-check release command builds the server with examples. Used its exact binary for S6 applications and measurement. The catalog-lab observer is distinct."
+    },
+    {
+      "check": "R17 single-session observer",
+      "original_log_sha256": "2f8bca247b2782cf0f133a00de112c63c5e79e3309a57c297b1ce2345f190ace",
+      "outcome": "S1 predates setup_us. The initial observer required the newer setup event.",
+      "action": "Use a single session checked against request IDs for both releases. Require the extra events only on the S6 candidate. No gateway changes."
+    }
+  ]
+}

@@ -10,7 +10,7 @@ Bộ đo chạy trong lab Linux với Rust 1.95, OpenSSL, Docker, PostgreSQL 17.
 
 ## Chạy
 
-Đặt `out` và `bin` là đường dẫn tuyệt đối. Cài client từ lockfile như dưới đây. Không chạy song song nhiều profile. Giữ đủ chỗ cho lớp Docker VFS và PG tạm. Nếu máy không có CPU 1–3, chọn tập CPU khả dụng trước khi bắt đầu và giữ nguyên khi tiếp tục.
+Dùng đường dẫn tuyệt đối cho `out` và `bin`. S6 dùng tập CPU 0–4 và hai lệnh build riêng để giữ CLI và bản server đã qua bộ hồi quy cùng các example. Cài client từ lockfile như dưới đây. Không chạy song song nhiều profile. Giữ đủ chỗ cho lớp Docker VFS và PG tạm. Nếu máy không có CPU 0–4, chọn tập CPU khả dụng trước khi bắt đầu và giữ nguyên khi tiếp tục.
 
 ```bash
 export POSQL_LAB_PIN_PG=1 PYTHONDONTWRITEBYTECODE=1
@@ -20,6 +20,7 @@ dotnet restore --locked-mode "$orm/efcore"
 dotnet build -c Release --no-restore "$orm/efcore"
 (cd "$orm/tedious" && npm ci --ignore-scripts --no-audit --no-fund)
 cargo build --locked --release --bin posql-server --bin posql-bench
+cargo build --locked --release --bin posql-server --example pg_load --example sales_load --example compiler_sql --example response_bench
 bin="$PWD/target/release/posql-bench"
 "$bin" plan regression 0 > "$out/schedule.json"
 ```
@@ -38,7 +39,7 @@ Tạo `$out/binaries.json` dưới dạng object JSON. Mỗi khóa có hai trư�
 
 ```bash
 for profile in quick regression full; do
-  taskset -c 1-3 "$bin" run "$profile" 6 "$out/binaries.json" "$out/$profile" || break
+  taskset -c 0-4 "$bin" run "$profile" 6 "$out/binaries.json" "$out/$profile" || break
   "$bin" verify "$out/$profile" || break
 done
 ```
@@ -51,7 +52,7 @@ S0–S4 dùng `quick` và `regression` với số bước tương ứng. Chỉ c
 
 ```bash
 mv "$out/regression/pause" "$out/regression/pause.used"
-taskset -c 1-3 "$bin" resume regression 6 "$out/binaries.json" "$out/regression"
+taskset -c 0-4 "$bin" resume regression 6 "$out/binaries.json" "$out/regression"
 "$bin" verify "$out/regression"
 ```
 
@@ -59,6 +60,6 @@ Một nhóm chỉ có thể dùng lại khi toàn bộ lượt đã được ki�
 
 ## Đọc số liệu
 
-Mỗi dòng `samples.jsonl` ứng với một bước. `setup_ms` tính từ khởi chạy worker đến khi tất cả các phiên đã hoàn tất lần đọc đầu. `cold_us` tách thời gian truy vấn đầu từng phiên. `samples_us` ghi đến khi hoàn tất truy vấn. `first_us` chỉ có với Dapper và Tedious khi quan sát được hàng đầu. EF Core dùng `ToListAsync` và PG dùng `query` nên không gán thời điểm hàng đầu. `elapsed_us` tính cả việc kiểm dữ liệu trong vòng lặp và lệnh cuối. `cpu_us` và `rss_kib` đo gateway hoặc worker Rust ở phía PG trực tiếp. `cleanup_us` là thời gian đợi dọn còn lại sau khi worker trả mẫu rồi thoát. Các phép đo S0–S4 ban đầu chỉ có thời gian toàn lệnh và pha khởi tạo chung. S5 thêm hai đồng hồ và băm dữ liệu thực theo khóa chính.
+Mỗi dòng `samples.jsonl` ứng với một bước. `setup_ms` tính từ khởi chạy worker đến khi tất cả các phiên đã hoàn tất lần đọc đầu. `cold_us` tách thời gian truy vấn đầu từng phiên. `samples_us` ghi đến khi hoàn tất truy vấn. `first_us` chỉ có với Dapper và Tedious khi quan sát được hàng đầu. EF Core dùng `ToListAsync` và PG dùng `query` nên không gán thời điểm hàng đầu. `elapsed_us` tính cả việc kiểm dữ liệu trong vòng lặp và lệnh cuối. PG chuẩn bị statement trước khi đo lần đọc đầu và dừng đồng hồ truy vấn ở `query` trước khi kiểm giá trị. `cpu_us` và `rss_kib` đo gateway hoặc worker Rust ở phía PG trực tiếp. `cleanup_us` là thời gian đợi dọn còn lại sau khi worker trả mẫu rồi thoát. Các phép đo S0–S4 ban đầu chỉ có thời gian toàn lệnh và pha khởi tạo chung. S5 thêm hai đồng hồ và băm dữ liệu thực theo khóa chính.
 
 Trong `summary.json` tra `cells` bằng mã, client và số phiên. `median_r_t` là trung vị theo từng chỉ số của ba cặp. Tỷ lệ đầu so p95 B/A, tỷ lệ sau so truy vấn/giây B/A. `diagnostic`, `initial` và `inconclusive` không phải kết luận đạt hồi quy. Chỉ so khi nhóm được hiệu chuẩn và mỗi phía từng cặp đủ 100 mẫu. Khi gặp `warning`, lưu nhóm, đối chiếu chẩn đoán riêng và giao người phụ trách, không bỏ lượt trượt. Xem [ngưỡng và cách đọc](../g9.4/performance.md#quyết-định-khi-ghép).

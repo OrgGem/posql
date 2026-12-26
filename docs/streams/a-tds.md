@@ -32,6 +32,8 @@ Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu m�
 
 ## Bàn giao G9.4
 
+**Bản ghép `4183949`.** [Chức năng đạt trong lab, BENCH-94 còn mở](../g9.4/results.md). Giữ kiểm thử hủy và biên ROW khi thêm dạng truy vấn. Đối chiếu thời gian đọc hàng đầu và ghi TLS nếu R17 chậm lại.
+
 **Đã triển khai trên `g94/a-tds` từ [kế hoạch](../g9.4.md#giới-hạn-kế-hoạch-và-review) `d29c78c`.** Phụ thuộc core `5c8283f`, catalog `79aa685`, compiler `67324f2` và adapter `5c45992`. Các số dưới đây là kiểm tra của A trong lab. D chốt riêng [nghiệm thu ứng viên](../status.md#bàn-giao-g94) và [BENCH-94](../g9.4/performance.md). Giữ hoãn 207 đường PERF-08 và để mở staging 0/11.
 
 | Việc | Kết quả và bàn giao |

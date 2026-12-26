@@ -23,11 +23,13 @@
 | D91 | Đã kiểm ứng dụng qua ba đường client | A91, B91, C91 | [Bằng chứng](../g9/results.md) · Ba nghiệp vụ đọc, lỗi và hồi quy | R01–R03 |
 | D92.1–D92.4 | Đã kiểm trên bản ghép | [Hợp đồng](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
 | D93.1–D93.4 | Đã kiểm bản ghép trong lab | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
-| D94.1–D94.5 | S0–S5 đã ghép, chờ chốt S6 | Gốc `d29c78c`, chương trình đo Rust và ba client | [Core, ứng dụng, bộ đo Rust và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
+| D94.1–D94.5 | [Đã ghép S6](../g9.4/results.md) | Gốc `d29c78c`, chương trình đo Rust và ba client | [Core, ứng dụng, bộ đo Rust và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.4
+
+**Bản ghép `4183949`.** [Chức năng đạt trong lab, BENCH-94 còn mở](../g9.4/results.md). Giữ nguyên các mốc và mẫu. Theo dõi review nguồn và [chênh lệch p95](../g9.4/comparisons.md), lặp lại khi thay đổi được kiểm soát.
 
 [Giới hạn](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [CHG-011](../coordination.md#chg-011) · [ADR 0010](../decisions/0010-g94.md) · [Nghiệm thu](../g9.4/acceptance.md). Nhánh `g94/d-integration` xuất phát từ `plan/g9.4@d29c78c`. Kiểm `review/g94/d-integration` ở chế độ chỉ đọc theo [quy trình](../branch-review.md).
 
@@ -50,7 +52,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 | S4 | `5f7dacf` | 324 |
 | S5 | `8353b3f` | 324 trên mapping thay thế và 180 sau quay lui về G9.3 |
 
-Các bước trên dùng binary giữ riêng trong lab. Lượt phát triển có thể có tệp đang sửa. D kiểm lại toàn bộ trên một SHA sạch khi chốt S6. Đã ngắt lượt nhanh S5 tại bước 4/21, từ chối đổi revision, giữ hai lượt đầu đã khóa và chạy lại từ lượt 3 đến hết 21. Cả bốn nhóm A/A ở hồi quy S0 đều nhiễu. Không nới ngưỡng theo mẫu quan sát. Luồng D phải tách kết luận chức năng, tình trạng phép đo và review nguồn.
+Các bước trên dùng binary giữ riêng trong lab. Lượt phát triển có thể có tệp đang sửa. D đã kiểm lại toàn bộ ở `4183949`. Xem [hồ sơ](../evidence/g9/4183949/g9.4/manifest.json). Đã ngắt lượt nhanh S5 tại bước 4/21, từ chối đổi revision, giữ hai lượt đầu đã khóa và chạy lại từ lượt 3 đến hết 21. Cả bốn nhóm A/A ở hồi quy S0 đều nhiễu. Không nới ngưỡng theo mẫu quan sát. Luồng D phải tách kết luận chức năng, tình trạng phép đo và review nguồn.
 
 **Mốc so sánh.** R01–R14 dùng cùng format 3 để kiểm hồi quy, chọn R06.02 và R12.04 để đo trên G9.3 và ứng viên. Các ca đo format 4, kể cả R12, lấy bản đầu tiên chạy đúng từng ca làm mốc. Không tính tỷ lệ khi chưa có đối chứng phù hợp. Không chặn ghép theo p95 của `quick`. Sai kết quả hay dọn phiên vẫn chặn.
 

@@ -1,0 +1,82 @@
+{
+  "S0": {
+    "revision": "cd253ed70b651150d46623b4dbd686853cc9e361",
+    "binary": "22f9ba4717025aca3b1c08d13ee6b6591a175c8d2adea42cf28c276c3f2df814",
+    "development_checkout": "059fc77329baa28bb3176351cabb1b6b20d31469",
+    "dirty": true,
+    "started": "2026-12-26T14:11:42.102931+00:00",
+    "finished": "2026-12-26T14:12:11.258036+00:00",
+    "observations": 180,
+    "client_reads": {
+      "linq": 60,
+      "dapper": 60,
+      "tedious": 60
+    },
+    "original_sha256": "8679dc92331353e32755ce2b487bb86b815282ce92d6c69d187c7121f81a4d41",
+    "frozen_replay": "prefix0.json"
+  },
+  "S1": {
+    "revision": "fc84c339a6fa40f7d545a2795a29b1ad50b53bc6",
+    "binary": "65c6190370b0704de963b68b53df942c7152d7a2ec3018eb719bc1e12a2cfafb",
+    "development_checkout": "fc84c339a6fa40f7d545a2795a29b1ad50b53bc6",
+    "dirty": false,
+    "started": "2026-12-26T14:18:04.081987+00:00",
+    "finished": "2026-12-26T14:18:38.302219+00:00",
+    "observations": 228,
+    "client_reads": {
+      "linq": 76,
+      "dapper": 76,
+      "tedious": 76
+    },
+    "original_sha256": "f44f45558750701d04500047f5c01a7b4c0e32010f137f6fc6f50ef4b17dddc3",
+    "frozen_replay": "prefix1.json"
+  },
+  "S2": {
+    "revision": "38ce0791a9ae6cb11a224ee5aad4254f5e04dcef",
+    "binary": "2e162e36fcb9247a347aa0e088a2c68d741de49ca5527bea81caee3cbf52f78b",
+    "development_checkout": "38ce0791a9ae6cb11a224ee5aad4254f5e04dcef",
+    "dirty": false,
+    "started": "2026-12-26T14:19:54.705732+00:00",
+    "finished": "2026-12-26T14:20:26.161691+00:00",
+    "observations": 252,
+    "client_reads": {
+      "linq": 84,
+      "dapper": 84,
+      "tedious": 84
+    },
+    "original_sha256": "8892c4a486543bcb4f12b7b3ea411353b59a7e36308dd7889908b0694d64315a",
+    "frozen_replay": "prefix2.json"
+  },
+  "S3": {
+    "revision": "703adaad8e8e5e49872cbee240318be842b2e651",
+    "binary": "6c13f917983b4e8febee1c819000fb3f05ba2535e1ee1e5af57e6cdfa779e56c",
+    "development_checkout": "703adaad8e8e5e49872cbee240318be842b2e651",
+    "dirty": false,
+    "started": "2026-12-26T14:22:30.378400+00:00",
+    "finished": "2026-12-26T14:23:02.900524+00:00",
+    "observations": 276,
+    "client_reads": {
+      "linq": 92,
+      "dapper": 92,
+      "tedious": 92
+    },
+    "original_sha256": "6f4b042dc7185e7578ab11e77874334ef0a86e69a33405a985e18ce814f22263",
+    "frozen_replay": "prefix3.json"
+  },
+  "S4": {
+    "revision": "5f7dacf972a0148162cb5bfebe22ea231b67b14b",
+    "binary": "1b0f4ceeabde83dca3b8b69cc0b6ba52dac0c6229771f4e0367a6683fee755e5",
+    "development_checkout": "5f7dacf972a0148162cb5bfebe22ea231b67b14b",
+    "dirty": true,
+    "started": "2026-12-26T14:26:32.256304+00:00",
+    "finished": "2026-12-26T14:27:09.950967+00:00",
+    "observations": 324,
+    "client_reads": {
+      "linq": 108,
+      "dapper": 108,
+      "tedious": 108
+    },
+    "original_sha256": "72904a0a0d34c3e6eccff9cfd23d0ee9b29b1adcea6705d29a2696963393f993",
+    "frozen_replay": "prefix4.json"
+  }
+}

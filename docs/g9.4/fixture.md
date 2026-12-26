@@ -1,6 +1,6 @@
 # G9.4 · Dữ liệu chuẩn và phép đối chiếu PostgreSQL
 
-[Giới hạn review](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [Các hàng chuẩn](cases.json) · [LINQ ngoại tuyến](linq.md) · [Nghiệm thu](acceptance.md). Dùng riêng cho việc kiểm thiết kế. Các lệnh SQL dưới đây là phép tham chiếu độc lập do nhóm lab viết cho PG. Compiler Rust chưa sinh các lệnh này.
+[Giới hạn review](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [Các hàng chuẩn](cases.json) · [LINQ ngoại tuyến](linq.md) · [Nghiệm thu](acceptance.md). Các lệnh SQL dưới đây là phép tham chiếu độc lập do nhóm lab viết cho PG. Đã đối chiếu qua [gateway Rust](results.md). Dữ liệu đo tải được tạo riêng.
 
 ## Bảng và quan hệ đề xuất
 

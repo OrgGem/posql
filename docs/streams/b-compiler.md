@@ -29,6 +29,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Bàn giao G9.4
 
+**Bản ghép `4183949`.** [Chức năng đạt trong lab, BENCH-94 còn mở](../g9.4/results.md). Giữ nguyên hình dạng và chữ ký bind khi đối chiếu kế hoạch generic của R16, R17. Chưa mở cú pháp mới từ dữ liệu đo.
+
 **26-12-2026 · Đã kiểm riêng trên `g94/b-compiler` tại `b97d787`.** Nền [`plan/g9.4`](../g9.4.md#giới-hạn-kế-hoạch-và-review) tại `d29c78c`, giao diện [CHG-011](../coordination.md#chg-011) tại `5c8283f`. B giao mã và test để D ghép trên `g94/integration`. Kết quả PostgreSQL, ma trận ba client, image và [BENCH-94](../g9.4/performance.md) thuộc hồ sơ [nghiệm thu bản ghép](../g9.4/acceptance.md).
 
 | Việc | Đã kiểm tại B | Bàn giao |

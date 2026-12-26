@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**26-12-2026 · [Kế hoạch G9.4](g9.4.md)**. Đã push và xác nhận [5/5 nhánh G9.3](#đồng-bộ-review-g93) trên GitHub. Nhánh [`plan/g9.4`](https://github.com/OrgGem/posql/tree/plan/g9.4) bổ sung [BENCH-94 từ S0](g9.4/performance.md) và [lịch TOML](g9.4/bench.toml). Bốn luồng Rust chưa triển khai. Đã khảo sát 48 lệnh EF Core và kiểm riêng 48 kết quả trên PostgreSQL. Chưa có ca nào của format 4 qua TDS. [Bàn giao](#bàn-giao-g94) · [Sổ nhánh](#đồng-bộ-review-g94). Hoãn PERF-08, staging mở 0/11.
+**26-12-2026 · [Kết quả G9.4](g9.4/results.md).** Bốn luồng Rust đã ghép. Chức năng lab đạt 324/324 biến thể trên sáu bảng, 53/53 bước và hai image × bốn format. Xem [BENCH-94](g9.4/results.md#bench-94), [bàn giao](#bàn-giao-g94) và [sổ nhánh](#đồng-bộ-review-g94). Đang giữ nhánh triển khai cục bộ. Hoãn PERF-08, staging mở 0/11.
 
 **26-12-2026 · [G9.3 trong lab](g9.3/results.md)**. Đã push [kế hoạch](https://github.com/OrgGem/posql/tree/plan/g9.3). Bản ghép Rust `b439cd3` đạt 42/42 tổ hợp, 180/180 biến thể và 53/53 bước hồi quy. Đã kiểm khôi phục G9.2, ba format trên hai image và dữ liệu khi đổi ánh xạ vật lý. [Bàn giao](#bàn-giao-g93) · [Review](#đồng-bộ-review-g93) · [Chạy lại](g9.3/runbook.md). PERF-08 tiếp tục hoãn, staging mở 0/11.
 
@@ -49,30 +49,28 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G8.1 · Review và PERF-08 | [Đã kiểm chức năng, hoãn chấm](g8.1/results.md) | [16 đầu việc](g8.1.md), [CHG-007](coordination.md#chg-007), [ADR 0005](decisions/0005-g8.1.md), [tiêu chí](g8.1/acceptance.md). Giữ G7 |
 | G9 · Đọc qua ORM | [G9.2 đạt 18/18 tổ hợp trong lab](g9.2/results.md) | [Kế hoạch](g9.md), [ma trận](g9/coverage.md), [ca thực tế trong lab](g9/baseline.md) |
 | G9.3 · Kiểu và biểu thức | [Kế hoạch bốn luồng](g9.3.md) | [Đã kiểm 42 tổ hợp, 180 biến thể](g9.3/results.md) qua ba client. Chỉ đọc trong lab |
-| G9.4 · Nhiều nguồn, nhóm và tập hợp | [Kế hoạch bốn luồng](g9.4.md) | Chờ S0. Mục tiêu [78 tổ hợp và 324 biến thể](g9.4/acceptance.md). Theo dõi [bộ đo Rust](g9.4/performance.md) riêng |
+| G9.4 · Nhiều nguồn, nhóm và tập hợp | [Bốn luồng](g9.4.md) | [Đạt 78/78 và 324/324](g9.4/results.md) · [Đo hiệu năng riêng](g9.4/results.md#bench-94) |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Đồng bộ review G9.4
 
-[Giới hạn](g9.4.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g93/integration@1ebeec6912fb1601194eb8da31416d68d2a21f8b`. Kiểm trước khi công bố lúc **2026-12-26T13:39:57Z**. Chưa có báo cáo G9.4. D đối chiếu đầu [nhánh kế hoạch](https://github.com/OrgGem/posql/tree/plan/g9.4) với `review/plan/g9.4` khi nhận phản hồi. Khi chốt, D ghi SHA kế hoạch đã duyệt làm gốc chung cho cả năm nhánh còn lại.
+[Phạm vi](g9.4.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g93/integration@1ebeec6`. Gốc cả năm nhánh code là `plan/g9.4@d29c78c`. Lần đối chiếu cuối **2026-12-26T18:54:53Z** trên 12 cặp G9.3 và G9.4. Sáu báo cáo G9.3 vẫn khớp. Năm nhánh triển khai G9.4 và review tương ứng chưa có trên remote. Chỉ có kết luận review cho kế hoạch.
 
 | Chủ trì | Nguồn | Review chỉ đọc | Nội dung và trạng thái |
 |---|---|---|---|
-| D cùng A/B/C | `plan/g9.4` | `review/plan/g9.4` | Đề xuất ADR 0010, BENCH-94, đầu vào và điều kiện nghiệm thu |
-| A | `g94/a-tds` | `review/g94/a-tds` | Chờ core, cột của B và lỗi của C |
-| B | `g94/b-compiler` | `review/g94/b-compiler` | Chờ core, bind của A và đối chiếu vật lý của C |
-| C | `g94/c-postgres` | `review/g94/c-postgres` | Chờ core, đồ thị B và chi phí ROW của A |
-| D | `g94/d-integration` | `review/g94/d-integration` | Chờ SHA kế hoạch để khóa core, dữ liệu, client và bộ đo Rust |
-| D | `g94/integration` | `review/g94/integration` | Chờ từng bước ghép, giữ riêng SHA mã, báo cáo và bằng chứng |
+| D cùng A/B/C | `plan/g9.4` | `review/plan/g9.4` | [`1bdf141`](https://github.com/OrgGem/posql/blob/1bdf1419b5de19705ce69cf7e5d938a5a8533c3d/REVIEW.md) đúng `d29c78c`, không chặn |
+| A | `g94/a-tds` | `review/g94/a-tds` | `e63791c` · [TDS và phiên](streams/a-tds.md#bàn-giao-g94) |
+| B | `g94/b-compiler` | `review/g94/b-compiler` | `17df874` · [Catalog và compiler](streams/b-compiler.md#bàn-giao-g94) |
+| C | `g94/c-postgres` | `review/g94/c-postgres` | `2186f6c` · [Adapter và quyền](streams/c-postgres.md#bàn-giao-g94) |
+| D | `g94/d-integration` | `review/g94/d-integration` | `4183949` · [Core, client, benchmark](streams/d-integration.md#bàn-giao-g94) |
+| D | `g94/integration` | `review/g94/integration` | Ứng viên `4183949`, hồ sơ và tài liệu ở commit sau trên cùng nhánh |
 
 ## Bàn giao G9.4
 
-**S0 chưa bắt đầu.** Theo [CHG-011](coordination.md#chg-011), D khóa bản chạy lui G9.3, phiên bản ứng dụng và core trước khi ghép. A chuẩn bị [vector RPC và TDS](streams/a-tds.md#bàn-giao-g94). B dựng [đồ thị và kiểm AST](streams/b-compiler.md#bàn-giao-g94). C xác minh [schema và quyền PG](streams/c-postgres.md#bàn-giao-g94). D bàn giao [giao diện Rust và ứng dụng thử](streams/d-integration.md#bàn-giao-g94). Điều kiện ra S0 gồm BASE-94, MAP-94, 180 ca cũ trên format mới và bàn giao bước đầu [BENCH-94](g9.4/acceptance.md#bench-94-từ-s0).
+**Chức năng.** [Hồ sơ đã khóa](evidence/g9/4183949/g9.4/manifest.json) · [Kết quả và lần thử](g9.4/results.md) · [Cách chạy](g9.4/runbook.md). Đã kiểm S0–S4 theo từng nhóm rồi kiểm lại toàn bộ với S6. S5 xác nhận đọc chậm, quay lui, reload, hủy và tiếp tục đo. [CHG-011](coordination.md#chg-011) áp dụng cho format 4. Trở về G9.3 cần cùng lúc đổi binary và catalog về format 3.
 
-- A94.5, B94.5 và C94.5 giao mốc TDS, các bước compiler và tham chiếu PG cho D94.5. D triển khai `posql-bench` từ S0 với 9 lượt nhanh và 66 lượt so cặp, tính cả PG và hiệu chuẩn. S6 chạy `full` riêng. Chưa đo tốc độ. Đã kiểm trước [số hàng của 15 ca ở cả ba cỡ](g9.4/performance.md#dữ-liệu-tách-khỏi-ma-trận-chức-năng) bằng SQL độc lập trên PostgreSQL 17.12.
-- Đã chuẩn bị [lệnh LINQ](g9.4/linq.md) và [dữ liệu đối chiếu](g9.4/fixture.md) cho R15–R26. Phải chạy lại từ client thật qua PoSQL khi triển khai. Giữ nguyên mẫu số khi có ca trượt hoặc chưa chạy.
-- [S1–S4](g9.4.md#trình-tự-ghép) lần lượt cần 228, 252, 276, 324 ca. S5 kiểm quyền, cache, hủy và quay lui. S6 khóa cùng SHA và [hồ sơ](g9.4/acceptance.md#hồ-sơ-và-quyết-định-qua-mốc). Dừng nếu dữ liệu, metadata, quyền hoặc thu hồi phiên sai.
+**Xử lý góp ý kế hoạch.** C kiểm riêng đổi từng thành phần của khóa cache và từ chối hình dạng cũ trên format 4. D lưu mốc, thời gian thực và các nhóm A/A chưa đủ ổn định theo [BENCH-94](g9.4/results.md#bench-94). Không dùng tốc độ để thay thế kết luận chức năng. Khi có review mới, đối chiếu đúng SHA trên nhánh nguồn và kiểm lại phần bị ảnh hưởng. Không ghi vào `review/**`.
 
 ## Đồng bộ review G9.3
 

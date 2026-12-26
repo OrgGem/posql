@@ -1,4 +1,4 @@
-# Hợp đồng tích hợp Rust v0.10
+# Hợp đồng tích hợp Rust v0.11
 
 **Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ mặc định là `customers-v1`.
 
@@ -6,12 +6,12 @@
 
 ## v0.11 · CHG-011
 
-**Đề xuất cho G9.4, chưa có hiệu lực.** Giữ v0.10 với binary G9.3. [ADR 0010](decisions/0010-g94.md) · [Sáu bảng](g9.4/fixture.md) · [Điểm bàn giao](coordination.md#chg-011) · [Kiểm giao diện](g9.4/acceptance.md#metadata-và-tham-số).
+**Áp dụng từ [G9.4](g9.4/results.md) với catalog format 4.** Giữ v0.10 với binary G9.3. [ADR 0010](decisions/0010-g94.md) · [Sáu bảng](g9.4/fixture.md) · [Điểm bàn giao](coordination.md#chg-011) · [Kiểm giao diện](g9.4/acceptance.md#metadata-và-tham-số).
 
-| Biên tích hợp | Hợp đồng dự kiến |
+| Biên tích hợp | Hợp đồng trong lab |
 |---|---|
 | A → B | Một SQLBatch hoặc RPC mỗi yêu cầu. RPC gắn kiểu cho cả NULL, bind lặp tên trong SQL chỉ khai báo một lần. Format 4 nhận kiểu và NOCOUNT của format 3. Khai báo sai hoặc phép ngoài phạm vi trả 50001 nếu khung hợp lệ |
-| D → A/B/C | Core giữ kiểu Rust đóng, ID từng occurrence, cặp cột đã xác minh, danh sách nguồn và phép tính của mỗi đầu ra, chữ ký tham số, snapshot và epoch. D khóa constructor trước khi các luồng mở đường chạy |
+| D → A/B/C | Core dùng cấu trúc Rust và kiểm tra hình dạng khi thực thi, ID từng occurrence, cặp cột đã xác minh, danh sách nguồn và phép tính của mỗi đầu ra, chữ ký tham số, snapshot và epoch. D khóa constructor trước khi các luồng mở đường chạy |
 | B → C | Chỉ SQL có bind do compiler phát. Giữ nguồn cả hai nhánh, số lần xuất hiện theo logic, thứ tự và kiểu slot kể cả hằng. Không đẩy giới hạn bảo vệ kết quả xuống đầu vào. Không mở thêm ngữ pháp ở format 1–3 |
 | B/C → A | Xác minh RowDescription và quyền trước metadata dù rỗng. Chốt nhãn, NULL, độ rộng, precision và scale theo [bảng từng mã](g9.4/acceptance.md#metadata-và-tham-số). Lỗi thực thi trả 50002, không kết thúc thành công khi chỉ trả được một phần |
 | A/C → D | Một luồng hàng cuối cùng, trần 1.000 hàng và 1 MiB ROW. Giao trạng thái hoàn thành, hủy, dọn khóa và kết nối. Không ghi SQL thực hoặc dữ liệu nhạy cảm vào log |

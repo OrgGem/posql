@@ -1,6 +1,6 @@
 # G9.4 · 12 lệnh do EF Core sinh trên sáu bảng
 
-**Phạm vi khảo sát** — [Giới hạn kế hoạch và review](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [Dữ liệu và kỳ vọng](cases.json). Ngày 26-12-2026, D dùng `CreateDbCommand()` với 48 bộ đối số trong `cases.json` cho R15–R26 ngoài tiến trình gateway. Mỗi nhóm giữ cùng SQL và kiểu tham số ở cả bốn lần tạo lệnh. Cả 48 lệnh có đúng một tham số `@n` kiểu int, giá trị khớp từng ca, kể cả khi tên trùng ở hai nhánh tập hợp. Không mở kết nối, không gửi TDS, không dịch sang PostgreSQL. Các lệnh này chưa được chấm qua PoSQL. Phần chạy trong gateway vẫn viết bằng Rust.
+**Phạm vi khảo sát** — [Giới hạn kế hoạch và review](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [Dữ liệu và kỳ vọng](cases.json). Ngày 26-12-2026, D dùng `CreateDbCommand()` với 48 bộ đối số trong `cases.json` cho R15–R26 ngoài tiến trình gateway. Mỗi nhóm giữ cùng SQL và kiểu tham số ở cả bốn lần tạo lệnh. Cả 48 lệnh có đúng một tham số `@n` kiểu int, giá trị khớp từng ca, kể cả khi tên trùng ở hai nhánh tập hợp. Không mở kết nối, không gửi TDS, không dịch sang PostgreSQL. Sau khảo sát, nhóm đã chạy lại LINQ qua TDS trên [bản ghép Rust](results.md). Phần chạy trong gateway vẫn viết bằng Rust.
 
 ## Điểm bàn giao cho bốn luồng
 

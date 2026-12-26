@@ -1,0 +1,599 @@
+{
+  "sha256": {
+    "gateway": "0c4735c69e59d3be74302eb3c65b1b2a1ffc14ad0cc73ea13da325e4f16d3019",
+    "catalog": "8b010d32d2be812dbcaf85570db080c7da3ca762b6414a0a8d9bc6d14cc06e8a",
+    "ddl": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "runner": "29babe07747ce1bf53496c14b9598636085fd0163f16c09ca03fa5affe8fbac9",
+    "products": "87642e324a596b74b61880216d28989d76e9e335fc2cc4b7253037af96880cb2",
+    "fixture": "90ecd49a531e372330d48c161bead852fd692a3750859e0d3cba18497987b755",
+    "client": "ec44d3e2e700cac95f38c746f0ef814f76b4256d7a73c065ffeec4c56ae2faad",
+    "connection": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "peer": "f85e454b5458dd9872b795e26c652aec358a5f5f197de98256b6aee1a04c8946",
+    "lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "peer_runner": "6fe9a2f3b584c01829481606423f08ac50da2253c4850328bf98094dc36d929f"
+  },
+  "format": 4,
+  "clients": {
+    "bytes": {
+      "mode": "bytes",
+      "reports": [
+        {
+          "last": 10215,
+          "rpc": false,
+          "noCount": false,
+          "rows": 215,
+          "rowBytes": 1048575,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              215,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 10216,
+          "rpc": true,
+          "noCount": true,
+          "rows": 215,
+          "rowBytes": 1048576,
+          "slow": true,
+          "done": [
+            [
+              "in",
+              null,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 10216,
+          "rpc": false,
+          "noCount": false,
+          "rows": 215,
+          "rowBytes": 1048576,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              215,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 10217,
+          "rpc": true,
+          "noCount": false,
+          "rows": 214,
+          "rowBytes": 1044962,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "join": {
+      "mode": "join",
+      "reports": [
+        {
+          "last": null,
+          "rpc": true,
+          "noCount": false,
+          "rows": 0,
+          "rowBytes": 0,
+          "slow": false,
+          "done": [
+            [
+              "in",
+              0,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 1000,
+          "rpc": false,
+          "noCount": false,
+          "rows": 1000,
+          "rowBytes": 13000,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              1000,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 1000,
+          "rpc": true,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 13000,
+          "slow": true,
+          "done": [
+            [
+              "in",
+              null,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 1001,
+          "rpc": true,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 13000,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "union": {
+      "mode": "union",
+      "reports": [
+        {
+          "last": null,
+          "rpc": true,
+          "noCount": false,
+          "rows": 0,
+          "rowBytes": 0,
+          "slow": false,
+          "done": [
+            [
+              "in",
+              0,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 500,
+          "rpc": false,
+          "noCount": false,
+          "rows": 1000,
+          "rowBytes": 5996,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              1000,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 500,
+          "rpc": true,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 5996,
+          "slow": true,
+          "done": [
+            [
+              "in",
+              null,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 501,
+          "rpc": true,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 5996,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "early": {
+      "mode": "early",
+      "reports": [
+        {
+          "last": 10001,
+          "rpc": true,
+          "noCount": false,
+          "rows": 0,
+          "rowBytes": 0,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "recover": {
+      "mode": "recover",
+      "reports": [
+        {
+          "last": 10001,
+          "rpc": false,
+          "noCount": false,
+          "rows": 1,
+          "rowBytes": 24,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              1,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        }
+      ],
+      "transport": []
+    }
+  },
+  "revision": "41839491882fa903442489f7edc61fd6038b3392",
+  "dirty": false,
+  "independent_join_reads": 6,
+  "sessions_after": 0,
+  "expected_failures": 4,
+  "successful_reads": 16,
+  "successful_rows": 4664,
+  "setups": [
+    {
+      "session": 1,
+      "setup_us": 59628,
+      "tds_tls_us": 26766
+    },
+    {
+      "session": 2,
+      "setup_us": 42350,
+      "tds_tls_us": 20169
+    },
+    {
+      "session": 3,
+      "setup_us": 49619,
+      "tds_tls_us": 21464
+    },
+    {
+      "session": 4,
+      "setup_us": 42171,
+      "tds_tls_us": 15320
+    },
+    {
+      "session": 5,
+      "setup_us": 53384,
+      "tds_tls_us": 20222
+    },
+    {
+      "session": 6,
+      "setup_us": 44441,
+      "tds_tls_us": 19496
+    },
+    {
+      "session": 7,
+      "setup_us": 53587,
+      "tds_tls_us": 27339
+    }
+  ],
+  "tds_diagnostics": [
+    {
+      "session": 1,
+      "request": 2,
+      "decode_us": 3,
+      "compile_us": 362,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 23023,
+      "total_us": 23669,
+      "encode_us": 1,
+      "write_us": 24,
+      "row_wait_us": 23007
+    },
+    {
+      "session": 2,
+      "request": 2,
+      "decode_us": 4,
+      "compile_us": 235,
+      "rows": 215,
+      "packets": 258,
+      "bytes": 1051293,
+      "first_us": 11733,
+      "total_us": 28235,
+      "encode_us": 1447,
+      "write_us": 6766,
+      "row_wait_us": 18649
+    },
+    {
+      "session": 2,
+      "request": 4,
+      "decode_us": 10,
+      "compile_us": 216,
+      "rows": 215,
+      "packets": 258,
+      "bytes": 1051312,
+      "first_us": 7099,
+      "total_us": 17065,
+      "encode_us": 1294,
+      "write_us": 1661,
+      "row_wait_us": 13486
+    },
+    {
+      "session": 2,
+      "request": 6,
+      "decode_us": 4,
+      "compile_us": 214,
+      "rows": 215,
+      "packets": 258,
+      "bytes": 1051294,
+      "first_us": 2375,
+      "total_us": 17424,
+      "encode_us": 1891,
+      "write_us": 3226,
+      "row_wait_us": 11180
+    },
+    {
+      "session": 1,
+      "request": 3,
+      "decode_us": 5,
+      "compile_us": 196,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 11112,
+      "total_us": 11545,
+      "encode_us": 2,
+      "write_us": 883,
+      "row_wait_us": 10248
+    },
+    {
+      "session": 3,
+      "request": 2,
+      "decode_us": 9,
+      "compile_us": 1085,
+      "rows": 0,
+      "packets": 1,
+      "bytes": 108,
+      "first_us": 0,
+      "total_us": 15262,
+      "encode_us": 0,
+      "write_us": 27,
+      "row_wait_us": 0
+    },
+    {
+      "session": 3,
+      "request": 3,
+      "decode_us": 3,
+      "compile_us": 195,
+      "rows": 1000,
+      "packets": 5,
+      "bytes": 13122,
+      "first_us": 3714,
+      "total_us": 8861,
+      "encode_us": 68,
+      "write_us": 190,
+      "row_wait_us": 4336
+    },
+    {
+      "session": 3,
+      "request": 5,
+      "decode_us": 6,
+      "compile_us": 156,
+      "rows": 1000,
+      "packets": 5,
+      "bytes": 13140,
+      "first_us": 4012,
+      "total_us": 6418,
+      "encode_us": 43,
+      "write_us": 62,
+      "row_wait_us": 4822
+    },
+    {
+      "session": 1,
+      "request": 4,
+      "decode_us": 4,
+      "compile_us": 153,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 7972,
+      "total_us": 9155,
+      "encode_us": 1,
+      "write_us": 43,
+      "row_wait_us": 7940
+    },
+    {
+      "session": 4,
+      "request": 2,
+      "decode_us": 8,
+      "compile_us": 383,
+      "rows": 0,
+      "packets": 1,
+      "bytes": 81,
+      "first_us": 0,
+      "total_us": 14982,
+      "encode_us": 0,
+      "write_us": 22,
+      "row_wait_us": 0
+    },
+    {
+      "session": 4,
+      "request": 3,
+      "decode_us": 3,
+      "compile_us": 172,
+      "rows": 1000,
+      "packets": 3,
+      "bytes": 6075,
+      "first_us": 2769,
+      "total_us": 7446,
+      "encode_us": 45,
+      "write_us": 116,
+      "row_wait_us": 3236
+    },
+    {
+      "session": 4,
+      "request": 5,
+      "decode_us": 8,
+      "compile_us": 144,
+      "rows": 1000,
+      "packets": 3,
+      "bytes": 6093,
+      "first_us": 2907,
+      "total_us": 4687,
+      "encode_us": 49,
+      "write_us": 44,
+      "row_wait_us": 3972
+    },
+    {
+      "session": 1,
+      "request": 5,
+      "decode_us": 2,
+      "compile_us": 145,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 3382,
+      "total_us": 4410,
+      "encode_us": 1,
+      "write_us": 83,
+      "row_wait_us": 3305
+    },
+    {
+      "session": 1,
+      "request": 6,
+      "decode_us": 2,
+      "compile_us": 144,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 4815,
+      "total_us": 4994,
+      "encode_us": 2,
+      "write_us": 54,
+      "row_wait_us": 4766
+    },
+    {
+      "session": 6,
+      "request": 2,
+      "decode_us": 1,
+      "compile_us": 204,
+      "rows": 1,
+      "packets": 2,
+      "bytes": 119,
+      "first_us": 8787,
+      "total_us": 9172,
+      "encode_us": 0,
+      "write_us": 23,
+      "row_wait_us": 8767
+    },
+    {
+      "session": 1,
+      "request": 7,
+      "decode_us": 2,
+      "compile_us": 140,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 2259,
+      "total_us": 2358,
+      "encode_us": 0,
+      "write_us": 21,
+      "row_wait_us": 2241
+    }
+  ],
+  "cancelled_active_group": true
+}

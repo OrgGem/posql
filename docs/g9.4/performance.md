@@ -2,7 +2,7 @@
 
 ## Giới hạn kế hoạch và review
 
-**Đề xuất cho [G9.4](../g9.4.md), nhánh `plan/g9.4`, nền `g93/integration@1ebeec6`.** Review [lịch dự kiến](bench.toml), dữ liệu, cách so sánh và bàn giao. Chưa triển khai `posql-bench` hoặc đo tốc độ qua gateway. D giữ bộ đo trong lab. A/B/C giao phép đo theo [CHG-011](../coordination.md#chg-011).
+**[G9.4](../g9.4.md) · Đã tích hợp từ S0.** [Lịch thiết kế](bench.toml) được triển khai trong [TOML của runner](../../tests/performance/workloads/g94.toml). [Lệnh tái hiện](../performance/README.md) · [Kết quả và giới hạn](results.md#bench-94) · [CHG-011](../coordination.md#chg-011). D chỉ đo trong lab.
 
 Câu hỏi đầu tiên của S0 là bản Rust mới có làm chậm truy vấn đang hoạt động trên G9.3 hay không. Từ S1, mỗi nhóm truy vấn mới có mốc riêng sau khi chạy đúng qua TDS. Giữ [78 tổ hợp và 324 biến thể](acceptance.md) để đánh giá tính đúng. Không cộng lượt đo vào ma trận đó. Hoãn PERF-08, `screen` và toàn bộ 207 đường cũ. Staging mở 0/11. Không dùng SQL Server hoặc dữ liệu thật.
 
@@ -16,16 +16,16 @@ Câu hỏi đầu tiên của S0 là bản Rust mới có làm chậm truy vấn
 
 ## Công cụ và trách nhiệm
 
-| Vị trí dự kiến | Phần phải giao |
+| Vị trí triển khai | Phần phải giao |
 |---|---|
-| `crates/posql-bench/src/{main,runner,workload}.rs` | D viết CLI Rust riêng trong workspace, không đóng vào image gateway. Đọc TOML có phiên bản, lập lịch xác định, điều phối tiến trình client bằng Tokio. B kiểm hình dạng câu, kiểu và số slot |
-| `crates/posql-bench/src/{metrics,compare,report}.rs` | D ghi mẫu bằng đồng hồ đơn điệu, tính phân vị, tỉ số, tiến độ và kiểm hồ sơ ngoại tuyến. A kiểm đồng bộ với token TDS và bộ đếm phiên |
+| `crates/posql-bench/src/{main,runner,workload}.rs` | D viết CLI Rust riêng trong workspace, không đóng vào image gateway. Đọc TOML có phiên bản, lập lịch xác định, điều phối tuần tự bằng `std::process` và giao worker PostgreSQL cho Tokio. B kiểm hình dạng câu, kiểu và số slot |
+| `crates/posql-bench/src/{metrics,runner}.rs` | D ghi mẫu bằng đồng hồ đơn điệu, tính phân vị, tỉ số, tiến độ và kiểm hồ sơ ngoại tuyến. A kiểm đồng bộ với token TDS và bộ đếm phiên |
 | `crates/posql-bench/src/postgres.rs` | C chạy SQL chuẩn độc lập bằng `tokio-postgres`, kiểm số hàng và giá trị, phiên và khóa. D quản lý dữ liệu lab |
-| `tests/performance/{profiles,workloads,fixtures,baselines}/` | D tách [TOML thiết kế](bench.toml) theo profile và phiên bản khi triển khai. Kiểm lịch sinh ra trùng kế hoạch. Lưu định danh và hash của mốc đối chiếu, không đưa binary vào Git |
+| `tests/performance/{workloads,fixtures}/` | D giữ lịch và profile trong một TOML có phiên bản, mốc đối chứng trong manifest từng đợt. Kiểm lịch sinh ra trùng kế hoạch. Lưu định danh và hash của mốc đối chiếu, không đưa binary vào Git |
 | `tests/clients/orm/` | EF Core LINQ và Dapper qua SqlClient, Tedious qua TDS độc lập. D thêm chế độ lặp theo lệnh của Rust vào các client thử. Không sinh SQL thay cho EF |
 | `docs/performance/` | D bàn giao cách chạy, cách đọc số liệu và hồ sơ mẫu tại S6. Các thay đổi từ G9.5 trở đi dùng phiên bản workload riêng |
 
-CLI dự kiến có `plan` để xuất lịch, `run` cần chỉ rõ mốc, profile, thư mục mới và manifest binary, `resume` kiểm nhóm dang dở, `verify` chỉ đọc hồ sơ. Mặc định không chạy tải khi thiếu tham số. Chỉ dùng lab loopback với TLS hai chặng, MARS tắt, role đọc, mật khẩu tạm và PostgreSQL 17.12. Kiểm tài nguyên và dung lượng trước khi nạp dữ liệu. Dừng khi môi trường không khớp.
+CLI có `plan` để xuất lịch, `run` cần chỉ rõ mốc, profile, thư mục mới và manifest binary, `resume` kiểm nhóm dang dở, `verify` chỉ đọc hồ sơ. Mặc định không chạy tải khi thiếu tham số. Chỉ dùng lab loopback với TLS hai chặng, MARS tắt, role đọc, mật khẩu tạm và PostgreSQL 17.12. Kiểm tài nguyên và dung lượng trước khi nạp dữ liệu. Dừng khi môi trường không khớp.
 
 ## Các bước và mốc so sánh
 
@@ -116,12 +116,12 @@ EXECUTE r12(-32768,6);
 | Sai giá trị, metadata, lỗi bất ngờ, thiếu lệnh, rò khóa hoặc phiên, sai hash | Dừng và giao tầng gây lỗi. Giữ báo cáo thất bại, chạy lại sau sửa. Hiệu năng tốt không bù ca sai |
 | `quick` hoặc `initial` | Chỉ xác nhận công cụ và số liệu. Không chặn ghép theo p95, không ghi đạt hồi quy |
 | Khi so cặp, dưới 100 lệnh hoàn tất trong một lượt của A hoặc B, thiếu cặp, mẫu số bằng 0 hay A/A nhiễu | Ghi `inconclusive`. A/A dùng lại quy tắc ổn định của G8, cả ba tỉ số p95 phải trong [0,90–1,10] và ít nhất hai trong [0,95–1,05]. Kiểm CPU, GC, I/O, môi trường và chạy lại nhóm có lưu lý do. Không chọn cặp đẹp |
-| Đủ mẫu và A/A ổn định | Tính `R = p95(B)/p95(A)` và `T = truy vấn/giây(B) / truy vấn/giây(A)` từng cặp. Đề xuất cảnh báo nếu cùng chỉ số xấu ở ít nhất 2/3 cặp, `R > 1,10` hoặc `T < 0,90`. Ghi đủ ba cặp và trung vị. D hiệu chỉnh ngưỡng theo nhóm sau S0 bằng dữ liệu A/A, khóa phiên bản trước khi so bản mới |
+| Đủ mẫu và A/A ổn định | Tính `R = p95(B)/p95(A)` và `T = truy vấn/giây(B) / truy vấn/giây(A)` từng cặp. Cảnh báo nếu cùng chỉ số xấu ở ít nhất 2/3 cặp, `R > 1,10` hoặc `T < 0,90`. Ghi đủ ba cặp và trung vị. D hiệu chỉnh ngưỡng theo nhóm sau S0 bằng dữ liệu A/A, khóa phiên bản trước khi so bản mới |
 | Có cảnh báo | Chạy lại có chẩn đoán, chỉ rõ chủ trì, ca tái hiện và quyết định tại bàn giao. Ngưỡng là tín hiệu điều tra trong lab. Không tự đổi mốc, giảm số mẫu hay nới giới hạn để xóa cảnh báo |
 
 ## Bằng chứng và khả năng tiếp tục
 
-D lưu dưới `docs/evidence/g9/<sha>/g9.4/bench/<run-id>/`. Mỗi thư mục có `manifest.json` (SHA, hash binary A/B, runner, client, lockfile, catalog, cấu hình, lịch, dữ liệu và máy), `progress.json` (nhóm, ô, pha, số lượt xong/tổng, UTC, ETA), `samples.jsonl` (mẫu thô), `summary.json` (thống kê, cảnh báo, xử lý) và `attempts.json`. Không ghi SQL ứng dụng, giá trị bind, hàng thực, mật khẩu hay chuỗi kết nối.
+D lưu dưới `docs/evidence/g9/<sha>/g9.4/bench/<run-id>/`. Mỗi thư mục có `manifest.json` (SHA, hash binary A/B, runner, client, lockfile, catalog, cấu hình, lịch, dữ liệu và máy), `progress.json` (nhóm, ô, pha, số lượt xong/tổng, UTC, ETA), `samples.jsonl` (nén thành `samples.jsonl.gz` trong Git), `summary.json` (thống kê, cảnh báo, xử lý) và `attempts.json`. Không ghi SQL ứng dụng, giá trị bind, hàng thực, mật khẩu hay chuỗi kết nối.
 
 D cập nhật tiến độ khi đổi pha và ít nhất mỗi 10 giây trong lượt dài. Khi gián đoạn chỉ dùng lại nhóm đã hoàn tất, cùng manifest, mẫu nguyên vẹn và kiểm được. Chạy lại toàn nhóm dang dở, gồm A/A. Đổi SHA, driver, fixture, máy hoặc workload tạo lượt mới. Không ghi đè kết quả cũ.
 

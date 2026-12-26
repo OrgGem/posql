@@ -1,0 +1,772 @@
+{
+  "revision": "41839491882fa903442489f7edc61fd6038b3392",
+  "criteria": "d601ffd30f1efee84bd48c2fef3efdb4b839f529",
+  "started_utc": "2026-12-26T14:41:00+00:00",
+  "controls": {
+    "g4": "7584c2801be492f440e3b3fd0ccead480b43ebdeae30683036cf907d815cb713",
+    "g5": "15156c326b5ca1024da2f84659157b2de47284fef85a268b74567777ae629bb0",
+    "g6": "739080ca0c49b7b95ca5a4aba7fc5d28db2ef4c515d0e540a41cfdb157269969",
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "1bf8b601437c78c6f7989c01ab84e6e2b6ec04c267871a0bf8da99fa43cdb501",
+    "old": "62b748f8e9768b35d282e5b7b59bed7bffbaeebe26214e37bc5f1541a678845b"
+  },
+  "checks": {
+    "format": [
+      {
+        "command": "cargo fmt --all --check",
+        "start": "2026-12-26T14:41:00+00:00",
+        "exit": 0,
+        "seconds": 0.59,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "clippy": [
+      {
+        "command": "cargo clippy --locked --workspace --all-targets -- -D warnings",
+        "start": "2026-12-26T14:41:01+00:00",
+        "exit": 0,
+        "seconds": 5.81,
+        "log_sha256": "51c791610119d48bbe5f86f92d9264819d06aa74a7fe52d0f5556aca65df0d74"
+      }
+    ],
+    "rust": [
+      {
+        "command": "cargo test --locked --workspace --all-targets",
+        "start": "2026-12-26T14:41:07+00:00",
+        "exit": 0,
+        "seconds": 12.9,
+        "log_sha256": "b6ff76722555c09469fc0ef878023d06e82246790b82648725ed14f88971e326",
+        "ignored": [
+          "measure_compile",
+          "postgres_customer_limits",
+          "postgres_pages",
+          "postgres_sales",
+          "postgres_sales_million",
+          "postgres_stalled_join",
+          "postgres_stalled_page",
+          "postgres_stalled_tls"
+        ],
+        "passed": [
+          "admission::tests::admission_and_promotion_keep_independent_bounds",
+          "admission::tests::auth_boundaries_and_shared_ip_use_monotonic_time_without_reset_on_success",
+          "admission::tests::auth_fixed_window_and_cooldown_apply_to_pending_logins_without_extension",
+          "admission::tests::auth_history_survives_success_and_full_sessions_without_revoking_existing_sessions",
+          "admission::tests::drain_excludes_new_admission_and_promotion_and_abort_drops_permits",
+          "admission::tests::fair_last_slot_accepts_ten_new_promotions_and_preserves_pending_permits",
+          "admission::tests::fair_last_slot_can_be_claimed_only_once_by_concurrent_new_peers",
+          "admission::tests::fair_reservation_preserves_small_and_single_peer_limits",
+          "admission::tests::full_history_preserves_live_entries_and_prefers_expired_then_failed",
+          "admission::tests::shared_address_can_still_promote_with_headroom",
+          "backend::tests::missing_or_broken_tls_roots_never_fall_back",
+          "backend::tests::plaintext_requires_a_single_literal_lab_endpoint",
+          "catalog::profile::tests::one_anonymous_split_per_successful_diagnostic_query_only",
+          "catalog::relational::tests::distinct_requires_eligible_direct_columns",
+          "catalog::relational_tests::aggregate_lineage_includes_inputs_referenced_only_from_having_or_where",
+          "catalog::relational_tests::ef_invoice_customer_payments_and_predecessor_joins",
+          "catalog::relational_tests::ef_sums_keep_decimal_zero_exact_and_having_counts_after_grouping",
+          "catalog::relational_tests::every_edge_is_mandatory_local_and_authorized_even_when_the_join_is_reversed",
+          "catalog::relational_tests::grouping_scope_checks_columns_inside_scalars_and_rejects_all_unsafe_aggregates",
+          "catalog::relational_tests::join_graph_is_checked_from_the_catalog_not_from_tables_or_alias_spellings",
+          "catalog::relational_tests::joined_filters_allow_adjacent_named_parameters_with_the_same_slot_and_sql",
+          "catalog::relational_tests::limit94_distinct_and_set_width_tokens_and_request_bytes",
+          "catalog::relational_tests::limit94_grouped_depth_signed_literal_and_outer_case_nullability",
+          "catalog::relational_tests::limit94_set_nodes_share_both_budgets_before_and_after_normalization",
+          "catalog::relational_tests::on_and_where_are_distinct_and_bound_in_lexical_order",
+          "catalog::relational_tests::r21_exact_average_checks_sum_and_rounds_once_at_destination_scale",
+          "catalog::relational_tests::r22_distinct_orders_only_by_projected_keys_and_preserves_nullable_shape",
+          "catalog::relational_tests::r23_r26_bind_one_shared_parameter_and_limit_only_the_combined_output",
+          "catalog::relational_tests::right_join_extends_the_entire_left_tree_and_full_preserves_both",
+          "catalog::relational_tests::set_bind_must_be_compatible_at_every_use_and_in_lists_of_at_most_sixteen",
+          "catalog::relational_tests::sets_have_local_scopes_and_widen_before_combining_with_left_labels",
+          "catalog::relational_tests::sets_reject_nested_or_incompatible_shapes_and_cross_scope_references",
+          "catalog::relational_tests::sets_share_literal_budget_across_branches",
+          "catalog::relational_tests::six_sources_and_eight_order_keys_are_the_boundary",
+          "catalog::relational_tests::v4_aggregate_set_and_join_follow_physical_mapping_without_changing_logical_schema",
+          "catalog::tests::a_plan_must_belong_to_the_session_role_snapshot_and_table",
+          "catalog::tests::binder_and_statement_limits_include_literal_slots",
+          "catalog::tests::client_aliases_and_physical_names_are_independent",
+          "catalog::tests::format_two_keeps_r01_r02_r03_plans_with_typed_parameters",
+          "catalog::tests::format_two_rejects_stale_epoch_mixed_binds_and_incomplete_origins",
+          "catalog::tests::locks_quote_both_components_and_follow_physical_order",
+          "catalog::tests::mixed_bind_order_tracks_first_use_and_repeated_names",
+          "catalog::tests::mixed_paging_and_predicates_keep_rpc_and_literal_slots_distinct",
+          "catalog::tests::names_are_scoped_and_constants_and_repeated_names_use_typed_slots",
+          "catalog::tests::paging_requires_every_component_of_a_mapped_key",
+          "catalog::tests::r01_resolves_typed_projection_without_a_result_row",
+          "catalog::tests::r02_top_is_checked_for_each_request_even_with_identical_sql",
+          "catalog::tests::r03_offset_fetch_binds_in_source_order_and_checks_both_domains",
+          "catalog::tests::r04_validates_utf16_without_truncating_or_changing_data",
+          "catalog::tests::r05_only_plain_count_star_yields_a_single_computed_column",
+          "catalog::tests::r06_keeps_legacy_shape_only_before_format_four",
+          "catalog::tests::r06_rejects_unapproved_names_and_relationships_everywhere",
+          "catalog::tests::r06_sources_follow_logical_occurrence_and_left_join_extends_nullability",
+          "catalog::tests::rejects_unmapped_ambiguous_out_of_scope_and_untyped_references",
+          "catalog::tests::rejects_unsupported_clauses_and_partial_or_nondeterministic_paging",
+          "catalog::tests::reload_changes_logical_names_and_epoch_without_remapping_the_physical_column",
+          "catalog::tests::self_joins_lock_one_copy_of_each_relation",
+          "catalog::tests::table_and_column_identity_are_data_not_fixed_cases",
+          "catalog::typed_tests::bound_expression_nodes_before_and_after_normalization",
+          "catalog::typed_tests::catalog_nocount_requires_exactly_one_unquoted_command",
+          "catalog::typed_tests::checked_casts_conditional_branches_and_additive_types_are_explicit",
+          "catalog::typed_tests::compact_less_than_does_not_erase_whitespace_or_qualifiers",
+          "catalog::typed_tests::dapper_typed_commands_resolve_the_same_queries_as_ef",
+          "catalog::typed_tests::ef_core_captured_commands_get_native_widths_and_deterministic_metadata",
+          "catalog::typed_tests::filter_dependencies_include_non_projected_columns_and_join_keys",
+          "catalog::typed_tests::format_three_limits_hold_for_lists_slots_columns_and_unparenthesized_trees",
+          "catalog::typed_tests::formatter_requires_unambiguous_names_and_uses_only_reviewed_mappings",
+          "catalog::typed_tests::groups_not_in_and_between_preserve_three_valued_sql_logic",
+          "catalog::typed_tests::invalid_or_out_of_scope_expressions_are_rejected_before_emission",
+          "catalog::typed_tests::projection_binds_precede_predicates_and_origins_track_only_local_inputs",
+          "catalog::typed_tests::shared_parameter_slots_follow_source_order_for_top_select_where_and_paging",
+          "catalog::typed_tests::text_binary_and_decimal_inputs_must_obey_their_individual_policies",
+          "codec::numeric::tests::finite_wire_values_cover_all_decimal_scales_and_group_boundaries",
+          "codec::numeric::tests::reject_special_wrong_scale_length_digits_and_nonzero_padding",
+          "codec::tests::dates_use_pg_epoch_euclidean_division_and_reject_excess_ticks",
+          "codec::tests::reject_divergent_storage_and_nonfinite_float_values",
+          "codec::tests::typed_row_costs_include_only_the_actual_wire_lengths",
+          "codec::tests::valid_binary_domains_include_empty_and_typed_null",
+          "config::tests::admission_limits_are_checked_before_binding",
+          "config::tests::catalog_configuration_is_explicit_and_never_falls_back",
+          "config::tests::lab_never_exposes_plain_pg_to_remote_endpoints",
+          "config::tests::new_sql_surface_requires_explicit_opt_in",
+          "config::tests::reload_is_opt_in_for_versioned_catalogs_on_unix",
+          "config::tests::staging_needs_verified_pg",
+          "health::tests::only_routes_exact_get_requests",
+          "health::tests::readiness_allows_reserved_capacity_and_rechecks_after_probe",
+          "health::tests::readiness_checks_both_budgets_before_and_after_a_single_probe",
+          "logging::tests::log_bounded_under_backpressure_counts_errors_recovers_and_closes",
+          "logging::tests::log_drain_respects_session_deadline_while_stalled",
+          "login::tests::all_pending_stages_observe_one_deadline_and_drain",
+          "login::tests::auth_cooldown_at_promotion_has_one_generic_response_and_no_pg",
+          "login::tests::auth_cooldown_before_verification_has_one_generic_response_and_no_pg",
+          "login::tests::completed_denial_is_distinct_from_a_failed_response_write",
+          "login::tests::login_denials_are_generic_and_only_valid_denials_trigger_cooldown",
+          "login::tests::prelogin_deadline_starts_at_accept_and_includes_the_last_fragment",
+          "login::tests::retirement_during_pg_open_or_partial_loginack_disposes_the_session",
+          "login::tests::two_logins_compete_for_one_session_before_opening_pg",
+          "metrics::tests::ba_is_not_inverted_and_initial_is_not_stable",
+          "metrics::tests::histograms_include_boundaries_and_infinity",
+          "metrics::tests::incomplete_samples_are_not_measurements",
+          "metrics::tests::low_n_or_unstable_aa_invalidate_comparisons",
+          "metrics::tests::nearest_rank_and_direction",
+          "postgres::tests::pg_reference_decimals_preserve_sign_scale_and_precision",
+          "prepared::tests::catalog_select_reuse_requires_same_snapshot_table_and_oid",
+          "prepared::tests::computed_key_includes_inputs_slots_and_result_shape",
+          "prepared::tests::format_four_cache_checks_every_dimension_except_values",
+          "prepared::tests::key_checks_both_oids_in_order_and_source",
+          "prepared::tests::key_checks_relation_mapping_sql_and_bind_types_but_never_values",
+          "prepared::tests::key_has_a_byte_limit_even_for_multibyte_sql",
+          "prepared::tests::six_oids_preserve_order_and_multiplicity",
+          "prepared::tests::typed_cache_tracks_epoch_join_and_declarations_not_values",
+          "profile::tests::profile_events_keep_the_lab_format_and_are_opt_in",
+          "relational::tests::self_join_uses_occurrence_and_a_later_right_join_extends_the_prefix",
+          "reload::tests::format_three_shutdown_wins_against_a_ready_local_reply_at_deadline",
+          "reload::tests::rejected_and_noop_keep_sessions_and_each_publication_sets_one_deadline",
+          "response::tests::aggregate_decimal38_tokens_are_stable_for_empty_null_negative_and_maximum",
+          "response::tests::attention_always_ends_in_a_single_done_attn",
+          "response::tests::batch_checks_schema_and_discards_only_malformed_token",
+          "response::tests::batch_writes_keep_first_packet_and_utf16_bytes_across_windows",
+          "response::tests::borrowed_schema_checks_utf16_units_and_accepts_equivalent_slices",
+          "response::tests::catalog_rpc_aliases_and_nullable_int_keep_metadata_for_empty_pages",
+          "response::tests::count_result_always_reports_one_row_unless_suppressed",
+          "response::tests::customers_256_matches_fixture_bytes_and_packet_boundaries",
+          "response::tests::empty_result_includes_metadata_and_correct_completion",
+          "response::tests::error_instead_of_success_before_and_after_first_row",
+          "response::tests::first_row_flushed_then_later_rows_coalesce_and_span_packets",
+          "response::tests::invalid_catalog_type_never_reaches_an_empty_result",
+          "response::tests::keyset_pages_match_fixture_bytes_and_packet_boundaries",
+          "response::tests::nocount_still_checks_rows_and_rejects_invalid_bitn_values_atomically",
+          "response::tests::rejects_excess_columns_before_any_output",
+          "response::tests::sales_pages_preserve_metadata_and_bitn_across_packets_and_nocount",
+          "response::tests::supplementary_characters_count_two_units_and_invalid_rows_are_atomic",
+          "response::tests::unnamed_count_and_null_extended_join_have_exact_intn_metadata",
+          "response::tests::write_failure_surfaces_before_requesting_more_rows",
+          "rpc::tests::catalog_keeps_standard_rpc_and_limits_the_alternate_envelope",
+          "rpc::tests::invalid_typed_data_is_rejected_before_compilation",
+          "rpc::tests::malformed_plp_and_surrogates_are_rejected",
+          "rpc::tests::named_procedure_and_plp_chunks",
+          "rpc::tests::optional_at_is_limited_to_sp_executesql_control_names",
+          "rpc::tests::page_rpc_preserves_reversed_names_and_values_for_the_compiler",
+          "rpc::tests::sqlclient_int_and_null_binds_are_matched_by_name",
+          "rpc::tests::sqlclient_rpc_options",
+          "rpc::tests::tedious_rpc_resolves_mixed_arguments_by_name_and_preserves_repeat_reference",
+          "rpc::tests::typed_rpc_preserves_declared_width_null_empty_and_supplementary_characters",
+          "rpc::tests::unsupported_requests_are_rejected_as_a_whole",
+          "rpc::tests::v3::binary_and_text_distinguish_empty_null_and_maximum_values",
+          "rpc::tests::v3::datetime2_days_and_last_tick_are_checked_for_every_supported_scale",
+          "rpc::tests::v3::decimal_thresholds_validate_precision_after_reading_every_magnitude_byte",
+          "rpc::tests::v3::declaration_grammar_distinguishes_scale_from_arguments_and_rejects_ambiguous_types",
+          "rpc::tests::v3::fixed_and_nullable_integer_and_float_tokens_keep_width_and_sign",
+          "rpc::tests::v3::format_three_strictly_limits_parameters_and_consumes_the_last_argument",
+          "rpc::tests::v3::six_tedious_vectors_have_exact_payloads_in_both_directions",
+          "rpc::tests::v3::typed_numbers_and_dates_require_exact_type_and_length_even_when_null",
+          "runner::tests::group_replay_binds_samples_manifest_and_fixture",
+          "sales::tests::both_profiles_preserve_legacy_plans_and_rejections",
+          "sales::tests::canonical_names_and_exact_count_metadata",
+          "sales::tests::only_verified_shapes_and_parameters_reach_sales_plans",
+          "sales::tests::page_schema_and_bind_positions_match_j1_j2",
+          "sales::tests::rej_07_complete_matrix",
+          "sales::tests::session_requires_exact_unparameterized_batch_and_preserves_labels",
+          "stream::count_overflow::format_two_count_overflow_closes_with_only_error_and_failed_done",
+          "stream::tests::cancel_timeout_is_counted_and_session_is_not_reused",
+          "stream::tests::intact_stream_acknowledges_attention_before_close",
+          "stream::tests::malformed_control_never_receives_ack",
+          "stream::tests::pending_first_packet_stops_producer_at_one_window",
+          "stream::tests::profiling_preserves_empty_stream_filled_window_and_late_error",
+          "stream::tests::retiring_partial_packet_cancels_on_deadline_without_appending_done",
+          "stream::tests::stalled_write_attention_closes_without_appending_to_partial_packet",
+          "stream::tests::stalled_write_disconnect_cancels_and_releases_query",
+          "stream::tests::tls_stalled_write_accepts_attention_and_detects_disconnect",
+          "tests::a_single_free_slot_resumes_a_full_window",
+          "tests::admitted_query_finishes_once_during_drain_then_closes",
+          "tests::alias_escaping_preserves_consecutive_and_trailing_quotes",
+          "tests::aliases_must_not_change_ordered_keys",
+          "tests::all_rpc_slots_can_be_bound_in_reverse_order_and_reused",
+          "tests::ascii_and_multibyte_names_use_the_same_utf16_budget",
+          "tests::catalog_normalizes_logical_names_only_and_quotes_physical_components",
+          "tests::configured_login_must_fit_on_the_wire",
+          "tests::constant_top_preserves_short_pages_and_caps_only_oversized_reads",
+          "tests::customer_range_binds_in_expression_order_even_for_nulls",
+          "tests::digest_identifies_the_policy_and_ignores_declaration_order",
+          "tests::directed_relationships_are_versioned_and_order_independent",
+          "tests::disconnected_consumer_stops_pending_reader",
+          "tests::empty_result_predicate",
+          "tests::explicit_null_precedence_and_top_tie_breaker",
+          "tests::explicit_top_still_requires_valid_size_and_order_before_capping",
+          "tests::format_three_requires_an_explicit_legacy_text_exception",
+          "tests::format_two_validates_declared_relationships_and_text_policy",
+          "tests::full_channel_pauses_source_until_the_consumer_reads",
+          "tests::invalid_range_member_rejects_whole_query",
+          "tests::late_error_after_first_row_is_not_success",
+          "tests::literal_and_label",
+          "tests::mapping_applies_even_to_nonprojected_fields",
+          "tests::missing_top_preserves_order_and_reads_one_extra_row",
+          "tests::neither_profile_accepts_unsupported_order_terms",
+          "tests::nocount_is_per_connection_and_session_commands_never_execute_on_pg",
+          "tests::null_order_is_per_key_and_never_rewrites_aliases",
+          "tests::nullable_sort_key_only_filters_when_requested",
+          "tests::only_quoted_aliases_cross_the_boundary",
+          "tests::only_the_complete_tedious_default_batch_is_catalog_initialization",
+          "tests::page_bind_counts_towards_the_same_request_budget",
+          "tests::page_bind_precedes_projection_and_range_parameters",
+          "tests::page_parameter_positions_follow_tsql_even_when_values_match",
+          "tests::page_requires_a_single_unquoted_parameter_and_unambiguous_id_order",
+          "tests::page_size_is_a_typed_bind_checked_on_every_request",
+          "tests::partial_window_delivers_immediately_and_releases_slots_on_drop",
+          "tests::preserves_unicode_null_and_empty_string",
+          "tests::reject_unsupported_before_execution",
+          "tests::reject_unsupported_headers_and_truncated_login",
+          "tests::rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches",
+          "tests::reload_adds_tables_but_never_removes_or_reassigns_a_retired_name",
+          "tests::reload_refuses_incompatible_changes_or_invalid_renames",
+          "tests::reload_stages_changes_without_mutating_live_history",
+          "tests::reordered_join_and_table_declarations_keep_the_canonical_digest_and_epoch",
+          "tests::repeated_rpc_must_rebind_after_null_or_reordered_inputs",
+          "tests::retirement_closes_idle_and_rejects_already_buffered_frames",
+          "tests::reuse_bind_positions_by_name_and_preserve_input_order",
+          "tests::row_limit_rejects_excess_instead_of_truncating",
+          "tests::rpc_filters_null_and_returns_logical_schema",
+          "tests::session_io_counts_idle_timeout_and_truncation_but_not_clean_eof",
+          "tests::session_io_distinguishes_login_denial_from_write_failure",
+          "tests::simulated_count_overflow_fails_the_request_and_closes_the_connection",
+          "tests::source_and_mapping_must_match_the_session_profile",
+          "tests::sql_login_checks_authentication_and_nonoverlapping_fields",
+          "tests::stable_mapping_identities",
+          "tests::supplementary_characters_use_two_utf16_units_each",
+          "tests::tedious_exec_sql_uses_the_catalog_decoder_and_validates_all_headers",
+          "tests::typed_digests_and_reload_track_every_type_argument_and_policy",
+          "tests::typed_mappings_are_opt_in_and_reject_lossy_or_unbounded_pairs",
+          "tests::wide_request_limits_are_checked_before_execution",
+          "tls::tests::missing_identity_is_rejected_without_library_details",
+          "tls::tests::only_explicit_fresh_tls12_suites_can_proceed_to_login",
+          "transaction::tests::cleanup_survives_cancelled_wait_and_failure_prevents_reuse",
+          "transport::tests::only_tls_handshake_records_use_prelogin_framing",
+          "transport::tests::prelogin_requires_complete_options_before_reply",
+          "transport::tests::reject_ambiguous_prelogin_and_mars",
+          "transport::tests::reject_invalid_packet_sizes_and_fragmented_attention",
+          "transport::tests::require_encryption",
+          "transport::tests::split_response",
+          "transport::tests::truncated_packet_is_rejected",
+          "typed_rpc::complete_invalid_rpc_rejects_before_pg_then_typed_null_and_empty_still_execute",
+          "typed_rpc::relational::check_whole_rpc_and_statement_limits_before_entering_executor",
+          "typed_rpc::relational::right_and_full_join_extend_only_the_required_columns_in_sqlbatch",
+          "typed_rpc::relational::set_has_one_slot_and_one_metadata_row_done_sequence_across_both_branches",
+          "typed_rpc::scalar_nocount_is_local_to_sqlbatch_and_rpc_mismatch_never_reaches_pg",
+          "types::tests::checked_values_keep_bytes_utf16_and_float_width_separate",
+          "types::tests::clock_bounds_are_independent_of_epoch_and_timezone",
+          "types::tests::decimal_coefficient_is_bounded_even_at_the_signed_minimum",
+          "types::tests::null_has_a_checked_type_and_legacy_binds_keep_their_shape",
+          "workload::tests::frozen_counts_and_order"
+        ]
+      }
+    ],
+    "doctest": [
+      {
+        "command": "cargo test --locked --workspace --doc",
+        "start": "2026-12-26T14:41:20+00:00",
+        "exit": 0,
+        "seconds": 0.44,
+        "log_sha256": "62df70b712cc754cfe0fdbae4efd2d0fea4fe86bd3e781ad79d2ea200010c95d"
+      }
+    ],
+    "python": [
+      {
+        "command": "python3 -m unittest discover -s tests -v",
+        "start": "2026-12-26T14:41:20+00:00",
+        "exit": 0,
+        "seconds": 0.63,
+        "log_sha256": "99689dbeed764ec856464347e53cf1a60a481d073adecdf7e1595b35c208e7a8",
+        "passed": 70
+      }
+    ],
+    "lint-g5": [
+      {
+        "command": "docker --host=unix:///var/run/docker.sock run --rm --pull=never --network none -i rhysd/actionlint:1.7.9 - < .github/workflows/g5.yml",
+        "start": "2026-12-26T14:41:21+00:00",
+        "exit": 0,
+        "seconds": 2.96,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "lint-g6": [
+      {
+        "command": "docker --host=unix:///var/run/docker.sock run --rm --pull=never --network none -i rhysd/actionlint:1.7.9 - < .github/workflows/g6.yml",
+        "start": "2026-12-26T14:41:24+00:00",
+        "exit": 0,
+        "seconds": 1.77,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "lint-g7": [
+      {
+        "command": "docker --host=unix:///var/run/docker.sock run --rm --pull=never --network none -i rhysd/actionlint:1.7.9 - < .github/workflows/g7.yml",
+        "start": "2026-12-26T14:41:25+00:00",
+        "exit": 0,
+        "seconds": 1.84,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "lint-g8": [
+      {
+        "command": "docker --host=unix:///var/run/docker.sock run --rm --pull=never --network none -i rhysd/actionlint:1.7.9 - < .github/workflows/g8.yml",
+        "start": "2026-12-26T14:41:27+00:00",
+        "exit": 0,
+        "seconds": 1.12,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "lint-gateway": [
+      {
+        "command": "docker --host=unix:///var/run/docker.sock run --rm --pull=never --network none -i rhysd/actionlint:1.7.9 - < .github/workflows/gateway.yml",
+        "start": "2026-12-26T14:41:28+00:00",
+        "exit": 0,
+        "seconds": 1.35,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "release": [
+      {
+        "command": "cargo build --locked --release --bin posql-server --example pg_load --example sales_load --example compiler_sql --example response_bench",
+        "start": "2026-12-26T14:41:30+00:00",
+        "exit": 0,
+        "seconds": 33.82,
+        "log_sha256": "bcbb626a35e9b1129633cbc82fc6075e7657f81a829f3d49a67610f35e31caf4"
+      }
+    ],
+    "restore": [
+      {
+        "command": "dotnet restore --locked-mode tests/clients/dotnet",
+        "start": "2026-12-26T14:42:04+00:00",
+        "exit": 0,
+        "seconds": 1.3,
+        "log_sha256": "40d104602671164ab3958225da3e1c8cabd55f0251d6df6bc911d9d5a24f44ce"
+      }
+    ],
+    "dotnet": [
+      {
+        "command": "dotnet build --no-restore tests/clients/dotnet",
+        "start": "2026-12-26T14:42:05+00:00",
+        "exit": 0,
+        "seconds": 5.46,
+        "log_sha256": "71ea8e44ff8bc6d740d6f09dc95f325b83109c3254bfb0255da442cbd2744167"
+      }
+    ],
+    "client": [
+      {
+        "command": "dotnet build --no-restore -c Release tests/clients/dotnet",
+        "start": "2026-12-26T14:42:10+00:00",
+        "exit": 0,
+        "seconds": 4.75,
+        "log_sha256": "68675493070d8bb3fb67dc40c30a26c4cd9348e7a72663b96fde7a2f15464218"
+      }
+    ],
+    "compile": [
+      {
+        "command": "cargo test --release --locked -p posql-compiler --lib tests::measure_compile -- --ignored --exact --nocapture",
+        "start": "2026-12-26T14:42:15+00:00",
+        "exit": 0,
+        "seconds": 21.35,
+        "log_sha256": "bdcaaac404de3063c9516d2ecf5cc482dcfc3260365a4f2bc77f906820b5ed46"
+      }
+    ],
+    "response": [
+      {
+        "command": "{release}/examples/response_bench",
+        "start": "2026-12-26T14:42:37+00:00",
+        "exit": 0,
+        "seconds": 1.44,
+        "log_sha256": "fc89668aa4d02965ecfb47592c8c28e705c72c6696beffd0cf95957f2ad93635"
+      }
+    ],
+    "response-tls": [
+      {
+        "command": "{release}/examples/response_bench --tls",
+        "start": "2026-12-26T14:42:38+00:00",
+        "exit": 0,
+        "seconds": 0.63,
+        "log_sha256": "284ede87c24054f87782332517f761732313f91c2251e1e5cf5e7aab62c42dfc"
+      }
+    ],
+    "pg": [
+      {
+        "command": "bash .agents/skills/posql-db/scripts/check.sh pg",
+        "start": "2026-12-26T14:42:39+00:00",
+        "exit": 0,
+        "seconds": 9.25,
+        "log_sha256": "4ad0f7d8143dc2e766908cab134c5e43c5c062c94dfa23df2ff3bafe2b856dee"
+      }
+    ],
+    "reference": [
+      {
+        "command": "bash pg-reference (docs/acceptance.md)",
+        "start": "2026-12-26T14:42:48+00:00",
+        "exit": 0,
+        "seconds": 8.39,
+        "log_sha256": "3dcf25937043ea628d49f23b3e743c2232acda5805374932d3ffb712c88c2c43"
+      }
+    ],
+    "smoke": [
+      {
+        "command": "python3 tests/smoke.py",
+        "start": "2026-12-26T14:42:56+00:00",
+        "exit": 0,
+        "seconds": 35.98,
+        "log_sha256": "b1bfad1d9b7a0a53e03a0959e0df6cda7ef82e1a2a87983e868e64dad486024f"
+      }
+    ],
+    "g4": [
+      {
+        "command": "python3 tests/g4.py",
+        "start": "2026-12-26T14:43:32+00:00",
+        "exit": 0,
+        "seconds": 72.71,
+        "log_sha256": "ad1d295c1213d42eed56834d9a1f1803fbe14b425aa9bdd7688bbc24d60fec6b"
+      }
+    ],
+    "default": [
+      {
+        "command": "python3 tests/load.py > {out}/legacy/load-default.json",
+        "start": "2026-12-26T14:44:45+00:00",
+        "exit": 1,
+        "seconds": 115.12,
+        "log_sha256": "5721f6d43497a5686969d759ce1908c1d3636b990c848af64df8a24094353803"
+      },
+      {
+        "command": "python3 tests/load.py > {out}/legacy/load-default.json",
+        "start": "2026-12-26T14:47:31+00:00",
+        "exit": 0,
+        "seconds": 107.35,
+        "log_sha256": "63938f83976b22216c5cf29ecdced0cda92c8c1a7477b20c060713e59ce84dce"
+      }
+    ],
+    "ci": [
+      {
+        "command": "python3 tests/load.py --warmup 3 --duration 8 > {out}/legacy/load-ci.json",
+        "start": "2026-12-26T14:49:18+00:00",
+        "exit": 0,
+        "seconds": 215.49,
+        "log_sha256": "b6e60483803b3a2bcc1d84eafc84d6d85798947ded3378d10752086ccac350b0"
+      }
+    ],
+    "compiler-sql": [
+      {
+        "command": "python3 tests/g81_sql.py --binary {release}/examples/compiler_sql --out {out}/plans/compiler-sql.json",
+        "start": "2026-12-26T14:52:54+00:00",
+        "exit": 0,
+        "seconds": 0.08,
+        "log_sha256": "8de3088067be450b0464767b1bcf685f099b672f389578413598859a243415a9"
+      }
+    ],
+    "direct-sql": [
+      {
+        "command": "python3 tests/g81_pg.py --out {out}/plans --direct-only --pg-load {release}/examples/pg_load --sales-load {release}/examples/sales_load",
+        "start": "2026-12-26T14:52:54+00:00",
+        "exit": 0,
+        "seconds": 0.13,
+        "log_sha256": "d37e5a0faff18ad7005273bb518e9bb4c366dea2720a12b55108eb21988a27dc"
+      }
+    ],
+    "g5-lab": [
+      {
+        "command": "python3 tests/g5_lab.py --g4 {g4} --out {out}/legacy/g5-lab.json",
+        "start": "2026-12-26T14:52:54+00:00",
+        "exit": 0,
+        "seconds": 54.29,
+        "log_sha256": "489ded904b6219c1b0267c61663d520dee349787a5fb7ecf2e6fc289898c12aa"
+      }
+    ],
+    "g5-probe": [
+      {
+        "command": "python3 tests/g5_load.py probe --g4 {g4} --out {out}/extra/g5-probe",
+        "start": "2026-12-26T14:53:48+00:00",
+        "exit": 0,
+        "seconds": 60.25,
+        "log_sha256": "b57559627c60cda228f8556308e1d4ca3efd8eed31f1ec16516de5843aa5ce51"
+      }
+    ],
+    "g6-lab": [
+      {
+        "command": "python3 tests/g6_lab.py --g5 {g5} --out {out}/legacy/lab.json",
+        "start": "2026-12-26T14:54:49+00:00",
+        "exit": 0,
+        "seconds": 50.5,
+        "log_sha256": "b40460392d28648cca1a62b067ee79df3e74a0c13e8f0bf5ee05855eba5058b9"
+      }
+    ],
+    "g6-probe": [
+      {
+        "command": "python3 tests/g6_load.py probe --g5 {g5} --out {out}/extra/g6-probe",
+        "start": "2026-12-26T14:55:39+00:00",
+        "exit": 0,
+        "seconds": 23.91,
+        "log_sha256": "cc7e9ff53ef27d7617c3939683ea81653edcb1f917936064f61ed44d861648c9"
+      }
+    ],
+    "g6-quick": [
+      {
+        "command": "python3 tests/g6_load.py quick --g5 {g5} --out {out}/extra/g6-quick",
+        "start": "2026-12-26T14:56:03+00:00",
+        "exit": 0,
+        "seconds": 48.66,
+        "log_sha256": "624fef81cf0e5d74d880cc5c8944875777ee16d487d45b952f2f5205e3eb93a2"
+      }
+    ],
+    "g7-lab": [
+      {
+        "command": "python3 tests/g7_lab.py --g6 {g6} --out {out}/lab.json",
+        "start": "2026-12-26T14:56:52+00:00",
+        "exit": 0,
+        "seconds": 72.93,
+        "log_sha256": "376c43689151b0249f6fe88d3278bcfd62589038c30f95a920db8424239c134b"
+      }
+    ],
+    "g7-functional-quick": [
+      {
+        "command": "python3 tests/g7_lab.py --quick",
+        "start": "2026-12-26T14:58:05+00:00",
+        "exit": 0,
+        "seconds": 31.16,
+        "log_sha256": "1efb5dc23c89600d253e8c98691027dd276330c5e0fa944a4be67f15d40117c2"
+      }
+    ],
+    "g7-probe": [
+      {
+        "command": "python3 tests/g7_load.py probe --g6 {g6} --out {out}/extra/g7-probe",
+        "start": "2026-12-26T14:58:36+00:00",
+        "exit": 0,
+        "seconds": 18.55,
+        "log_sha256": "877f67fab2da18f5b525e2cf64d7f0d8a9c52c0c57f574fca05d100b89876890"
+      }
+    ],
+    "g7-quick": [
+      {
+        "command": "python3 tests/g7_load.py quick --g6 {g6} --out {out}/extra/g7-quick",
+        "start": "2026-12-26T14:58:55+00:00",
+        "exit": 0,
+        "seconds": 46.98,
+        "log_sha256": "2be3875c0888e0b887c66c379fbd6cf786c374b045d594bcbd9e7c3ae8cb6681"
+      }
+    ],
+    "diagnose": [
+      {
+        "command": "python3 tests/g7_diagnose.py --baseline {old} --out {out}/diagnosis/legacy.json",
+        "start": "2026-12-26T14:59:42+00:00",
+        "exit": 0,
+        "seconds": 202.67,
+        "log_sha256": "372969d8bf990414b2af59ee9937e88e73af1cfbf902eea68184af663e9e891d"
+      }
+    ],
+    "profile-before": [
+      {
+        "command": "python3 tests/g7_diagnose.py --g81 --baseline {g7} --candidate {g8} --out {out}/diagnosis/g7-g8.json",
+        "start": "2026-12-26T15:03:04+00:00",
+        "exit": 0,
+        "seconds": 155.05,
+        "log_sha256": "04c329f73c39e2084c03019232c922ea85db6d4df65b4e8eddc28f14e159624a"
+      }
+    ],
+    "profile-after": [
+      {
+        "command": "python3 tests/g7_diagnose.py --g81 --baseline {g8} --out {out}/diagnosis/pg.json",
+        "start": "2026-12-26T15:05:39+00:00",
+        "exit": 0,
+        "seconds": 157.34,
+        "log_sha256": "9aead21f9be2f72aab75c0b7972fd0062627aeb4dc4f6780c88ac3e176df6a0b"
+      }
+    ],
+    "customers": [
+      {
+        "command": "python3 tests/g6_pg.py --out {out}/plans/customers.json",
+        "start": "2026-12-26T15:08:17+00:00",
+        "exit": 0,
+        "seconds": 18.4,
+        "log_sha256": "353be9d1e2c6574e794ed27dccb21d3acac4d216b1d22dbcdb84c82a3d675fd0"
+      }
+    ],
+    "sales-l": [
+      {
+        "command": "python3 tests/g7_pg.py --out {out}/plans/sales-l.json",
+        "start": "2026-12-26T15:08:35+00:00",
+        "exit": 0,
+        "seconds": 24.5,
+        "log_sha256": "d6c5aa62aeed98d34c291e04f9e46888457558ffd6c9ab6505cfe36f3d4c2a82"
+      }
+    ],
+    "million": [
+      {
+        "command": "python3 tests/g7_pg.py --million --baseline {g7src} --baseline-target {g7target} --out {out}/plans",
+        "start": "2026-12-26T15:09:00+00:00",
+        "exit": 0,
+        "seconds": 22.48,
+        "log_sha256": "e68904f2ebe22ed0cb834146cb05ca20836a1b016284e8df8d8842b2a770e8db"
+      }
+    ],
+    "limits": [
+      {
+        "command": "python3 tests/g81_pg.py --out {out}/plans --baseline-target {g8target}",
+        "start": "2026-12-26T15:09:22+00:00",
+        "exit": 0,
+        "seconds": 36.02,
+        "log_sha256": "5accd8c2aa62f238e6483ce045dd1391b92858d93f127566bed85601e3a29fc5"
+      }
+    ],
+    "g8-quick": [
+      {
+        "command": "python3 tests/g8_lab.py --quick",
+        "start": "2026-12-26T15:09:58+00:00",
+        "exit": 0,
+        "seconds": 40.15,
+        "log_sha256": "5201b3cc6d3e9df7412303cde02c45744f7c6115143eaea7c2dc36469facc362"
+      }
+    ],
+    "g8-lab": [
+      {
+        "command": "python3 tests/g8_lab.py --g7 {g7} --out {out}/functional",
+        "start": "2026-12-26T15:10:38+00:00",
+        "exit": 0,
+        "seconds": 49.03,
+        "log_sha256": "745e56e39686e063193b8112e83f5598cca4093cd65ffc8834064acd86b0d9cc"
+      }
+    ],
+    "g81-lab": [
+      {
+        "command": "python3 tests/g81_lab.py --g7 {g7} --out {out}",
+        "start": "2026-12-26T15:11:27+00:00",
+        "exit": 0,
+        "seconds": 36.59,
+        "log_sha256": "4f8c8efc86cff3fe596ae9d43db4de0b8e267382104127e002e688d2c9e258a3"
+      }
+    ],
+    "quick": [
+      {
+        "command": "python3 tests/g8_load.py quick --g7 {g7} --out {out}/quick",
+        "start": "2026-12-26T15:12:04+00:00",
+        "exit": 0,
+        "seconds": 137.78,
+        "log_sha256": "3e9cfcc26c341fac60ce99a3b67d5e19bda195c7c21138d39e9b24b8100dfd03"
+      }
+    ],
+    "source-build": [
+      {
+        "command": "docker --host=unix:///var/run/docker.sock build --secret id=cargo_ca,src={ca} --build-arg REVISION={revision} --progress=plain -t posql:g81 .",
+        "start": "2026-12-26T15:14:22+00:00",
+        "exit": 0,
+        "seconds": 53.23,
+        "log_sha256": "5afcdad38de5f5b3b3c2403f50f94755358d793ca9350aaa751f88a38ef6a716"
+      }
+    ],
+    "source-image": [
+      {
+        "command": "python3 deploy/check-image.py posql:g81 --revision {revision}",
+        "start": "2026-12-26T15:15:15+00:00",
+        "exit": 0,
+        "seconds": 0.91,
+        "log_sha256": "3c21d091b65a834708fc9a6448b7c6796af6a426160192a407136ebb66f035fc"
+      }
+    ],
+    "source-customers": [
+      {
+        "command": "python3 tests/g4_image.py posql:g81 --tls-out {out}/functional/source-customers.json",
+        "start": "2026-12-26T15:15:16+00:00",
+        "exit": 0,
+        "seconds": 12.24,
+        "log_sha256": "93004c30eeb1731e4b77de165d393a1a10e851478560037c31eaa2fe74686411"
+      }
+    ],
+    "source-sales": [
+      {
+        "command": "python3 tests/g4_image.py posql:g81 --sales --tls-out {out}/functional/source-sales.json",
+        "start": "2026-12-26T15:15:28+00:00",
+        "exit": 0,
+        "seconds": 15.44,
+        "log_sha256": "7b9b519d8bfe7b495e874b906c2ad15700cb90cb496144ae76e3951f77af4dac"
+      }
+    ],
+    "offline-build": [
+      {
+        "command": "sh deploy/build-local.sh posql:g81-offline",
+        "start": "2026-12-26T15:15:44+00:00",
+        "exit": 0,
+        "seconds": 0.51,
+        "log_sha256": "708bbdece3340d2adada40aa5df603222f653a0d881ebc785dbc30fa95274fc5"
+      }
+    ],
+    "offline-image": [
+      {
+        "command": "python3 deploy/check-image.py posql:g81-offline",
+        "start": "2026-12-26T15:15:44+00:00",
+        "exit": 0,
+        "seconds": 0.83,
+        "log_sha256": "0a1be0a9d1db4557142435caf49f425519af93394d2056c04834e0a4b7adc0be"
+      }
+    ],
+    "offline-customers": [
+      {
+        "command": "python3 tests/g4_image.py posql:g81-offline --tls-out {out}/functional/offline-customers.json",
+        "start": "2026-12-26T15:15:45+00:00",
+        "exit": 0,
+        "seconds": 16.02,
+        "log_sha256": "84932105af0f3ba6dfc4130bb29f7a024180cf05c5fd012297a79f4870eb8407"
+      }
+    ],
+    "offline-sales": [
+      {
+        "command": "python3 tests/g4_image.py posql:g81-offline --sales --tls-out {out}/functional/offline-sales.json",
+        "start": "2026-12-26T15:16:01+00:00",
+        "exit": 0,
+        "seconds": 15.67,
+        "log_sha256": "7ece461608ae69356521f549d5c4155e7ec96bdf05553920d504808736fe7dfe"
+      }
+    ]
+  },
+  "ignored": {
+    "postgres_stalled_tls": "g4",
+    "postgres_stalled_page": "g4",
+    "postgres_stalled_join": "g7-lab",
+    "postgres_sales": "sales-l",
+    "postgres_sales_million": "million",
+    "postgres_customer_limits": "limits",
+    "postgres_pages": "customers",
+    "measure_compile": "compile"
+  }
+}

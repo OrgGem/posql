@@ -29,6 +29,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Bàn giao G9.4
 
+**Bản ghép `4183949`.** [Chức năng đạt trong lab, BENCH-94 còn mở](../g9.4/results.md). Chủ trì chẩn đoán R16 và R17 trên L, tách chi phí quét PG, chờ hàng và truyền kết quả. Không chỉnh timeout để làm mất cảnh báo.
+
 **26-12-2026 · Đã kiểm adapter trên PostgreSQL 17.12 qua TLS.** Nhánh `g94/c-postgres` từ `plan/g9.4@d29c78c`. Các thay đổi chính của C tại `1d09470`, `661d02d`, `521d408`, `5c45992` và `f5c8b47`. D tích hợp đường đọc Rust trực tiếp tại `a344031`. Bộ chẩn đoán riêng ở `8eea783`. [Giới hạn](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [CHG-011](../coordination.md#chg-011) · [ADR 0010](../decisions/0010-g94.md) · [Nghiệm thu](../g9.4/acceptance.md).
 
 | Mã và ca | Đã kiểm và phần bàn giao |
