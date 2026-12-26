@@ -1,13 +1,14 @@
 //! Opt-in sales-v2 grammar. Only the two checked projections below can name Orders.
 use super::{
-    Binder, INVALID_PARAM, Limit, MAX_PAGE_SIZE, Result, Scalar, UNSUPPORTED, integer, mapped_table,
+    Binder, INVALID_PARAM, Limit, MAX_PAGE_SIZE, Result, Scalar, UNSUPPORTED, function, integer,
+    mapped_table,
 };
 use posql_core::{Column, Kind, QueryPlan, SALES_MAPPING_VERSION, SessionCommand, Source};
 use sqlparser::{
     ast::{
-        BinaryOperator, Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgumentList,
-        FunctionArguments, Ident, Join, JoinConstraint, JoinOperator, ObjectNamePart, OrderBy,
-        OrderByKind, OrderBySort, Query, Select, SelectItem, TableWithJoins, TopQuantity,
+        BinaryOperator, Expr, FunctionArg, FunctionArgExpr, Ident, Join, JoinConstraint,
+        JoinOperator, OrderBy, OrderByKind, OrderBySort, Query, Select, SelectItem, TableWithJoins,
+        TopQuantity,
     },
     tokenizer::{Token, TokenWithSpan, Whitespace},
 };
@@ -114,36 +115,6 @@ fn projection<'a>(item: &'a SelectItem, name: &str) -> Result<&'a Expr> {
         SelectItem::ExprWithAlias { expr, alias } if ident(alias, name) => Ok(expr),
         _ => Err(UNSUPPORTED),
     }
-}
-
-/// COUNT and ISNULL have different argument lists but neither admits modifiers.
-fn function<'a>(expr: &'a Expr, expected: &str) -> Result<&'a [FunctionArg]> {
-    let Expr::Function(Function {
-        name,
-        uses_odbc_syntax: false,
-        parameters: FunctionArguments::None,
-        args:
-            FunctionArguments::List(FunctionArgumentList {
-                duplicate_treatment: None,
-                args,
-                clauses,
-            }),
-        within_group,
-        filter: None,
-        null_treatment: None,
-        over: None,
-    }) = expr
-    else {
-        return Err(UNSUPPORTED);
-    };
-    if !matches!(name.0.as_slice(), [ObjectNamePart::Identifier(id)]
-        if id.quote_style.is_none() && id.value.eq_ignore_ascii_case(expected))
-        || !clauses.is_empty()
-        || !within_group.is_empty()
-    {
-        return Err(UNSUPPORTED);
-    }
-    Ok(args)
 }
 
 fn check_order(order: Option<&OrderBy>) -> Result<()> {

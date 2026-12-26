@@ -7,7 +7,10 @@ mod tests;
 
 use super::{Result, UNSUPPORTED, parse, request_tokens};
 use posql_catalog::{CatalogSnapshot, MappedColumn, Table};
-use posql_core::{CATALOG_MAPPING_VERSION, Column, MAX_ROWS, QueryPlan, Source};
+use posql_core::{
+    BindValue, CATALOG_MAPPING_VERSION, CatalogJoin, CatalogPlan, Column, Kind, MAX_ROWS,
+    OutputOrigin, QueryPlan, Source,
+};
 use sqlparser::{
     ast::Statement,
     keywords::Keyword,
@@ -21,13 +24,40 @@ pub fn compile_catalog(
     sql: &str,
     params: &[(String, Option<i32>)],
 ) -> Result<QueryPlan> {
-    let mut tokens = request_tokens(sql, params)?;
+    let tokens = request_tokens(sql, params)?;
+    let inputs: Vec<_> = params
+        .iter()
+        .map(|(name, value)| (name.clone(), BindValue::Int(*value)))
+        .collect();
+    compile(catalog, tokens, &inputs)
+}
+
+/// Format 2 binds are typed even for NULL. Format 1 remains integer-only.
+pub fn compile_catalog_typed(
+    catalog: &CatalogSnapshot,
+    sql: &str,
+    params: &[(String, BindValue)],
+) -> Result<QueryPlan> {
+    if catalog.format() != 2 {
+        return Err(UNSUPPORTED);
+    }
+    compile(catalog, request_tokens(sql, params)?, params)
+}
+
+fn compile(
+    catalog: &CatalogSnapshot,
+    mut tokens: Vec<TokenWithSpan>,
+    params: &[(String, BindValue)],
+) -> Result<QueryPlan> {
+    if params.iter().any(|(_, v)| !v.valid()) {
+        return Err("Invalid catalog parameter");
+    }
     normalize_fetch(&mut tokens)?;
     let statements = parse(tokens)?;
     let [Statement::Query(query)] = statements.as_slice() else {
         return Err(UNSUPPORTED);
     };
-    Ok(resolve::resolve(catalog, query, params)?.emit())
+    resolve::resolve(catalog, query, params)?.emit()
 }
 
 // sqlparser 0.64 parses FETCH quantities with parse_value rather than
@@ -81,15 +111,35 @@ fn normalize_fetch(tokens: &mut [TokenWithSpan]) -> Result<()> {
 struct ResolvedPlan<'a> {
     table: &'a Table,
     digest: [u8; 32],
+    epoch: Option<u64>,
+    join: Option<ResolvedJoin<'a>>,
     projection: Vec<Projection<'a>>,
     predicates: Vec<Predicate<'a>>,
     order: Vec<OrderKey<'a>>,
     page: Option<Page>,
-    params: Vec<Option<i32>>,
+    params: Vec<BindValue>,
+}
+
+struct ResolvedJoin<'a> {
+    right: &'a Table,
+    from: &'a MappedColumn,
+    to: &'a MappedColumn,
+    left: bool,
+}
+
+#[derive(Clone, Copy)]
+struct FieldRef<'a> {
+    occurrence: u8,
+    column: &'a MappedColumn,
+}
+
+enum Output<'a> {
+    Mapped(FieldRef<'a>),
+    CountStar,
 }
 
 struct Projection<'a> {
-    column: &'a MappedColumn,
+    output: Output<'a>,
     label: String,
 }
 
@@ -99,20 +149,21 @@ struct OrderKey<'a> {
 }
 
 struct Page {
-    take: IntSlot,
-    skip: Option<IntSlot>,
+    take: Slot,
+    skip: Option<Slot>,
 }
 
-// Both int literals and declared RPC parameters are bound as INT4.
+// One-based PG position, assigned on first use in T-SQL.
 #[derive(Clone, Copy)]
-struct IntSlot(usize);
+struct Slot(usize);
 
 enum Integer<'a> {
     Column(&'a MappedColumn),
-    Bind(IntSlot),
+    Bind(Slot),
 }
 
 enum Predicate<'a> {
+    TextEqual(&'a MappedColumn, Slot),
     Compare(Integer<'a>, Comparison, Integer<'a>),
     Null {
         column: &'a MappedColumn,
@@ -141,6 +192,9 @@ impl Integer<'_> {
 impl Predicate<'_> {
     fn emit(&self, sql: &mut String) {
         match self {
+            Self::TextEqual(column, slot) => {
+                write!(sql, r#"(pg_catalog.rtrim(t0.{}::text, ' ') COLLATE pg_catalog."C") = (pg_catalog.rtrim(${}::text, ' ') COLLATE pg_catalog."C")"#, column.quoted(),slot.0).unwrap();
+            }
             Self::Compare(lhs, op, rhs) => {
                 lhs.emit(sql);
                 sql.push_str(match op {
@@ -162,21 +216,56 @@ impl Predicate<'_> {
 }
 
 impl ResolvedPlan<'_> {
-    fn emit(self) -> QueryPlan {
+    fn emit(self) -> Result<QueryPlan> {
         let mut sql = String::from("SELECT ");
         let mut columns = Vec::with_capacity(self.projection.len());
+        let mut outputs = Vec::with_capacity(self.projection.len());
         for (i, p) in self.projection.into_iter().enumerate() {
             if i != 0 {
                 sql.push_str(", ");
             }
-            write!(sql, r#"t0.{} AS "v{i}""#, p.column.quoted()).unwrap();
+            let (kind, nullable) = match p.output {
+                Output::Mapped(FieldRef { occurrence, column }) => {
+                    write!(sql, "t{occurrence}.{}", column.quoted()).unwrap();
+                    outputs.push(OutputOrigin::Mapped {
+                        occurrence,
+                        column_id: column.id,
+                    });
+                    let null_extended =
+                        occurrence == 1 && self.join.as_ref().is_some_and(|j| j.left);
+                    (column.kind, column.nullable || null_extended)
+                }
+                Output::CountStar => {
+                    sql.push_str("count(*)::integer");
+                    outputs.push(OutputOrigin::CountStar);
+                    (Kind::Int, true)
+                }
+            };
+            write!(sql, r#" AS "v{i}""#).unwrap();
             columns.push(Column {
                 name: p.label,
-                kind: p.column.kind,
-                nullable: p.column.nullable,
+                kind,
+                nullable,
             });
         }
         write!(sql, " FROM ONLY {} AS t0", self.table.quoted()).unwrap();
+        let join = self.join.map(|j| {
+            let kind = if j.left { "LEFT" } else { "INNER" };
+            write!(
+                sql,
+                " {kind} JOIN ONLY {} AS t1 ON t0.{} = t1.{}",
+                j.right.quoted(),
+                j.from.quoted(),
+                j.to.quoted()
+            )
+            .unwrap();
+            CatalogJoin {
+                table_id: j.right.id,
+                from_column: j.from.id,
+                to_column: j.to.id,
+                left: j.left,
+            }
+        });
         for (i, pred) in self.predicates.iter().enumerate() {
             sql.push_str(if i == 0 { " WHERE " } else { " AND " });
             pred.emit(&mut sql);
@@ -198,20 +287,42 @@ impl ResolvedPlan<'_> {
             if let Some(skip) = page.skip {
                 write!(sql, " OFFSET ${}::integer", skip.0).unwrap();
             }
-        } else {
+        } else if outputs != [OutputOrigin::CountStar] {
             // One extra row lets the executor report overflow to the client.
             write!(sql, " LIMIT {}", MAX_ROWS + 1).unwrap();
         }
-        QueryPlan {
-            catalog: None,
+        let (params, catalog) = match self.epoch {
+            Some(epoch) => (
+                Vec::new(),
+                Some(Box::new(CatalogPlan {
+                    epoch,
+                    join,
+                    params: self.params,
+                    outputs,
+                })),
+            ),
+            None => {
+                let ints = self
+                    .params
+                    .into_iter()
+                    .map(|p| match p {
+                        BindValue::Int(n) => Ok(n),
+                        _ => Err(UNSUPPORTED),
+                    })
+                    .collect::<Result<_>>()?;
+                (ints, None)
+            }
+        };
+        Ok(QueryPlan {
+            catalog,
             source: Source::Catalog {
                 table_id: self.table.id,
                 digest: self.digest,
             },
             mapping_version: CATALOG_MAPPING_VERSION,
             sql,
-            params: self.params,
+            params,
             columns,
-        }
+        })
     }
 }

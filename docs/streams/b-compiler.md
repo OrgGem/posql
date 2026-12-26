@@ -21,27 +21,28 @@
 | B8 | Đạt ORD và DATA trên `b5d0933` | CHG-006, khóa chính C xác minh, mẫu G6/G7 | [G8](../g8.md) · Bỏ chỉ định vị trí NULL trên hai khóa chính, giữ thứ tự SortKey | ORD-08, DATA-08, PLAN-08 |
 | B81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hằng chung do D giữ, ca biên của C | [G8.1](../g8.1.md) · Giới hạn số hàng PG trả về cho Customers và đối chiếu SQL trong PERF-08 | LIMIT-81, ORD-08, DATA-08, PROOF-81, PERF-08 |
 | B91 | Đã kiểm bản ghép `4271fb7` | [Catalog](../decisions/0006-catalog.md), [kế hoạch đã phân giải](../decisions/0007-resolved-plan.md) | Một bảng bất kỳ, bí danh, so sánh int, phân trang theo khóa, metadata ngay cả khi rỗng | R01–R03 và Regions |
-| B92.1–B92.4 | Đã lập kế hoạch | [ADR 0008](../decisions/0008-g92.md), hợp đồng Rust của D và mẫu truy vấn do client sinh | Bind có kiểu, so sánh chuỗi theo chính sách, COUNT, JOIN và kiểm thay đổi catalog | [R01–R06 và nạp nóng](../g9.2/acceptance.md) |
+| B92.1–B92.4 | Đã kiểm riêng hai crate Rust | [ADR 0008](../decisions/0008-g92.md), hợp đồng Rust của D và mẫu truy vấn do client sinh | Bind có kiểu, so sánh chuỗi theo chính sách, COUNT, JOIN và kiểm thay đổi catalog | [R01–R06 và nạp nóng](../g9.2/acceptance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.2
 
-**[Kế hoạch bốn luồng](../g9.2.md) · Chưa triển khai.** B phụ trách catalog và compiler trong Rust. Mốc đối chiếu là [G9.1](../g9/results.md). Giữ hai hồ sơ cũ, các giới hạn tài nguyên và tập từ chối ngoài phạm vi. PERF-08 tiếp tục hoãn. Staging mở 0/11.
+**[Kế hoạch bốn luồng](../g9.2.md) · Đã triển khai và kiểm riêng luồng B ngày 26-12-2026.** B giao A, C và D [cấu hình format 2](../../crates/posql-catalog/src/lab-v2.toml) cùng bộ phân giải Rust. Digest chuẩn của snapshot là `ffa9e000efb0a58b1ee9099fcda1bfb3ab424b20184f8564590b5117fb400eb4`. Digest này được tính trên cấu trúc đã chuẩn hóa, còn manifest của D băm trực tiếp nội dung tệp. Mốc đối chiếu là [G9.1](../g9/results.md). Giữ hai hồ sơ cũ, các giới hạn tài nguyên và tập từ chối ngoài phạm vi. PERF-08 tiếp tục hoãn. Staging mở 0/11.
 
-### B92.1 · Ngày 1–2 · Chốt kiểu dữ liệu và nguồn kết quả
+### B92.1 · Kiểu dữ liệu và nguồn kết quả
 
-- D chốt `BindValue::Int(Option<i32>)` và `BindValue::NVarChar { units, value: Option<String> }` trong [posql-core](../../crates/posql-core/src/lib.rs). A giao tên tham số, độ dài khai báo theo đơn vị UTF-16 và giá trị đã giải mã, kể cả NULL có kiểu. D giao lệnh thực từ EF Core, Dapper và Tedious trên fixture tổng hợp.
+- D cung cấp `BindValue::Int(Option<i32>)` và `BindValue::NVarChar { units, value: Option<String> }` trong [posql-core](../../crates/posql-core/src/lib.rs). A giao tên tham số, độ dài khai báo theo đơn vị UTF-16 và giá trị đã giải mã, kể cả NULL có kiểu. D giao lệnh thực từ EF Core, Dapper và Tedious trên fixture tổng hợp.
+- A gọi `compile_catalog_typed` cho format 2. Kết quả chứa `QueryPlan.catalog = Some(...)` với epoch, JOIN tùy chọn, bind có kiểu và nguồn từng cột. Danh sách `QueryPlan.params` để trống. Format 1 giữ `compile_catalog` và danh sách bind int cũ.
 - B điều chỉnh `Bindings` và `Scope` trong [resolve.rs](../../crates/posql-compiler/src/catalog/resolve.rs) cùng `ResolvedPlan` trong [catalog.rs](../../crates/posql-compiler/src/catalog.rs). Gán vị trí bind theo lần đầu xuất hiện trong T-SQL. Tham số lặp giữ nguyên vị trí và kiểu. Giữ các nguồn theo thứ tự xuất hiện để phân biệt trái, phải. C lập thứ tự khóa riêng theo tên vật lý.
 - **Bàn giao.** A nhận nhãn, kiểu và cờ NULL theo vị trí đầu ra. C nhận thứ tự và kiểu bind, ID nguồn, ID cột gốc hoặc dấu hiệu kết quả tính toán. D nhận mẫu kế hoạch của R01–R03 và ca trộn int với chuỗi, đổi thứ tự khai báo, khai báo thiếu, thừa, trùng hoặc dùng chuỗi làm số lượng TOP. Sai phạm vi phải dừng trước PG.
 
-### B92.2 · Ngày 3–5 · R04 và chính sách chuỗi
+### B92.2 · R04 và chính sách chuỗi
 
-- Sau B92.1, bổ sung `text_ops = "eq_cs_as_space"` cho cột văn bản được duyệt trong [posql-catalog](../../crates/posql-catalog/src/lib.rs). Khai báo chính sách mới ở cấu hình khởi động G9.2 format 2 và đưa vào mã băm chuẩn. Giữ `project` chỉ cho phép chiếu cột. D giữ riêng cấu hình G9.1 để đối chiếu.
+- B đã thêm `text_ops = "eq_cs_as_space"` cho cột văn bản được duyệt trong [posql-catalog](../../crates/posql-catalog/src/lib.rs). Khai báo chính sách mới ở cấu hình khởi động G9.2 format 2 và đưa vào mã băm chuẩn. Giữ `project` chỉ cho phép chiếu cột. D giữ riêng cấu hình G9.1 để đối chiếu.
 - Với cột được phép, nhận `=` với bind `nvarchar(n)` có `1 ≤ n ≤ 4000` và `IS [NOT] NULL`. Kiểm cả độ dài giá trị theo UTF-16. Không ép bind về độ dài cột gây cắt chuỗi. B phát `pg_catalog.rtrim(…::text, ' ') COLLATE pg_catalog."C"` trên cả hai vế của phép bằng. Chỉ bỏ U+0020 ở cuối khi so sánh. Giữ dữ liệu chiếu nguyên gốc, phân biệt hoa thường, dấu, dạng Unicode và khoảng trắng khác. Chưa mở LIKE, so thứ tự hoặc sắp xếp chuỗi.
 - **Bàn giao.** A và C nhận ví dụ NULL có kiểu, chuỗi rỗng, độ dài sát biên và vượt biên. D kiểm `Name = @name` với bind NULL không khớp hàng nào, còn `Name IS NULL` lấy đúng hàng NULL. Đối chiếu SQL thật khi LINQ tự đổi dạng lọc. Kiểm thêm `Huế`, `HUẾ`, `Hue`, dấu cách cuối, tab, ký tự ngoài BMP và cột chỉ có quyền chiếu.
 
-### B92.3 · Ngày 6–8 · R05 đếm hàng và R06 nối hai bảng
+### B92.3 · R05 đếm hàng và R06 nối hai bảng
 
 Khai báo quan hệ tại lúc khởi động bằng `[[joins]]`, với `from = [10, 103]` chỉ `Customers.RegionId` và `to = [20, 201]` chỉ `Regions.Id`. Mỗi cặp gồm ID bảng và ID cột. B kiểm ID, kiểu và khóa đích theo catalog, đưa quan hệ vào mã băm chuẩn. C xác minh FK trên PostgreSQL. Không suy diễn quan hệ từ tên cột.
 
@@ -60,15 +61,21 @@ WHERE c.Id <= @max
 ORDER BY c.Id
 ```
 
-### B92.4 · Ngày 9–11 · Kiểm tương thích khi nạp nóng
+Trong mẫu này, C nhận `CatalogJoin { table_id: 20, from_column: 103, to_column: 201, left: true }`. Các cặp `(occurrence, column_id)` lần lượt là `(0,101)`, `(1,201)`, `(1,202)`, `(1,203)`. `@max` dùng `$1::integer`. Chỉ cho lọc và sắp trên cột int bên trái. Không phân trang trên JOIN. R05 dùng `OutputOrigin::CountStar` và bỏ `LIMIT 1001`. R04 dùng `$1::text` nếu `@name` là tham số đầu tiên.
+
+### B92.4 · Kiểm tương thích khi nạp nóng
+
+- [`CatalogSnapshot::reload`](../../crates/posql-catalog/src/reload.rs) chỉ tạo ứng viên format 2. Epoch khi khởi động là 1. Đổi tên bảng dùng `rename_from = ["dbo", "Customers"]` trong bảng. Đổi tên cột dùng `rename_from = "Name"` trong mô tả cột. Tên cũ phải khớp chính xác. Có thể bỏ dấu đổi tên ở tệp tiếp theo mà không đổi digest. Lịch sử giữ tối đa 16.384 tên đã rút trong tiến trình, gồm tên bảng theo schema và tên cột theo ID bảng. Khi đạt giới hạn, từ chối đổi thêm tên. Khởi động lại chỉ khôi phục các dấu đổi tên trong tệp.
 
 - A bật nạp lại qua SIGHUP theo lựa chọn vận hành. B so bản đề xuất với snapshot đang dùng theo ID ổn định và mã băm chuẩn. Chỉ cho thêm bảng hoặc cột được duyệt trong cùng role, hoặc đổi tên logic với `rename_from` khớp tên cũ và giữ ID. Từ chối xóa, tái cấp tên hoặc ID, đổi đích vật lý, kiểu, tính nullable, khóa, quyền, chính sách chuỗi hoặc quan hệ JOIN. Hoán vị khai báo giữ nguyên mã băm thì giữ nguyên epoch.
 - B giao A kết quả không đổi, từ chối hoặc ứng viên hợp lệ. C xác minh toàn bộ ứng viên trong giao dịch đọc. A chỉ công bố sau khi C xác nhận COMMIT, tăng epoch trong phạm vi tiến trình và xử lý phiên cũ theo ADR. Lỗi đọc tệp, phân giải hoặc xác minh phải giữ snapshot cũ. Không tái sử dụng quyết định về quyền khi chạy lệnh mới.
 - D kiểm thêm bảng, đổi tên hợp lệ, sai `rename_from`, tái cấp tên sau nhiều lượt đổi, trùng tên sau chuẩn hóa, đổi kiểu, nạp lặp và nạp lỗi giữa lúc có phiên đang đọc. Mỗi truy vấn phải gắn với đúng một phiên bản từ lúc phân giải tới lúc trả hàng cuối. Khi cần quay về cấu hình không tương thích, dừng nhận phiên mới, rút phiên cũ và khởi động lại với cấu hình đã kiểm.
 
-### Ngày 12–14 · Xác nhận bản ghép
+### Kiểm thử và điểm bàn giao
 
-B bổ sung ca dương và âm trong [test catalog](../../crates/posql-catalog/src/tests.rs) và [test compiler](../../crates/posql-compiler/src/catalog/tests.rs). Dự kiến chạy `cargo test --locked -p posql-catalog -p posql-compiler` và `cargo clippy --locked -p posql-catalog -p posql-compiler --all-targets -- -D warnings`. Giao D SHA bản ghép, mã băm catalog, dạng SQL, danh sách kiểu bind, nguồn và metadata mong đợi, lỗi theo từng mẫu. D kiểm lại đầy đủ 18 tổ hợp R01–R06 trên ba client, ca từ chối và vòng đời phiên theo [tiêu chí G9.2](../g9.2/acceptance.md). Kết quả biên dịch riêng chỉ là bằng chứng cho luồng B.
+- `cargo test --locked -p posql-catalog -p posql-compiler` đạt 8/8 [test catalog](../../crates/posql-catalog/src/tests.rs) và 50/50 test compiler mặc định, gồm 18 [test biên dịch từ catalog](../../crates/posql-compiler/src/catalog/tests.rs). `tests::measure_compile` được đánh dấu chạy riêng. Các ca từ chối dừng ở bước phân giải trước khi có kế hoạch thực thi.
+- `cargo fmt --check -p posql-catalog -p posql-compiler` và `cargo clippy --locked -p posql-catalog -p posql-compiler --all-targets -- -D warnings` đạt.
+- A xác minh lỗi 50001 và vòng đời phiên. C kiểm FK, quyền, OID, thứ tự khóa và dữ liệu trả về. D ghi kết quả ghép trên cùng SHA cho 18 tổ hợp R01–R06, 84 biến thể, ca từ chối và nạp nóng theo [tiêu chí G9.2](../g9.2/acceptance.md). Kết quả biên dịch riêng chỉ là bằng chứng cho luồng B.
 
 ## Bàn giao G9
 
