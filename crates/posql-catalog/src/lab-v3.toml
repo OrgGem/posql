@@ -1,0 +1,55 @@
+# Logical names exposed to TDS clients. Contains no credentials.
+format = 3
+profile = "catalog-v1"
+database = { id = 1, name = "Sales" }
+role = { id = 2, postgres = "posql_reader" }
+
+[[tables]]
+id = 10
+logical = ["dbo", "Customers"]
+physical = ["public", "customers"]
+primary_key = [101]
+permissions = ["select"]
+columns = [
+  { id = 101, name = "Id", column = "customer_id", pg = "int4", tds = "int", nullable = false },
+  { id = 102, name = "Name", column = "customer_name", pg = "varchar(50)", tds = "nvarchar(50)", legacy_nvarchar = true, nullable = true, collation = "pg_catalog.default", text_ops = "eq_cs_as_space" },
+  { id = 103, name = "RegionId", column = "region_id", pg = "int4", tds = "int", nullable = true }
+]
+
+[[tables]]
+id = 20
+logical = ["dbo", "Regions"]
+physical = ["public", "regions"]
+primary_key = [201]
+permissions = ["select"]
+columns = [
+  { id = 201, name = "Id", column = "region_id", pg = "int4", tds = "int", nullable = false },
+  { id = 202, name = "Code", column = "region_code", pg = "varchar(50)", tds = "nvarchar(50)", legacy_nvarchar = true, nullable = false, collation = "pg_catalog.default", text_ops = "project" },
+  { id = 203, name = "Active", column = "is_active", pg = "bool", tds = "bit", nullable = false }
+]
+
+[[joins]]
+from = [10, 103]
+to = [20, 201]
+
+[[tables]]
+id = 30
+logical = ["dbo", "Products"]
+physical = ["public", "products"]
+primary_key = [301]
+permissions = ["select"]
+columns = [
+  { id = 301, name = "Id", column = "product_id", pg = "int4", tds = "int", nullable = false },
+  { id = 302, name = "Sku", column = "sku", pg = "int8", tds = "bigint", nullable = false },
+  { id = 303, name = "Tier", column = "tier", pg = "int2", tds = "tinyint", nullable = false },
+  { id = 304, name = "Stock", column = "stock", pg = "int2", tds = "smallint", nullable = true },
+  { id = 305, name = "Active", column = "is_active", pg = "bool", tds = "bit", nullable = true },
+  { id = 306, name = "Price", column = "price", pg = "numeric(12,2)", tds = "decimal(12,2)", nullable = false },
+  { id = 307, name = "Published", column = "published_on", pg = "date", tds = "date", nullable = true },
+  { id = 308, name = "Updated", column = "updated_at", pg = "timestamp(3)", tds = "datetime2(3)", nullable = false },
+  { id = 309, name = "ExternalId", column = "external_id", pg = "uuid", tds = "uniqueidentifier", nullable = true },
+  { id = 310, name = "Tag", column = "tag", pg = "bytea", tds = "varbinary(16)", nullable = true },
+  { id = 311, name = "Label", column = "label", pg = "varchar(80)", tds = "nvarchar(80)", nullable = true, collation = "pg_catalog.default", text_ops = "eq_cs_as_space" },
+  { id = 312, name = "Weight", column = "weight", pg = "float4", tds = "real", nullable = true },
+  { id = 313, name = "Ratio", column = "ratio", pg = "float8", tds = "float(53)", nullable = false }
+]
