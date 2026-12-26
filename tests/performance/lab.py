@@ -75,6 +75,22 @@ def checkpoint(client, token):
     require(startup(client) == token, "missing barrier "+token)
 
 
+def snapshot(port, rows):
+    if not port:
+        return {}
+    # The last DONE may reach a worker just before the session increments
+    # its duration and row counters. Never use a half-published boundary.
+    deadline = time.monotonic() + 1
+    while True:
+        data = g5_load.metrics(port)
+        queries = data["posql_queries_started_total"]
+        if (queries == data["posql_query_duration_seconds_count"]
+                and queries * rows == data["posql_rows_total"]):
+            return data
+        require(time.monotonic() < deadline, "unfinished results at measurement barrier")
+        time.sleep(.01)
+
+
 def measure(cid, observer, pg, cert, creds, folder, item):
     path = expected(cid, folder, item)
     code, mode = item["code"], item["client"]
@@ -103,7 +119,7 @@ def measure(cid, observer, pg, cert, creds, folder, item):
             emit(phase="warmup")
             g5_load.send(client, "GO")
             checkpoint(client, "WARMED")
-            before = g5_load.metrics(port) if port else {}
+            before = snapshot(port, item["rows"])
             process = server or client
             emit(phase="measure")
             cpu = gateway_cpu_seconds(process)
@@ -116,7 +132,7 @@ def measure(cid, observer, pg, cert, creds, folder, item):
             require(spent >= duration - .002, "measurement shorter than requested")
             require(g7_load.tls_sessions(observer, workers) == pids, "backend changed")
             emit(phase="verify")
-            after = g5_load.metrics(port) if port else {}
+            after = snapshot(port, item["rows"])
             raw, _ = client.communicate("DUMP\n",timeout=40)
             require(client.returncode == 0, "worker failure")
             result = json.loads(raw)

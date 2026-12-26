@@ -57,7 +57,10 @@ def relational(cid, client, data, cases, baseline):
             require(row["id"] == expected["id"], "incorrect case order")
             if baseline:
                 require(row.get("error") == 50001, "unexpected format 3 outcome")
-                row["reason"] = "grammar" if row["id"].startswith("R22") else "unmapped relation or grammar"
+                # The public error is intentionally generic. Describe the missing
+                # capability without claiming an internal error priority.
+                row["reason"] = ("DISTINCT on mapped Customers" if row["id"].startswith("R22")
+                                 else "requires relations absent from format 3")
             else:
                 require(row["metadata"] and row["verifiedRows"] == len(expected["rows"]), "wrong result")
                 if mode != "tedious":
@@ -129,6 +132,8 @@ def run(args):
     report["reads"] = sum(len(v) for v in results.values())
     require(report["reads"] == 180 + 3 * len(data["cases"]), "incomplete matrix")
     report["finished"] = g93.utc()
+    require(report["sha256"] == hashes(files), "inputs changed during replay")
+    report.update(sessions_after=0)
     save(args.out, report)
     print("PASS G9.4", report["reads"], "observations, format", report["format"], "stage", args.stage)
 

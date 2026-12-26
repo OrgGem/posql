@@ -70,6 +70,9 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
         hashes.insert(key, digest);
         revisions.insert(key, bin.revision.clone());
     }
+    if env::var("POSQL_LAB_PIN_PG").as_deref() != Ok("1") {
+        return Err("set POSQL_LAB_PIN_PG=1 to keep PG on the same CPUs".into());
+    }
     let mut tools = BTreeMap::new();
     for file in [
         "Cargo.lock",
@@ -88,6 +91,20 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
         "tests/clients/orm/fixture94.py",
         "tests/clients/orm/orders.sql",
         "tests/performance/fixtures/scale94.sql",
+        "tests/performance/fixtures/r06.sql",
+        "tests/performance/fixtures/r12.sql",
+        "tests/performance/fixtures/r15.sql",
+        "tests/performance/fixtures/r16.sql",
+        "tests/performance/fixtures/r17.sql",
+        "tests/performance/fixtures/r18.sql",
+        "tests/performance/fixtures/r19.sql",
+        "tests/performance/fixtures/r20.sql",
+        "tests/performance/fixtures/r21.sql",
+        "tests/performance/fixtures/r22.sql",
+        "tests/performance/fixtures/r23.sql",
+        "tests/performance/fixtures/r24.sql",
+        "tests/performance/fixtures/r25.sql",
+        "tests/performance/fixtures/r26.sql",
         "tests/clients/orm/tedious/g94.mjs",
         "tests/clients/orm/tedious/package-lock.json",
         "tests/clients/orm/efcore/bin/Release/net10.0/PoSQL.Orm.dll",
@@ -122,7 +139,7 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
         versions.insert(tool, String::from_utf8(version.stdout)?.trim().to_owned());
     }
     Ok(
-        json!({"affinity":affinity,"versions":versions,"hashes":hashes,"revisions":revisions,"tools":tools,"machine":sha(machine.as_bytes()),"pg":170012}),
+        json!({"pin_pg":true,"affinity":affinity,"versions":versions,"hashes":hashes,"revisions":revisions,"tools":tools,"machine":sha(machine.as_bytes()),"pg":170012}),
     )
 }
 
