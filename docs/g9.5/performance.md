@@ -2,7 +2,7 @@
 
 [Giới hạn kế hoạch và review](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [Lịch đề xuất](bench.toml) · [Công cụ G9.4](../performance/README.md) · [Số liệu còn mở](../g9.4/results.md#bench-94)
 
-**Đang lập kế hoạch.** D mở rộng `posql-bench` bằng Rust. Đã kiểm ngoại tuyến cấu trúc TOML, số lượt và số hàng dự kiến theo công thức sinh dữ liệu. Chưa triển khai lịch này trong CLI hay chạy tải. Đánh giá riêng 420 ca chức năng và hai CTE. Giữ PERF-08, `screen` và 207 đường ở trạng thái hoãn, staging mở 0/11.
+**Đã triển khai CLI Rust từ S0.** [Lịch chạy](../../tests/performance/workloads/g95.toml) giữ nguyên từng byte của đề xuất. Trường `status` là metadata của bản thiết kế đã băm. Dùng `posql-bench plan g95:regression 0` để xem lịch, `verify` để đọc lại hồ sơ. Số ca ứng dụng và kết quả đo được đánh giá độc lập. Giữ PERF-08, `screen` và 207 đường ở trạng thái hoãn, staging mở 0/11.
 
 ## Hai phép so độc lập
 

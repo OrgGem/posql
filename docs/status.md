@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**26-12-2026 · [Kế hoạch G9.5](g9.5.md)** trên nền `g94/integration@d35a2e1`. Đã kiểm đầu vào Rust, EF Core và PG. Chưa triển khai 420 biến thể và 16 lần CTE qua TDS. [Sổ nhánh](#đồng-bộ-review-g95) · [Bàn giao A–D](#bàn-giao-g95) · [Lịch BENCH-95](g9.5/performance.md). Tiếp tục hoãn 207 đường và giữ staging mở 0/11.
+**26-12-2026 · [Kế hoạch G9.5](g9.5.md)** trên nền `g94/integration@d35a2e1`. S0 đã kiểm 324 ca trên ba client. Bốn luồng đang triển khai truy vấn lồng và CTE. [Sổ nhánh](#đồng-bộ-review-g95) · [Bàn giao A–D](#bàn-giao-g95) · [Lịch BENCH-95](g9.5/performance.md). Tiếp tục hoãn 207 đường và giữ staging mở 0/11.
 
 **26-12-2026 · [Kết quả G9.4](g9.4/results.md).** Bốn luồng Rust đã ghép. Chức năng lab đạt 324/324 biến thể trên sáu bảng, 53/53 bước và hai image × bốn format. Xem [BENCH-94](g9.4/results.md#bench-94), [bàn giao](#bàn-giao-g94) và [sổ nhánh](#đồng-bộ-review-g94). Đã push bốn luồng và bản ghép lên GitHub. Cả năm review đúng SHA, không có nhận xét chặn. Hoãn PERF-08, staging mở 0/11.
 
@@ -58,7 +58,7 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 
 ## Đồng bộ review G9.5
 
-[Giới hạn kế hoạch](g9.5.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g94/integration@d35a2e1bc1f74f4ac5e5a527595983339562c518`. Đã kiểm 12 cặp nguồn và báo cáo G9.4–G9.5. Nhánh kế hoạch G9.5 hiện ở máy làm việc. Các nhánh triển khai G9.5 chưa tạo. Không có kết luận review G9.5.
+[Giới hạn kế hoạch](g9.5.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g94/integration@d35a2e1bc1f74f4ac5e5a527595983339562c518`. Đã kiểm 12 cặp nguồn và báo cáo G9.4–G9.5. Đã đẩy `plan/g9.5@7ad398f6c5d7ca17002fb31611923258a8e39000` lên GitHub và tạo năm nhánh triển khai cục bộ từ cùng commit. Chưa có báo cáo G9.5 lúc 19 giờ 37 UTC ngày 26-12-2026.
 
 | Chủ trì | Nguồn | Review chỉ đọc | Nền và nội dung |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | [C95](streams/c-postgres.md#bàn-giao-g95) | Đối chiếu PG, OID và RowDescription | Kiểu kiểm độc lập, khóa, cache và dọn |
 | [D95](streams/d-integration.md#bàn-giao-g95) | Ghi SHA kế hoạch, chốt fixture, phát hành commit core | Ghép S0–S6, 420 ca, 16 CTE, hồi quy, hai image và đo riêng |
 
-D giữ [hợp đồng bàn giao](coordination.md#chg-012) và ghi SHA kế hoạch chung khi đã chốt. Chỉ sau đó tạo nhánh code. Nếu nhận review mới, kiểm đúng tên và SHA, giao luồng sở hữu và chốt cách kiểm lại trước khi ghép.
+D giữ [hợp đồng bàn giao](coordination.md#chg-012). A, B và C dùng chung giao diện Rust ở `e4ff764`. Release S0 `d7f0b54` đã qua 324 ca trên cả v4 và v5. Với v4 bảy bảng, cả G9.4 và S0 đều chặn đúng 96 ca mới và 16 ca CTE trước PG. Nếu nhận review mới, kiểm đúng tên và SHA, giao luồng sở hữu và chốt cách kiểm lại trước khi ghép.
 
 ## Đồng bộ review G9.4
 
