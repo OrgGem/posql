@@ -1,6 +1,8 @@
 //! Validate catalog-v1 under the caller's real login, not an administrative role.
 //! Only LOCK needs identifiers in the SQL text. All metadata inputs are binds.
 
+mod relational;
+
 use super::{MISMATCH, Profile, ReadTransaction, Relations, Session, physical_type};
 use posql_catalog::{CatalogSnapshot, MappedColumn, Table};
 use posql_core::{BindValue, ComputeOp, Kind, OutputOrigin, QueryPlan, Source};
@@ -250,7 +252,13 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
             matches!(snapshot.format(), 2..=4)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
-                && spec.relation.is_none()
+                && spec.relation.as_ref().is_none_or(|r| {
+                    snapshot.format() == 4
+                        && spec.join.is_none()
+                        && r.valid_shape()
+                        && matches!(plan.source, Source::Catalog { table_id, .. }
+                            if r.tables.first() == Some(&table_id))
+                })
                 && plan.params.is_empty()
                 && spec.params.len() <= 32
                 && (typed || spec.dependencies.is_empty())
@@ -292,7 +300,7 @@ impl Checked {
             .map(|c| (c.table_oid(), c.column_id()));
         let matches = match &self.origins {
             Some(expected) => actual.eq(expected.iter().copied()),
-            None => actual.all(|(oid, _)| oid == Some(self.ids.first)),
+            None => actual.all(|(oid, _)| oid == Some(self.ids.first())),
         };
         if matches { Ok(()) } else { Err(MISMATCH) }
     }
@@ -340,16 +348,64 @@ fn distinct<T: PartialEq>(items: &[T]) -> bool {
         .all(|(i, value)| !items[..i].contains(value))
 }
 
+// The compiler owns the typed scalar tree, including nullability of each
+// CASE arm. PostgreSQL reports neither those arms nor their dependencies.
+// Check all declared inputs and the independent output schema in both paths.
+fn scalar(
+    output: &OutputOrigin,
+    dependencies: &std::collections::HashSet<(u8, u32)>,
+    params: usize,
+) -> bool {
+    let OutputOrigin::Computed {
+        op,
+        kind,
+        columns,
+        slots,
+        ..
+    } = output
+    else {
+        return false;
+    };
+    if (columns.is_empty() && slots.is_empty())
+        || columns.len() > dependencies.len()
+        || !distinct(columns)
+        || slots.len() > params
+        || !distinct(slots)
+        || columns.iter().any(|id| !dependencies.contains(id))
+        || slots.iter().any(|n| !(1..=params).contains(n))
+    {
+        return false;
+    }
+    match op {
+        ComputeOp::Add | ComputeOp::Subtract => matches!(kind, Kind::Int | Kind::BigInt),
+        ComputeOp::Cast => matches!(
+            kind,
+            Kind::TinyInt
+                | Kind::SmallInt
+                | Kind::Int
+                | Kind::BigInt
+                | Kind::Bit
+                | Kind::Decimal { .. }
+        ),
+        ComputeOp::Case | ComputeOp::IsNull => !matches!(kind, Kind::VarBinary(_)),
+        ComputeOp::Coalesce => true,
+        ComputeOp::Sum
+        | ComputeOp::Avg
+        | ComputeOp::Min
+        | ComputeOp::Max
+        | ComputeOp::Count
+        | ComputeOp::SumOrZero
+        | ComputeOp::Set => false,
+    }
+}
+
 fn outputs(
     typed_rows: bool,
     plan: &QueryPlan,
     first: &Verified<'_>,
     second: Option<&Verified<'_>>,
 ) -> Result<Checked, &'static str> {
-    let ids = Relations {
-        first: first.oid,
-        joined: second.map(|t| t.oid),
-    };
+    let ids = Relations::legacy(first.oid, second.map(|t| t.oid));
     let Some(spec) = plan.catalog.as_deref() else {
         return Ok(Checked::legacy(ids));
     };
@@ -375,51 +431,12 @@ fn outputs(
     let mut origins = Vec::with_capacity(plan.columns.len());
     for (output, column) in spec.outputs.iter().zip(&plan.columns) {
         match *output {
-            OutputOrigin::Computed {
-                op,
-                kind,
-                nullable,
-                ref columns,
-                ref slots,
-            } => {
-                // B owns the typed tree, including the nullability of each
-                // CASE arm. PostgreSQL reports neither those arms nor their
-                // dependencies. Require the independent projection schema,
-                // every input ID/slot and the physical result to agree.
+            OutputOrigin::Computed { kind, nullable, .. } => {
                 if !typed_rows
                     || second.is_some()
                     || kind != column.kind
                     || nullable != column.nullable
-                    || (columns.is_empty() && slots.is_empty())
-                    || columns.len() > seen.len()
-                    || !distinct(columns)
-                    || slots.len() > spec.params.len()
-                    || !distinct(slots)
-                    || columns.iter().any(|id| !seen.contains(id))
-                    || slots.iter().any(|n| !(1..=spec.params.len()).contains(n))
-                    || !match op {
-                        ComputeOp::Add | ComputeOp::Subtract => {
-                            matches!(kind, Kind::Int | Kind::BigInt)
-                        }
-                        ComputeOp::Cast => matches!(
-                            kind,
-                            Kind::TinyInt
-                                | Kind::SmallInt
-                                | Kind::Int
-                                | Kind::BigInt
-                                | Kind::Bit
-                                | Kind::Decimal { .. }
-                        ),
-                        ComputeOp::Case | ComputeOp::IsNull => !matches!(kind, Kind::VarBinary(_)),
-                        ComputeOp::Coalesce => true,
-                        ComputeOp::Sum
-                        | ComputeOp::Avg
-                        | ComputeOp::Min
-                        | ComputeOp::Max
-                        | ComputeOp::Count
-                        | ComputeOp::SumOrZero
-                        | ComputeOp::Set => false,
-                    }
+                    || !scalar(output, &seen, spec.params.len())
                 {
                     return Err(MISMATCH);
                 }
@@ -490,7 +507,20 @@ pub(super) async fn begin_locked(
     } else {
         None
     };
-    let mut batch = lock_sql(std::iter::once(table).chain(joined));
+    let relation = plan
+        .catalog
+        .as_deref()
+        .and_then(|spec| spec.relation.as_ref());
+    let mut batch = if let Some(rel) = relation {
+        let sources = rel
+            .tables
+            .iter()
+            .map(|id| snapshot.by_id(*id).ok_or(MISMATCH))
+            .collect::<Result<Vec<_>, _>>()?;
+        lock_sql(sources)
+    } else {
+        lock_sql(std::iter::once(table).chain(joined))
+    };
     // Custom plans can substitute bound literals at planning time and
     // overflow while folding a CASE/COALESCE arm that no row will take.
     // These expressions may also occur inside WHERE or another expression,
@@ -511,6 +541,11 @@ pub(super) async fn begin_locked(
         *cache = Some((source, prepare(client).await?));
     }
     let (_, check) = cache.as_ref().ok_or(INVALID)?;
+    if let Some(rel) = relation {
+        let checked = relational::verify_sources(client, check, snapshot, rel, plan).await?;
+        profile.catalog = profile.elapsed() - profile.lock;
+        return Ok(checked);
+    }
     let first = verify(client, check, snapshot, table).await?;
     let second = if let Some((table, join)) = joined.zip(join) {
         let second = verify(client, check, snapshot, table).await?;

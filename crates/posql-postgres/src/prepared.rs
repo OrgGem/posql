@@ -1,7 +1,10 @@
 //! Exactly one catalog statement and at most one generated table SELECT per
 //! PostgreSQL session. No bind values, rows or permission decisions are cached.
 use super::codec::bind_type;
-use posql_core::{BindValue, CatalogJoin, CatalogPlan, Kind, OutputOrigin, QueryPlan, Source};
+use posql_core::{
+    BindValue, CatalogJoin, CatalogPlan, Column, Kind, OutputOrigin, QueryPlan, RelationPlan,
+    Source,
+};
 use tokio_postgres::{GenericClient, Statement, types::Type};
 
 const MAX_SQL_BYTES: usize = 8 * 1024;
@@ -13,24 +16,56 @@ pub(super) struct Prepared {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) struct Relations {
-    pub first: u32,
-    pub joined: Option<u32>,
+pub(super) struct Relations([u32; RelationPlan::MAX_SOURCES]);
+
+impl Relations {
+    // PostgreSQL reserves OID zero. Include every logical occurrence in order
+    // (even repeated OIDs) without a heap allocation for the hot cache lookup.
+    pub const fn legacy(first: u32, joined: Option<u32>) -> Self {
+        let mut ids = [0; RelationPlan::MAX_SOURCES];
+        ids[0] = first;
+        if let Some(joined) = joined {
+            ids[1] = joined;
+        }
+        Self(ids)
+    }
+
+    pub fn ordered(oids: impl ExactSizeIterator<Item = u32>) -> Option<Self> {
+        if !(1..=RelationPlan::MAX_SOURCES).contains(&oids.len()) {
+            return None;
+        }
+        let mut ids = [0; RelationPlan::MAX_SOURCES];
+        for (slot, oid) in ids.iter_mut().zip(oids) {
+            if oid == 0 {
+                return None;
+            }
+            *slot = oid;
+        }
+        Some(Self(ids))
+    }
+
+    pub fn first(self) -> u32 {
+        self.0[0]
+    }
 }
 
 struct TypedKey {
     epoch: u64,
     join: Option<CatalogJoin>,
+    relation: Option<RelationPlan>,
+    columns: Box<[Column]>,
     binds: Box<[Kind]>,
     outputs: Box<[OutputOrigin]>,
     dependencies: Box<[(u8, u32)]>,
 }
 
 impl TypedKey {
-    fn new(spec: &CatalogPlan) -> Self {
+    fn new(spec: &CatalogPlan, columns: &[Column]) -> Self {
         Self {
             epoch: spec.epoch,
             join: spec.join,
+            relation: spec.relation.clone(),
+            columns: columns.into(),
             binds: spec.params.iter().map(BindValue::kind).collect(),
             outputs: spec.outputs.clone().into(),
             dependencies: spec.dependencies.clone().into(),
@@ -40,6 +75,7 @@ impl TypedKey {
     fn matches(&self, spec: &CatalogPlan, bind_types: &[Type]) -> bool {
         self.epoch == spec.epoch
             && self.join == spec.join
+            && self.relation == spec.relation
             && self.outputs.as_ref() == spec.outputs
             && self.dependencies.as_ref() == spec.dependencies
             && self
@@ -71,7 +107,10 @@ impl Key {
             relations,
             mapping_version: plan.mapping_version,
             sql: plan.sql.as_str().into(),
-            typed: plan.catalog.as_deref().map(TypedKey::new),
+            typed: plan
+                .catalog
+                .as_deref()
+                .map(|spec| TypedKey::new(spec, &plan.columns)),
         })
     }
 
@@ -81,7 +120,9 @@ impl Key {
             && self.mapping_version == plan.mapping_version
             && self.sql.as_ref() == plan.sql
             && match (&self.typed, plan.catalog.as_deref()) {
-                (Some(key), Some(spec)) => key.matches(spec, bind_types),
+                (Some(key), Some(spec)) => {
+                    key.columns.as_ref() == plan.columns && key.matches(spec, bind_types)
+                }
                 (None, None) => {
                     bind_types.len() == plan.params.len()
                         && bind_types.iter().all(|t| *t == Type::INT4)
@@ -139,33 +180,21 @@ mod tests {
         }
     }
 
-    const IDS: Relations = Relations {
-        first: 42,
-        joined: None,
-    };
+    const IDS: Relations = Relations::legacy(42, None);
 
     #[test]
     fn key_checks_both_oids_in_order_and_source() {
         let mut plan = plan();
         plan.source = Source::CustomersOrders;
         plan.mapping_version = posql_core::SALES_MAPPING_VERSION;
-        let pair = Relations {
-            first: 42,
-            joined: Some(43),
-        };
+        let pair = Relations::legacy(42, Some(43));
         let key = Key::new(pair, &plan).unwrap();
         assert!(key.matches(pair, &plan, &[Type::INT4]));
         for other in [
             IDS,
-            Relations {
-                first: 43,
-                joined: Some(42),
-            },
-            Relations { first: 41, ..pair },
-            Relations {
-                joined: Some(44),
-                ..pair
-            },
+            Relations::legacy(43, Some(42)),
+            Relations::legacy(41, Some(43)),
+            Relations::legacy(42, Some(44)),
         ] {
             assert!(!key.matches(other, &plan, &[Type::INT4]));
         }
@@ -181,7 +210,7 @@ mod tests {
         assert!(key.matches(IDS, &plan, &[Type::INT4]));
         plan.params = vec![Some(11)];
         assert!(key.matches(IDS, &plan, &[Type::INT4]));
-        assert!(!key.matches(Relations { first: 43, ..IDS }, &plan, &[Type::INT4]));
+        assert!(!key.matches(Relations::legacy(43, None), &plan, &[Type::INT4]));
         assert!(!key.matches(IDS, &plan, &[Type::INT8]));
         assert!(!key.matches(IDS, &plan, &[]));
         plan.mapping_version = "different";
@@ -203,7 +232,7 @@ mod tests {
         let key = Key::new(IDS, &plan).unwrap();
         plan.params[0] = Some(42);
         assert!(key.matches(IDS, &plan, &[Type::INT4]));
-        assert!(!key.matches(Relations { first: 99, ..IDS }, &plan, &[Type::INT4]));
+        assert!(!key.matches(Relations::legacy(99, None), &plan, &[Type::INT4]));
         for changed in [source(10, 2), source(20, 1)] {
             plan.source = changed;
             assert!(!key.matches(IDS, &plan, &[Type::INT4]));
@@ -234,10 +263,7 @@ mod tests {
             params: vec![BindValue::Int(None), text(50)],
             outputs: Vec::new(),
         }));
-        let ids = Relations {
-            first: 11,
-            joined: Some(42),
-        };
+        let ids = Relations::legacy(11, Some(42));
         let key = Key::new(ids, &plan).unwrap();
         let types = [Type::INT4, Type::TEXT];
         let hit = |p: &QueryPlan| key.matches(ids, p, &types);
@@ -273,6 +299,100 @@ mod tests {
         }
         plan.catalog.as_mut().unwrap().epoch += 1;
         assert!(!hit(&plan));
+    }
+
+    // Hold SQL constant and change one dimension at a time. Most of these
+    // changes would also affect emitted SQL in a real compiler. Testing the
+    // key directly prevents that difference from masking a missed field.
+    #[test]
+    fn format_four_cache_checks_every_dimension_except_values() {
+        use posql_core::{JoinKind, SetOp};
+        let catalog = posql_catalog::CatalogSnapshot::parse(include_str!(
+            "../../posql-catalog/src/lab-v4.toml"
+        ))
+        .unwrap();
+        let original = posql_compiler::compile_catalog_typed(
+            &catalog,
+            "SELECT o.Id, p.Id AS Prior FROM dbo.Orders o
+             LEFT JOIN dbo.Orders p ON o.PreviousOrderId=p.Id
+             WHERE o.Id <= @n ORDER BY o.Id",
+            &[("@n".into(), BindValue::Int(Some(1)))],
+        )
+        .unwrap();
+        let ids = Relations::ordered([41, 41].into_iter()).unwrap();
+        let key = Key::new(ids, &original).unwrap();
+        let hit = |p: &QueryPlan| key.matches(ids, p, &[Type::INT4]);
+        assert!(hit(&original));
+        let mut new_value = original.clone();
+        for value in [Some(3), None] {
+            new_value.catalog.as_mut().unwrap().params[0] = BindValue::Int(value);
+            assert!(hit(&new_value));
+        }
+        for other in [[41, 42], [42, 41]] {
+            let changed = Relations::ordered(other.into_iter()).unwrap();
+            assert!(!key.matches(changed, &original, &[Type::INT4]));
+        }
+        assert!(!key.matches(Relations::legacy(41, None), &original, &[Type::INT4]));
+        assert!(!key.matches(ids, &original, &[Type::INT8]));
+        let miss = |mutate: fn(&mut QueryPlan)| {
+            let mut changed = original.clone();
+            mutate(&mut changed);
+            assert!(!hit(&changed), "cache reused after metadata mutation");
+        };
+        miss(|p| {
+            if let Source::Catalog { digest, .. } = &mut p.source {
+                digest[0] ^= 1;
+            }
+        });
+        miss(|p| p.sql.push(' '));
+        miss(|p| p.columns[1].nullable = false);
+        miss(|p| p.catalog.as_mut().unwrap().epoch += 1);
+        miss(|p| {
+            p.catalog.as_mut().unwrap().params[0] =
+                BindValue::new(Kind::SmallInt, posql_core::Value::SmallInt(1)).unwrap()
+        });
+        miss(|p| p.catalog.as_mut().unwrap().outputs.swap(0, 1));
+        miss(|p| p.catalog.as_mut().unwrap().dependencies.clear());
+        miss(|p| p.catalog.as_mut().unwrap().relation = None);
+        let miss_shape = |mutate: fn(&mut RelationPlan)| {
+            let mut changed = original.clone();
+            mutate(changed.catalog.as_mut().unwrap().relation.as_mut().unwrap());
+            assert!(!hit(&changed), "cache reused after shape mutation");
+        };
+        miss_shape(|r| r.tables[1] = 60);
+        miss_shape(|r| r.joins[0].from.0 = 1);
+        miss_shape(|r| r.joins[0].from.1 = 402);
+        miss_shape(|r| r.joins[0].to.1 = 403);
+        miss_shape(|r| r.joins[0].kind = JoinKind::Right);
+        miss_shape(|r| r.grouped = true);
+        miss_shape(|r| r.distinct = true);
+        miss_shape(|r| r.set = Some(SetOp::Except));
+        let mut set = original.clone();
+        let rel = set.catalog.as_mut().unwrap().relation.as_mut().unwrap();
+        rel.joins.clear();
+        rel.set = Some(SetOp::Union);
+        let key = Key::new(ids, &set).unwrap();
+        assert!(key.matches(ids, &set, &[Type::INT4]));
+        for op in [SetOp::UnionAll, SetOp::Intersect, SetOp::Except] {
+            set.catalog.as_mut().unwrap().relation.as_mut().unwrap().set = Some(op);
+            assert!(!key.matches(ids, &set, &[Type::INT4]));
+        }
+    }
+
+    #[test]
+    fn six_oids_preserve_order_and_multiplicity() {
+        let plan = plan();
+        let oids = [10, 20, 30, 40, 10, 50];
+        let key = Key::new(Relations::ordered(oids.into_iter()).unwrap(), &plan).unwrap();
+        for i in 0..oids.len() {
+            let mut changed = oids;
+            changed[i] += 1;
+            let ids = Relations::ordered(changed.into_iter()).unwrap();
+            assert!(!key.matches(ids, &plan, &[Type::INT4]));
+        }
+        assert!(Relations::ordered([0].into_iter()).is_none());
+        assert!(Relations::ordered([42; 7].into_iter()).is_none());
+        assert!(Relations::ordered([].into_iter()).is_none());
     }
 
     #[test]
