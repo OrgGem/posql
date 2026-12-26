@@ -1,4 +1,4 @@
-//! BENCH-94 diagnostic runs use one connection, with one request in flight.
+//! BENCH diagnostic runs use one connection, with one request in flight.
 //! Never read a clock on the normal execution path. Count normalized expression
 //! nodes from the second (emission) pass, including implicit casts.
 use super::{Budget, QueryPlan, Result};
@@ -8,7 +8,7 @@ static ENABLED: LazyLock<bool> =
     LazyLock::new(|| std::env::var("POSQL_PROFILE").as_deref() == Ok("1"));
 
 pub(super) fn start(format: u32) -> Option<Instant> {
-    (matches!(format, 3 | 4) && *ENABLED).then(Instant::now)
+    (matches!(format, 3..=5) && *ENABLED).then(Instant::now)
 }
 
 pub(super) struct Profile(Option<(Instant, Instant)>);

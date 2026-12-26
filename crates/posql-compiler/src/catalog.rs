@@ -36,7 +36,7 @@ pub fn compile_catalog(
     compile(catalog, tokens, &inputs, start)
 }
 
-/// Format 2 through 4 binds are typed even for NULL. Format 1 remains integer-only.
+/// Format 2 through 5 binds are typed even for NULL. Format 1 remains integer-only.
 pub fn compile_catalog_typed(
     catalog: &CatalogSnapshot,
     sql: &str,
@@ -61,7 +61,7 @@ fn compile(
     {
         return Err("Invalid catalog parameter");
     }
-    if matches!(catalog.format(), 3 | 4) {
+    if matches!(catalog.format(), 3..=5) {
         normalize_less_than_param(&mut tokens)?;
     }
     normalize_fetch(&mut tokens)?;
@@ -70,7 +70,7 @@ fn compile(
         return Err(UNSUPPORTED);
     };
     let timer = profile::Profile::parsed(start);
-    if catalog.format() == 4 && resolve::relational::applies(query) {
+    if matches!(catalog.format(), 4 | 5) && resolve::relational::applies(query) {
         return resolve::relational::compile(catalog, query, params, timer);
     }
     let plan = resolve::resolve(catalog, query, params)?;

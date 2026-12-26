@@ -178,7 +178,7 @@ fn reload_enabled(value: Option<&str>, surface: &QuerySurface) -> io::Result<boo
 
 impl QuerySurface {
     pub fn uses_typed_binds(&self) -> bool {
-        matches!(self, Self::Catalog(snapshot) if matches!(snapshot.format(), 2..=4))
+        matches!(self, Self::Catalog(snapshot) if matches!(snapshot.format(), 2..=5))
     }
 
     fn load(profile: Option<&str>, path: Option<&str>) -> io::Result<Self> {
