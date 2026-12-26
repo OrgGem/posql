@@ -36,6 +36,8 @@ pub enum Command {
     Session(SessionCommand),
 }
 
+mod relational;
+pub use relational::{JoinKind, RelationJoin, RelationPlan, SetOp};
 mod types;
 pub use types::{BindValue, ComputeOp, Kind, TypeSpec, TypedValue, Value};
 
@@ -72,10 +74,12 @@ pub struct CatalogJoin {
     pub left: bool,
 }
 
-/// Format 2 and 3 binds and logical dependencies, independent of physical lock order.
+/// Format 2–4 binds and logical dependencies, independent of physical lock order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogPlan {
-    /// Format 3 collects every referenced (table occurrence, column ID).
+    /// Present only for format 4 relational queries, mutually exclusive with join.
+    pub relation: Option<RelationPlan>,
+    /// Format 3 and 4 collect every referenced (table occurrence, column ID).
     pub dependencies: Vec<(u8, u32)>,
     pub epoch: u64,
     pub join: Option<CatalogJoin>,
@@ -88,7 +92,7 @@ pub struct QueryPlan {
     pub mapping_version: &'static str,
     pub sql: String,
     pub source: Source,
-    /// Present only for formats 2 and 3. Its typed params replace the integer list.
+    /// Present only for formats 2–4. Its typed params replace the integer list.
     pub catalog: Option<Box<CatalogPlan>>,
     /// Integer-only profiles, ordered by PG bind position starting at $1.
     pub params: Vec<Option<i32>>,
