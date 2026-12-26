@@ -149,8 +149,10 @@ async fn requests(
                 compiled();
                 posql_compiler::classify(*profile, q.rpc, &q.sql, &q.params)
             }),
-            QuerySurface::Catalog(catalog) if matches!(catalog.format(), 2 | 3) => {
-                let decode = if catalog.format() == 3 {
+            QuerySurface::Catalog(catalog) if surface.uses_typed_binds() => {
+                // Format 4 broadens relational SQL, retaining the same TDS scalar contract.
+                let scalar = matches!(catalog.format(), 3 | 4);
+                let decode = if scalar {
                     tds::decode_catalog_v3
                 } else {
                     tds::decode_catalog_typed
@@ -160,7 +162,7 @@ async fn requests(
                     if init(q.rpc, &q.sql) {
                         return Ok(Command::Session(SessionCommand::SetNoCount(false)));
                     }
-                    if catalog.format() == 3
+                    if scalar
                         && !q.rpc
                         && let Some(command) = posql_compiler::catalog_nocount(&q.sql)
                     {
@@ -170,13 +172,16 @@ async fn requests(
                         .map(Command::Query)
                 })
             }
-            QuerySurface::Catalog(catalog) => tds::decode_catalog(kind, &packet).and_then(|q| {
-                compiled();
-                if init(q.rpc, &q.sql) {
-                    return Ok(Command::Session(SessionCommand::SetNoCount(false)));
-                }
-                posql_compiler::compile_catalog(catalog, &q.sql, &q.params).map(Command::Query)
-            }),
+            QuerySurface::Catalog(catalog) if catalog.format() == 1 => {
+                tds::decode_catalog(kind, &packet).and_then(|q| {
+                    compiled();
+                    if init(q.rpc, &q.sql) {
+                        return Ok(Command::Session(SessionCommand::SetNoCount(false)));
+                    }
+                    posql_compiler::compile_catalog(catalog, &q.sql, &q.params).map(Command::Query)
+                })
+            }
+            QuerySurface::Catalog(_) => Err("unsupported catalog format"),
         };
         if let Some(t) = decoded {
             emit_event(format_args!(

@@ -39,9 +39,7 @@ impl Generation {
 
     fn epoch(&self) -> u64 {
         match &self.surface {
-            QuerySurface::Catalog(snapshot) if matches!(snapshot.format(), 2 | 3) => {
-                snapshot.epoch()
-            }
+            QuerySurface::Catalog(snapshot) if self.surface.uses_typed_binds() => snapshot.epoch(),
             _ => 0,
         }
     }
