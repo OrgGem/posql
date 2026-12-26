@@ -34,7 +34,7 @@ pub fn compile_catalog(
     compile(catalog, tokens, &inputs)
 }
 
-/// Formats 2 through 4 binds are typed even for NULL. Format 1 remains integer-only.
+/// Format 2 through 4 binds are typed even for NULL. Format 1 remains integer-only.
 pub fn compile_catalog_typed(
     catalog: &CatalogSnapshot,
     sql: &str,
@@ -65,6 +65,9 @@ fn compile(
     let [Statement::Query(query)] = statements.as_slice() else {
         return Err(UNSUPPORTED);
     };
+    if catalog.format() == 4 && resolve::relational::applies(query) {
+        return resolve::relational::compile(catalog, query, params);
+    }
     resolve::resolve(catalog, query, params)?.emit()
 }
 
@@ -164,6 +167,16 @@ struct FieldRef<'a> {
     column: &'a MappedColumn,
 }
 
+impl FieldRef<'_> {
+    fn id(self) -> (u8, u32) {
+        (self.occurrence, self.column.id)
+    }
+    fn emit(self, sql: &mut String, inputs: &mut Inputs) {
+        inputs.column(self.occurrence, self.column.id);
+        write!(sql, "t{}.{}", self.occurrence, self.column.quoted()).unwrap();
+    }
+}
+
 enum Output<'a> {
     Mapped(FieldRef<'a>),
     CountStar,
@@ -238,8 +251,8 @@ impl Comparison {
     }
 }
 
-fn text_equal(sql: &mut String, column: &MappedColumn, slot: Slot) {
-    write!(sql, r#"(pg_catalog.rtrim(t0.{}::text, ' ') COLLATE pg_catalog."C") = (pg_catalog.rtrim(${}::text, ' ') COLLATE pg_catalog."C")"#, column.quoted(),slot.0).unwrap();
+fn text_equal(sql: &mut String, field: FieldRef, slot: Slot) {
+    write!(sql, r#"(pg_catalog.rtrim(t{}.{}::text, ' ') COLLATE pg_catalog."C") = (pg_catalog.rtrim(${}::text, ' ') COLLATE pg_catalog."C")"#, field.occurrence, field.column.quoted(),slot.0).unwrap();
 }
 
 impl Predicate<'_> {
@@ -248,7 +261,14 @@ impl Predicate<'_> {
             Self::Tree(condition) => condition.emit(sql, inputs, budget, 1)?,
             Self::TextEqual(column, slot) => {
                 inputs.column(0, column.id);
-                text_equal(sql, column, *slot);
+                text_equal(
+                    sql,
+                    FieldRef {
+                        occurrence: 0,
+                        column,
+                    },
+                    *slot,
+                );
             }
             Self::Compare(lhs, op, rhs) => {
                 lhs.emit(sql, inputs);
@@ -400,3 +420,6 @@ impl ResolvedPlan<'_> {
 
 #[cfg(test)]
 mod typed_tests;
+
+#[cfg(test)]
+mod relational_tests;

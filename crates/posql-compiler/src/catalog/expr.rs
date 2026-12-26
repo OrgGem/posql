@@ -1,8 +1,7 @@
-//! Resolved single-table expressions for format 3. No client SQL, function
+//! Resolved expressions for formats 3 and 4. No client SQL, function
 //! spelling, type spelling, alias or literal can enter the emitter.
-use super::{Comparison, Slot};
+use super::{Comparison, FieldRef, Slot};
 use crate::{Result, UNSUPPORTED};
-use posql_catalog::MappedColumn;
 use posql_core::{ComputeOp, Kind, OutputOrigin};
 use std::fmt::Write;
 
@@ -13,7 +12,7 @@ pub(super) struct Scalar<'a> {
 }
 
 pub(super) enum Term<'a> {
-    Column(&'a MappedColumn),
+    Column(FieldRef<'a>),
     Bind(Slot),
     Cast(Box<Scalar<'a>>),
     Add(Box<Scalar<'a>>, Box<Scalar<'a>>),
@@ -31,8 +30,8 @@ pub(super) enum Condition<'a> {
     Or(Box<Self>, Box<Self>),
     Not(Box<Self>),
     Compare(Scalar<'a>, Comparison, Scalar<'a>),
-    TextEqual(&'a MappedColumn, Slot),
-    Null(&'a MappedColumn, bool),
+    TextEqual(FieldRef<'a>, Slot),
+    Null(FieldRef<'a>, bool),
     In(Scalar<'a>, Vec<Scalar<'a>>, bool),
     Between(Scalar<'a>, Scalar<'a>, Scalar<'a>, bool),
 }
@@ -89,7 +88,7 @@ impl Inputs {
     }
 }
 
-fn pg_type(sql: &mut String, kind: Kind) {
+pub(super) fn pg_type(sql: &mut String, kind: Kind) {
     sql.push_str(match kind {
         Kind::Bit => "boolean",
         Kind::TinyInt | Kind::SmallInt => "smallint",
@@ -150,9 +149,8 @@ impl Scalar<'_> {
         budget.charge(depth)?;
         match &self.term {
             Term::Column(column) => {
-                inputs.column(0, column.id);
-                write!(sql, "t0.{}", column.quoted()).unwrap();
-                if column.kind.units().is_some() {
+                column.emit(sql, inputs);
+                if column.column.kind.units().is_some() {
                     sql.push_str("::text");
                 }
             }
@@ -233,14 +231,13 @@ impl Condition<'_> {
             Self::TextEqual(column, slot) => {
                 budget.charge(depth + 1)?;
                 budget.charge(depth + 1)?;
-                inputs.column(0, column.id);
+                inputs.column(column.occurrence, column.column.id);
                 inputs.slot(*slot);
-                super::text_equal(sql, column, *slot);
+                super::text_equal(sql, *column, *slot);
             }
             Self::Null(column, negated) => {
                 budget.charge(depth + 1)?;
-                inputs.column(0, column.id);
-                write!(sql, "t0.{}", column.quoted()).unwrap();
+                column.emit(sql, inputs);
                 sql.push_str(if *negated { " IS NOT NULL" } else { " IS NULL" });
             }
             Self::In(column, values, negated) => {
