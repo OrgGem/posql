@@ -2,7 +2,7 @@
 
 **Phụ trách** `crates/posql-compiler`, mô hình của `crates/posql-catalog` và các ca kiểm thử liên quan. Người nhận việc ghi tên và mã việc ở mục bàn giao.
 
-**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số. Hai hồ sơ tĩnh và format 1 nhận số nguyên. Format 2, 3 và 4 nhận giá trị có kiểu, kể cả NULL. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
+**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số. Hai hồ sơ tĩnh và format 1 nhận số nguyên. Format 2–5 nhận giá trị có kiểu, kể cả NULL. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
 
 **Đầu ra** B trả `Command` cho A. C nhận `QueryPlan` gồm nguồn, phiên bản ánh xạ, SQL PostgreSQL, tham số theo thứ tự sử dụng và kiểu cột. D nhận các mẫu đối chiếu và danh sách ca từ chối.
 
@@ -24,21 +24,32 @@
 | B92.1–B92.4 | Đã kiểm hai crate Rust và bản ghép | [ADR 0008](../decisions/0008-g92.md), hợp đồng Rust của D và mẫu truy vấn do client sinh | Bind có kiểu, so sánh chuỗi theo chính sách, COUNT, JOIN và kiểm thay đổi catalog | [R01–R06 và nạp nóng](../g9.2/acceptance.md) |
 | B93.1–B93.4 | Đã kiểm hai crate Rust | [ADR 0009](../decisions/0009-g93.md), kiểu của D và bind của A | Catalog format 3, cây biểu thức, SQL và nguồn cột | [R01–R14, MAP-93, EXPR-93, LIMIT-93](../g9.3/acceptance.md) |
 | B94.1–B94.5 | Đã kiểm hai crate Rust tại `b97d787` | [ADR 0010](../decisions/0010-g94.md), core của D, bind của A | [Catalog, phân giải và phát SQL](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
-| B95.1–B95.5 | Đề xuất | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
+| B95.1–B95.5 | Đã kiểm hai crate Rust tại `43c0ed3` | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.5
 
-[Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95). Nhánh dự kiến `g95/b-compiler` lấy SHA kế hoạch khi chốt. Đọc `review/g95/b-compiler`, ghi riêng SHA phụ thuộc. Chưa triển khai.
+[Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95).
+**26-12-2026 · Nhánh `g95/b-compiler`.** Nền `plan/g9.5@7ad398f`, giao diện [CHG-012](../coordination.md#chg-012) do D bàn giao tại `e4ff764`. Các kiểm tra dưới đây thuộc hai crate Rust của B. D xác nhận riêng [ma trận 420 ca và 16 lần CTE](../g9.5/acceptance.md), PostgreSQL, TDS, image và [BENCH-95](../g9.5/performance.md) trên bản ghép.
 
-| Mã việc | Thực hiện | Bàn giao và kiểm lại |
+| Mã việc và commit | Kết quả tại B | Đầu ra cho các luồng |
 |---|---|---|
-| B95.1 · S0 · MAP-95 | Định nghĩa format 5 qua danh sách phiên bản tường minh. Kiểm digest cũ, cấu hình sáu và bảy bảng. Thử parser trước khi bật compiler. | D nhận cấu hình đã kiểm, C xác nhận PK/FK và nguồn. Giữ kết quả của preflight trên v4. |
-| B95.2 · S1 · SCOPE-95 | Tạo phạm vi theo SELECT, điều kiện tồn tại, IN và NOT IN. Tách cột của cha khỏi cột cục bộ. Giữ một bộ đếm và một bảng slot. | A nhận metadata. C nhận cạnh có hướng và mọi cột phụ thuộc kể cả khi nhánh rỗng. D kiểm R27–R30 và NULL của Payments. |
-| B95.3 · S2–S3 · SCALAR-95, CTE-95 | Phân giải COUNT, MAX và cột đơn có thể trả nhiều hàng. Xử lý định nghĩa CTE theo thứ tự. Kiểm ordinal, alias trùng, cột chưa công bố, chu kỳ và DML. | C đối chiếu SQL với nguồn thực. A nhận cấp NULL và nhãn ngoài. D kiểm đúng 21000 khi PG báo nhiều hàng. |
-| B95.4 · S4–S6 · EXT-95, LIMIT-95 | Dùng lại resolver cho bảng có ID khác. Tạo ca hai anh em trùng alias, kiểm cận và vượt ngân sách nhiều tầng, từ chối trộn với JOIN hoặc set. | D nhận AST tối thiểu, lý do 50001, hash cấu hình và bằng chứng không đổi binary. |
-| B95.5 · S0–S6 · BENCH-95 | Chụp riêng parse, phân giải, phát SQL, số scope, số slot và chữ ký trên dữ liệu tổng hợp. Không ghi SQL ứng dụng thật. | C nhận SQL mẫu thực phát để kiểm custom/generic plan. D phân biệt mốc mới và thay đổi từ compiler. |
+| B95.1 · S0 · `81b3856` | [Catalog format 5](../../crates/posql-catalog/src/lab-v5.toml) có 7 bảng và 7 cạnh FK. Đã kiểm cả cấu hình 6 bảng, ID trùng, FK sai nguồn hay đích, thêm bảng phải khởi động lại, digest riêng và các đường đọc phẳng | D dùng SHA-256 tệp `b2388ee20327d9ae74af1f2f77842719193b5a9e99e566bdbfd00beb7a1abe98`. C kiểm PK, FK, quyền và OID trên PG |
+| B95.2 · S1 · `60f2ebd` | [Phân giải](../../crates/posql-compiler/src/catalog/resolve/scoped.rs) và [điều kiện](../../crates/posql-compiler/src/catalog/resolve/scoped/condition.rs) của R27–R30. Mỗi SELECT thấy một nguồn. Chỉ cho phép tham chiếu ra ngoài qua đẳng thức FK đã duyệt với cha trực tiếp. IN và NOT IN giữ NULL. Mỗi `SELECT 1` trong EXISTS dùng một slot int4 riêng | A nhận schema gốc, C nhận input cục bộ và hai đầu cạnh. D kiểm alias che khuất, hai nhánh cùng tên cục bộ, lỗi 50001 trước PG và NOT IN trên Payments |
+| B95.3 · S2–S3 · `48e54ec`, `2b2b0ae` | [Phát SQL](../../crates/posql-compiler/src/catalog/resolve/scoped/emit.rs) cho scalar trực tiếp, COUNT(*) ép int4 và MAX(int). [Chuỗi CTE](../../crates/posql-compiler/src/catalog/resolve/scoped/cte.rs) chỉ đọc định nghĩa ngay trước, truyền kiểu và NULL theo ordinal. Từ chối tự tham chiếu, tên hoặc cột trùng, DML và trộn với subquery | A công bố nullable cho scalar, COUNT và MAX. C đối chiếu kiểu trả về, lỗi PG `21000` với scalar nhiều hàng, ánh xạ 50002. D kiểm T1, T2 qua RPC và SQLBatch |
+| B95.4 · S4–S5 · `ff95d5b`, `8f65a17` | [Ca kiểm Rust](../../crates/posql-compiler/src/catalog/scoped_tests.rs) thử R33–R34 và JOIN phẳng hai chiều khi đổi ID 70 sang 81, thay tên logic, trích dẫn tên vật lý có dấu chấm, khoảng trắng và dấu nháy. Quyền nối phụ thuộc cạnh trong TOML. Kiểm cả cận và vượt ngân sách | D dùng cùng binary cho hai cấu hình. Khi thiếu bảng hoặc thiếu cạnh, dừng ở compiler. C kiểm nguồn vật lý kể cả cột chỉ dùng để lọc và bảng không tạo hàng |
+| B95.5 · BENCH-95 · `43c0ed3` | [Chẩn đoán](../../crates/posql-compiler/src/catalog/profile.rs) chỉ bật với `POSQL_PROFILE=1`. Sự kiện `profile=compiler` giữ thời gian parse, phân giải, phát SQL, số nút sau chuẩn hóa, số nguồn vật lý và số slot. Chỉ dạng lồng hoặc CTE thêm `scopes` và `slot_types` theo vị trí. Không ghi lệnh, giá trị hay tên client | D tắt chẩn đoán khi đo tải. Nếu cần phân tích, dùng một phiên và một yêu cầu tại mỗi thời điểm. C dùng SQL sinh từ dữ liệu tổng hợp khi đối chiếu kế hoạch PG |
+
+**Hợp đồng đầu ra.** [ScopedPlan](../../crates/posql-core/src/scoped.rs) lưu SELECT theo thứ tự gốc trước con cho truy vấn lồng và thứ tự định nghĩa trước gốc cho CTE. Số thứ tự nguồn, scope và cột bắt đầu từ 0. Slot bắt đầu từ 1, theo lần xuất hiện đầu tiên trên toàn lệnh. R30 dùng ba nguồn, ba SELECT và ba slot theo thứ tự `1, 1, @n`. T2 dùng một nguồn vật lý, ba SELECT và một slot `@n`. Bảng vật lý dùng `ONLY`. CTE dùng tên nội bộ theo ordinal. `LIMIT 1001` chỉ đặt ở gốc. Các cột và bind trong dạng mới chỉ nhận int. Lệnh phẳng dùng lại ngữ pháp G9.4.
+
+**Biên đã kiểm.** Sáu SELECT, sáu lần xuất hiện bảng, hai cạnh lồng và hai định nghĩa CTE. Kiểm 32/33 cột, 8/9 khóa sắp xếp, 32/33 slot, 128/129 nút, độ sâu biểu thức 16/17, 256/257 token và 8.192/8.193 byte. Ca 128 nút có 32 phép so sánh phân bổ qua hai CTE và gốc. Thêm một khóa sắp xếp phải bị chặn. Khi nhiều giới hạn trùng nhau, kiểm riêng bộ đếm, bộ chia slot và tokenizer.
+
+**Kiểm tại `43c0ed3`.** Đạt 14 test catalog và 105 test compiler ở cả cấu hình mặc định và `--all-features`. Đạt `cargo fmt --check` và Clippy với `--all-features --all-targets -- -D warnings` cho hai crate. [Định danh chuẩn](../../crates/posql-catalog/src/tests.rs) khóa digest v5 `771ec7e6aed3c6c7034fd2df89c2977db7d305a100487155fd0f914f71af0184` cùng bốn digest cũ. Một phép đo cũ `tests::measure_compile` được đánh dấu ignored, D chạy riêng trong hồi quy.
+
+**Đối chứng compiler.** [Preflight](../g9.5/acceptance.md#kiểm-tra-trước-khi-viết-gateway) đọc đủ 10 câu và từ chối 10/10 trên v4 có thêm bảng 70. Với v5, bật chẩn đoán trên bản dev, đọc trực tiếp [R27–R34](../g9.5/linq.md) và [T1/T2](../g9.5/cte.sql), mỗi câu một lần với `@n=104`. Đã nhận 10/10 sự kiện và kiểm hình dạng cây. Theo thứ tự này, số nút sau chuẩn hóa là `11, 11, 9, 17, 10, 10, 11, 11, 10, 13`. Các slot đều int4. Test `emitted_pg_is_stable_for_each_bench95_shape` so từng byte SQL sinh cho R30, R34 và T2 khi đổi alias hoặc giá trị bind. Dùng các con số này để kiểm cấu trúc trước đo. Chỉ đánh giá tốc độ bằng lượt Release độc lập của D.
+
+**Tích hợp.** Theo dõi [bản ghép](../status.md#đồng-bộ-review-g95), chỉ đọc `review/g95/b-compiler`. Tiếp tục hoãn 207 đường PERF-08 và giữ staging mở.
 
 ## Bàn giao G9.4
 
