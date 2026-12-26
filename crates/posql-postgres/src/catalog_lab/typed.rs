@@ -263,6 +263,40 @@ async fn origins(pg: &mut Session, catalog: &CatalogSnapshot) {
 // arm metadata must be correct even on empty results where no row can reveal
 // which CASE branch would have been taken.
 async fn expressions(pg: &mut Session, catalog: &CatalogSnapshot) {
+    let safe = compile(
+        catalog,
+        "SELECT CASE WHEN Id>0 THEN 1 ELSE 2147483647+1 END AS Safe FROM dbo.Products WHERE Id=1",
+        &[],
+    )
+    .unwrap();
+    let (result, rows) = execute(pg, &safe).await;
+    assert_eq!(result, Ok(1), "skipped CASE arm must not overflow");
+    assert_eq!(rows, [vec![Int(1)]]);
+
+    for text in [
+        "SELECT COALESCE(Id,2147483647+1) AS Safe FROM dbo.Products WHERE Id=1",
+        "SELECT ISNULL(Id,2147483647+1) AS Safe FROM dbo.Products WHERE Id=1",
+        "SELECT Id FROM dbo.Products WHERE CASE WHEN Id>0 THEN Id ELSE 2147483647+1 END=1",
+    ] {
+        let p = compile(catalog, text, &[]).unwrap();
+        read(pg, &p, &[vec![Int(1)]]).await;
+    }
+    let chosen = compile(
+        catalog,
+        "SELECT CASE WHEN Id<0 THEN 1 ELSE 2147483647+1 END AS Safe FROM dbo.Products WHERE Id=1",
+        &[],
+    )
+    .unwrap();
+    reject(pg, &chosen).await;
+    // Both success and rollback must restore this session's original mode.
+    let mode: String = pg
+        .client
+        .query_one("SHOW plan_cache_mode", &[])
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(mode, "auto");
+
     let full = compile(
         catalog,
         "SELECT CAST(Tier AS smallint) AS T, \
