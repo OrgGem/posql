@@ -4,6 +4,8 @@ mod backend;
 mod catalog;
 #[cfg(all(test, feature = "catalog-lab"))]
 mod catalog_lab;
+mod codec;
+mod domains;
 #[cfg(test)]
 mod pagination;
 mod prepared;
@@ -13,6 +15,7 @@ mod sales;
 mod transaction;
 
 pub use backend::Backend;
+use codec::physical_type;
 use posql_catalog::CatalogSnapshot;
 use postgres_native_tls::MakeTlsConnector;
 use prepared::{Prepared, Relations};
@@ -21,9 +24,7 @@ use std::sync::Arc;
 use transaction::{Cleanup, ReadTransaction};
 
 use futures_util::{Stream, StreamExt, TryStreamExt, pin_mut};
-use posql_core::{
-    BindValue, Column, Kind, MAX_ROWS, OutputOrigin, QueryPlan, Source, SqlProfile, Value,
-};
+use posql_core::{Column, Kind, MAX_ROWS, OutputOrigin, QueryPlan, Source, SqlProfile, Value};
 use tokio::{
     runtime::Handle,
     sync::mpsc::{Sender, error::TrySendError},
@@ -86,6 +87,8 @@ impl Session {
             .batch_execute(
                 "SET default_transaction_read_only = on;
                  SET search_path TO pg_catalog;
+                 SET DateStyle TO 'ISO, YMD';
+                 SET quote_all_identifiers TO off;
                  SET statement_timeout = '5s';",
             )
             .await
@@ -359,14 +362,6 @@ static CHECK_SALES: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
     )
 });
 
-fn bind(value: &BindValue) -> &(dyn tokio_postgres::types::ToSql + Sync) {
-    match value {
-        BindValue::Int(number) => number,
-        BindValue::Typed(_) => unreachable!("not allowed on legacy profiles"),
-        BindValue::NVarChar { value, .. } => value,
-    }
-}
-
 /// Validate metadata even on zero-row results before sending the first row.
 async fn read_rows(
     client: &impl GenericClient,
@@ -381,27 +376,22 @@ async fn read_rows(
         .select(client, relations.as_ref().map(|r| r.ids), plan)
         .await?;
     profile.select_hit = hit;
-    let actual = statement
-        .columns()
-        .iter()
-        .map(|col| (col.type_().clone(), col.type_modifier()));
-    if !plan
-        .columns
-        .iter()
-        .map(|c| physical_type(c.kind))
-        .eq(actual)
-    {
+    let format_three = if matches!(plan.source, Source::Catalog { .. }) {
+        let checked = relations.as_ref().ok_or(MISMATCH)?;
+        checked.check_origins(&statement)?;
+        checked.format_three
+    } else {
+        false
+    };
+    if !catalog::check_types(plan, &statement) {
         return Err(MISMATCH);
-    }
-    if matches!(plan.source, Source::Catalog { .. }) {
-        relations.ok_or(MISMATCH)?.check_origins(&statement)?;
     }
     let read_start = profile.elapsed();
     profile.prepare = read_start - start;
     let stream = match plan.catalog.as_deref() {
         Some(spec) => {
             client
-                .query_raw(&statement, spec.params.iter().map(bind))
+                .query_raw(&statement, spec.params.iter().map(codec::Param))
                 .await
         }
         None => client.query_raw(&statement, plan.params.iter()).await,
@@ -417,7 +407,11 @@ async fn read_rows(
         .is_some_and(|spec| spec.outputs == [OutputOrigin::CountStar]);
     let mut seen = false;
     let count = forward_rows(rows, output, profile, |row| {
-        let values = decode_row(&row, &plan.columns, &mut budget)?;
+        let values = if format_three {
+            codec::decode_row(&row, &plan.columns, &mut budget)?
+        } else {
+            decode_row(&row, &plan.columns, &mut budget)?
+        };
         if aggregate {
             if seen || !matches!(values.as_slice(), [Value::Int(0..)]) {
                 return Err(MISMATCH);
@@ -498,17 +492,6 @@ async fn forward_rows<R>(
         biased;
         _ = output.closed() => Err(CLOSED),
         result = forward => result,
-    }
-}
-
-fn physical_type(kind: Kind) -> (Type, i32) {
-    match kind {
-        Kind::Int => (Type::INT4, -1),
-
-        Kind::Bit => (Type::BOOL, -1),
-        // PostgreSQL varchar typmod includes its 4-byte varlena header.
-        Kind::NVarChar => (Type::VARCHAR, MAX_NAME_UNITS as i32 + 4),
-        _ => (Type::UNKNOWN, -1),
     }
 }
 

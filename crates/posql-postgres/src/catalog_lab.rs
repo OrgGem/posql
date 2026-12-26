@@ -8,7 +8,7 @@ use posql_core::{
     Value::{self, Bit, Int, Null, Text},
 };
 use std::{env, fs, sync::Arc};
-use tokio_postgres::{Config, error::SqlState, types::Type};
+use tokio_postgres::{Config, error::SqlState};
 
 const LAB: &str = include_str!("../../posql-catalog/src/lab-v2.toml");
 
@@ -35,10 +35,7 @@ async fn read(pg: &mut Session, plan: &QueryPlan, expected: &[Vec<Value>]) -> St
         .unwrap()
         .params
         .iter()
-        .map(|p| match p {
-            BindValue::Int(_) => Type::INT4.oid(),
-            BindValue::NVarChar { .. } => Type::TEXT.oid(),
-        })
+        .map(|p| crate::codec::bind_type(p.kind()).oid())
         .collect();
     pg.client
         .query_one(
