@@ -1,12 +1,12 @@
 //! Only a key or an approved aggregate may be compared with a typed bind.
-use super::super::typed::same_or_wider;
+use super::super::typed::{literal_int, same_or_wider};
 use super::{
     Bindings, Emitter, ExprScope, FieldRef,
     group::{Aggregate, GroupScope},
 };
 use crate::catalog::{Comparison, Slot, expr::pg_type};
 use crate::{Result, UNSUPPORTED};
-use posql_core::Kind;
+use posql_core::{BindValue, Kind};
 use sqlparser::ast::{BinaryOperator, Expr, UnaryOperator};
 use std::fmt::Write;
 
@@ -44,7 +44,7 @@ impl<'a> Operand<'a> {
         }
         let slot = match expr {
             Expr::Identifier(id) if id.quote_style.is_none() => binds.named(&id.value)?,
-            _ => binds.value(expr)?,
+            _ => binds.push(BindValue::Int(Some(literal_int(expr)?)))?,
         };
         Ok(Self::Bind(slot, binds.values[slot.0 - 1].kind()))
     }

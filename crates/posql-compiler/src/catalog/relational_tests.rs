@@ -211,9 +211,9 @@ fn six_sources_and_eight_order_keys_are_the_boundary() {
         assert_eq!(query(&sql).is_ok(), b != 'g', "{sql}");
     }
     let eight="SELECT o.Id FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId
-               ORDER BY o.Id,o.CustomerId,o.PreviousOrderId,l.OrderId,l.LineNo,l.ProductId,l.Quantity,l.LineTotal";
+               JOIN dbo.Products p ON p.Id=l.ProductId ORDER BY o.Id,o.CustomerId,o.PreviousOrderId,l.OrderId,l.LineNo,l.ProductId,l.Quantity,l.LineTotal";
     assert!(query(eight).is_ok());
-    assert!(query(&format!("{eight},o.Id")).is_err());
+    assert!(query(&format!("{eight},p.Id")).is_err());
 }
 const R19:&str = "SELECT [o].[OrderId], COALESCE(SUM([o].[Quantity]), 0) AS [Units], COALESCE(SUM([o].[LineTotal]), 0.0) AS [Total], MIN([o].[Quantity]) AS [Low], MAX([o].[Quantity]) AS [High]
 FROM [dbo].[OrderLines] AS [o]
@@ -338,10 +338,9 @@ fn grouping_scope_checks_columns_inside_scalars_and_rejects_all_unsafe_aggregate
     ] {
         assert!(query(sql).is_err(), "{sql}");
     }
-    let eight =
-        "SELECT Id FROM dbo.Products GROUP BY Id,Sku,Tier,Stock,Active,Price,Published,Updated";
+    let eight = "SELECT p.Id FROM dbo.Products p JOIN dbo.OrderLines l ON l.ProductId=p.Id GROUP BY p.Id,Sku,Tier,Stock,Active,Price,Published,Updated";
     assert!(query(eight).is_ok());
-    assert!(query(&format!("{eight},Id")).is_err());
+    assert!(query(&format!("{eight},l.OrderId")).is_err());
 }
 const R21: &str = "SELECT [p].[OrderId], AVG([p].[Amount]) AS [Mean]
 FROM [dbo].[Payments] AS [p]
@@ -584,4 +583,137 @@ fn sets_share_literal_budget_across_branches() {
     let sql = format!("{branch} UNION ALL {branch}");
     assert_eq!(query(&sql).unwrap().catalog.unwrap().params.len(), 32);
     assert!(query(&format!("{sql} AND Id>0")).is_err());
+}
+
+#[test]
+fn limit94_set_nodes_share_both_budgets_before_and_after_normalization() {
+    // AND binds more tightly than OR. Keep the depth below 16 without
+    // parentheses. Each side contributes 1 field + 16 * 3 + 15 = 64 nodes.
+    let predicate = ["Id=@n AND Id=@n"; 8].join(" OR ");
+    let branch = format!("SELECT Id FROM dbo.Products WHERE {predicate}");
+    let sql = format!("{branch} UNION ALL {branch}");
+    assert!(bound(&sql).is_ok());
+    assert!(bound(&format!("{sql} ORDER BY Id")).is_err());
+    // Widening just one tinyint to int creates the 129th node in emission.
+    assert!(bound(&sql.replacen("Id=@n", "Tier=@n", 1)).is_err());
+    // The same check for an implicit cast on a set projection.
+    assert!(bound(&sql.replacen("SELECT Id", "SELECT Tier", 1)).is_err());
+}
+
+#[test]
+fn limit94_distinct_and_set_width_tokens_and_request_bytes() {
+    let list = |n| {
+        (0..n)
+            .map(|i| format!("Id A{i}"))
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    for n in [32, 33] {
+        let branch = format!("SELECT {} FROM dbo.Orders", list(n));
+        assert_eq!(query(&format!("{branch} UNION {branch}")).is_ok(), n == 32);
+    }
+    let projection = (0..32)
+        .map(|i| format!("o.Id AS X{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let filter = ["o.Id=1"; 9].join(" OR ");
+    let sql =
+        format!("SELECT DISTINCT {projection} FROM dbo.Orders o WHERE {filter} ORDER BY X0 DESC");
+    let count = crate::tokenize(&sql)
+        .unwrap()
+        .into_iter()
+        .filter(|t| !matches!(t.token, Token::Whitespace(_)))
+        .count();
+    assert_eq!(count, 256);
+    assert!(query(&sql).is_ok());
+    assert!(query(&sql.replace("Orders o", "Orders AS o")).is_err());
+    let padded = format!("{sql:8192}");
+    assert!(query(&padded).is_ok());
+    assert!(query(&format!("{padded} ")).is_err());
+}
+
+#[test]
+fn limit94_grouped_depth_signed_literal_and_outer_case_nullability() {
+    let grouped = |field, n| {
+        format!(
+            "SELECT {} AS N FROM dbo.Products GROUP BY {field}",
+            vec![field; n].join("+")
+        )
+    };
+    assert!(query(&grouped("Id", 16)).is_ok());
+    assert!(query(&grouped("Id", 17)).is_err());
+    assert!(query(&grouped("Tier", 15)).is_ok());
+    assert!(query(&grouped("Tier", 16)).is_err());
+    let q = "SELECT COUNT(*) AS C FROM dbo.Products HAVING SUM(Id) >= -2147483648";
+    assert_eq!(
+        query(q).unwrap().catalog.unwrap().params,
+        [BindValue::Int(Some(i32::MIN))]
+    );
+    assert!(query(&q.replace("3648", "3649")).is_err());
+    let p = query(
+        "SELECT CASE WHEN p.OrderId IS NULL THEN p.Id ELSE o.Id END AS X
+                 FROM dbo.Orders o LEFT JOIN dbo.Payments p ON o.Id=p.OrderId",
+    )
+    .unwrap();
+    assert_eq!(nulls(&p), [true]);
+}
+
+#[test]
+fn joined_filters_allow_adjacent_named_parameters_with_the_same_slot_and_sql() {
+    for op in ["<", "<=", ">", ">=", "<>", "=", "!="] {
+        let sql = format!(
+            "SELECT p.Id FROM dbo.Orders o INNER JOIN dbo.Payments p ON p.OrderId=o.Id WHERE p.Id{op}@n ORDER BY p.Id"
+        );
+        let a = bound(&sql).unwrap();
+        let b = bound(&sql.replace("@n", " @n")).unwrap();
+        assert_eq!(a.sql, b.sql);
+        assert_eq!(a.catalog.unwrap().params, b.catalog.unwrap().params);
+    }
+}
+
+#[test]
+fn set_bind_must_be_compatible_at_every_use_and_in_lists_of_at_most_sixteen() {
+    let branch = "SELECT Id FROM dbo.Orders WHERE Id<=@n";
+    let sql = format!("{branch} UNION SELECT Id FROM dbo.Payments WHERE Amount<=@n");
+    assert!(bound(&sql).is_err());
+    let sql = format!("{branch} UNION SELECT Id FROM dbo.Payments WHERE Id<=@N");
+    assert_eq!(bound(&sql).unwrap().catalog.unwrap().params.len(), 1);
+    assert!(query(&sql).is_err());
+    assert!(
+        read(
+            V4,
+            &sql,
+            &[
+                ("@n".into(), BindValue::Int(None)),
+                ("@N".into(), BindValue::Int(None))
+            ]
+        )
+        .is_err()
+    );
+    for n in [16, 17] {
+        let sql = format!(
+            "{branch} INTERSECT SELECT Id FROM dbo.Payments WHERE Id IN ({})",
+            vec!["@n"; n].join(",")
+        );
+        assert_eq!(bound(&sql).is_ok(), n == 16);
+    }
+}
+
+#[test]
+fn v4_aggregate_set_and_join_follow_physical_mapping_without_changing_logical_schema() {
+    let moved = V4
+        .replace("\"orders\"", "\"Order.Header\"")
+        .replace("\"order_lines\"", "\"Line Items\"")
+        .replace("\"payments\"", "\"Pay.ments\"");
+    for sql in [R17, R19, R21, R23] {
+        let original = bound(sql).unwrap();
+        let remapped = read(&moved, sql, &[("@n".into(), BindValue::Int(None))]).unwrap();
+        assert_ne!(original.sql, remapped.sql);
+        assert_eq!(original.columns, remapped.columns);
+        assert_eq!(shape(&original), shape(&remapped));
+        assert_eq!(
+            original.catalog.unwrap().dependencies,
+            remapped.catalog.unwrap().dependencies
+        );
+    }
 }
