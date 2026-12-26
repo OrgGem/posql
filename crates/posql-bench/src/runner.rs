@@ -453,6 +453,34 @@ fn update_paused(dir: &Path, done: usize, total: usize, step: &Step) -> Result<(
 mod tests {
     use super::*;
     #[test]
+    fn pin_scoped_workload_and_control_identity() {
+        let spec = workload::spec("g95:control");
+        let config: toml::Table = toml::from_str(spec).unwrap();
+        assert_eq!(
+            sha(spec.as_bytes()),
+            "2497923bd26454a4ff7c05214e69d0eee7f88cd88dc4cb46478fc97f0ffd3069"
+        );
+        assert_eq!(config["workload"].as_str(), Some("g95"));
+        assert_eq!(config["version"].as_integer(), Some(1));
+        assert_eq!(config["reference_catalog_format"].as_integer(), Some(4));
+        assert_eq!(config["reference_gateway"].as_str(), Some(REV94));
+        assert_eq!(config["reference_sha256"].as_str(), Some(G94));
+        // The old release must match its binary hash, even if given its true Git SHA.
+        let bins = BTreeMap::from([(
+            "v4".to_owned(),
+            Binary {
+                path: env::current_exe().unwrap(),
+                revision: REV94.to_owned(),
+            },
+        )]);
+        let plan = workload::plan("g95:control", 6).unwrap();
+        assert_eq!(
+            inputs(&bins, &plan).unwrap_err().to_string(),
+            "wrong reference identity"
+        );
+    }
+
+    #[test]
     fn group_replay_binds_samples_manifest_and_fixture() {
         let dir = env::temp_dir().join(format!("posql-group-{}-{}", std::process::id(), now()));
         fs::create_dir(&dir).unwrap();
