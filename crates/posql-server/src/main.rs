@@ -227,6 +227,17 @@ async fn requests(
                 metrics.session_commands.inc();
             }
             Ok(Command::Query(plan)) => {
+                #[cfg(feature = "catalog-lab")]
+                if *PROFILE
+                    && let Some(spec) = &plan.catalog
+                    && spec.scoped.is_some()
+                {
+                    emit_event(format_args!(
+                        "session={id} request={request} profile=scoped rpc={} nocount={no_count} slots={}",
+                        kind == 3,
+                        spec.params.len(),
+                    ));
+                }
                 metrics.queries_started.inc();
                 let result = stream::run(
                     &mut input,
