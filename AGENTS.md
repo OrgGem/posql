@@ -16,7 +16,7 @@
 
 1. Ngay sau tiêu đề mỗi kế hoạch, điền [mẫu giới hạn](docs/branch-review.md#mẫu-đầu-kế-hoạch). Ghi nhánh và SHA nền, phạm vi thay đổi, phần loại trừ, tiêu chí đạt, tệp và nhánh liên quan. Đặt trước bối cảnh, kiến trúc và lịch. Xem [G9.2](docs/g9.2.md).
 2. Reviewer đọc giới hạn và diff từ đúng SHA nền. Trên `plan/**` đánh giá thiết kế, tính nhất quán và khả năng kiểm chứng. Không yêu cầu code tương lai hoặc kết quả chưa đến hạn. Trên nhánh code chỉ kiểm thay đổi được giao và hồi quy trực tiếp. Không dùng `main` làm mốc mặc định. Đề xuất ngoài phạm vi để riêng, không dùng để chặn mốc.
-3. [Đọc báo cáo](docs/branch-review.md#đọc-báo-cáo) từ `REVIEW.md` và đối chiếu đúng nhánh, SHA và nội dung. Chỉ cập nhật kế hoạch, mã nguồn, test hoặc tài liệu bàn giao trên nhánh nguồn. Không sao chép tệp báo cáo sang nhánh phát triển.
+3. [Đọc báo cáo](docs/branch-review.md#đọc-báo-cáo) từ `REVIEW.md`. Ưu tiên dấu `posql-review` ở dòng đầu. Đối chiếu `source-branch` và `reviewed-commit` với tên nguồn và SHA trên GitHub. `updated` chỉ là thời điểm. Nếu thiếu dấu này, kiểm trực tiếp nội dung và SHA. Chỉ cập nhật kế hoạch, mã nguồn, test hoặc tài liệu bàn giao trên nhánh nguồn. Không sao chép tệp báo cáo sang nhánh phát triển.
 
 ## Đồng bộ khi đang làm việc
 
