@@ -60,7 +60,7 @@ WHERE [p].[Id] <= @n AND [p].[Id] IN (
     FROM [dbo].[OrderLines] AS [o]
 )
 ORDER BY [p].[Id]";
-const R30: &str = "SELECT [c].[Id] AS [CustomerId]
+pub(super) const R30: &str = "SELECT [c].[Id] AS [CustomerId]
 FROM [dbo].[Customers] AS [c]
 WHERE EXISTS (
     SELECT 1
@@ -275,7 +275,7 @@ fn scalar_rejects_uncorrelated_modified_or_untyped_shapes() {
         assert!(arg(&sql, None).is_err(), "{sql}");
     }
 }
-const T1: &str = "WITH [Latest] AS (
+pub(super) const T1: &str = "WITH [Latest] AS (
     SELECT [s].[OrderId], MAX([s].[DeliveredDay]) AS [LastDay]
     FROM [dbo].[Shipments] AS [s]
     GROUP BY [s].[OrderId]
@@ -632,4 +632,50 @@ fn no_fallback_or_flat_clause_mixing_for_scoped_shapes() {
     // send a legacy statement down the scoped path.
     let flat = query("SELECT Id AS [SELECT] FROM dbo.Customers WHERE (Id > 1)").unwrap();
     assert!(flat.catalog.unwrap().scoped.is_none());
+}
+
+#[test]
+fn emitted_pg_is_stable_for_each_bench95_shape() {
+    // Freeze synthetic SQL used for EXPLAIN independently of request labels.
+    for (query, expected) in [
+        (
+            R30,
+            concat!(
+                r#"SELECT t0."customer_id" AS "v0" FROM ONLY "public"."customers" AS t0 "#,
+                r#"WHERE EXISTS (SELECT $1::int4 AS "v0" FROM ONLY "public"."orders" AS t1 "#,
+                r#"WHERE t1."customer_id" = t0."customer_id" AND EXISTS ("#,
+                r#"SELECT $2::int4 AS "v0" FROM ONLY "public"."order_lines" AS t2 "#,
+                r#"WHERE t2."order_id" = t1."order_id" AND t2."quantity" >= $3::int4)) "#,
+                r#"ORDER BY t0."customer_id" ASC LIMIT 1001"#,
+            ),
+        ),
+        (
+            R34,
+            concat!(
+                r#"SELECT t0."order_id" AS "v0", (SELECT max(t1."delivered_day") AS "v0" "#,
+                r#"FROM ONLY "public"."shipments" AS t1 WHERE t1."order_id" = t0."order_id") AS "v1" "#,
+                r#"FROM ONLY "public"."orders" AS t0 WHERE t0."order_id" <= $1::int4 "#,
+                r#"ORDER BY t0."order_id" ASC LIMIT 1001"#,
+            ),
+        ),
+        (
+            T2,
+            concat!(
+                r#"WITH w0 AS (SELECT t0."order_id" AS "v0", t0."delivered_day" AS "v1" "#,
+                r#"FROM ONLY "public"."shipments" AS t0 WHERE t0."delivered_day" IS NOT NULL), "#,
+                r#"w1 AS (SELECT t1."v0" AS "v0", count(*)::int4 AS "v1" FROM w0 AS t1 GROUP BY t1."v0") "#,
+                r#"SELECT t2."v0" AS "v0", t2."v1" AS "v1" FROM w1 AS t2 WHERE t2."v0" <= $1::int4 "#,
+                r#"ORDER BY t2."v0" ASC LIMIT 1001"#,
+            ),
+        ),
+    ] {
+        assert_eq!(arg(query, Some(101)).unwrap().sql, expected);
+        let renamed = query
+            .replace("[o]", "[SomeOrder]")
+            .replace("[s]", "[Bundle]")
+            .replace("[c]", "[Client]")
+            .replace("[Delivered]", "[FirstData]")
+            .replace("[DeliveredCount]", "[NumberReceived]");
+        assert_eq!(arg(&renamed, None).unwrap().sql, expected);
+    }
 }

@@ -352,6 +352,10 @@ fn stable_mapping_identities() {
             V4,
             "5b6ee2f2c9e3ba17523392021add7420b7bef11e8c9f1d91843dd4c983ca4fe4",
         ),
+        (
+            V5,
+            "771ec7e6aed3c6c7034fd2df89c2977db7d305a100487155fd0f914f71af0184",
+        ),
     ] {
         let mut digest = String::new();
         for byte in CatalogSnapshot::parse(src).unwrap().digest() {
