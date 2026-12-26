@@ -15,6 +15,12 @@
 
 Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
 
+### CHG-009
+
+**Đề xuất G9.2 · [Lịch song song](g9.2.md) · [ADR 0008](decisions/0008-g92.md) · [Điều kiện nghiệm thu](g9.2/acceptance.md).** Nền đã đẩy là [`4b541ed`](https://github.com/OrgGem/posql/commit/4b541eddcd6862fdd52710268e179ccd7b2c76e9). Chưa thay đổi hợp đồng chạy v0.8. D khóa SHA kế hoạch và bộ ca trước khi ghép, quản lý core, tích hợp và hồ sơ. A giữ server và TDS, B giữ compiler và catalog, C giữ PG. Dùng cùng phiên bản giao diện cho cả bốn nhánh.
+
+Mỗi luồng cập nhật [bảng chung](status.md#bàn-giao-g92) ngay khi đổi giao diện, gặp lỗi chặn hoặc giao bản mới. Bản ghi tối thiểu gồm mã việc và ca, chủ trì, SHA nền và phần việc, phiên bản TOML, lệnh tái hiện, kỳ vọng và kết quả, đường dẫn bằng chứng, nơi nhận và điều kiện gỡ chặn. D xác nhận ở từng mốc sau khi nhận kết quả độc lập từ luồng phụ thuộc. Nếu khác hợp đồng, dừng ghép phần liên quan, sửa ADR và khóa lại ca trước khi tiếp tục.
+
 ### CHG-008
 
 **26-12-2026 · [Hợp đồng G9.1](contracts.md#v08--chg-008) · [Bàn giao](status.md#bàn-giao-g9).** Kích hoạt `catalog-v1` bằng hai biến môi trường, chỉ công bố sau khi PG xác minh thành công. Chốt 9 tổ hợp và 30 biến thể từ [cases.json](../tests/clients/orm/cases.json). Giữ nguyên mốc quay lui G7. [Hồ sơ G9.1](g9/results.md) tách ứng dụng, kiểm quyền, hồi quy, image và tình trạng staging. Khi đổi kiểu, quyền, giới hạn hoặc cách khởi tạo, thêm ca mới và công bố thay đổi hợp đồng.

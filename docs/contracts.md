@@ -4,6 +4,8 @@
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
+**G9.2 · Đang đề xuất.** [CHG-009](coordination.md#chg-009) và [ADR 0008](decisions/0008-g92.md) mô tả thay đổi dự kiến cho bind, nguồn cột và phiên bản catalog. Hợp đồng dưới đây tiếp tục áp dụng cho G9.1.
+
 ## v0.8 · CHG-008
 
 Hồ sơ `catalog-v1` của [G9.1](g9/results.md) được chọn riêng. [Cách chạy](g9/runbook.md) · [Catalog](decisions/0006-catalog.md) · [Kế hoạch truy vấn](decisions/0007-resolved-plan.md) · [Quy tắc phối hợp](coordination.md#chg-008). Hai hồ sơ cũ tiếp tục v0.7.1.

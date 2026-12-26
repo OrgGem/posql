@@ -2,7 +2,7 @@
 
 **Hướng sản phẩm đã chốt ngày 25-12-2026.** PoSQL là dịch vụ độc lập bằng **Rust** nhận TDS và T‑SQL từ ứng dụng hiện có, dùng PostgreSQL làm nơi lưu trữ. Mục tiêu dài hạn là thay endpoint SQL Server theo phạm vi nghiệp vụ được chứng minh. Cần công bố rõ tính năng đã kiểm, tính năng khác ngữ nghĩa và phần còn thiếu. Chưa có căn cứ công bố tỷ lệ tương thích SQL Server tổng quát.
 
-**26-12-2026 · [Đã qua G9.1 trong lab](g9/results.md).** `catalog-v1` là lựa chọn riêng cho một bảng. Kế tiếp là R04–R06. Việc này chưa chứng minh tương thích các đường ghi hoặc toàn bộ SQL Server.
+**26-12-2026 · [Đã qua G9.1 trong lab](g9/results.md).** `catalog-v1` là lựa chọn riêng cho một bảng. Kế tiếp là [G9.2 với R04–R06](g9.2.md). Việc này chưa chứng minh tương thích các đường ghi hoặc toàn bộ SQL Server.
 
 ## Ranh giới công nghệ
 

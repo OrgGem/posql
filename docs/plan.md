@@ -1,5 +1,7 @@
 # Kế hoạch triển khai và nghiệm thu
 
+**[G9.2 · Kế hoạch bốn luồng Rust](g9.2.md).** Tiếp tục từ [G9.1 đã đẩy](https://github.com/OrgGem/posql/tree/g91/integration). Bổ sung lọc tên, đếm, quan hệ hai bảng và chuyển phiên bản catalog. [18 tổ hợp và 84 biến thể dự kiến](g9.2/acceptance.md) chưa chạy. Hoãn PERF-08, staging mở 0/11.
+
 **[G9.1 · Đã kiểm ứng dụng](g9/results.md).** Mốc đọc đầu tiên của [kế hoạch G9](g9.md) đạt trong lab qua EF Core LINQ, Dapper và Tedious trên PostgreSQL có sẵn. Theo [hướng G9–G15](roadmap.md), tiếp tục tập trung vào compiler Rust, kiểu và hành vi ứng dụng, giữ hoãn PERF-08.
 
 **[G8.1 · Chốt chức năng](g8.1/results.md).** Bốn luồng đã ghép và xử lý thêm hai mục review trên `44854f0`. Đã kiểm khối chức năng của 15 mã. [19 tiêu chí](g8.1/acceptance.md) vẫn được giữ để tham chiếu khi mở lại lịch chấm. [Bàn giao](status.md#bàn-giao-g81). Giữ G7 trong lab và staging mở 0/11.

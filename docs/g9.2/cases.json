@@ -1,0 +1,54 @@
+{
+  "milestone": "G9.2",
+  "status": "planned",
+  "clients": ["linq", "dapper", "tedious"],
+  "targets": {"combinations": 18, "variants_per_client": 28, "variants": 84},
+  "existing": {
+    "file": "../../tests/clients/orm/cases.json",
+    "sha256": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+    "fixture": "G9.1",
+    "cases": 10
+  },
+  "fixture": {
+    "name": "G9.2",
+    "text_ops": "eq_cs_as_space",
+    "Regions": {
+      "columns": ["Id", "Code", "Active"],
+      "rows": [[10, "North", true], [20, "South", false]]
+    },
+    "Customers": {
+      "columns": ["Id", "Name", "RegionId"],
+      "rows": [
+        [1, null, null],
+        [2, "Huế", 10],
+        [3, "Đà Nẵng", 20],
+        [4, "Huế\u0020", 10],
+        [5, "huế", 10],
+        [6, "Hue", 20],
+        [7, "", null],
+        [8, "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", 10],
+        [9, "Hue\u0302\u0301", null]
+      ]
+    }
+  },
+  "cases": [
+    {"id":"R04.01", "op":"name_eq", "args":["Huế"], "rows":[[2],[4]]},
+    {"id":"R04.02", "op":"name_eq", "args":["Huế\u0020\u0020"], "rows":[[2],[4]]},
+    {"id":"R04.03", "op":"name_eq", "args":["huế"], "rows":[[5]]},
+    {"id":"R04.04", "op":"name_eq", "args":["Hue"], "rows":[[6]]},
+    {"id":"R04.05", "op":"name_eq", "args":["Hue\u0302\u0301"], "rows":[[9]]},
+    {"id":"R04.06", "op":"name_eq", "args":[""], "rows":[[7]]},
+    {"id":"R04.07", "op":"name_null", "args":[], "rows":[[1]]},
+    {"id":"R04.08", "op":"name_not_null", "args":[], "rows":[[2],[3],[4],[5],[6],[7],[8],[9]]},
+    {"id":"R04.09", "op":"name_eq", "args":["😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"], "rows":[[8]]},
+    {"id":"R04.10", "op":"name_eq", "args":["synthetic-none"], "rows":[]},
+    {"id":"R05.01", "op":"count_all", "args":[], "rows":[[9]]},
+    {"id":"R05.02", "op":"count_region", "args":[10], "rows":[[4]]},
+    {"id":"R05.03", "op":"count_region", "args":[20], "rows":[[2]]},
+    {"id":"R05.04", "op":"count_region", "args":[90], "rows":[[0]]},
+    {"id":"R06.01", "op":"inner", "args":[4], "rows":[[2,10,"North",true],[3,20,"South",false],[4,10,"North",true]]},
+    {"id":"R06.02", "op":"left", "args":[4], "rows":[[1,null,null,null],[2,10,"North",true],[3,20,"South",false],[4,10,"North",true]]},
+    {"id":"R06.03", "op":"inner", "args":[1], "rows":[]},
+    {"id":"R06.04", "op":"left", "args":[1], "rows":[[1,null,null,null]]}
+  ]
+}

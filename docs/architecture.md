@@ -40,6 +40,10 @@ docs/
 
 [So sánh trước thay đổi](g9/baseline.md) · [Các mốc G9.0–G9.5](g9.md) · [Bàn giao A–D](coordination.md#điều-phối-g9)
 
+### G9.2 · Thay đổi dự kiến
+
+[ADR 0008](decisions/0008-g92.md) mở rộng hợp đồng giữa sáu crate hiện có bằng tham số có kiểu, nguồn đầu ra và phiên bản catalog đi cùng backend. [Kế hoạch bốn luồng](g9.2.md) đặt việc đối chiếu ứng dụng trước khi mở cú pháp. Tài liệu này chưa thay đổi hành vi G9.1.
+
 ## G8.1 · Bản ghép sau review
 
 [ADR 0005](decisions/0005-g8.1.md) giữ các ranh giới crate và hai hồ sơ G8. Trong [kế hoạch](g8.1.md), đường xử lý một lệnh và đường ghi sự kiện có vòng đời độc lập.

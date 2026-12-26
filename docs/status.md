@@ -1,5 +1,7 @@
 # Bảng điều phối PoSQL
 
+**26-12-2026 · [G9.1 đã đẩy lên GitHub](https://github.com/OrgGem/posql/tree/g91/integration)** tại [`4b541ed`](https://github.com/OrgGem/posql/commit/4b541eddcd6862fdd52710268e179ccd7b2c76e9). [G9.2](g9.2.md) đang ở bước lập kế hoạch cho bốn luồng Rust. [Bảng bàn giao](#bàn-giao-g92) ghi các mốc cần kiểm. Không dùng số liệu G9.1 để tính điểm bản mới.
+
 **26-12-2026 · [Kết quả G9.1](g9/results.md).** [Kế hoạch đã push](https://github.com/OrgGem/posql/tree/plan/g9) tại `2898cf4`. Rust tại `03c73f6`, bản ghép kiểm ứng dụng `4271fb7`. Hồ sơ mới đạt 9/9 tổ hợp R01–R03 và 30/30 biến thể. Đã kiểm 53/53 bước hồi quy và cả hai image. Cùng bộ 5 câu LINQ từ [G9.0](g9/baseline.md), hồ sơ mới đạt 3/5, hai hồ sơ cũ giữ nguyên 0/5. [Mở G9.2](g9.md) cho tham số chuỗi, phép nối, COUNT và đổi cấu hình có phiên cũ. Tạm hoãn PERF-08 và giữ staging mở 0/11.
 
 **25-12-2026 · [G8.1 · 53/53 bước lab](g8.1/results.md).** Trên `44854f0` đã kiểm khối chức năng cho 15 mã. Tạm hoãn 207 đường, chưa chốt REG-08, LOAD-08, PERF-08 và PROOF-81 trên bản này. Giữ G7 trong lab. Staging mở 0/11.
@@ -44,6 +46,19 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G9 · Đọc qua ORM | [G9.1 đạt trong lab, G9.2 chưa chạy](g9/results.md) | [Kế hoạch](g9.md), [ma trận](g9/coverage.md), [ca thực tế trong lab](g9/baseline.md) |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
+
+## Bàn giao G9.2
+
+**[CHG-009](coordination.md#chg-009) · [ADR dự kiến](decisions/0008-g92.md) · [Điều kiện đạt](g9.2/acceptance.md).** Chưa có SHA triển khai. Mục tiêu là 18 tổ hợp, 84 biến thể, 5 câu LINQ lịch sử và 10 nhóm kiểm riêng. Không chạy PERF-08 hoặc staging.
+
+| Chủ trì | Trạng thái | Việc đầu tiên | Bằng chứng cần nhận khi ghép |
+|---|---|---|---|
+| [A92.1–4](streams/a-tds.md#bàn-giao-g92) | Chưa triển khai | Kiểm khai báo NVARCHAR của hai driver | RPC, metadata COUNT và JOIN, nạp lại, hủy và đóng |
+| [B92.1–4](streams/b-compiler.md#bàn-giao-g92) | Chưa triển khai | Chốt nguồn kết quả và chính sách TOML | SQL, bind, ca từ chối, digest, ID và quan hệ |
+| [C92.1–4](streams/c-postgres.md#bàn-giao-g92) | Chưa triển khai | Chốt ánh xạ kiểu, FK và khóa | Xác minh hai bảng, OID, quyền, cache và rollback |
+| [D92.1–4](streams/d-integration.md#bàn-giao-g92) | Chưa triển khai | Khóa dữ liệu, lấy lệnh thực và giao kiểu core | Kết quả theo từng client, hồi quy, image và quay lui |
+
+D thay trạng thái theo bằng chứng sau từng lượt ghép R04, R05, R06, nạp lại và hồi quy. Ghi SHA, phiên bản cấu hình, điểm bị chặn, đầu mối và đường dẫn hồ sơ. Giữ riêng các bảng lịch sử bên dưới.
 
 ## Bàn giao G9
 

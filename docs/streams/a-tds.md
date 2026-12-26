@@ -21,8 +21,23 @@
 | A8 | Đạt ADM, PEER, LIFE và CAN trên `b5d0933` | CHG-006, phiên PG của C và client của D | [G8](../g8.md) · Tách giới hạn trước đăng nhập và phiên đã xác thực, kiểm thời hạn, nguồn TCP và dọn phiên | ADM-08, PEER-08, LIFE-08, CAN-08 |
 | A81 | Đã kiểm chức năng trên `44854f0` | CHG-007, giao diện log của D/C, bản G8 `b5d0933` | [Tiếp nhận và vận hành](../g8.1/operations.md) · Giữ phiên hiện hữu, kiểm giới hạn, TLS và thời gian ghi | LOG-81, FAIR-81, AUTH-81, TLS-81, PERF-08 |
 | A91 | Đã kiểm bản ghép `4271fb7` | [Mẫu thật của Tedious](../g9/baseline.md), hợp đồng B/C | Khởi tạo hồ sơ catalog, RPC có tên, metadata khi trang rỗng | R01, R02, R03 |
+| A92.1 · Ngày 1–2 | Kế hoạch | D chốt `BindValue`, B/C chốt kiểu và lỗi | Giao B mẫu RPC theo từng driver, giao D kỳ vọng trên dây | R01–R06 |
+| A92.2 · Ngày 3–5 | Kế hoạch | Khai báo và TYPE_INFO từ A92.1 | Giải mã int và nvarchar có kiểu kể cả NULL, kiểm byte và lỗi trước PG | R04 |
+| A92.3 · Ngày 6–8 | Kế hoạch | B giao cột kết quả, C giao hàng và lỗi | Đối chiếu COLMETADATA, ROW và token kết thúc với D | R05, R06 |
+| A92.4 · Ngày 9–11 | Kế hoạch | B kiểm bản mới, C xác nhận COMMIT | Nạp lại, rút phiên cũ và giao D lịch kiểm tranh chấp | SIGHUP, ATTENTION, SIGTERM |
 
-Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.2
+
+**[Kế hoạch](../g9.2.md) · [ADR 0008](../decisions/0008-g92.md) · [Điều kiện nghiệm thu](../g9.2/acceptance.md).** Chưa triển khai. A phụ trách Rust trong `posql-tds` và `posql-server`. Chỉ mở tính năng mới khi chọn `catalog-v1` với TOML format 2. Giữ nguyên `customers-v1` và `sales-v2`. PERF-08 tiếp tục hoãn, staging mở 0/11.
+
+- **A92.1 · Hợp đồng.** D quản lý `BindValue` trong `posql-core` với `Int(Option<i32>)` và `NVarChar { units, value: Option<String> }`. A đối chiếu cách SqlClient và Tedious gửi tên, khai báo, TYPE_INFO và giá trị trên dữ liệu tổng hợp. Giao B tên cùng kiểu, cỡ khai báo và giá trị riêng từng bind. Thống nhất với C cách phân biệt NULL và chuỗi rỗng.
+- **A92.2 · [RPC](../../crates/posql-tds/src/rpc.rs).** Nhận `nvarchar(n)` với 1 ≤ n ≤ 4.000 đơn vị UTF-16. Kiểm cỡ khai báo với TYPE_INFO, độ dài dữ liệu theo byte chẵn ≤ 2n, UTF-16 hợp lệ. Độ dài giá trị `0xffff` là NULL có kiểu, 0 là chuỗi rỗng. Chỉ cho PLP ở văn bản lệnh và khai báo. Giữ giới hạn 128 KiB mỗi yêu cầu và 32 bind catalog. Kiểm tiếng Việt, cặp surrogate sát biên, sai kiểu, U+0000, thiếu byte và bind trộn int với chuỗi. RPC đủ khung nhưng sai hợp đồng trả 50001 trước PG.
+- **A92.3 · [Kết quả](../../crates/posql-tds/src/response.rs).** R05 `COUNT(*)` không bí danh có nhãn rỗng, metadata int nullable. Luôn trả một giá trị int khác NULL, bằng 0 nếu không có hàng khớp. Tràn int trả 50002 trong lab. R06 so INNER và LEFT JOIN, kiểm cờ nullable của cột bên phải khi LEFT JOIN kể cả khóa chính, hàng không khớp và metadata lúc rỗng. Giao D mẫu DONE hoặc DONEINPROC, RETURNSTATUS và DONEPROC theo cách gọi.
+- **A92.4 · [Vòng đời phiên](../../crates/posql-server/src/main.rs).** Chỉ bật SIGHUP với `POSQL_CATALOG_RELOAD=1`. Nạp tuần tự từ `POSQL_CATALOG_FILE`, công bố đồng thời catalog và backend sau khi C xác nhận COMMIT, tăng epoch trong tiến trình. Khi lỗi, không công bố và không tăng epoch. [Đăng nhập](../../crates/posql-server/src/login.rs) phải ghim cùng phiên bản cho PG và compiler kể cả khi đổi bản giữa LOGIN7 và LOGINACK. Không nhận lệnh mới trên phiên cũ. Đánh thức và đóng phiên nhàn rỗi, cho lệnh đang chạy kết thúc trong hạn rồi [hủy và dọn](../../crates/posql-server/src/stream.rs) nếu quá hạn. Ưu tiên SIGTERM, không nối ACK vào gói dở.
+
+**Ngày 12–14 · A → D.** Chạy lại R01–R06 bằng EF Core LINQ, Dapper và Tedious. Kiểm đăng nhập đang dở, phiên nhàn rỗi, đang đọc, chờ khóa, ATTENTION, mất kết nối, nạp lỗi và SIGHUP liên tiếp. Đối chiếu epoch, readiness, số phiên và khóa PG sau dọn. Chỉ ghi mã ca, trạng thái và số đo, không ghi SQL, giá trị bind, thông tin kết nối hay bí mật.
 
 ## Bàn giao G9
 

@@ -21,8 +21,22 @@
 | D8 | Đã chấm 207 đường, còn PERF-08 | CHG-006, G7 và bàn giao A/B/C | [G8](../g8.md) · Kiểm bản ghép, chấm 207 đường, quay về G7 | COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 | D81 | Đã kiểm chức năng trên `44854f0` | CHG-007, hồ sơ G8 và bàn giao A/B/C | [G8.1](../g8.1.md) · Tái hiện ba cặp, kiểm hồ sơ, điều phối 207 đường và chốt quyết định | PROOF-81, COMPAT-08, OPS-08, REG-08, LOAD-08, PERF-08, BACK-08 |
 | D91 | Đã kiểm ứng dụng qua ba đường client | A91, B91, C91 | [Bằng chứng](../g9/results.md) · Ba nghiệp vụ đọc, lỗi và hồi quy | R01–R03 |
+| D92.1–D92.4 | Đã lập kế hoạch | [Hợp đồng đề xuất](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.2
+
+**[Kế hoạch](../g9.2.md) · Chưa triển khai.** D quản lý `posql-core`, hồ sơ ứng dụng, integration và quy tắc đo. A giữ thay đổi ở server. D giao kiểu Rust trước khi các luồng phụ thuộc bắt đầu. Đối chiếu với [mã nguồn G9.1](https://github.com/OrgGem/posql/tree/g91/integration) tại `4b541ed`. PERF-08 hoãn, staging mở 0/11.
+
+| Mã | Việc theo ngày | Hợp đồng và cách kiểm |
+|---|---|---|
+| D92.1 | Ngày 1–2, thống nhất giao diện | Từ [core](../../crates/posql-core/src/lib.rs), giao `BindValue`, vị trí nguồn, `OutputOrigin` và phiên bản truy vấn cho A/B/C. Giao B bản ghi lệnh thực và C hai bộ dữ liệu. Khóa mã băm ca, dữ liệu G9.0 và G9.1. Chạy trên bản cũ bằng cấu hình format 1 để phân loại lỗi từng câu, kiểm riêng tệp format 2 bị từ chối. Không để một lỗi khởi động che hết các ca |
+| D92.2 | Ngày 3–8, giao từng bộ đọc | Trong [bộ ứng dụng](../../tests/clients/orm), dự kiến thêm `g92.py`, `efcore/RelationalReads.cs`, `tedious/g92.mjs` và tệp lab format 2. Runner đọc [cases.json](../g9.2/cases.json) cùng tệp R01–R03 tham chiếu. So kết quả, kiểu, nhãn, tham số, token và phiên. Chạy lại lệnh từ `run.py` với tệp mới qua tùy chọn riêng, giữ nguyên đường G9.1 |
+| D92.3 | Ngày 9–11, cách ly và phục hồi | Dự kiến `tests/clients/orm/reload.py` phối hợp tín hiệu, đăng nhập và phiên PG đang chờ. A giao sự kiện phiên, B giao digest và thứ tự ID, C cung cấp cách quan sát khóa. Ghi kết quả theo epoch, kiểm thay đổi TOML và lịch sử ID qua nhiều bản đã duyệt. Thử khôi phục G9.1 bằng tiến trình mới |
+| D92.4 | Ngày 12–14, nghiệm thu | Trên cùng ứng viên sạch chạy [toàn bộ tiêu chí](../g9.2/acceptance.md), cả `g91.py`, `images.py`, G9.2 trên hai image và 53 bước hồi quy qua `seal`. Xác minh lại bằng chứng từ bản sao sạch và cập nhật [tiến độ](../status.md#bàn-giao-g92) |
+
+**Chuyển lỗi cho đúng luồng.** Gửi A mã gói, khai báo và metadata sai. Gửi B hình dạng AST, cột và vị trí bind sai. Gửi C loại phụ thuộc bị thay đổi, số hàng hoặc giao dịch chưa dọn. D giữ một ID tái hiện xuyên suốt. Chỉ ghi dữ liệu tổng hợp hoặc thông tin đã lọc. Thống kê đủ 18 tổ hợp, 84 biến thể, 5 lệnh LINQ lịch sử và 10 nhóm riêng. Không thay thế lỗi nghiệp vụ bằng điểm tốc độ.
 
 ## Bàn giao G9
 
