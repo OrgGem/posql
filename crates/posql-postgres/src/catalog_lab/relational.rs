@@ -232,6 +232,280 @@ async fn groups(pg: &mut Session, catalog: &CatalogSnapshot) {
     .await;
 }
 
+async fn scalar_cache(pg: &mut Session, catalog: &CatalogSnapshot) {
+    use Value::{BigInt, SmallInt};
+    let r12 = |unit, count| {
+        compile(
+            catalog,
+            "SELECT Id, CAST(Id AS bigint) AS Wide, COALESCE(Stock,@unit) AS Quantity,
+         CASE WHEN Active = CAST(1 AS bit) THEN 1 ELSE 0 END AS State
+         FROM dbo.Products WHERE Id <= @n ORDER BY Id",
+            &[
+                (
+                    "@unit".to_owned(),
+                    BindValue::new(Kind::SmallInt, SmallInt(unit)).unwrap(),
+                ),
+                ("@n".to_owned(), BindValue::Int(Some(count))),
+            ],
+        )
+        .unwrap()
+    };
+    let small = r12(-1, 1);
+    let big = r12(i16::MIN, 6);
+    let first = [vec![Int(1), BigInt(1), SmallInt(-1), Int(0)]];
+    let all = [i16::MIN, i16::MIN, -1, 0, i16::MAX, 2]
+        .into_iter()
+        .enumerate()
+        .map(|(i, q)| {
+            let id = i as i32 + 1;
+            vec![
+                Int(id),
+                BigInt(i64::from(id)),
+                SmallInt(q),
+                Int(i32::from(matches!(id, 2 | 4))),
+            ]
+        })
+        .collect::<Vec<_>>();
+    let name = read(pg, &small, &first).await;
+    for _ in 0..3 {
+        assert_eq!(name, read(pg, &big, &all).await);
+        assert_eq!(name, read(pg, &small, &first).await);
+    }
+    let plan = bound(
+        catalog,
+        "SELECT CASE WHEN Id > @n THEN 1 ELSE 2147483647+1 END AS Safe FROM dbo.Products WHERE Id=1",
+        Some(0),
+    );
+    read(pg, &plan, &[vec![Int(1)]]).await;
+    let after = read(pg, &small, &first).await;
+    assert_ne!(after, name);
+    let bad = bound(
+        catalog,
+        "SELECT CASE WHEN Id > @n THEN 1 ELSE 2147483647+1 END AS Safe FROM dbo.Products WHERE Id=1",
+        Some(1),
+    );
+    assert_eq!(bad.sql, plan.sql);
+    read(pg, &plan, &[vec![Int(1)]]).await;
+    reject(pg, &bad).await;
+    assert_eq!(
+        pg.client
+            .query_one("SHOW plan_cache_mode", &[])
+            .await
+            .unwrap()
+            .get::<_, &str>(0),
+        "auto"
+    );
+    read(pg, &plan, &[vec![Int(1)]]).await;
+}
+
+async fn averages(pg: &mut Session, catalog: &CatalogSnapshot) {
+    use Value::Decimal;
+    let r21 = "SELECT OrderId, AVG(Amount) AS Mean FROM dbo.Payments WHERE Id <= @n GROUP BY OrderId ORDER BY OrderId";
+    let name = read(pg, &bound(catalog, r21, None), &[]).await;
+    let expected = [
+        vec![Null, Decimal(1_000_000)],
+        vec![Int(101), Decimal(9_990_000)],
+        vec![Int(102), Null],
+        vec![Int(104), Decimal(3_336_667)],
+    ];
+    assert_eq!(
+        name,
+        read(pg, &bound(catalog, r21, Some(108)), &expected).await
+    );
+    read(
+        pg,
+        &query(
+            catalog,
+            "SELECT DISTINCT RegionId FROM dbo.Customers ORDER BY RegionId",
+        ),
+        &[vec![Null], vec![Int(10)], vec![Int(20)]],
+    )
+    .await;
+    read(
+        pg,
+        &query(
+            catalog,
+            "SELECT AVG(Amount) AS A FROM dbo.Payments WHERE Id < 100",
+        ),
+        &[vec![Null]],
+    )
+    .await;
+    reject(
+        pg,
+        &query(
+            catalog,
+            "SELECT AVG(Sku) AS A FROM dbo.Products WHERE Id <= 2",
+        ),
+    )
+    .await;
+}
+
+async fn boundaries(backend: &Backend, pg: &mut Session, catalog: &CatalogSnapshot) {
+    use Value::Decimal;
+    step("boundaries").await;
+    // Both signs exactly halfway between representable values at scale 6.
+    read(pg,&query(catalog,"SELECT OrderId,COUNT(*) AS K,AVG(Amount) AS A FROM dbo.Payments WHERE OrderId >= 201 GROUP BY OrderId ORDER BY OrderId"),
+         &[vec![Int(201),Int(20000),Decimal(1)],vec![Int(202),Int(20000),Decimal(-1)],vec![Int(203),Int(3),Decimal(-3_336_667)]]).await;
+    read(
+        pg,
+        &query(
+            catalog,
+            "SELECT AVG(Quantity) AS A FROM dbo.OrderLines WHERE OrderId = 201",
+        ),
+        &[vec![Int(-1)]],
+    )
+    .await;
+    for op in ["SUM", "AVG"] {
+        reject(
+            pg,
+            &query(
+                catalog,
+                &format!("SELECT {op}(Quantity) AS A FROM dbo.OrderLines WHERE OrderId = 202"),
+            ),
+        )
+        .await;
+    }
+
+    // A second catalog maps an exact NUMERIC(38,2) column. A large SUM
+    // must overflow even if its quotient is representable. The second AVG
+    // has a valid input total but overflows its output at scale 6.
+    let source=LAB4.replace("{ id = 601",r#"{ id = 605, name = "Huge", column = "huge", pg = "numeric(38,2)", tds = "decimal(38,2)", nullable = true },
+  { id = 601"#);
+    let extended = Arc::new(catalog.reload(&source).unwrap());
+    let larger = backend.clone().with_catalog(extended.clone());
+    larger.probe().await.unwrap();
+    let mut wide = Session::connect(&larger).await.unwrap();
+    for sql in [
+        "SELECT SUM(Huge) AS A FROM dbo.Payments WHERE OrderId = 201",
+        "SELECT AVG(Huge) AS A FROM dbo.Payments WHERE OrderId = 201",
+        "SELECT AVG(Huge) AS A FROM dbo.Payments WHERE OrderId = 202",
+    ] {
+        reject(&mut wide, &query(&extended, sql)).await;
+    }
+    read(
+        &mut wide,
+        &query(
+            &extended,
+            "SELECT SUM(Huge) AS A FROM dbo.Payments WHERE OrderId = 202",
+        ),
+        &[vec![Decimal(10i128.pow(34))]],
+    )
+    .await;
+}
+
+async fn stream(pg: &mut Session, catalog: &CatalogSnapshot, sql: &str) {
+    let full = bound(catalog, sql, Some(2000));
+    let too_many = bound(catalog, sql, Some(2001));
+    let first = bound(catalog, sql, Some(1001));
+    let expected = (1..=1000).map(|n| vec![Int(n + 1000)]).collect::<Vec<_>>();
+    read(pg, &full, &expected).await;
+    let (result, rows) = execute(pg, &too_many).await;
+    assert_eq!(result, Err(crate::TOO_LARGE));
+    assert!(rows == expected);
+    let before = read(pg, &first, &expected[..1]).await;
+    // Stop the consumer on a saturated queue. Session rollback must leave
+    // no cached statement and the next transaction must be usable.
+    let (tx, mut rx) = tokio::sync::mpsc::channel(1);
+    let (result, ()) = tokio::join!(pg.execute(&full, tx), async {
+        assert!(rx.recv().await.as_deref() == Some(&[Int(1001)][..]));
+        tokio::time::timeout(std::time::Duration::from_secs(3), async {
+            while rx.is_empty() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        drop(rx);
+    });
+    assert_eq!(result, Err(crate::CLOSED));
+    assert_ne!(before, read(pg, &first, &expected[..1]).await);
+}
+
+const UNION: &str = "SELECT PreviousOrderId AS K FROM dbo.Orders WHERE Id <= @n UNION SELECT OrderId AS Other FROM dbo.Payments WHERE Id <= @n ORDER BY K";
+
+async fn sets(pg: &mut Session, catalog: &CatalogSnapshot) {
+    use Value::{BigInt, SmallInt};
+    for (op, expected) in [
+        ("UNION", vec![Null, Int(101), Int(102), Int(104), Int(105)]),
+        (
+            "UNION ALL",
+            vec![
+                Null,
+                Null,
+                Null,
+                Null,
+                Int(101),
+                Int(101),
+                Int(101),
+                Int(101),
+                Int(102),
+                Int(102),
+                Int(104),
+                Int(104),
+                Int(104),
+                Int(105),
+            ],
+        ),
+        ("EXCEPT", vec![Int(105)]),
+        ("INTERSECT", vec![Null, Int(101), Int(102)]),
+    ] {
+        let sql = UNION.replace("UNION", op);
+        let empty = bound(catalog, &sql, None);
+        let name = read(pg, &empty, &[]).await;
+        let expected = expected.into_iter().map(|v| vec![v]).collect::<Vec<_>>();
+        assert_eq!(
+            name,
+            read(pg, &bound(catalog, &sql, Some(108)), &expected).await
+        );
+        // Two repeated logical tables and asymmetric null-extension.
+        let widen = format!(
+            "SELECT Tier AS K,Sku FROM dbo.Products WHERE Id=1 {op} SELECT Stock AS H,Id FROM dbo.Products WHERE Id=1 ORDER BY K"
+        );
+        let q = query(catalog, &widen);
+        let required = vec![SmallInt(0), BigInt(i64::MIN)];
+        let expected = match op {
+            "INTERSECT" => vec![],
+            "EXCEPT" => vec![required],
+            _ => vec![vec![Null, BigInt(1)], required],
+        };
+        assert_eq!(q.columns[0].nullable, op.starts_with("UNION"));
+        read(pg, &q, &expected).await;
+    }
+    let single = query(
+        catalog,
+        "SELECT Amount AS K FROM dbo.Payments WHERE Id=101 UNION ALL SELECT LineTotal FROM dbo.OrderLines WHERE OrderId < 100 ORDER BY K",
+    );
+    read(pg, &single, &[vec![Value::Decimal(1000)]]).await;
+    let mut bad = bound(catalog, UNION, None);
+    let spec = bad.catalog.as_mut().unwrap();
+    let posql_core::OutputOrigin::Computed { columns, .. } = &mut spec.outputs[0] else {
+        unreachable!()
+    };
+    columns.reverse();
+    reject(pg, &bad).await;
+    let mut bad = bound(catalog, UNION, None);
+    bad.catalog
+        .as_mut()
+        .unwrap()
+        .dependencies
+        .retain(|c| *c != (1, 602));
+    reject(pg, &bad).await;
+}
+
+async fn many_sets(pg: &mut Session, catalog: &CatalogSnapshot) {
+    // Both operands have more than 1,000 identical values before the late
+    // different value. An accidental branch-local LIMIT would lose it.
+    let sql = "SELECT OrderId AS K FROM dbo.Payments WHERE Id>1000 UNION SELECT OrderId FROM dbo.Payments WHERE Id>21000 ORDER BY K";
+    read(
+        pg,
+        &query(catalog, sql),
+        &[vec![Int(201)], vec![Int(202)], vec![Int(203)]],
+    )
+    .await;
+    let first = "SELECT Id AS K FROM dbo.Payments WHERE Id>1000 AND Id<=1500 AND Id <= @n UNION ALL SELECT Id FROM dbo.Payments WHERE Id>1500 AND Id <= @n ORDER BY K";
+    stream(pg, catalog, first).await;
+}
+
 async fn drift(backend: &Backend, pg: &mut Session, catalog: &CatalogSnapshot) {
     for (name, sql) in [
         ("key_removed", LINES),
@@ -241,8 +515,8 @@ async fn drift(backend: &Backend, pg: &mut Session, catalog: &CatalogSnapshot) {
         ("wrong_target", PAYMENTS),
         ("wrong_check", PAYMENTS),
         ("scale", PAYMENTS),
-        ("select_revoked", PAYMENTS),
-        ("inherited_write", PAYMENTS),
+        ("select_revoked", UNION),
+        ("inherited_write", UNION),
     ] {
         let empty = bound(catalog, sql, None);
         read(pg, &empty, &[]).await;
@@ -300,6 +574,12 @@ async fn postgres_format_four() {
     joins(&backend, &mut pg, &catalog).await;
     cache(&mut pg, &catalog).await;
     groups(&mut pg, &catalog).await;
+    scalar_cache(&mut pg, &catalog).await;
+    averages(&mut pg, &catalog).await;
+    sets(&mut pg, &catalog).await;
     drift(&backend, &mut pg, &catalog).await;
+    boundaries(&backend, &mut pg, &catalog).await;
+    stream(&mut pg,&catalog,"SELECT p.Id FROM dbo.Orders o JOIN dbo.Payments p ON o.Id=p.OrderId WHERE p.Id > 1000 AND p.Id <= @n ORDER BY p.Id").await;
+    many_sets(&mut pg, &catalog).await;
     step("done").await;
 }

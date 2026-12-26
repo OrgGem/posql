@@ -22,6 +22,22 @@ REPLACE = """
 """
 
 
+BOUNDARIES = """
+    INSERT INTO public.orders VALUES (201,1,NULL),(202,1,NULL),(203,2,NULL);
+    INSERT INTO public.order_lines VALUES (201,1,1,-2,0),(201,2,1,-1,0),
+        (202,1,1,2147483647,0),(202,2,1,1,0);
+    ALTER TABLE public.payments ADD COLUMN huge numeric(38,2)
+        CHECK (huge > '-Infinity'::numeric AND huge < 'Infinity'::numeric);
+    INSERT INTO public.payments(payment_id,order_id,amount,huge)
+        SELECT i+1000,201,CASE WHEN i=1 THEN 0.01 ELSE 0 END, 5e31
+        FROM generate_series(1,20000) AS i;
+    INSERT INTO public.payments(payment_id,order_id,amount,huge)
+        SELECT i+21000,202,CASE WHEN i=1 THEN -0.01 ELSE 0 END, CASE WHEN i=1 THEN 1e32 END
+        FROM generate_series(1,20000) AS i;
+    INSERT INTO public.payments(payment_id,order_id,amount) VALUES (41001,203,-10.01),(41002,203,0),(41003,203,0);
+"""
+
+
 def replace_constraint(name, table, wanted, broken):
     prefix = f"ALTER TABLE public.{table} DROP CONSTRAINT {name}, ADD CONSTRAINT {name} "
     return prefix + broken, prefix + wanted
@@ -84,6 +100,7 @@ def exercise(cid, pg):
             change("restore", repaired)
         change("replace", REPLACE)
         change("add", "ALTER TABLE public.payments ADD COLUMN extra int")
+        change("boundaries", BOUNDARIES)
         change("done", None)
         g4.check(process.wait(timeout=15) == 0, "Rust TLS lab failed")
     g4.connections(cid, 0)
@@ -94,7 +111,7 @@ def run():
         pg, *_ = g7_lab.secure_pg(cid, pg, Path(tmp))
         fx.install(cid)
         exercise(cid, pg)
-        print("PASS PG-94 CACHE-94 Rust reader, permissions, constraint drift, inheritance and OID changes")
+        print("PASS PG-94 CACHE-94 Rust reader and AGG-94 SET-94 STREAM-94 adapter checks")
         return {
             "version": admin(cid, "SHOW server_version"), "tls": True, "sessions_after": 0, "rust": TEST,
             "sha256": hashes(dict(runner=Path(__file__), fixture=Path(fx.__file__), ddl=fx.DDL, cases=fx.CASES,
@@ -102,7 +119,18 @@ def run():
                                   catalog=fx.CATALOG)),
             "PG-94": dict(concurrent_reverse=True, self_reference=True, replaced=True, inherited_row_excluded=True,
                           invalid_then_restored=list(CHANGES), origin_rejections=True, empty_results=True),
-            "CACHE-94": dict(reuse_with_null=True, changed_oid=True, oversized_bypass=True, stale_epoch_rejected=True),
+            "CACHE-94": dict(reuse_with_null=True, changed_oid=True, oversized_bypass=True,
+                             stale_epoch_rejected=True, alternating_r12=7, generic_plan_scoped=True,
+                             skipped_and_selected_case_overflow=True),
+            "AGG-94": dict(null_group=True, empty_having=True, decimal_half_both_signs=20000,
+                           integer_average_toward_zero=True, count_overflow="simulated",
+                           real_overflows=["sum_int", "avg_int", "sum_bigint", "avg_bigint",
+                                           "sum_decimal", "avg_sum_decimal", "avg_result_decimal"]),
+            "SET-94": dict(integer_widening=True, repeated_table=True, left_labels=True,
+                           operators=["UNION", "UNION ALL", "EXCEPT", "INTERSECT"],
+                           both_empty=True, asymmetric_nulls=True, large_operands=True),
+            "STREAM-94": dict(adapter=["JOIN", "UNION ALL"], rows=[1000, 1001],
+                              saturated_consumer_disconnect=True, session_reused=True),
         }
 
 
