@@ -1,0 +1,57 @@
+# Đề xuất BENCH-94. Dùng để kiểm lịch thiết kế trước khi có posql-bench.
+version = 1
+status = "planned"
+functional_cases = 324
+reference_gateway = "b439cd317a5bc35feec65fae0b802e215885a976"
+reference_catalog_format = 3
+new_baseline = "first_verified_same_format"
+orders = { S = 1000, M = 100000, L = 1000000 }
+calibration_pairs = 3
+comparison_order = ["AB", "BA", "AB"]
+minimum_completions = 100
+minimum_p99 = 1000
+
+# Mỗi khóa là một phép đo riêng. Các tham số cũ lấy nguyên từ JSON chức năng.
+[cases]
+R06v3 = { stage = 0, format = 3, source = "R06.02", rows = 4 }
+R12v3 = { stage = 0, format = 3, source = "R12.04", rows = 6 }
+R12v4 = { stage = 0, format = 4, source = "R12.04", rows = 6 }
+R15 = { stage = 1, format = 4, n = 500, rows = 1000 }
+R16 = { stage = 1, format = 4, n = 9, rows = 501 }
+R17 = { stage = 1, format = 4, n = 250, rows = 900 }
+R18 = { stage = 1, format = 4, n = 256, rows = 256 }
+R19 = { stage = 2, format = 4, n = 1000, rows = 1000 }
+R20 = { stage = 2, format = 4, n = 1, rows = 108 }
+R21 = { stage = 3, format = 4, n = 1000, rows = 401 }
+R22 = { stage = 3, format = 4, n = 109, rows = 3 }
+R23 = { stage = 4, format = 4, n = 500, rows = 500 }
+R24 = { stage = 4, format = 4, n = 500, rows = 1000 }
+R25 = { stage = 4, format = 4, n = 500, rows = 299 }
+R26 = { stage = 4, format = 4, n = 500, rows = 201 }
+
+[profiles.quick]
+scale = "S"
+sessions = [1]
+warm_seconds = 1
+measure_seconds = 2
+paired = false
+cases_by_client = { linq = ["R06v3","R12v3","R12v4","R17","R20","R21","R24"], dapper = ["R06v3","R12v3","R12v4","R17","R20","R21","R24"], tedious = ["R06v3","R12v3","R12v4","R17","R20","R21","R24"] }
+
+[profiles.regression]
+scale = "M"
+sessions = [1, 10]
+warm_seconds = 3
+measure_seconds = 7
+paired = true
+cases_by_client = { dapper = ["R06v3","R12v3","R12v4","R17","R20","R21","R24"] }
+
+[profiles.full]
+scale = "L"
+sessions = [1, 10]
+warm_seconds = 5
+measure_seconds = 15
+paired = true
+[profiles.full.cases_by_client]
+dapper = ["R06v3","R12v3","R12v4","R15","R16","R17","R18","R19","R20","R21","R22","R23","R24","R25","R26"]
+linq = ["R12v3","R17","R20","R24"]
+tedious = ["R12v3","R17","R20","R24"]

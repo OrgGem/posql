@@ -23,7 +23,7 @@
 | B91 | Đã kiểm bản ghép `4271fb7` | [Catalog](../decisions/0006-catalog.md), [kế hoạch đã phân giải](../decisions/0007-resolved-plan.md) | Một bảng bất kỳ, bí danh, so sánh int, phân trang theo khóa, metadata ngay cả khi rỗng | R01–R03 và Regions |
 | B92.1–B92.4 | Đã kiểm hai crate Rust và bản ghép | [ADR 0008](../decisions/0008-g92.md), hợp đồng Rust của D và mẫu truy vấn do client sinh | Bind có kiểu, so sánh chuỗi theo chính sách, COUNT, JOIN và kiểm thay đổi catalog | [R01–R06 và nạp nóng](../g9.2/acceptance.md) |
 | B93.1–B93.4 | Đã kiểm hai crate Rust | [ADR 0009](../decisions/0009-g93.md), kiểu của D và bind của A | Catalog format 3, cây biểu thức, SQL và nguồn cột | [R01–R14, MAP-93, EXPR-93, LIMIT-93](../g9.3/acceptance.md) |
-| B94.1–B94.4 | Đề xuất, chờ S0 | D giao core, A giao bind, C duyệt ánh xạ | [Catalog, phân giải và phát SQL](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) |
+| B94.1–B94.5 | Đề xuất, chờ S0 | D giao core, A giao bind, C duyệt ánh xạ | [Catalog, phân giải và phát SQL](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -37,6 +37,9 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 | B94.2 · S1 · R15–R18 | Trong `catalog/resolve` cấp OccurrenceId, kiểm cạnh FK theo hai hướng, tách ON và WHERE, truyền NULL qua INNER, LEFT, RIGHT, FULL. | A nhận schema, C nhận SQL trích dẫn từng phần và phụ thuộc. D thử tên mơ hồ, alias sai, ON đổi sang WHERE và bảng thứ bảy bị từ chối. |
 | B94.3 · S2–S3 · R19–R22 | Gắn kiểu cho GROUP BY, HAVING, COUNT, SUM, MIN, MAX, AVG, COALESCE và DISTINCT. Chặn cột ngoài khóa kể cả trong biểu thức. | Giao C công thức số chính xác, A cờ NULL, D ca rỗng và tràn. Chặn nếu cắt đầu vào hoặc đổi nghĩa NULL. |
 | B94.4 · S4–S6 · R23–R26 | Kiểm hai SELECT có phạm vi độc lập, một bảng slot, kiểu hai vế, tên bên trái, ORDER BY cuối và ngân sách toàn lệnh. | C nhận nguồn cả hai vế. D kiểm giới hạn đúng cận và vượt một, từ chối trước PG khi nhánh sai. Khóa ca âm và digest trước ghép. |
+| B94.5 · S0–S6 · [BENCH-94](../g9.4/performance.md) | S0 cùng D chốt đầu vào Rust cho `posql-bench` theo mã ca, driver, format và digest. S1–S4 mở lần lượt JOIN, nhóm, DISTINCT và tập hợp sau khi kiểm đúng kế hoạch. S5–S6 kiểm lại khi đổi mapping và khóa tập ca theo SHA. | Tắt `POSQL_PROFILE` khi so tốc độ. Trong lượt chẩn đoán riêng, tách thời gian phân tích, phân giải và phát SQL khỏi nhau, đối chiếu với [`compile_us` tổng](../../crates/posql-server/src/main.rs). C nhận chữ ký SQL và kiểu slot. D nhận số nút, nguồn và slot theo ca, không ghi SQL hay giá trị bind. |
+
+Ở S0, ghi SHA phụ thuộc và kiểm hai crate trên nhánh B. Theo review G9.3 `c0b2358`, giữ ca phân biệt digest của `legacy_nvarchar` và `NVarCharN(50)` cùng R09 Dapper `Updated<@before` đối chiếu với EF Core. Chỉ dùng `quick` để chẩn đoán. Sai nguồn, kiểu hoặc thứ tự slot phải xử lý trước khi đo tiếp.
 
 Kiểm nhanh từ gốc repo bằng `cargo test --locked -p posql-catalog -p posql-compiler`. Ghi kết quả riêng cho từng nhóm [ngoài ma trận](../g9.4/acceptance.md#nhóm-kiểm-bắt-buộc-ngoài-ma-trận) trước khi D xác nhận bước tương ứng. Nếu bị chặn, giữ bước đã đạt gần nhất và ghi mã ca, SHA, lỗi và người tiếp nhận vào [bảng chung](../status.md#bàn-giao-g94).
 

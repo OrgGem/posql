@@ -26,7 +26,7 @@
 | A92.3 · Ngày 6–8 | Đã kiểm Rust và bản ghép | B giao cột kết quả, C giao hàng và lỗi | Đối chiếu COLMETADATA, ROW và token kết thúc với D | R05, R06 |
 | A92.4 · Ngày 9–11 | Đã kiểm Rust và bản ghép | B kiểm bản mới, C xác nhận COMMIT | Nạp lại, rút phiên cũ và giao D lịch kiểm tranh chấp | SIGHUP, ATTENTION, SIGTERM |
 | A93.1–A93.4 | Đã kiểm Rust và STREAM-93 trong lab | D giao kiểu và mẫu RPC, B giao schema, C giao hàng và lỗi | [Bind, byte TDS và vòng đời phiên](#bàn-giao-g93) | R01–R14 và các nhóm kiểm riêng |
-| A94.1–A94.4 | Đề xuất, chờ S0 | D giao core, B giao cột, C giao dạng lỗi | [TDS, RPC, metadata và phiên](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) |
+| A94.1–A94.5 | Đề xuất, chờ S0 | D giao core, B giao cột, C giao dạng lỗi | [TDS, RPC, metadata và phiên](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -40,6 +40,9 @@ Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu m�
 | A94.2 · S1 · R15–R18 | Dựng vector COLMETADATA và ROW trong `response` cho hai phía có thể NULL của outer join, self JOIN, khóa ghép và tập rỗng. | C nhận kích thước ROW. D đối chiếu ordinal, nhãn và bit NULL, kể cả Id trước đây bắt buộc. |
 | A94.3 · S2–S4 · R19–R26 | Kiểm decimal(38,2), decimal(38,6), COUNT, nhóm NULL, nhãn trái, một lần bind và một bộ kết quả cho hai nhánh. | D nhận byte chuẩn, số hàng và token kết thúc của SQLBatch và RPC. Chặn nếu làm tròn tại TDS, thừa DONE hoặc mất metadata. |
 | A94.4 · S5–S6 · STREAM-94, LIVE-94 | Kiểm `stream` và `reload` với ATTENTION, NOCOUNT, khách đọc chậm, lỗi muộn và SIGTERM. | C xác nhận hết giao dịch, D xác nhận đóng hay tái sử dụng phiên đúng hợp đồng. Không chấp nhận DONE thành công sau lỗi. |
+| A94.5 · S0–S6 · [BENCH-94](../g9.4/performance.md) | S0 giao D các mốc thời gian Rust cho `posql-bench`. Tách mở phiên và TLS khỏi thời gian chạy lệnh. S1–S4 đối chiếu số hàng, gói, byte và token cuối cho từng nhóm đã chạy đúng. S5–S6 kiểm hàng chậm, hủy và giải phóng phiên riêng. | Tắt `POSQL_PROFILE` khi so tốc độ. Ở lượt chẩn đoán riêng, ghép `decode_us`, `first_us`, `encode_us`, `write_us`, `row_wait_us` theo phiên và yêu cầu. [Mốc hàng đầu tại server](../../crates/posql-server/src/stream.rs) khác thời điểm client nhận hàng. Loại tập rỗng khỏi phân vị hàng đầu, vẫn tính thời gian hoàn tất. |
+
+Ở S0, ghi SHA phụ thuộc và kiểm hai crate trên nhánh A. Theo review G9.3 `7b0663e`, giữ vector R10 đối chiếu từng chiều với byte GUID độc lập để phát hiện trường hợp hoán vị hai lần. Chỉ dùng `quick` để chẩn đoán. Sai giá trị, metadata hoặc trạng thái phiên phải xử lý trước khi đo tiếp.
 
 Kiểm nhanh từ gốc repo bằng `cargo test --locked -p posql-tds -p posql-server`. Ghi kết quả riêng cho từng nhóm [ngoài ma trận](../g9.4/acceptance.md#nhóm-kiểm-bắt-buộc-ngoài-ma-trận) trước khi D xác nhận bước tương ứng. Nếu bị chặn, giữ bước đã đạt gần nhất và ghi mã ca, SHA, lỗi và người tiếp nhận vào [bảng chung](../status.md#bàn-giao-g94).
 

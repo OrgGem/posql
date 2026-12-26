@@ -23,7 +23,7 @@
 | D91 | Đã kiểm ứng dụng qua ba đường client | A91, B91, C91 | [Bằng chứng](../g9/results.md) · Ba nghiệp vụ đọc, lỗi và hồi quy | R01–R03 |
 | D92.1–D92.4 | Đã kiểm trên bản ghép | [Hợp đồng](../decisions/0008-g92.md) và [dữ liệu chuẩn](../g9.2/cases.json) | Giao kiểu Rust, so ứng dụng, kiểm chuyển phiên bản và hồi quy | [R01–R06 và 10 nhóm kiểm riêng](../g9.2/acceptance.md) |
 | D93.1–D93.4 | Đã kiểm bản ghép trong lab | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
-| D94.1–D94.4 | Đề xuất, chờ S0 | Nhận SHA kế hoạch, các mốc A/B/C và kết quả lab | [Core, ứng dụng và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) |
+| D94.1–D94.5 | Đề xuất, chờ S0 | Nhận SHA kế hoạch, các mốc A/B/C và kết quả lab | [Core, ứng dụng, bộ đo Rust và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -37,6 +37,11 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 | D94.2 · S1–S4 · R15–R26 | Điều phối `tests/clients/orm`. Chạy LINQ thật, Dapper và Tedious qua TDS. Ghi SQL do provider sinh, bind và kết quả đã ẩn dữ liệu theo từng mã lab. | Giao lỗi đầu tiên cho đúng luồng. Các mốc lũy kế là 228, 252, 276 rồi 324 ca. Không chấp nhận tính toán phía client. |
 | D94.3 · S5 · BACK-94 | Ghép ca âm, tải lại, hủy và khôi phục G9.3 bằng format 3 trên cùng DB sau khi rút hết phiên. | A/C xác nhận dọn tài nguyên. B xác nhận mapping. D đối chiếu lại 180 ca. Không chuyển bước nếu mất dữ liệu. |
 | D94.4 · S6 · LAB-94 | Tại `g94/integration` ghi SHA nguồn, phụ thuộc và SHA đã đo. Chạy toàn bộ 53 bước, hai image với bốn format, ma trận và nhóm kiểm riêng. | Giao hồ sơ có thể kiểm từ clone sạch và sổ review cho cả bốn luồng. Tách commit bằng chứng khỏi mã chạy lab. Chưa có kết quả G9.4. |
+| D94.5 · S0–S6 · [BENCH-94](../g9.4/performance.md) | S0 dựng `crates/posql-bench` bằng Rust. Tái dùng cách làm nóng, hiệu chuẩn, đảo thứ tự cặp và ghi tiến độ của PERF-08. Dùng `quick` để chẩn đoán. S1–S4 thêm từng nhóm đúng qua TDS, chạy `regression` theo cặp khi ghép. S5 kiểm dừng và tiếp tục đúng SHA, S6 chạy `full` của G9.4. | Giao A/B/C báo cáo theo ca, client, SHA và dữ liệu. Tắt `POSQL_PROFILE` trong lượt đo. Tách lượt chẩn đoán, PG trực tiếp và bằng chứng chức năng. Giữ nguyên 324 ca, hoãn PERF-08, `screen`, 207 đường và giữ staging mở 0/11. |
+
+**Mốc so sánh.** R01–R14 dùng cùng format 3 để kiểm hồi quy, chọn R06.02 và R12.04 để đo trên G9.3 và ứng viên. Các ca đo format 4, kể cả R12, lấy bản đầu tiên chạy đúng từng ca làm mốc. Không tính tỷ lệ khi chưa có đối chứng phù hợp. Không chặn ghép theo p95 của `quick`. Sai kết quả hay dọn phiên vẫn chặn.
+
+**Theo review G9.3 `4d3d1aa` và `e8fa48b`.** Reviewer chưa chạy lại lab Docker. D cùng C tái kiểm PG-93, ba client, hai múi giờ và hai image. Tách [ca Tedious kiểm tràn ở nhánh CASE bỏ qua](../../tests/clients/orm/tedious/g93.mjs) khỏi ma trận ba client. Giữ lịch sử lần thử dừng và lý do chạy lại.
 
 Kiểm nhanh từ gốc repo bằng `cargo test --locked -p posql-core`. Ghi kết quả riêng cho từng nhóm [ngoài ma trận](../g9.4/acceptance.md#nhóm-kiểm-bắt-buộc-ngoài-ma-trận) trước khi D xác nhận bước tương ứng. Nếu bị chặn, giữ bước đã đạt gần nhất và ghi mã ca, SHA, lỗi và người tiếp nhận vào [bảng chung](../status.md#bàn-giao-g94).
 

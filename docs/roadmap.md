@@ -2,7 +2,7 @@
 
 **Hướng sản phẩm đã chốt ngày 25-12-2026.** PoSQL là dịch vụ độc lập bằng **Rust** nhận TDS và T‑SQL từ ứng dụng hiện có, dùng PostgreSQL làm nơi lưu trữ. Mục tiêu dài hạn là thay endpoint SQL Server theo phạm vi nghiệp vụ được chứng minh. Cần công bố rõ tính năng đã kiểm, tính năng khác ngữ nghĩa và phần còn thiếu. Chưa có căn cứ công bố tỷ lệ tương thích SQL Server tổng quát.
 
-**26-12-2026 · [Kế hoạch G9.4](g9.4.md).** Bốn luồng Rust cùng kiểm đường đọc hóa đơn qua sáu bảng, phép nhóm và tập hợp. G9.5 tiếp nhận phần truy vấn lồng và khả năng mở rộng catalog. Giữ [giới hạn của từng mốc](g9.md#lộ-trình-theo-đầu-ra) khi đánh giá mức đáp ứng.
+**26-12-2026 · [Kế hoạch G9.4](g9.4.md).** Bốn luồng Rust cùng kiểm đường đọc hóa đơn qua sáu bảng, phép nhóm và tập hợp. Từ S0, [BENCH-94](g9.4/performance.md) giữ mốc hiệu năng theo ca để dùng tiếp khi mở rộng compiler. G9.5 tiếp nhận phần truy vấn lồng và khả năng mở rộng catalog. Giữ [giới hạn của từng mốc](g9.md#lộ-trình-theo-đầu-ra) khi đánh giá mức đáp ứng.
 
 **26-12-2026 · [G9.3 trong lab](g9.3/results.md).** Format 3 đã kiểm 14 nghiệp vụ qua ba client trên 3 bảng, gồm 8 nghiệp vụ mới cho Products. [Giới hạn kiểu và biểu thức](decisions/0009-g93.md#giới-hạn-còn-lại) vẫn mở. G9 cần tiếp tục mở rộng quan hệ và truy vấn trên schema đa bảng. Ghi, thủ tục và công cụ quản trị nằm ở các mốc riêng.
 

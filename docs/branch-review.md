@@ -116,7 +116,7 @@ posql_review_snapshot
 
 `matched` chỉ xác nhận đúng nhánh và SHA. Vẫn phải đọc kết luận và các phát hiện. `stale` cho biết báo cáo đánh giá SHA khác. `manual` hoặc `unverified` cần đối chiếu thủ công. `missing` là chưa có ref trên remote.
 
-Trong phiên dài, sau mỗi lần kiểm hãy ghi thời điểm cần kiểm tiếp theo, cách tối đa 15 phút. Chạy lại bước kiểm khi đến hạn hoặc đến mốc bắt buộc, kể cả lúc chờ test. Đọc và xử lý từng báo cáo mới. Danh sách trên giữ cả sáu nguồn [G9.3](status.md#đồng-bộ-review-g93) trong khi chờ phản hồi. Không để tiến trình dò nhánh chạy nền khi kết thúc phiên.
+Trong phiên dài, sau mỗi lần kiểm hãy ghi thời điểm cần kiểm tiếp theo, cách tối đa 15 phút. Chạy lại bước kiểm khi đến hạn hoặc đến mốc bắt buộc, kể cả lúc chờ test. Đọc và xử lý từng báo cáo mới. Danh sách trên giữ cả sáu nguồn [G9.3](status.md#đồng-bộ-review-g93) để phát hiện báo cáo thay đổi. Không để tiến trình dò nhánh chạy nền khi kết thúc phiên.
 
 Lệnh fetch chỉ tải đối tượng Git còn thiếu. `--refmap=` và `--no-write-fetch-head` giữ nguyên các ref cục bộ và FETCH_HEAD. Đọc nội dung bằng SHA được in ra. Khi remote thiếu ref, bỏ qua mọi bản sao cũ còn trên máy. Nếu lỗi mạng, lỗi quyền, thay SHA trong lúc fetch hoặc không lấy được toàn bộ danh sách, ghi **chưa đồng bộ**, thử lại trước khi kết luận. Không đổi trạng thái thành sạch.
 

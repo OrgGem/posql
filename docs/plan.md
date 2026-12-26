@@ -2,7 +2,7 @@
 
 **Giới hạn tài liệu** — Đây là mục lục các mốc. Khi review một kế hoạch, chỉ xét thay đổi của mốc đang làm theo [khối giới hạn ở đầu kế hoạch](g9.4.md#giới-hạn-kế-hoạch-và-review). Từ G9.2, dùng [mẫu chung](branch-review.md#mẫu-đầu-kế-hoạch) và đăng ký cả nhánh kế hoạch lẫn nhánh code trước khi tách luồng.
 
-**[G9.4 · Kế hoạch bốn luồng Rust](g9.4.md).** Đề xuất JOIN nhiều nguồn, nhóm và tập hợp trên sáu bảng. [Dữ liệu chuẩn](g9.4/cases.json) · [Điều kiện nghiệm thu 78 tổ hợp, 324 biến thể](g9.4/acceptance.md) · [Bàn giao](status.md#bàn-giao-g94). Chưa triển khai format 4. PERF-08 hoãn và staging mở 0/11.
+**[G9.4 · Kế hoạch bốn luồng Rust](g9.4.md).** Đề xuất JOIN nhiều nguồn, nhóm và tập hợp trên sáu bảng. [Dữ liệu chuẩn](g9.4/cases.json) · [Điều kiện nghiệm thu 78 tổ hợp, 324 biến thể](g9.4/acceptance.md) · [Đo từ S0](g9.4/performance.md) · [Bàn giao](status.md#bàn-giao-g94). Chưa triển khai format 4. PERF-08 hoãn và staging mở 0/11.
 
 **[G9.3 · Kế hoạch bốn luồng Rust](g9.3.md).** [Bản ghép Rust](g9.3/results.md) đạt 42/42 tổ hợp và 180/180 biến thể trên ba client. Xem [ADR 0009](decisions/0009-g93.md), [các ca R07–R14](g9.3/cases.json), [tiêu chí](g9.3/acceptance.md) và [bàn giao từng luồng](status.md#bàn-giao-g93). Hoãn PERF-08 và giữ staging mở 0/11.
 

@@ -1,6 +1,6 @@
 # G9.4 · Điều kiện nghiệm thu trên sáu bảng
 
-[Giới hạn kế hoạch](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [ADR 0010](../decisions/0010-g94.md) · [Dữ liệu chuẩn](cases.json) · [SQL đối chiếu PG](fixture.md) · [Khảo sát LINQ](linq.md). **Tất cả ca G9.4 qua PoSQL đang ở trạng thái chưa chạy.** Phần dưới là yêu cầu cho bản triển khai. Hai phép kiểm thiết kế đã thực hiện chỉ xác nhận đầu vào và dữ liệu kỳ vọng riêng.
+[Giới hạn kế hoạch](../g9.4.md#giới-hạn-kế-hoạch-và-review) · [ADR 0010](../decisions/0010-g94.md) · [Dữ liệu chuẩn](cases.json) · [SQL đối chiếu PG](fixture.md) · [Khảo sát LINQ](linq.md). **Tất cả ca G9.4 qua PoSQL đang ở trạng thái chưa chạy.** Phần dưới là yêu cầu cho bản triển khai. Khảo sát LINQ, kết quả PG và [số hàng của dữ liệu đo](performance.md#dữ-liệu-tách-khỏi-ma-trận-chức-năng) chỉ xác nhận đầu vào và dữ liệu kỳ vọng.
 
 ## Khóa phạm vi và cách tính
 
@@ -54,6 +54,19 @@ Cả 48 ca mới của mỗi client dùng một tham số dữ liệu RPC int `@
 | BACK-94 · D | SIGTERM khi truy vấn đang giữ phiên, kiểm ngừng nhận mới và thoát. G9.3 thử format 4 rồi khởi động với format 3 trên cùng database. Lặp cả hai bộ dữ liệu | G9.3 từ chối format 4. Format 3 sẵn sàng và đọc đúng 180/180. Băm dữ liệu, OID và thời điểm khởi động PG giữ nguyên từng bộ, không xóa ba bảng mới |
 | LAB-94 · D | Chạy lịch S0–S6 và khóa mã theo phần dưới | Có thể kiểm lại độc lập từ clone sạch, mọi sai lệch được giải thích |
 
+## BENCH-94 từ S0
+
+Bộ đo Rust có [lịch riêng](bench.toml) và [quy tắc so sánh](performance.md). Các mã JOIN-94, AGG-94, SET-94, CACHE-94 và STREAM-94 phía trên chỉ tính kết quả chức năng. Không tính số lượt BENCH-94 vào bất kỳ mẫu số nào trong ma trận.
+
+| Mốc | Điều kiện bàn giao BENCH-94 |
+|---|---|
+| S0 | D kiểm lịch đúng 9 lượt nhanh và 66 lượt so sánh gồm cả hiệu chuẩn và PG trực tiếp. Chạy trên ca đã qua chức năng, ghi phiên bản, mẫu, số hàng, dọn phiên và thử từ chối sai hash. Tách mốc format 3 và 4 |
+| S1–S4 | Kiểm cả nhóm nghiệp vụ, rồi chạy profile tương ứng cho các ca đã mở. Đối chiếu PG trước khi so cặp. Giữ nguyên nhãn lần đầu `initial`, không gán đạt hồi quy cho ca chưa có đối chứng tương đương |
+| S5 | Thử ngắt và phục hồi đúng nhóm, mất mẫu và trộn SHA. Đối chiếu từng tầng trong lượt chẩn đoán. Kiểm giới hạn kết quả, không cắt đầu vào |
+| S6 | D tái tạo lịch đủ, tính lại báo cáo cả ba profile từ hồ sơ cùng ứng viên. Lưu kết quả và công việc còn mở trong [thư mục riêng](performance.md#bằng-chứng-và-khả-năng-tiếp-tục) |
+
+Dừng ghép khi phép đo phát hiện sai kết quả, vi phạm quyền, hủy không đúng hoặc còn tài nguyên. Cảnh báo p95 cần điều tra, không tự động làm trượt ca chức năng. Hồ sơ chưa đủ hoặc hiệu chuẩn không ổn định phải giữ BENCH-94 mở. Không tuyên bố hoàn thành cả kế hoạch nếu chưa bàn giao phần đo.
+
 ## Hồ sơ và quyết định qua mốc
 
 1. D chốt SHA và working tree sạch. Rust 1.95.0 với `cargo fmt --all --check`, `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`, `cargo test --locked --workspace --all-targets --all-features` và doctest. Duy trì [53 bước](../../tests/g81_checks.py) gồm Python, test có fixture riêng, hồi quy và image. Dùng feature `catalog-lab` để gọi các ca PG-92, PG-93 và PG-94 đích danh. Không tính ignored là đạt nếu thiếu lượt fixture.
@@ -61,4 +74,4 @@ Cả 48 ca mới của mỗi client dùng một tham số dữ liệu RPC int `@
 3. Theo [hướng dẫn nền](../g9.3/runbook.md), kiểm dung lượng Docker trước khi build. Dừng ở `seal`, không chạy `screen`. Dùng hai ID source và offline từ manifest, mỗi image kiểm cả bốn format, thư mục cấu hình chỉ đọc, TLS, readiness và dừng sạch. Chỉ `--resume` sau lỗi môi trường khi không đổi nguồn hoặc đối chứng, lưu cả lần trượt.
 4. Lưu `docs/evidence/g9/<sha>/g9.4/` với `manifest.json`, `matrix.json`, `joins.json`, `aggregates.json`, `sets.json`, `guards.json`, `reload.json`, `back.json` và `images.json` nối sang `regression/`. Mỗi ca có ID, client, phase, kỳ vọng, hàng đã kiểm, kiểu và NULL, token, lỗi, số phiên sau dọn. Ghi UTC, phiên bản, băm binary, SHA runner, lockfile, TOML, digest, DDL và dữ liệu chuẩn. Không lưu khóa, dữ liệu ứng dụng, mật khẩu hoặc chuỗi kết nối.
 5. D bổ sung công cụ xác minh ngoại tuyến trên bản triển khai. Kiểm thử âm bằng bản sao thiếu ca, sai hash và đổi ID image. Từ clone sạch phải xác minh được mã, số ca, sổ lần thử và manifest. Thay code sản phẩm thì khóa SHA và kiểm lại. Nếu chỉ thay quan sát, ghi rõ hai SHA và lặp mọi nhóm bị ảnh hưởng trên cùng binary.
-6. Chưa qua mốc nếu còn ca trượt, bị chặn, thiếu bằng chứng, gộp sai SHA hay có review chặn chưa giải quyết. Không đổi mẫu số sau khi chạy. Giữ riêng trạng thái review chưa có phản hồi. Tiếp tục hoãn PERF-08, staging 0/11 và đối chứng SQL Server.
+6. Chưa qua mốc chức năng nếu còn ca trượt, bị chặn, thiếu bằng chứng, gộp sai SHA hay có review chặn chưa giải quyết. Không đổi mẫu số sau khi chạy. Giữ riêng trạng thái review chưa có phản hồi. Tiếp tục hoãn PERF-08, staging 0/11 và đối chứng SQL Server.
