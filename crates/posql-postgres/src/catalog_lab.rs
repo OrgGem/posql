@@ -1,5 +1,7 @@
 //! PG-92, CACHE-92, COUNT-92. The Python fixture owner performs all DDL.
 //! This session only has the reader's grants and uses the production adapter.
+mod typed;
+
 use crate::{Backend, Session, pagination::execute};
 use posql_catalog::CatalogSnapshot;
 use posql_compiler::compile_catalog_typed as compile;
