@@ -4,7 +4,7 @@ import { Request, TYPES } from 'tedious';
 import { session } from './connection92.mjs';
 
 const mode = process.argv[2];
-assert.ok(['bytes', 'rows', 'early', 'recover', 'join', 'union'].includes(mode));
+assert.ok(['bytes', 'rows', 'early', 'recover', 'join', 'union', 'scalar', 'cte', 'early95', 'late95'].includes(mode));
 const messages = [], transport = [], reports = [];
 const closed = new Promise(resolve => session.once('end', resolve));
 let receivedFailure = false;
@@ -48,8 +48,17 @@ async function setNoCount(enabled) {
 
 async function verify(last, rpc, noCount, expectedRows, expectedBytes, fails, slow = false) {
   const cap = rpc ? '@last' : String(last);
-  // Formats 3 and 4 share the same assertions for the actual token stream.
+  // Formats 3 to 5 share the same assertions for the actual token stream.
+  const scalar = expr => 'SELECT o.Id AS OrderId, (SELECT ' + expr +
+    ' FROM dbo.OrderLines l WHERE l.OrderId=o.Id) AS ResultValue FROM dbo.Orders o WHERE o.Id<=' +
+    cap + ' ORDER BY o.Id';
   const sql = {
+    scalar: scalar('COUNT(*)'),
+    early95: scalar('l.Quantity'),
+    late95: scalar('l.Quantity'),
+    cte: 'WITH Latest AS (SELECT s.OrderId, MAX(s.DeliveredDay) AS LastDay FROM dbo.Shipments s ' +
+         'GROUP BY s.OrderId) SELECT l.OrderId, l.LastDay FROM Latest l WHERE l.OrderId<=' + cap +
+         ' ORDER BY l.OrderId',
     bytes: 'SELECT ' + wide + ' FROM dbo.Products WHERE (Id > 10000 AND Id <= 10214) OR Id = ' + cap + ' ORDER BY Id',
     early: 'SELECT CAST(Price AS decimal(3,2)) AS TooBig FROM dbo.Products WHERE Id = ' + cap,
     join: 'SELECT o.Id AS OrderId, l.LineNo, l.Quantity FROM dbo.Orders AS o INNER JOIN dbo.OrderLines AS l ' +
@@ -75,6 +84,10 @@ async function verify(last, rpc, noCount, expectedRows, expectedBytes, fails, sl
       assert.ok(names.every(name => name === label));
       // ROW, fixed INT4, binary length+data, 30 NVARCHAR lengths+UTF-16LE data.
       bytes += 1 + 4 + 2 + tag.length + names.reduce((n, text) => n + 2 + Buffer.byteLength(text, 'utf16le'), 0);
+    } else if (mode === 'scalar' || mode === 'late95' || mode === 'cte') {
+      const value = mode === 'scalar' ? 1 : (mode === 'cte' && row % 2 === 0 ? null : row);
+      assert.deepEqual(values, [row, value]);
+      bytes += value === null ? 6 : 10; // ROW, INT4 and a nullable INTN(4)
     } else if (mode === 'join') {
       assert.deepEqual(values, [row, 1, row]);
       bytes += 1 + 3 * 4;
@@ -93,11 +106,14 @@ async function verify(last, rpc, noCount, expectedRows, expectedBytes, fails, sl
   assert.equal(bytes, expectedBytes);
   assert.equal(paused && resumed, slow);
   const schema = {
+    scalar: [['OrderId','Int'], ['ResultValue','IntN']],
+    late95: [['OrderId','Int'], ['ResultValue','IntN']],
+    cte: [['OrderId','Int'], ['LastDay','IntN']],
     bytes: [['Id','Int'], ['Tag','VarBinary'], ...labels.map(l => [l,'NVarChar'])],
     join: [['OrderId','Int'], ['LineNo','Int'], ['Quantity','Int']],
     union: [['PreviousOrderId','IntN']]
   }[mode] ?? [['Id','Int'], ['Sku','BigInt'], ['Tier','TinyInt'], ['Price','DecimalN']];
-  assert.deepEqual(result.metadata, mode === 'early' ? [] : [schema]);
+  assert.deepEqual(result.metadata, mode === 'early' || mode === 'early95' ? [] : [schema]);
   const count = noCount || fails ? undefined : expectedRows;
   if (rpc) {
     assert.deepEqual(result.done, fails
@@ -129,14 +145,19 @@ try {
     await setNoCount(true);
     await verify(11000, false, true, 1000, 24000, false);
     await verify(11001, false, true, 1000, 24000, true);
-  } else if (mode === 'join' || mode === 'union') {
-    const cap = mode === 'join' ? 1000 : 500;
-    const bytes = mode === 'join' ? 13000 : 5996;
+  } else if (['join', 'union', 'scalar', 'cte'].includes(mode)) {
+    const cap = mode === 'union' ? 500 : 1000;
+    const bytes = {join: 13000, union: 5996, scalar: 10000, cte: 8000}[mode];
     await verify(null, true, false, 0, 0, false);
     await verify(cap, false, false, 1000, bytes, false);
     await setNoCount(true);
     await verify(cap, true, true, 1000, bytes, false, true);
     await verify(cap + 1, true, true, 1000, bytes, true);
+  } else if (mode === 'late95') {
+    // Cardinality error on the 1000th row. This cannot be the 1001-row guard.
+    await verify(1000, true, false, 999, 9990, true);
+  } else if (mode === 'early95') {
+    await verify(1, false, false, 0, 0, true);
   } else if (mode === 'early') {
     await verify(10001, true, false, 0, 0, true);
   } else {
