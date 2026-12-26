@@ -753,6 +753,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn invalid_catalog_type_never_reaches_an_empty_result() {
+        let mut wire = Vec::new();
+        let mut writer = ResponseWriter::new(&mut wire, true);
+        let mut cols = columns();
+        for kind in [
+            Kind::DateTime2(7),
+            Kind::Decimal {
+                precision: 12,
+                scale: 13,
+            },
+            Kind::Decimal {
+                precision: 39,
+                scale: 0,
+            },
+            Kind::VarBinary(0),
+            Kind::VarBinary(8001),
+            Kind::NVarCharN(4001),
+        ] {
+            cols[0].kind = kind;
+            assert!(writer.start(&cols).await.is_err());
+            assert!(writer.stream.is_empty());
+        }
+        writer.fail(50002).await.unwrap();
+        assert_eq!(packets(&wire).concat(), error(50002, true));
+    }
+
+    #[tokio::test]
     async fn rejects_excess_columns_before_any_output() {
         let mut wire = vec![];
         let mut writer = ResponseWriter::new(&mut wire, false);
