@@ -60,12 +60,16 @@ function value({metadata, value}) {
 const sorted = rows => rows.sort(([a],[b]) => (a ?? -Infinity) - (b ?? -Infinity));
 async function read(item, connection=session) {
   const op = item.id.slice(0,3), meta = [], rows = [], done = [];
+  let first;
   const start = performance.now();
   const result = await new Promise(resolve => {
     const cmd = new Request(sql[op], (err,n) => resolve({error:err?.number,n}));
     cmd.on('columnMetadata', cols => meta.push(cols.map(c =>
       [c.colName,c.type.name,Boolean(c.flags & 1),c.dataLength,c.precision,c.scale])));
-    cmd.on('row', cols => rows.push(cols.map(value)));
+    cmd.on('row', cols => {
+      first ??= Math.max(1,Math.round((performance.now()-start)*1000));
+      rows.push(cols.map(value));
+    });
     cmd.on('done', (n,m) => done.push(['plain', n,m]));
     cmd.on('doneInProc', (n,m) => done.push(['in',n,m]));
     cmd.on('doneProc', (n,m,s) => done.push(['proc',n,m,s]));
@@ -86,7 +90,7 @@ async function read(item, connection=session) {
   assert.deepEqual(op >= 'R22' ? sorted(rows) : rows,item.rows,item.id);
   assert.equal(result.n,rows.length);
   assert.deepEqual(done,[['in',rows.length,true],['proc',undefined,false,0]]);
-  return mode === 'bench' ? micros : {id:item.id,verifiedRows:rows.length,metadata:true,done};
+  return mode === 'bench' ? {micros,first} : {id:item.id,verifiedRows:rows.length,metadata:true,done};
 }
 
 async function bench() {
@@ -104,24 +108,24 @@ async function bench() {
     await new Promise((resolve, reject) => worker.connect(err=>err ? reject(err) : resolve()));
     pool.push(worker);
   }
-  const samples = pool.map(() => []);
+  const samples = pool.map(() => []), first = pool.map(() => []);
   async function loop(seconds, timed) {
     const start = performance.now();
     await Promise.all(pool.map(async (connection,i) => {
       do {
         const us = await read(input,connection);
-        if (timed) samples[i].push(us);
+        if (timed) { samples[i].push(us.micros); first[i].push(us.first); }
       } while (performance.now()-start < seconds*1000);
     }));
     return Math.round((performance.now()-start)*1000);
   }
-  await Promise.all(pool.map(worker => read(input,worker)));
+  const cold = await Promise.all(pool.map(worker => read(input,worker)));
   await barrier('READY','GO');
   await loop(+warm,false);
   await barrier('WARMED','MEASURE');
   const elapsed_us = await loop(+measure,true);
   await barrier('FINISHED','DUMP');
-  console.log(JSON.stringify({elapsed_us,samples_us:samples.flat(),workers:samples.map(a=>a.length)}));
+  console.log(JSON.stringify({elapsed_us,cold_us:cold.map(x=>x.micros),first_us:first.flat(),samples_us:samples.flat(),workers:samples.map(a=>a.length)}));
   for (const c of pool.slice(1)) c.close();
   await lines.return();
 }

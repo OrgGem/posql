@@ -208,6 +208,7 @@ fn fields(row: &Row) -> Result<Vec<Value>> {
 struct Worker {
     client: Client,
     statement: Statement,
+    cold_us: u64,
     samples: Vec<u64>,
 }
 
@@ -232,12 +233,13 @@ impl Worker {
             .prepare(case.sql)
             .await
             .map_err(|_| "PG reference prepare failed")?;
-        let worker = Self {
+        let mut worker = Self {
+            cold_us: 0,
             client,
             statement,
             samples: Vec::new(),
         };
-        case.read(&worker).await?;
+        worker.cold_us = case.read(&worker).await?;
         Ok(worker)
     }
 }
@@ -321,6 +323,7 @@ pub async fn execute(
         "{}",
         json!({
             "elapsed_us":elapsed,
+            "cold_us":workers.iter().map(|w| w.cold_us).collect::<Vec<_>>(),
             "samples_us":workers.iter().flat_map(|w| &w.samples).collect::<Vec<_>>(),
             "workers":workers.iter().map(|w| w.samples.len()).collect::<Vec<_>>(),
         })

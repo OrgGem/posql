@@ -74,6 +74,17 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
     for file in [
         "Cargo.lock",
         "tests/performance/lab.py",
+        "tests/clients/orm/tedious/connection92.mjs",
+        "tests/clients/orm/products.sql",
+        "tests/clients/orm/fixture93.py",
+        "tests/clients/orm/g91.py",
+        "tests/clients/orm/g92.py",
+        "tests/g7_load.py",
+        "tests/g5_load.py",
+        "tests/load.py",
+        "tests/smoke.py",
+        "docs/g9.2/cases.json",
+        "docs/g9.3/cases.json",
         "tests/clients/orm/fixture94.py",
         "tests/clients/orm/orders.sql",
         "tests/performance/fixtures/scale94.sql",
@@ -96,15 +107,41 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
     ] {
         machine.push_str(&fs::read_to_string(path)?);
     }
+    let affinity = fs::read_to_string("/proc/self/status")?
+        .lines()
+        .find(|s| s.starts_with("Cpus_allowed_list:"))
+        .ok_or("missing CPU affinity")?
+        .to_owned();
+    machine.push_str(&affinity);
+    let mut versions = BTreeMap::new();
+    for tool in ["node", "dotnet", "python3"] {
+        let version = Command::new(tool).arg("--version").output()?;
+        if !version.status.success() {
+            return Err("missing lab runtime".into());
+        }
+        versions.insert(tool, String::from_utf8(version.stdout)?.trim().to_owned());
+    }
     Ok(
-        json!({"hashes":hashes,"revisions":revisions,"tools":tools,"machine":sha(machine.as_bytes()),"pg":170012}),
+        json!({"affinity":affinity,"versions":versions,"hashes":hashes,"revisions":revisions,"tools":tools,"machine":sha(machine.as_bytes()),"pg":170012}),
     )
+}
+
+// A partial group never has a seal. Bind every complete group to both
+// the immutable runner inputs and the PG fixture recreated at resume.
+fn group_seal(dir: &Path, data: &[u8]) -> Result<String> {
+    let id = format!(
+        "{}{}{}",
+        hash(&dir.join("manifest.json"))?,
+        hash(&dir.join("fixture.json"))?,
+        sha(data)
+    );
+    Ok(sha(id.as_bytes()))
 }
 
 fn read_group(dir: &Path, group: usize) -> Result<Vec<Record>> {
     let file = dir.join(format!("group-{group}.json"));
     let data = fs::read(&file)?;
-    if sha(&data) != fs::read_to_string(file.with_extension("sha256"))? {
+    if group_seal(dir, &data)? != fs::read_to_string(file.with_extension("sha256"))? {
         return Err("group checksum mismatch".into());
     }
     Ok(serde_json::from_slice(&data)?)
@@ -125,6 +162,7 @@ fn finish(dir: &Path, plan: &[Step], manifest: &Value) -> Result<()> {
     let mut seal = BTreeMap::new();
     for name in [
         "manifest.json",
+        "fixture.json",
         "samples.jsonl",
         "summary.json",
         "attempts.json",
@@ -137,6 +175,16 @@ fn finish(dir: &Path, plan: &[Step], manifest: &Value) -> Result<()> {
 
 pub fn verify(dir: &Path) -> Result<()> {
     let seal = load(&dir.join("checksums.json"))?;
+    let manifest = load(&dir.join("manifest.json"))?;
+    let enhanced = manifest["schema"] == 2;
+    if !enhanced
+        && (manifest.get("schema").is_some() || manifest["stage"].as_u64().unwrap_or(9) > 4)
+    {
+        return Err("missing or unknown evidence schema".into());
+    }
+    if enhanced && hash(&dir.join("fixture.json"))? != seal["fixture.json"] {
+        return Err("changed fixture".into());
+    }
     for file in [
         "manifest.json",
         "samples.jsonl",
@@ -147,7 +195,6 @@ pub fn verify(dir: &Path) -> Result<()> {
             return Err("invalid report digest".into());
         }
     }
-    let manifest = load(&dir.join("manifest.json"))?;
     let plan = workload::plan(
         manifest["profile"].as_str().ok_or("profile")?,
         serde_json::from_value(manifest["stage"].clone())?,
@@ -158,10 +205,28 @@ pub fn verify(dir: &Path) -> Result<()> {
     {
         return Err("schedule or reference differs".into());
     }
+    for key in plan.iter().map(|s| s.baseline.as_str()).chain(["B"]) {
+        for (field, len) in [("hashes", 64), ("revisions", 40)] {
+            let s = manifest["inputs"][field][key]
+                .as_str()
+                .ok_or("missing identity")?;
+            if s.len() != len || !s.bytes().all(|c| c.is_ascii_hexdigit()) {
+                return Err("invalid identity".into());
+            }
+        }
+    }
+    if manifest["inputs"]["revisions"]["v3"] != "b439cd317a5bc35feec65fae0b802e215885a976" {
+        return Err("wrong reference revision".into());
+    }
     let rows = BufReader::new(fs::File::open(dir.join("samples.jsonl"))?)
         .lines()
         .map(|line| Ok(serde_json::from_str(&line?)?))
         .collect::<Result<Vec<Record>>>()?;
+    if enhanced {
+        for row in &rows {
+            row.check_clocks()?;
+        }
+    }
     let summary = metrics::summarize(&plan, &rows, &manifest["inputs"]["hashes"])?;
     if serde_json::to_vec(&summary)? != fs::read(dir.join("summary.json"))? {
         return Err("summary mismatch".into());
@@ -173,7 +238,7 @@ pub fn verify(dir: &Path) -> Result<()> {
 pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> Result<()> {
     let plan = workload::plan(profile, stage)?;
     let bins: Binaries = serde_json::from_slice(&fs::read(files)?)?;
-    let manifest = json!({"profile":profile,"stage":stage,"plan":plan,"spec":sha(workload::SPEC.as_bytes()),"inputs":inputs(&bins,&plan)?});
+    let manifest = json!({"schema":2,"profile":profile,"stage":stage,"plan":plan,"spec":sha(workload::SPEC.as_bytes()),"inputs":inputs(&bins,&plan)?});
     let mut attempts: Vec<Value> = if resume {
         if dir.join("checksums.json").exists() || load(&dir.join("manifest.json"))? != manifest {
             return Err("completed or mismatched run".into());
@@ -201,15 +266,33 @@ pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> 
     let mut input = process.stdin.take().unwrap();
     let mut output = BufReader::new(process.stdout.take().unwrap());
     let mut message = || -> Result<Value> {
-        let mut line = String::new();
-        if output.read_line(&mut line)? == 0 {
-            return Err("disposable lab terminated".into());
+        loop {
+            let mut line = String::new();
+            if output.read_line(&mut line)? == 0 {
+                return Err("disposable lab terminated".into());
+            }
+            let value: Value = serde_json::from_str(&line)?;
+            if value["heartbeat"] != true {
+                return Ok(value);
+            }
+            let path = dir.join("progress.json");
+            let mut progress = load(&path)?;
+            progress["utc"] = json!(now());
+            save(&path, &progress)?;
         }
-        Ok(serde_json::from_str(&line)?)
     };
     let result = (|| -> Result<()> {
-        if message()?["phase"] != "ready" {
+        let ready = message()?;
+        if ready["phase"] != "ready" || ready["fixture"].as_object().map(|x| x.len()) != Some(6) {
             return Err("lab not ready".into());
+        }
+        let fixture = dir.join("fixture.json");
+        if fixture.exists() {
+            if load(&fixture)? != ready["fixture"] {
+                return Err("different lab data".into());
+            }
+        } else {
+            save(&fixture, &ready["fixture"])?;
         }
         let mut done = 0;
         let start = Instant::now();
@@ -260,13 +343,20 @@ pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> 
                         sample: serde_json::from_value(reply["result"].clone())?,
                     };
                     row.check(step)?;
+                    row.check_clocks()?;
                     rows.push(row);
                     break;
                 }
                 done += 1;
+                if dir.join("pause").exists() {
+                    update_paused(dir, done, plan.len(), step)?;
+                    return Err("operator pause; resume from the start of this group".into());
+                }
             }
             save(&file, &rows)?;
-            fs::write(file.with_extension("sha256"), hash(&file)?)?;
+            let tmp = file.with_extension("pending");
+            fs::write(&tmp, group_seal(dir, &fs::read(&file)?)?)?;
+            fs::rename(tmp, file.with_extension("sha256"))?;
         }
         Ok(())
     })();
@@ -274,7 +364,7 @@ pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> 
     let status = process.wait()?;
     if let Err(err) = result {
         save(
-            &dir.join("failure.json"),
+            &dir.join(format!("failure-{}.json", attempts.len())),
             &json!({"utc":now(),"progress":load(&dir.join("progress.json"))?}),
         )?;
         return Err(err);
@@ -287,4 +377,37 @@ pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> 
         &dir.join("progress.json"),
         &json!({"done":plan.len(),"total":plan.len(),"phase":"done","utc":now()}),
     )
+}
+
+fn update_paused(dir: &Path, done: usize, total: usize, step: &Step) -> Result<()> {
+    save(
+        &dir.join("progress.json"),
+        &json!({"done":done,"total":total,"step":step,"phase":"paused","utc":now()}),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn group_replay_binds_samples_manifest_and_fixture() {
+        let dir = env::temp_dir().join(format!("posql-group-{}-{}", std::process::id(), now()));
+        fs::create_dir(&dir).unwrap();
+        let seal = dir.join("group-1.sha256");
+        let group = dir.join("group-1.json");
+        let manifest = dir.join("manifest.json");
+        let fixture = dir.join("fixture.json");
+        fs::write(&group, "[]").unwrap();
+        fs::write(&manifest, "v1").unwrap();
+        fs::write(&fixture, "six").unwrap();
+        assert!(read_group(&dir, 1).is_err());
+        fs::write(&seal, group_seal(&dir, b"[]").unwrap()).unwrap();
+        assert!(read_group(&dir, 1).is_ok());
+        for (file, original) in [(&manifest, "v1"), (&fixture, "six"), (&group, "[]")] {
+            fs::write(file, "different").unwrap();
+            assert!(read_group(&dir, 1).is_err());
+            fs::write(file, original).unwrap();
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
 }

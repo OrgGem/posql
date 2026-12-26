@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import shutil
+import threading
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"clients/orm"))
@@ -20,8 +22,17 @@ from load import gateway, startup, gateway_cpu_seconds, rss_peak_kib
 from smoke import admin, monitor, postgres, running
 
 
+WRITE = threading.Lock()
+
+
+def heartbeat(stop):
+    while not stop.wait(7):
+        emit(heartbeat=True)
+
+
 def emit(**values):
-    print(json.dumps(values, separators=(",", ":"), allow_nan=False), file=sys.__stdout__, flush=True)
+    with WRITE:
+        print(json.dumps(values, separators=(",", ":"), allow_nan=False), file=sys.__stdout__, flush=True)
 
 
 def expected(cid, folder, item):
@@ -123,15 +134,35 @@ def measure(cid, observer, pg, cert, creds, folder, item):
         emit(result=result)
 
 
+def fingerprint(cid, scale):
+    # Hash canonical text in primary-key order. Only fixed identifiers from the lab.
+    tables = [("customers","customer_id",109), ("regions","region_id",2),
+              ("products","product_id",6), ("orders","order_id",scale),
+              ("order_lines","order_id,line_no",2*scale), ("payments","payment_id",2*scale)]
+    data = {}
+    for table, key, rows in tables:
+        count, digest = admin(cid, f"""
+            SET DateStyle='ISO, YMD';
+            SELECT count(*), encode(sha256(convert_to(
+                string_agg(t::text, chr(10) ORDER BY {key}), 'UTF8')), 'hex')
+            FROM public.{table} AS t;
+        """).split("|")
+        require(int(count) == rows and len(digest)==64, "wrong data "+table)
+        data[table] = [rows, digest]
+    return data
+
+
 def main():
     scale = int(sys.argv[2])
+    require(shutil.disk_usage(".").free > (2_500_000_000 if scale == 1_000_000 else 1_300_000_000),
+            "insufficient workspace for disposable PostgreSQL")
     with tempfile.TemporaryDirectory() as temp, postgres(parallel_lab=True) as (cid, pg):
         folder = Path(temp)
         pg, cert, tds, login = g7_load.secure_pg(cid, pg, folder)
         fx.install(cid, orders=scale)
         require(admin(cid, "SHOW server_version_num") == "170012", "expected PG 17.12")
         with monitor(cid) as observer:
-            emit(phase="ready")
+            emit(phase="ready", fixture=fingerprint(cid,scale))
             for line in sys.stdin:
                 item = json.loads(line)
                 require(item["orders"] == scale, "wrong scale")
@@ -139,5 +170,12 @@ def main():
 
 
 if __name__ == "__main__":
-    with redirect_stdout(sys.stderr):
-        main()
+    stop = threading.Event()
+    thread = threading.Thread(target=heartbeat, args=(stop,), daemon=True)
+    thread.start()
+    try:
+        with redirect_stdout(sys.stderr):
+            main()
+    finally:
+        stop.set()
+        thread.join()
