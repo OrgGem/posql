@@ -1,41 +1,27 @@
 //! Format 4 keeps occurrence identity (including repeated tables) separate
 //! from the distinct physical relations locked and verified in this transaction.
 
-use super::{Checked, MISMATCH, Origin, Relations, Verified, verify, verify_fk};
+use super::{Checked, MISMATCH, Origin, Relations, Verified, verify_fk};
 use posql_catalog::{CatalogSnapshot, MappedColumn};
 use posql_core::{
     BindValue, CatalogPlan, Column, ComputeOp, Kind, OutputOrigin, QueryPlan, RelationPlan, SetOp,
     Value,
 };
-use std::collections::{HashMap, HashSet, hash_map::Entry};
-use tokio_postgres::{Client, Statement};
+use std::collections::HashSet;
+use tokio_postgres::Client;
 
 type Input = (u8, u32);
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub(super) async fn verify_sources(
     client: &Client,
-    check: &Statement,
+    sources: &[&Verified<'_>],
     snapshot: &CatalogSnapshot,
     rel: &RelationPlan,
     plan: &QueryPlan,
 ) -> Result<Checked> {
-    // The caller acquired all locks before this point. Never skip the
-    // verification of an input even if its SELECT cannot produce any rows.
-    let mut physical = HashMap::new();
-    for &id in &rel.tables {
-        if let Entry::Vacant(vacant) = physical.entry(id) {
-            let table = snapshot.by_id(id).ok_or(MISMATCH)?;
-            vacant.insert(verify(client, check, snapshot, table).await?);
-        }
-    }
-    let sources = rel
-        .tables
-        .iter()
-        .map(|id| &physical[id])
-        .collect::<Vec<_>>();
     let spec = plan.catalog.as_deref().ok_or(MISMATCH)?;
-    let scope = Scope::new(rel, &sources, spec)?;
+    let scope = Scope::new(rel, sources, spec)?;
     for edge in &rel.joins {
         let from = scope.table(edge.from.0)?;
         let to = scope.table(edge.to.0)?;
@@ -58,6 +44,7 @@ pub(super) async fn verify_sources(
     Ok(Checked {
         ids,
         typed_rows: true,
+        scoped_counts: Vec::new(),
         origins: Some(origins),
     })
 }
