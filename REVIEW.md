@@ -1,3 +1,4 @@
+<!-- posql-review: source-branch=plan/g8.1 reviewed-commit=d601ffd30f1efee84bd48c2fef3efdb4b839f529 updated=2026-12-26T03:59:38Z -->
 # Review: `plan/g8.1`
 
 **Commit đã review:** `d601ffd` · **So với:** `review/g8-order-admission` (nhánh cha thực sự, không phải `main`)
