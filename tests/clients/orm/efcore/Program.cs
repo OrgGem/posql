@@ -28,7 +28,7 @@ if (args is ["bench94", .. var benchArgs])
 var capture = new Capture();
 var options = new DbContextOptionsBuilder<Lab>().UseSqlServer(settings.ConnectionString)
     .AddInterceptors(capture).Options;
-if (args is ["g94", var client94, var cases94])
+if (args is ["g94" or "g95", var client94, var cases94])
 {
     await OrderReads.Run(client94, cases94, options, settings.ConnectionString, capture);
     return;
@@ -114,6 +114,7 @@ sealed class Lab(DbContextOptions<Lab> options) : DbContext(options)
     public DbSet<Customer> Customers => Set<Customer>();
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<Shipment>().ToTable("Shipments", "dbo");
         model.Entity<Order>().ToTable("Orders", "dbo");
         model.Entity<OrderLine>().ToTable("OrderLines", "dbo").HasKey(l => new { l.OrderId, l.LineNo });
         model.Entity<OrderLine>().Property(l => l.LineTotal).HasPrecision(12, 2);
