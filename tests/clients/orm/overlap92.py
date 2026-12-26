@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Supplementary observer for the pinned G9.2 gateway. Never terminate or read TLS."""
-import argparse
+"""Observe old readers on versioned catalogs. Never terminate or read TLS."""
 from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
 from pathlib import Path
@@ -184,9 +183,10 @@ def interrupt(cid, service, relay, path, action, epoch, document=None):
                 live_reader_during_signal=True, pg_cancel_sent=True, cause=cause, sessions_after=0)
 
 
-def run(out, format3=False):
+def run(out, version, binary):
     import fixture93 as fx
-    catalog = fx.CATALOG if format3 else CATALOG
+    import fixture94 as orders
+    catalog = {2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG}[version]
     docs = lab.Documents.read(catalog)
     new = docs.renamed.replace(', rename_from = "SortKey"', "")
     reuse = new.replace('\n]\n', ',\n' + EXTRA + '\n]\n', 1)
@@ -195,9 +195,11 @@ def run(out, format3=False):
     require(not out.exists(), "use a fresh output file")
     files = dict(observer=Path(__file__), client=JS, harness=Path(lab.__file__),
                  session=lab.JS, connection=JS.with_name("connection92.mjs"), catalog=catalog,
-                 node_lock=JS.with_name("package-lock.json"), gateway=g91.GATEWAY)
+                 node_lock=JS.with_name("package-lock.json"), gateway=binary)
+    if version == 4:
+        files.update(orders=orders.DDL, products=fx.DDL)
     rev = sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    report = dict(format=3 if format3 else 2, revision=rev, sha256=hashes(files), started_utc=datetime.now(timezone.utc).isoformat(),
+    report = dict(format=version, revision=rev, sha256=hashes(files), started_utc=datetime.now(timezone.utc).isoformat(),
                   node=sp.check_output(["node","--version"], text=True).strip(),
                   method="TLS both hops, one PG response paused after 65536 ciphertext bytes, first TDS row observed",
                   columns=8, fixture_rows=1000, replay=[], interruptions=[])
@@ -205,8 +207,10 @@ def run(out, format3=False):
         folder = Path(tmp)
         pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
         g91.declare_schema(cid)
-        if format3:
+        if version in (3, 4):
             fx.products(cid)
+        if version == 4:
+            admin(cid, orders.DDL.read_text())
         admin(cid, """
             ALTER TABLE public.customers ADD COLUMN another int;
             INSERT INTO public.customers(customer_id) SELECT generate_series(4,1000);
@@ -217,7 +221,7 @@ def run(out, format3=False):
         lab.replace(path, docs.base)
         pg.update(PGPORT=str(relay.server_address[1]), POSQL_SQL_PROFILE="catalog-v1",
                   POSQL_CATALOG_FILE=str(path), POSQL_CATALOG_RELOAD="1")
-        with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
+        with g4.gateway(cert, pg, tds, login, binary=binary) as service:
             service.get("/ready")
             report["replay"].append(complete(cid, service, relay, path, 2, "Name", docs.added, "added"))
             report["replay"].append(complete(cid, service, relay, path, 3, "SortKey", docs.renamed, "renamed"))
@@ -228,7 +232,7 @@ def run(out, format3=False):
             require(service.metric("catalog_reload_published_total") == 4, "duplicate publication")
             report["interruptions"].append(interrupt(cid, service, relay, path, "cancel", 5))
         lab.replace(path, final)
-        with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
+        with g4.gateway(cert, pg, tds, login, binary=binary) as service:
             service.get("/ready")
             report["interruptions"].append(interrupt(cid, service, relay, path, "disconnect", 1))
     require(hashes(files) == report["sha256"], "observer inputs changed")
@@ -238,8 +242,4 @@ def run(out, format3=False):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--format3", action="store_true")
-    args = parser.parse_args()
-    run(args.out, args.format3)
+    run(**vars(lab.arguments(__doc__)))

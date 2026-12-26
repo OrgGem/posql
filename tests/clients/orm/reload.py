@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Controlled TLS sessions and PostgreSQL barriers for G9.2."""
+"""Controlled TLS sessions and PostgreSQL barriers for catalog formats 2–4."""
 import argparse
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -125,15 +125,15 @@ def invalid(cid, service, path, docs):
         "missing_column": docs.added.replace('column = "sort_key"', 'column = "absent"'),
         "missing_table": docs.base + """
 [[tables]]
-id = 40
+id = 70
 logical = ["dbo", "Absent"]
 physical = ["public", "absent"]
-primary_key = [401]
+primary_key = [701]
 permissions = ["select"]
-columns = [{ id = 401, name = "Id", column = "id", pg = "int4", tds = "int", nullable = false }]
+columns = [{ id = 701, name = "Id", column = "id", pg = "int4", tds = "int", nullable = false }]
 """
     }
-    if "format = 3" in docs.base:
+    if "format = 3" in docs.base or "format = 4" in docs.base:
         wrong.update(version=CATALOG.read_text(),
                      price=docs.base.replace("(12,2)", "(12,3)"),
                      scale=docs.base.replace("timestamp(3)", "timestamp(2)").replace("datetime2(3)", "datetime2(2)"),
@@ -141,6 +141,11 @@ columns = [{ id = 401, name = "Id", column = "id", pg = "int4", tds = "int", nul
     else:
         from fixture93 import CATALOG as next_version
         wrong.update(version=next_version.read_text())
+    if "format = 4" in docs.base:
+        from fixture93 import CATALOG as previous
+        wrong.update(version=previous.read_text(),
+                     composite_pk=docs.base.replace("primary_key = [501, 502]", "primary_key = [502, 501]"),
+                     remove_edge=docs.base.replace("[[joins]]\nfrom = [40, 403]\nto = [40, 401]", ""))
     for label, candidate in wrong.items():
         require(candidate != docs.base, f"ineffective negative case {label}")
     with session(service) as idle:
@@ -286,23 +291,39 @@ def interrupt(cid, service, path, docs):
     return bounds
 
 
-def run(out, format3=False):
-    require(not out.exists(), "choose a fresh report path")
-    files = FILES | dict(reload=Path(__file__), session=JS, boundaries=BOUNDS)
+def arguments(description):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--binary", type=Path, default=g91.GATEWAY)
+    fmt = parser.add_mutually_exclusive_group()
+    fmt.add_argument("--format3", dest="version", action="store_const", const=3)
+    fmt.add_argument("--format4", dest="version", action="store_const", const=4)
+    parser.set_defaults(version=2)
+    return parser.parse_args()
+
+
+def run(out, version, binary):
     import fixture93 as fx
-    files["catalog93"] = fx.CATALOG
-    docs = Documents.read(fx.CATALOG if format3 else CATALOG)
-    report = dict(format=3 if format3 else 2, sha256=hashes(files), revision=sp.check_output(
+    import fixture94 as orders
+    require(not out.exists(), "choose a fresh report path")
+    files = FILES | dict(reload=Path(__file__), session=JS, boundaries=BOUNDS, gateway=binary,
+                         catalog93=fx.CATALOG, products=fx.DDL)
+    if version == 4:
+        files.update(catalog94=orders.CATALOG, orders=orders.DDL)
+    docs = Documents.read({2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG}[version])
+    report = dict(format=version, sha256=hashes(files), revision=sp.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
         folder = Path(tmp)
         pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
         g91.declare_schema(cid)
         fx.products(cid)
+        if version == 4:
+            admin(cid, orders.DDL.read_text())
         path = folder / "catalog.toml"
         replace(path, docs.base)
         pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(path))
-        with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
+        with g4.gateway(cert, pg, tds, login, binary=binary) as service:
             service.get("/ready")
             replace(path, docs.added)
             service.process.send_signal(signal.SIGHUP)
@@ -318,7 +339,7 @@ def run(out, format3=False):
         print("PASS reload disabled")
         replace(path, docs.base)
         pg.update(POSQL_CATALOG_RELOAD="1")
-        with g4.gateway(cert, pg, tds, login, binary=g91.GATEWAY) as service:
+        with g4.gateway(cert, pg, tds, login, binary=binary) as service:
             service.get("/ready")
             report["rejected"] = invalid(cid, service, path, docs)
             publish(cid, service, path, docs)
@@ -333,8 +354,4 @@ def run(out, format3=False):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--format3", action="store_true")
-    args = parser.parse_args()
-    run(args.out, args.format3)
+    run(**vars(arguments(__doc__)))
