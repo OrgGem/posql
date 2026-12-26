@@ -717,3 +717,25 @@ fn v4_aggregate_set_and_join_follow_physical_mapping_without_changing_logical_sc
         );
     }
 }
+
+#[test]
+fn format_five_preserves_the_flat_plans_with_a_new_digest() {
+    let v5 = include_str!("../../../posql-catalog/src/lab-v5.toml");
+    for sql in [
+        R15,
+        R16,
+        R17,
+        R18,
+        "SELECT TOP (@n) Name FROM dbo.Customers ORDER BY Id",
+        "SELECT OrderId, SUM(LineTotal) AS amount FROM dbo.OrderLines WHERE OrderId <= @n GROUP BY OrderId",
+        "SELECT Id FROM dbo.Orders WHERE Id > @n UNION ALL SELECT Id FROM dbo.Payments WHERE Id <= @n",
+    ] {
+        let args = [("@n".into(), BindValue::Int(Some(1)))];
+        let legacy = read(V4, sql, &args).unwrap();
+        let current = read(v5, sql, &args).unwrap();
+        assert_ne!(legacy.source, current.source);
+        assert_eq!(legacy.sql, current.sql);
+        assert_eq!(legacy.columns, current.columns);
+        assert_eq!(legacy.catalog, current.catalog);
+    }
+}

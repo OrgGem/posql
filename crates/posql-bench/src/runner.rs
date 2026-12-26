@@ -15,6 +15,8 @@ use std::{
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
+const G94: &str = "0c4735c69e59d3be74302eb3c65b1b2a1ffc14ad0cc73ea13da325e4f16d3019";
+const REV94: &str = "41839491882fa903442489f7edc61fd6038b3392";
 const LEGACY: &str = "eb4b174dbfe62a6eb6209b1b30a80f6949da2ab940db13aac6cf282e2c9f3d34";
 #[derive(Deserialize)]
 struct Binary {
@@ -62,6 +64,7 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
         let digest = hash(&bin.path)?;
         if bin.revision.len() != 40
             || !bin.revision.bytes().all(|b| b.is_ascii_hexdigit())
+            || (key == "v4" && (digest != G94 || bin.revision != REV94))
             || (key == "v3"
                 && (digest != LEGACY || bin.revision != "b439cd317a5bc35feec65fae0b802e215885a976"))
         {
@@ -114,6 +117,28 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
         "docs/g9.4/cases.json",
     ] {
         tools.insert(file, hash(Path::new(file))?);
+    }
+    if steps[0].format == 5 || steps[0].baseline == "v4" {
+        for file in [
+            "tests/performance/workloads/g95.toml",
+            "tests/clients/orm/fixture95.py",
+            "tests/clients/orm/shipments.sql",
+            "docs/g9.5/cases.json",
+            "crates/posql-catalog/src/lab-v5.toml",
+            "tests/performance/fixtures/scale95.sql",
+            "tests/performance/fixtures/r27.sql",
+            "tests/performance/fixtures/r28.sql",
+            "tests/performance/fixtures/r29.sql",
+            "tests/performance/fixtures/r30.sql",
+            "tests/performance/fixtures/r31.sql",
+            "tests/performance/fixtures/r32.sql",
+            "tests/performance/fixtures/r33.sql",
+            "tests/performance/fixtures/r34.sql",
+            "tests/performance/fixtures/t1.sql",
+            "tests/performance/fixtures/t2.sql",
+        ] {
+            tools.insert(file, hash(Path::new(file))?);
+        }
     }
     tools.insert("posql-bench", hash(&env::current_exe()?)?);
     let mut machine = String::new();
@@ -193,7 +218,12 @@ fn finish(dir: &Path, plan: &[Step], manifest: &Value) -> Result<()> {
 pub fn verify(dir: &Path) -> Result<()> {
     let seal = load(&dir.join("checksums.json"))?;
     let manifest = load(&dir.join("manifest.json"))?;
-    let enhanced = manifest["schema"] == 2;
+    let profile = manifest["profile"].as_str().ok_or("profile")?;
+    let scoped = profile.starts_with("g95:");
+    let enhanced = manifest["schema"] == if scoped { 3 } else { 2 };
+    if scoped && !enhanced {
+        return Err("expected G95 evidence".into());
+    }
     if !enhanced
         && (manifest.get("schema").is_some() || manifest["stage"].as_u64().unwrap_or(9) > 4)
     {
@@ -217,8 +247,14 @@ pub fn verify(dir: &Path) -> Result<()> {
         serde_json::from_value(manifest["stage"].clone())?,
     )?;
     if manifest["plan"] != json!(plan)
-        || manifest["spec"] != sha(workload::SPEC.as_bytes())
-        || manifest["inputs"]["hashes"]["v3"] != LEGACY
+        || manifest["spec"] != sha(workload::spec(profile).as_bytes())
+        || (!scoped && manifest["inputs"]["hashes"]["v3"] != LEGACY)
+        || (scoped
+            && manifest["inputs"]["tools"]["tests/performance/workloads/g95.toml"]
+                != manifest["spec"])
+        || (profile == "g95:control"
+            && (manifest["inputs"]["hashes"]["v4"] != G94
+                || manifest["inputs"]["revisions"]["v4"] != REV94))
     {
         return Err("schedule or reference differs".into());
     }
@@ -232,7 +268,9 @@ pub fn verify(dir: &Path) -> Result<()> {
             }
         }
     }
-    if manifest["inputs"]["revisions"]["v3"] != "b439cd317a5bc35feec65fae0b802e215885a976" {
+    if !scoped
+        && manifest["inputs"]["revisions"]["v3"] != "b439cd317a5bc35feec65fae0b802e215885a976"
+    {
         return Err("wrong reference revision".into());
     }
     let rows = BufReader::new(fs::File::open(dir.join("samples.jsonl"))?)
@@ -248,14 +286,18 @@ pub fn verify(dir: &Path) -> Result<()> {
     if serde_json::to_vec(&summary)? != fs::read(dir.join("summary.json"))? {
         return Err("summary mismatch".into());
     }
-    println!("BENCH-94 verified {} runs", plan.len());
+    println!(
+        "BENCH-{} verified {} runs",
+        if scoped { 95 } else { 94 },
+        plan.len()
+    );
     Ok(())
 }
 
 pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> Result<()> {
     let plan = workload::plan(profile, stage)?;
     let bins: Binaries = serde_json::from_slice(&fs::read(files)?)?;
-    let manifest = json!({"schema":2,"profile":profile,"stage":stage,"plan":plan,"spec":sha(workload::SPEC.as_bytes()),"inputs":inputs(&bins,&plan)?});
+    let manifest = json!({"schema":if profile.starts_with("g95:"){3}else{2},"profile":profile,"stage":stage,"plan":plan,"spec":sha(workload::spec(profile).as_bytes()),"inputs":inputs(&bins,&plan)?});
     let mut attempts: Vec<Value> = if resume {
         if dir.join("checksums.json").exists() || load(&dir.join("manifest.json"))? != manifest {
             return Err("completed or mismatched run".into());
@@ -277,6 +319,7 @@ pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> 
         .arg("tests/performance/lab.py")
         .arg(env::current_exe()?)
         .arg(plan[0].orders.to_string())
+        .arg(plan[0].format.to_string())
         .stdout(Stdio::piped())
         .stdin(Stdio::piped())
         .spawn()?;
@@ -300,7 +343,10 @@ pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> 
     };
     let result = (|| -> Result<()> {
         let ready = message()?;
-        if ready["phase"] != "ready" || ready["fixture"].as_object().map(|x| x.len()) != Some(6) {
+        if ready["phase"] != "ready"
+            || ready["fixture"].as_object().map(|x| x.len())
+                != Some(if plan[0].format == 5 { 7 } else { 6 })
+        {
             return Err("lab not ready".into());
         }
         let fixture = dir.join("fixture.json");
@@ -406,6 +452,34 @@ fn update_paused(dir: &Path, done: usize, total: usize, step: &Step) -> Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pin_scoped_workload_and_control_identity() {
+        let spec = workload::spec("g95:control");
+        let config: toml::Table = toml::from_str(spec).unwrap();
+        assert_eq!(
+            sha(spec.as_bytes()),
+            "2497923bd26454a4ff7c05214e69d0eee7f88cd88dc4cb46478fc97f0ffd3069"
+        );
+        assert_eq!(config["workload"].as_str(), Some("g95"));
+        assert_eq!(config["version"].as_integer(), Some(1));
+        assert_eq!(config["reference_catalog_format"].as_integer(), Some(4));
+        assert_eq!(config["reference_gateway"].as_str(), Some(REV94));
+        assert_eq!(config["reference_sha256"].as_str(), Some(G94));
+        // The old release must match its binary hash, even if given its true Git SHA.
+        let bins = BTreeMap::from([(
+            "v4".to_owned(),
+            Binary {
+                path: env::current_exe().unwrap(),
+                revision: REV94.to_owned(),
+            },
+        )]);
+        let plan = workload::plan("g95:control", 6).unwrap();
+        assert_eq!(
+            inputs(&bins, &plan).unwrap_err().to_string(),
+            "wrong reference identity"
+        );
+    }
+
     #[test]
     fn group_replay_binds_samples_manifest_and_fixture() {
         let dir = env::temp_dir().join(format!("posql-group-{}-{}", std::process::id(), now()));

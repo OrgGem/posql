@@ -4,6 +4,12 @@ import { Request } from 'tedious';
 import { session } from './connection92.mjs';
 
 const reads = {
+  unmatched: 'SELECT c.Id AS CustomerId FROM dbo.Customers AS c WHERE NOT EXISTS ' +
+             '(SELECT 1 FROM dbo.Orders AS o WHERE o.CustomerId = c.Id) ORDER BY c.Id',
+  shipped: 'SELECT o.Id AS OrderId FROM dbo.Orders AS o WHERE EXISTS ' +
+           '(SELECT 1 FROM dbo.Shipments AS s WHERE s.OrderId = o.Id) ORDER BY o.Id',
+  latest: 'WITH Latest AS (SELECT s.OrderId, MAX(s.DeliveredDay) AS LastDay FROM dbo.Shipments AS s ' +
+          'GROUP BY s.OrderId) SELECT l.OrderId, l.LastDay FROM Latest AS l ORDER BY l.OrderId',
   old: 'SELECT c.Id FROM dbo.Customers AS c ORDER BY c.Id',
   join: 'SELECT c.Id, r.Code FROM dbo.Customers AS c LEFT JOIN dbo.Regions AS r ON c.RegionId = r.Id ORDER BY c.Id',
   group: 'SELECT p.OrderId, AVG(p.Amount) AS Mean FROM dbo.Payments AS p GROUP BY p.OrderId ORDER BY p.OrderId',

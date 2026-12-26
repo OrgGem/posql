@@ -2,6 +2,7 @@
 //! Only LOCK needs identifiers in the SQL text. All metadata inputs are binds.
 
 mod relational;
+mod scoped;
 
 use super::{MISMATCH, Profile, ReadTransaction, Relations, Session, physical_type};
 use posql_catalog::{CatalogSnapshot, MappedColumn, Table};
@@ -248,15 +249,24 @@ pub(super) async fn probe(
 pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -> bool {
     match (snapshot, plan.catalog.as_deref()) {
         (Some(snapshot), Some(spec)) => {
-            let typed = matches!(snapshot.format(), 3 | 4);
-            matches!(snapshot.format(), 2..=4)
+            let typed = matches!(snapshot.format(), 3..=5);
+            matches!(snapshot.format(), 2..=5)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
-                // v4 joins always carry occurrence dependencies, including
-                // R06. Never downgrade a v4 join to the older two-source path.
-                && (snapshot.format() != 4 || spec.join.is_none())
+                && match &spec.scoped {
+                    Some(graph) => snapshot.format() == 5
+                        && spec.relation.is_none()
+                        && spec.join.is_none()
+                        && graph.valid_shape()
+                        && matches!(plan.source, Source::Catalog { table_id, .. }
+                            if graph.tables.first() == Some(&table_id)),
+                    None => !spec.outputs.iter().any(|o| matches!(o, OutputOrigin::Scoped { .. })),
+                }
+                // v4 and v5 joins always carry occurrence dependencies, including
+                // R06. Never downgrade an occurrence join to the older two-source path.
+                && (!matches!(snapshot.format(), 4 | 5) || spec.join.is_none())
                 && spec.relation.as_ref().is_none_or(|r| {
-                    snapshot.format() == 4
+                    matches!(snapshot.format(), 4 | 5)
                         && r.valid_shape()
                         && matches!(plan.source, Source::Catalog { table_id, .. }
                             if r.tables.first() == Some(&table_id))
@@ -282,7 +292,9 @@ type Origin = (Option<u32>, Option<i16>);
 pub(super) struct Checked {
     pub ids: Relations,
     pub typed_rows: bool,
-    // Formats 2–4 declare a logical origin per column.
+    // Scalar and CTE counts are not global aggregates of the outer SELECT.
+    pub scoped_counts: Vec<usize>,
+    // Formats 2–5 declare a logical origin per column.
     origins: Option<Vec<Origin>>,
 }
 
@@ -291,6 +303,7 @@ impl Checked {
         Self {
             ids,
             typed_rows: false,
+            scoped_counts: Vec::new(),
             origins: None,
         }
     }
@@ -433,6 +446,7 @@ fn outputs(
     let mut origins = Vec::with_capacity(plan.columns.len());
     for (output, column) in spec.outputs.iter().zip(&plan.columns) {
         match *output {
+            OutputOrigin::Scoped { .. } => return Err(MISMATCH),
             OutputOrigin::Computed { kind, nullable, .. } => {
                 if !typed_rows
                     || second.is_some()
@@ -477,6 +491,7 @@ fn outputs(
     }
     Ok(Checked {
         typed_rows,
+        scoped_counts: Vec::new(),
         ids,
         origins: Some(origins),
     })
@@ -509,13 +524,14 @@ pub(super) async fn begin_locked(
     } else {
         None
     };
-    let relation = plan
-        .catalog
-        .as_deref()
-        .and_then(|spec| spec.relation.as_ref());
-    let mut batch = if let Some(rel) = relation {
-        let sources = rel
-            .tables
+    let spec = plan.catalog.as_deref();
+    let relation = spec.and_then(|spec| spec.relation.as_ref());
+    let scoped = spec.and_then(|spec| spec.scoped.as_ref());
+    let occurrences = relation
+        .map(|rel| &rel.tables)
+        .or_else(|| scoped.map(|graph| &graph.tables));
+    let mut batch = if let Some(ids) = occurrences {
+        let sources = ids
             .iter()
             .map(|id| snapshot.by_id(*id).ok_or(MISMATCH))
             .collect::<Result<Vec<_>, _>>()?;
@@ -528,7 +544,7 @@ pub(super) async fn begin_locked(
     // These expressions may also occur inside WHERE or another expression,
     // so inspecting just the projection is insufficient. The compiler binds
     // all literals. Retain them as Params until the executor selects an arm.
-    if (snapshot.format() == 4 || (snapshot.format() == 3 && joined.is_none()))
+    if (matches!(snapshot.format(), 4 | 5) || (snapshot.format() == 3 && joined.is_none()))
         && plan.catalog.as_ref().is_some_and(|s| !s.params.is_empty())
     {
         batch.push_str("; SET LOCAL plan_cache_mode = force_generic_plan");
@@ -543,8 +559,27 @@ pub(super) async fn begin_locked(
         *cache = Some((source, prepare(client).await?));
     }
     let (_, check) = cache.as_ref().ok_or(INVALID)?;
-    if let Some(rel) = relation {
-        let checked = relational::verify_sources(client, check, snapshot, rel, plan).await?;
+    if let Some(ids) = occurrences {
+        // Verify each physical relation only once under the ordered locks,
+        // including sources that PG could optimize away on an empty input.
+        let mut physical = std::collections::HashMap::new();
+        for &id in ids {
+            if let std::collections::hash_map::Entry::Vacant(entry) = physical.entry(id) {
+                let table = snapshot.by_id(id).ok_or(MISMATCH)?;
+                entry.insert(verify(client, check, snapshot, table).await?);
+            }
+        }
+        // Preserve logical occurrence order and repeated OIDs for the cache.
+        let sources = ids.iter().map(|id| &physical[id]).collect::<Vec<_>>();
+        let checked = match (relation, scoped) {
+            (Some(rel), None) => {
+                relational::verify_sources(client, &sources, snapshot, rel, plan).await?
+            }
+            (None, Some(graph)) => {
+                scoped::verify_sources(client, &sources, snapshot, graph, plan).await?
+            }
+            _ => return Err(MISMATCH),
+        };
         profile.catalog = profile.elapsed() - profile.lock;
         return Ok(checked);
     }
@@ -558,7 +593,7 @@ pub(super) async fn begin_locked(
     };
     profile.catalog = profile.elapsed() - profile.lock;
     outputs(
-        matches!(snapshot.format(), 3 | 4),
+        matches!(snapshot.format(), 3..=5),
         plan,
         &first,
         second.as_ref(),

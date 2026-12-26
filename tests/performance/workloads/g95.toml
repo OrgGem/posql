@@ -1,0 +1,75 @@
+# BENCH-95. Đặc tả lịch đề xuất, chỉ được chạy sau khi Rust nhận workload này.
+workload = "g95"
+version = 1
+status = "planned"
+functional_cases = 420
+reference_gateway = "41839491882fa903442489f7edc61fd6038b3392"
+reference_sha256 = "0c4735c69e59d3be74302eb3c65b1b2a1ffc14ad0cc73ea13da325e4f16d3019"
+reference_catalog_format = 4
+new_baseline = "first_verified_same_format"
+orders = { S = 1000, M = 10000, L = 100000, L94 = 1000000 }
+calibration_pairs = 3
+comparison_order = ["AB", "BA", "AB"]
+minimum_completions = 100
+minimum_p99 = 1000
+group_keys = ["client", "sessions", "format", "baseline"]
+
+[cases]
+R12v4 = { stage = 0, format = 4, source = "R12.04", rows = 6 }
+R16v4 = { stage = 0, format = 4, n = 9, rows = 501 }
+R17v4 = { stage = 0, format = 4, n = 250, rows = 900 }
+R12v5 = { stage = 0, format = 5, source = "R12.04", rows = 6 }
+R16v5 = { stage = 0, format = 5, n = 9, rows = 501 }
+R17v5 = { stage = 0, format = 5, n = 250, rows = 900 }
+R27 = { stage = 1, format = 5, n = 109, rows = 108 }
+R28 = { stage = 1, format = 5, n = 1000, rows = 100 }
+R29 = { stage = 1, format = 5, n = 6, rows = 6 }
+R30 = { stage = 1, format = 5, n = 3, rows = 108 }
+R31 = { stage = 2, format = 5, n = 1000, rows = 1000 }
+R32 = { stage = 2, format = 5, n = 3, rows = 500 }
+T1 = { stage = 3, format = 5, n = 1000, rows = 800 }
+T2 = { stage = 3, format = 5, n = 1000, rows = 400 }
+R33 = { stage = 4, format = 5, n = 1000, rows = 400 }
+R34 = { stage = 4, format = 5, n = 1000, rows = 1000 }
+
+[profiles.control]
+stages = [0, 6]
+scale = "L94"
+sessions = [10]
+warm_seconds = 5
+measure_seconds = 30
+paired = true
+cases_by_client = { dapper = ["R12v4", "R16v4", "R17v4"] }
+
+[profiles.quick]
+stages = [0, 1, 2, 3, 4, 5, 6]
+scale = "S"
+sessions = [1]
+warm_seconds = 1
+measure_seconds = 2
+paired = false
+[profiles.quick.cases_by_client]
+dapper = ["R12v5", "R16v5", "R17v5", "R30", "R31", "T1", "R34"]
+linq = ["R12v5", "R16v5", "R17v5", "R30", "R31", "R34"]
+tedious = ["R12v5", "R16v5", "R17v5", "R30", "R31", "T1", "R34"]
+
+[profiles.regression]
+stages = [0, 1, 2, 3, 4, 5, 6]
+scale = "M"
+sessions = [1, 10]
+warm_seconds = 3
+measure_seconds = 7
+paired = true
+cases_by_client = { dapper = ["R12v5", "R16v5", "R17v5", "R30", "R31", "T2", "R34"] }
+
+[profiles.full]
+stages = [6]
+scale = "L"
+sessions = [1, 10]
+warm_seconds = 5
+measure_seconds = 15
+paired = true
+[profiles.full.cases_by_client]
+dapper = ["R12v5", "R16v5", "R17v5", "R27", "R28", "R29", "R30", "R31", "R32", "T1", "T2", "R33", "R34"]
+linq = ["R12v5", "R30", "R31", "R34"]
+tedious = ["R12v5", "R30", "R31", "T2", "R34"]

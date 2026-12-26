@@ -44,7 +44,7 @@ fn digest_identifies_the_policy_and_ignores_declaration_order() {
 #[test]
 fn rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches() {
     for (old, new) in [
-        ("format = 1", "format = 5"),
+        ("format = 1", "format = 6"),
         ("catalog-v1", "sales-v2"),
         ("Sales", "Other"),
         ("select", "insert"),
@@ -352,6 +352,10 @@ fn stable_mapping_identities() {
             V4,
             "5b6ee2f2c9e3ba17523392021add7420b7bef11e8c9f1d91843dd4c983ca4fe4",
         ),
+        (
+            V5,
+            "771ec7e6aed3c6c7034fd2df89c2977db7d305a100487155fd0f914f71af0184",
+        ),
     ] {
         let mut digest = String::new();
         for byte in CatalogSnapshot::parse(src).unwrap().digest() {
@@ -412,4 +416,39 @@ fn directed_relationships_are_versioned_and_order_independent() {
     let v4 = V3.replace("format = 3", "format = 4");
     assert_ne!(v3.digest(), CatalogSnapshot::parse(&v4).unwrap().digest());
     assert!(v3.reload(&v4).is_err());
+}
+
+const V5: &str = include_str!("lab-v5.toml");
+
+#[test]
+fn scoped_catalog_keeps_graph_constraints_and_separates_versions() {
+    let v4 = CatalogSnapshot::parse(V4).unwrap();
+    let six = V4.replace("format = 4", "format = 5");
+    let six_tables = CatalogSnapshot::parse(&six).unwrap();
+    let lab = CatalogSnapshot::parse(V5).unwrap();
+    assert_eq!(lab.format(), 5);
+    assert_eq!(lab.tables().len(), 7);
+    assert_eq!(lab.joins().len(), 7);
+    assert!(lab.joins().contains(&([70, 702], [40, 401])));
+    assert!(lab.joins().contains(&([40, 403], [40, 401])));
+    assert_ne!(six_tables.digest(), v4.digest());
+    assert_ne!(six_tables.digest(), lab.digest());
+    assert!(six_tables.reload(V5).is_err());
+    assert!(v4.reload(&six).is_err());
+    assert_eq!(lab.reload(V5).unwrap().epoch(), 1);
+    for (old, new) in [
+        ("format = 5", "format = 6"),
+        ("id = 703", "id = 70"),
+        ("id = 703", "id = 2"),
+        ("id = 70\n", "id = 603\n"),
+        ("[70, 702]", "[70, 602]"),
+        ("[40, 403]", "[40, 401]"),
+        ("[40, 401]", "[40, 402]"),
+        ("[70, 702]", "[30, 302]"),
+    ] {
+        assert!(
+            CatalogSnapshot::parse(&V5.replace(old, new)).is_err(),
+            "{old} -> {new}"
+        );
+    }
 }

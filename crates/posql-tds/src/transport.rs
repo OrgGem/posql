@@ -272,6 +272,28 @@ pub async fn handshake<S: AsyncRead + AsyncWrite + Unpin>(
 mod tests {
     use super::*;
     #[tokio::test]
+    async fn fragmented_rpc_message_limit_includes_all_headers() {
+        for bytes in [MAX_REQUEST, MAX_REQUEST + 1] {
+            let mut wire = Vec::new();
+            let mut remaining = bytes;
+            let mut seq = 1;
+            while remaining > 0 {
+                let n = remaining.min(PACKET - HEADER);
+                remaining -= n;
+                wire.extend(packet_header(3, n, seq, remaining == 0));
+                wire.resize(wire.len() + n, 0x17);
+                seq += 1;
+            }
+            let decoded = receive(&mut wire.as_slice()).await;
+            if bytes == MAX_REQUEST {
+                assert_eq!(decoded.unwrap(), (3, vec![0x17; bytes]));
+            } else {
+                assert_eq!(decoded.unwrap_err().kind(), ErrorKind::InvalidData);
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn prelogin_requires_complete_options_before_reply() {
         let (mut peer, socket) = tokio::io::duplex(128);
         peer.write_all(&packet_header(PRELOGIN, 10, 1, false))

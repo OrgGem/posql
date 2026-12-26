@@ -1,5 +1,6 @@
 //! Name resolution, expression typing and request-local bind values.
 pub(super) mod relational;
+pub(super) mod scoped;
 mod typed;
 use super::{
     Comparison, FieldRef, Integer, OrderKey, Output, Page, Predicate, Projection, ResolvedJoin,
@@ -22,11 +23,11 @@ pub(super) fn resolve<'a>(
 ) -> Result<ResolvedPlan<'a>> {
     let select = select_shape(query)?;
     let (scope, join) = Scope::new(catalog, &select.from)?;
-    let mut binds = Bindings::new(params, matches!(catalog.format(), 3 | 4));
+    let mut binds = Bindings::new(params, matches!(catalog.format(), 3..=5));
     // TOP is syntactically first, OFFSET/FETCH last. PG placeholder numbers
     // follow first use in T-SQL even when LIMIT precedes OFFSET in PG.
     let top = select.top.as_ref().map(|top| binds.top(top)).transpose()?;
-    let typed_exprs = matches!(catalog.format(), 3 | 4);
+    let typed_exprs = matches!(catalog.format(), 3..=5);
     let projection = scope.project(&select.projection, catalog.format(), &mut binds)?;
     let mut predicates = Vec::new();
     if let Some(expr) = &select.selection {
@@ -39,7 +40,7 @@ pub(super) fn resolve<'a>(
         }
     }
     let order = scope.order(query.order_by.as_ref(), &projection)?;
-    if catalog.format() == 4 && order.len() > 8 {
+    if matches!(catalog.format(), 4 | 5) && order.len() > 8 {
         return Err(UNSUPPORTED);
     }
     let page = binds.page(top, query.limit_clause.as_ref(), query.fetch.as_ref())?;
@@ -99,6 +100,23 @@ struct Relation<'a, 'q> {
 
 impl<'a, 'q> Relation<'a, 'q> {
     fn parse(catalog: &'a CatalogSnapshot, relation: &'q TableFactor) -> Result<Self> {
+        let (name, alias) = Self::parts(relation)?;
+        let [
+            ObjectNamePart::Identifier(schema),
+            ObjectNamePart::Identifier(table),
+        ] = name.0.as_slice()
+        else {
+            return Err(UNSUPPORTED);
+        };
+        let table = catalog
+            .table(identifier(schema)?, identifier(table)?)
+            .ok_or(UNSUPPORTED)?;
+        Ok(Self { table, alias })
+    }
+
+    fn parts(
+        relation: &'q TableFactor,
+    ) -> Result<(&'q sqlparser::ast::ObjectName, Option<&'q str>)> {
         let TableFactor::Table {
             name,
             alias,
@@ -118,16 +136,6 @@ impl<'a, 'q> Relation<'a, 'q> {
         if !with_hints.is_empty() || !partitions.is_empty() || !index_directives.is_empty() {
             return Err(UNSUPPORTED);
         }
-        let [
-            ObjectNamePart::Identifier(schema),
-            ObjectNamePart::Identifier(table),
-        ] = name.0.as_slice()
-        else {
-            return Err(UNSUPPORTED);
-        };
-        let table = catalog
-            .table(identifier(schema)?, identifier(table)?)
-            .ok_or(UNSUPPORTED)?;
         let alias = match alias {
             None => None,
             Some(TableAlias {
@@ -138,7 +146,7 @@ impl<'a, 'q> Relation<'a, 'q> {
             }) if columns.is_empty() => Some(identifier(name)?),
             _ => return Err(UNSUPPORTED),
         };
-        Ok(Self { table, alias })
+        Ok((name, alias))
     }
 
     fn qualifier(&self) -> &str {
@@ -304,7 +312,7 @@ impl<'a, 'q> Scope<'a, 'q> {
                     }
                     binds.budget.charge(1)?;
                     (Output::Mapped(field), alias.unwrap_or(&field.column.name))
-                } else if matches!(format, 3 | 4) && self.joined.is_none() {
+                } else if matches!(format, 3..=5) && self.joined.is_none() {
                     let name = alias.ok_or(UNSUPPORTED)?;
                     (Output::Computed(self.scalar(expr, binds, 1)?), name)
                 } else {

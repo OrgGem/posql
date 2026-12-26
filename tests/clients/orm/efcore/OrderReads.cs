@@ -6,6 +6,7 @@ using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
+sealed record Shipment(int Id, int OrderId, int? DeliveredDay);
 sealed record Order(int Id, int CustomerId, int? PreviousOrderId);
 sealed record OrderLine(int OrderId, int LineNo, int ProductId, int Quantity, decimal LineTotal);
 sealed record Payment(int Id, int? OrderId, decimal? Amount);
@@ -16,6 +17,16 @@ static class OrderReads
     record Column(string Name, bool Nullable = false, string Type = "int", int Precision = 0, int Scale = 0);
     static readonly Dictionary<string, Column[]> Schema = new()
     {
+        ["R27"] = [new("CustomerId")],
+        ["R28"] = [new("OrderId")],
+        ["R29"] = [new("ProductId")],
+        ["R30"] = [new("CustomerId")],
+        ["R31"] = [new("OrderId"), new("LineCount", true)],
+        ["R32"] = [new("OrderId")],
+        ["R33"] = [new("OrderId")],
+        ["R34"] = [new("OrderId"), new("LastDay", true)],
+        ["T1"] = [new("OrderId"), new("LastDay", true)],
+        ["T2"] = [new("OrderId"), new("DeliveredCount", true)],
         ["R15"] = [new("OrderId"), new("LineNo"), new("CustomerId"), new("ProductId"),
             new("Sku", false, "bigint"), new("LineTotal", false, "decimal", 12, 2)],
         ["R16"] = [new("CustomerId"), new("OrderId", true)],
@@ -91,9 +102,60 @@ static class OrderReads
         var customers = db.Set<Customer>().AsNoTracking();
         var products = db.Set<Product>().AsNoTracking();
         var payments = db.Set<Payment>().AsNoTracking();
+        var shipments = db.Set<Shipment>().AsNoTracking();
         var regions = db.Set<Region>().AsNoTracking();
         switch (op)
         {
+            case "R27":
+                return Read(from c in customers
+                            where c.Id <= n && orders.Any(o => o.CustomerId == c.Id)
+                            orderby c.Id
+                            select new { CustomerId = c.Id },
+                    r => [r.CustomerId]);
+            case "R28":
+                return Read(from o in orders
+                            where o.Id <= n && !lines.Any(l => l.OrderId == o.Id)
+                            orderby o.Id
+                            select new { OrderId = o.Id },
+                    r => [r.OrderId]);
+            case "R29":
+                return Read(from p in products
+                            where p.Id <= n && lines.Select(l => l.ProductId).Contains(p.Id)
+                            orderby p.Id
+                            select new { ProductId = p.Id },
+                    r => [r.ProductId]);
+            case "R30":
+                return Read(from c in customers
+                            where orders.Any(o => o.CustomerId == c.Id &&
+                                  lines.Any(l => l.OrderId == o.Id && l.Quantity >= n))
+                            orderby c.Id
+                            select new { CustomerId = c.Id },
+                    r => [r.CustomerId]);
+            case "R31":
+                return Read(from o in orders
+                            where o.Id <= n
+                            orderby o.Id
+                            select new { OrderId = o.Id, LineCount = lines.Count(l => l.OrderId == o.Id) },
+                    r => [r.OrderId, r.LineCount]);
+            case "R32":
+                return Read(from o in orders
+                            where lines.Where(l => l.OrderId == o.Id).Max(l => (int?)l.Quantity) >= n
+                            orderby o.Id
+                            select new { OrderId = o.Id },
+                    r => [r.OrderId]);
+            case "R33":
+                return Read(from o in orders
+                            where shipments.Any(s => s.OrderId == o.Id && s.DeliveredDay <= n)
+                            orderby o.Id
+                            select new { OrderId = o.Id },
+                    r => [r.OrderId]);
+            case "R34":
+                return Read(from o in orders
+                            where o.Id <= n
+                            orderby o.Id
+                            select new { OrderId = o.Id,
+                                         LastDay = shipments.Where(s => s.OrderId == o.Id).Max(s => s.DeliveredDay) },
+                    r => [r.OrderId, r.LastDay]);
             case "R15":
                 return Read(from o in orders
                             join c in customers on o.CustomerId equals c.Id
@@ -191,6 +253,16 @@ static class OrderReads
         const string Second = " SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n";
         string text = op switch
         {
+            "R27" => "SELECT c.Id AS CustomerId FROM dbo.Customers c WHERE c.Id<=@n AND EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerId=c.Id) ORDER BY c.Id",
+            "R28" => "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE o.Id<=@n AND NOT EXISTS (SELECT 1 FROM dbo.OrderLines l WHERE l.OrderId=o.Id) ORDER BY o.Id",
+            "R29" => "SELECT p.Id AS ProductId FROM dbo.Products p WHERE p.Id<=@n AND p.Id IN (SELECT l.ProductId FROM dbo.OrderLines l) ORDER BY p.Id",
+            "R30" => "SELECT c.Id AS CustomerId FROM dbo.Customers c WHERE EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerId=c.Id AND EXISTS (SELECT 1 FROM dbo.OrderLines l WHERE l.OrderId=o.Id AND l.Quantity>=@n)) ORDER BY c.Id",
+            "R31" => "SELECT o.Id AS OrderId,(SELECT COUNT(*) FROM dbo.OrderLines l WHERE l.OrderId=o.Id) AS LineCount FROM dbo.Orders o WHERE o.Id<=@n ORDER BY o.Id",
+            "R32" => "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE (SELECT MAX(l.Quantity) FROM dbo.OrderLines l WHERE l.OrderId=o.Id)>=@n ORDER BY o.Id",
+            "R33" => "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id",
+            "R34" => "SELECT o.Id AS OrderId,(SELECT MAX(s.DeliveredDay) FROM dbo.Shipments s WHERE s.OrderId=o.Id) AS LastDay FROM dbo.Orders o WHERE o.Id<=@n ORDER BY o.Id",
+            "T1" => "WITH [Latest] AS ( SELECT [s].[OrderId], MAX([s].[DeliveredDay]) AS [LastDay] FROM [dbo].[Shipments] AS [s] GROUP BY [s].[OrderId] ) SELECT [l].[OrderId], [l].[LastDay] FROM [Latest] AS [l] WHERE [l].[OrderId] <= @n ORDER BY [l].[OrderId]",
+            "T2" => "WITH [Delivered] AS ( SELECT [s].[OrderId], [s].[DeliveredDay] FROM [dbo].[Shipments] AS [s] WHERE [s].[DeliveredDay] IS NOT NULL ), [Totals] AS ( SELECT [d].[OrderId], COUNT(*) AS [DeliveredCount] FROM [Delivered] AS [d] GROUP BY [d].[OrderId] ) SELECT [t].[OrderId], [t].[DeliveredCount] FROM [Totals] AS [t] WHERE [t].[OrderId] <= @n ORDER BY [t].[OrderId]",
             "R15" => "SELECT o.Id AS OrderId,l.LineNo,c.Id AS CustomerId,p.Id AS ProductId,p.Sku,l.LineTotal"
                 + Lines + " WHERE o.Id<=@n ORDER BY o.Id,l.LineNo",
             "R16" => "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c" +
@@ -245,7 +317,7 @@ static class OrderReads
         foreach (var item in json.RootElement.GetProperty("cases").EnumerateArray())
         {
             var id = item.GetProperty("id").GetString()!;
-            var op = id[..3];
+            var op = id.Split('.')[0];
             var spec = json.RootElement.GetProperty("queries").GetProperty(op);
             if (!Schema[op].Select(c => c.Name).SequenceEqual(spec.GetProperty("columns").Deserialize<string[]>()!) ||
                 spec.GetProperty("comparison").GetString() != (Bag(op) ? "bag" : "ordered"))

@@ -2,7 +2,7 @@
 
 [Giới hạn kế hoạch](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Giá trị chuẩn](cases.json) · [Hai CTE](cte.sql) · [BENCH-95](performance.md)
 
-**Trạng thái ban đầu.** Chỉ kiểm mẫu lệnh, dữ liệu và hành vi compiler hiện có. Mọi kết quả G9.5 qua TDS đều chưa chạy. Đánh giá riêng kết quả chức năng, độ tin cậy của phép đo và tính tương thích với SQL Server.
+**Mốc chức năng S4.** Đã chạy [ma trận TDS](../../tests/clients/orm/g95.py) cùng [các ca ngoài ma trận](../../tests/clients/orm/guards95.py). Các phép thử trong mục tiền kiểm dưới đây mô tả nền trước triển khai. Đánh giá riêng kết quả chức năng, độ tin cậy của phép đo và tính tương thích với SQL Server.
 
 ## Kiểm tra trước khi viết gateway
 

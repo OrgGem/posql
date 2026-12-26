@@ -122,12 +122,20 @@ static class Bench94
             mode is not ("linq" or "dapper") ||
             !int.TryParse(count, out int sessions) || sessions is not (1 or 10) ||
             !int.TryParse(warm, out int warmSeconds) || warmSeconds is < 1 or > 5 ||
-            !int.TryParse(measure, out int seconds) || seconds is < 1 or > 15)
+            !int.TryParse(measure, out int seconds) || (seconds is < 1 or > 15 &&
+             !(seconds == 30 && mode == "dapper" && sessions == 10 && warmSeconds == 5 &&
+               code is "R12v4" or "R16v4" or "R17v4")))
             throw new ArgumentException("Invalid benchmark settings");
         using var json = JsonDocument.Parse(await File.ReadAllTextAsync(file));
         var item = json.RootElement;
-        var op = code[..3];
-        if (item.GetProperty("id").GetString()![..3] != op) throw new InvalidOperationException("Mismatched case");
+        var op = code switch {
+            "R06v3" => "R06",
+            "R12v3" or "R12v4" or "R12v5" => "R12",
+            "R16v4" or "R16v5" => "R16",
+            "R17v4" or "R17v5" => "R17",
+            _ => code
+        };
+        if (item.GetProperty("id").GetString() != op) throw new InvalidOperationException("Mismatched case");
         var args = item.GetProperty("args").Deserialize<JsonElement[]>()!;
         var expected = item.GetProperty("rows").EnumerateArray()
             .Select(row => row.EnumerateArray().Select(Value).ToArray()).ToArray();

@@ -88,7 +88,7 @@ def proxy(port):
 @contextmanager
 def stream(cid, service, relay, key):
     hold = relay.designate()
-    with sp.Popen(["node", JS, key], env=lab_env() | service.client, bufsize=0,
+    with sp.Popen(["node", JS, key, "scoped" if relay.scoped else "flat"], env=lab_env() | service.client, bufsize=0,
                   stdin=sp.PIPE, stdout=sp.PIPE) as process:
         try:
             client = lab.Session(process)
@@ -97,7 +97,7 @@ def stream(cid, service, relay, key):
             client.send("start")
             client.expect("first")
             require(hold.blocked.wait(2), "PG response was not paused")
-            in_flight(cid)
+            in_flight(cid, relay.scoped)
             yield client, hold
             require(process.wait(timeout=4) == 0, "observer exit")
         finally:
@@ -106,7 +106,7 @@ def stream(cid, service, relay, key):
                 process.kill()
 
 
-def in_flight(cid):
+def in_flight(cid, scoped):
     sql = """
       SELECT count(*) FROM pg_stat_activity a JOIN pg_stat_ssl s USING(pid)
       WHERE a.usename='posql_reader' AND a.application_name='posql-poc'
@@ -114,6 +114,9 @@ def in_flight(cid):
         AND EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid=a.pid AND l.granted
           AND l.mode='AccessShareLock' AND l.relation='public.customers'::regclass)
     """
+    if scoped:
+        sql += """ AND EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid=a.pid AND l.granted
+                     AND l.mode='AccessShareLock' AND l.relation='public.orders'::regclass)"""
     require(admin(cid, sql) == '1', "expected one live reader transaction with relation lock")
 
 
@@ -140,7 +143,7 @@ def complete(cid, service, relay, path, epoch, old, document, new):
                             rows=[[i] for i in range(1, 1001)]))
         pending.send("stop")
         pending.expect("closed")
-        in_flight(cid)
+        in_flight(cid, relay.scoped)
         client.send("resume")
         hold.release.set()
         outcome = client.receive()
@@ -166,7 +169,7 @@ def interrupt(cid, service, relay, path, action, epoch, document=None):
         else:
             service.process.terminate()
             g4.eventually(lambda: service.metric("draining") == 1, "missing SIGTERM drain")
-        in_flight(cid)
+        in_flight(cid, relay.scoped)
         client.send(action)
         outcome = client.receive()
         require(outcome["closed"] and outcome["metadata"] and 1 <= outcome["rows"] < 1000
@@ -186,7 +189,8 @@ def interrupt(cid, service, relay, path, action, epoch, document=None):
 def run(out, version, binary):
     import fixture93 as fx
     import fixture94 as orders
-    catalog = {2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG}[version]
+    import fixture95 as shipments
+    catalog = {2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG, 5: shipments.CATALOG}[version]
     docs = lab.Documents.read(catalog)
     new = docs.renamed.replace(', rename_from = "SortKey"', "")
     reuse = new.replace('\n]\n', ',\n' + EXTRA + '\n]\n', 1)
@@ -196,21 +200,26 @@ def run(out, version, binary):
     files = dict(observer=Path(__file__), client=JS, harness=Path(lab.__file__),
                  session=lab.JS, connection=JS.with_name("connection92.mjs"), catalog=catalog,
                  node_lock=JS.with_name("package-lock.json"), gateway=binary)
-    if version == 4:
+    if version >= 4:
         files.update(orders=orders.DDL, products=fx.DDL)
+    if version == 5:
+        files.update(shipments=shipments.DDL)
     rev = sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     report = dict(format=version, revision=rev, sha256=hashes(files), started_utc=datetime.now(timezone.utc).isoformat(),
                   node=sp.check_output(["node","--version"], text=True).strip(),
                   method="TLS both hops, one PG response paused after 65536 ciphertext bytes, first TDS row observed",
-                  columns=8, fixture_rows=1000, replay=[], interruptions=[])
+                  columns=16 if version == 5 else 8, fixture_rows=1000, replay=[], interruptions=[])
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg), proxy(pg["PGPORT"]) as relay:
+        relay.scoped = version == 5
         folder = Path(tmp)
         pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
         g91.declare_schema(cid)
-        if version in (3, 4):
+        if version >= 3:
             fx.products(cid)
-        if version == 4:
+        if version >= 4:
             admin(cid, orders.DDL.read_text())
+        if relay.scoped:
+            admin(cid, shipments.DDL.read_text())
         admin(cid, """
             ALTER TABLE public.customers ADD COLUMN another int;
             INSERT INTO public.customers(customer_id) SELECT generate_series(4,1000);
@@ -223,7 +232,7 @@ def run(out, version, binary):
                   POSQL_CATALOG_FILE=str(path), POSQL_CATALOG_RELOAD="1")
         with g4.gateway(cert, pg, tds, login, binary=binary) as service:
             service.get("/ready")
-            report["replay"].append(complete(cid, service, relay, path, 2, "Name", docs.added, "added"))
+            report["replay"].append(complete(cid, service, relay, path, 2, "Id" if relay.scoped else "Name", docs.added, "added"))
             report["replay"].append(complete(cid, service, relay, path, 3, "SortKey", docs.renamed, "renamed"))
             lab.hup(service, path, reuse, "rejected", 3)
             report["interruptions"].append(interrupt(cid, service, relay, path, "cancel", 3, allowed))

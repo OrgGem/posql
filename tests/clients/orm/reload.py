@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Controlled TLS sessions and PostgreSQL barriers for catalog formats 2–4."""
+"""Controlled TLS sessions and PostgreSQL barriers for catalog formats 2–5."""
 import argparse
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -35,6 +35,8 @@ class Documents:
 WAITING = """SELECT count(*) FROM pg_stat_activity
              WHERE usename='posql_reader' AND wait_event_type='Lock'"""
 RESPONSES = {
+    "shipped": dict(labels=["OrderId"], rows=[]),
+    "unmatched": dict(labels=["CustomerId"], rows=[[1], [2], [3]]),
     "old": dict(labels=["Id"], rows=[[1], [2], [3]]),
     "join": dict(labels=["Id", "Code"], rows=[[1, None], [2, "North"], [3, "South"]]),
     "added": dict(labels=["SortKey"], rows=[[None], [2], [1]]),
@@ -125,15 +127,15 @@ def invalid(cid, service, path, docs):
         "missing_column": docs.added.replace('column = "sort_key"', 'column = "absent"'),
         "missing_table": docs.base + """
 [[tables]]
-id = 70
+id = 80
 logical = ["dbo", "Absent"]
 physical = ["public", "absent"]
-primary_key = [701]
+primary_key = [801]
 permissions = ["select"]
-columns = [{ id = 701, name = "Id", column = "id", pg = "int4", tds = "int", nullable = false }]
+columns = [{ id = 801, name = "Id", column = "id", pg = "int4", tds = "int", nullable = false }]
 """
     }
-    if "format = 3" in docs.base or "format = 4" in docs.base:
+    if "format = 2" not in docs.base:
         wrong.update(version=CATALOG.read_text(),
                      price=docs.base.replace("(12,2)", "(12,3)"),
                      scale=docs.base.replace("timestamp(3)", "timestamp(2)").replace("datetime2(3)", "datetime2(2)"),
@@ -141,11 +143,14 @@ columns = [{ id = 701, name = "Id", column = "id", pg = "int4", tds = "int", nul
     else:
         from fixture93 import CATALOG as next_version
         wrong.update(version=next_version.read_text())
-    if "format = 4" in docs.base:
+    if "format = 4" in docs.base or "format = 5" in docs.base:
         from fixture93 import CATALOG as previous
         wrong.update(version=previous.read_text(),
                      composite_pk=docs.base.replace("primary_key = [501, 502]", "primary_key = [502, 501]"),
                      remove_edge=docs.base.replace("[[joins]]\nfrom = [40, 403]\nto = [40, 401]", ""))
+    if "format = 5" in docs.base:
+        wrong.update(version=docs.base.replace("format = 5", "format = 4"),
+                     nested_edge=docs.base.replace("[[joins]]\nfrom = [70, 702]\nto = [40, 401]", ""))
     for label, candidate in wrong.items():
         require(candidate != docs.base, f"ineffective negative case {label}")
     with session(service) as idle:
@@ -168,18 +173,19 @@ columns = [{ id = 701, name = "Id", column = "id", pg = "int4", tds = "int", nul
 
 
 def publish(cid, service, path, docs):
+    query = "unmatched" if "format = 5" in docs.base else "join"
     with session(service, pause=True) as pending, session(service) as active, session(service) as idle:
-        active.read("join")
+        active.read(query)
         idle.read("old")
         replace(path, docs.added)
         with barrier(cid) as wait:
-            active.send("join")
+            active.send(query)
             wait(1)
             service.process.send_signal(signal.SIGHUP)
             wait(2)
             require(service.metric("catalog_epoch") == 1, "published before verification")
             service.get("/live")
-        active.expect(RESPONSES["join"])
+        active.expect(RESPONSES[query])
         idle.expect("closed")
         active.expect("closed")
         g4.connections(cid, 0)
@@ -227,15 +233,22 @@ def drift(cid, service, path, docs):
         "write": ("CREATE ROLE writer; GRANT UPDATE(sort_key) ON public.customers TO writer;"
                   "GRANT writer TO posql_reader", "REVOKE writer FROM posql_reader")
     }
+    if "format = 5" in docs.base:
+        checks.update(
+            shipments_fk=("ALTER TABLE public.shipments DROP CONSTRAINT shipments_order_id_fkey",
+                          "ALTER TABLE public.shipments ADD FOREIGN KEY(order_id) REFERENCES public.orders"),
+            shipments_grant=("REVOKE SELECT ON public.shipments FROM posql_reader",
+                             "GRANT SELECT ON public.shipments TO posql_reader"))
     for label, (apply, undo) in checks.items():
+        query = "shipped" if label.startswith("shipments_") else "join"
         with session(service) as reader:
-            reader.read("join")
+            reader.read(query)
             admin(cid, apply)
             try:
                 hup(service, path, docs.renamed, "rejected", 3)
                 service.get("/live")
                 service.get("/ready", 503)
-                reader.read("join", 50002)
+                reader.read(query, 50002)
                 reader.expect("closed")
             finally:
                 admin(cid, undo)
@@ -249,7 +262,7 @@ def interrupt(cid, service, path, docs):
     for action in ["cancel", "stop"]:
         before = service.metric("cancellations_total")
         with session(service) as reader, barrier(cid) as wait:
-            reader.send("old")
+            reader.send("unmatched" if "format = 5" in docs.base else "old")
             wait(1)
             reader.send(action)
             if action == "cancel":
@@ -298,6 +311,7 @@ def arguments(description):
     fmt = parser.add_mutually_exclusive_group()
     fmt.add_argument("--format3", dest="version", action="store_const", const=3)
     fmt.add_argument("--format4", dest="version", action="store_const", const=4)
+    fmt.add_argument("--format5", dest="version", action="store_const", const=5)
     parser.set_defaults(version=2)
     return parser.parse_args()
 
@@ -305,12 +319,15 @@ def arguments(description):
 def run(out, version, binary):
     import fixture93 as fx
     import fixture94 as orders
+    import fixture95 as shipments
     require(not out.exists(), "choose a fresh report path")
     files = FILES | dict(reload=Path(__file__), session=JS, boundaries=BOUNDS, gateway=binary,
                          catalog93=fx.CATALOG, products=fx.DDL)
-    if version == 4:
+    if version >= 4:
         files.update(catalog94=orders.CATALOG, orders=orders.DDL)
-    docs = Documents.read({2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG}[version])
+    if version == 5:
+        files.update(catalog95=shipments.CATALOG, shipments=shipments.DDL)
+    docs = Documents.read({2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG, 5: shipments.CATALOG}[version])
     report = dict(format=version, sha256=hashes(files), revision=sp.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
@@ -318,8 +335,10 @@ def run(out, version, binary):
         pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
         g91.declare_schema(cid)
         fx.products(cid)
-        if version == 4:
+        if version >= 4:
             admin(cid, orders.DDL.read_text())
+        if version == 5:
+            admin(cid, shipments.DDL.read_text())
         path = folder / "catalog.toml"
         replace(path, docs.base)
         pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(path))

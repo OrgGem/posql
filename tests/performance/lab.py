@@ -13,6 +13,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"clients/orm"))
 import fixture94 as fx
 import fixture93
+import fixture95
 import g91
 import g92
 import g7_load
@@ -36,7 +37,10 @@ def emit(**values):
 
 
 def expected(cid, folder, item):
-    code = item["code"][:3]
+    aliases = {"R06v3":"R06", "R12v3":"R12", "R12v4":"R12", "R12v5":"R12",
+               "R16v4":"R16", "R16v5":"R16", "R17v4":"R17", "R17v5":"R17"}
+    code = aliases.get(item["code"], item["code"])
+    require(code in {"T1","T2","R06","R12"} | {f"R{i}" for i in range(15,35)}, "unknown reference")
     target = folder / (code + ".json")
     if not target.exists():
         sql = (fx.FIXTURES / (code.lower()+".sql")).read_text()
@@ -56,7 +60,7 @@ def expected(cid, folder, item):
         def unpack(fields):
             return [str(v) if isinstance(v, Decimal) or k in ("sku", "wide") else v for k, v in fields]
         rows = json.loads(raw, parse_float=Decimal, object_pairs_hook=unpack)
-        if code >= "R22":
+        if code in ("R22","R23","R24","R25","R26"):
             rows.sort(key=lambda v: (v[0] is not None, v[0]))
         require(len(rows) == item["rows"], "unexpected reference count "+code)
         if code == "R20":
@@ -104,7 +108,7 @@ def measure(cid, observer, pg, cert, creds, folder, item):
             cmd = [sys.argv[1], "postgres", code, *args]
             server = None
         else:
-            catalog = fx.CATALOG if item["format"] == 4 else fixture93.CATALOG
+            catalog = {3: fixture93.CATALOG, 4: fx.CATALOG, 5: fixture95.CATALOG}[item["format"]]
             settings = pg | {"POSQL_SQL_PROFILE":"catalog-v1", "POSQL_CATALOG_FILE":str(catalog)}
             server, env = stack.enter_context(gateway(settings, creds, cert, binary=item["binary"], secure=True))
             port = int(server.stdout.readline().strip().rsplit(":",1)[1])
@@ -125,6 +129,9 @@ def measure(cid, observer, pg, cert, creds, folder, item):
             cpu = gateway_cpu_seconds(process)
             started = time.monotonic()
             g5_load.send(client, "MEASURE")
+            if duration == 30:
+                # The barrier reader itself permits 30 seconds.
+                time.sleep(duration)
             checkpoint(client, "FINISHED")
             spent = time.monotonic()-started
             cpu_us = round((gateway_cpu_seconds(process)-cpu)*1_000_000)
@@ -150,11 +157,14 @@ def measure(cid, observer, pg, cert, creds, folder, item):
         emit(result=result)
 
 
-def fingerprint(cid, scale):
+def fingerprint(cid, scale, scoped):
     # Hash canonical text in primary-key order. Only fixed identifiers from the lab.
     tables = [("customers","customer_id",109), ("regions","region_id",2),
               ("products","product_id",6), ("orders","order_id",scale),
-              ("order_lines","order_id,line_no",2*scale), ("payments","payment_id",2*scale)]
+              ("order_lines","order_id,line_no",2*scale-(200 if scoped else 0)),
+              ("payments","payment_id",2*scale)]
+    if scoped:
+        tables.append(("shipments", "shipment_id", scale))
     data = {}
     for table, key, rows in tables:
         count, digest = admin(cid, f"""
@@ -170,18 +180,22 @@ def fingerprint(cid, scale):
 
 def main():
     scale = int(sys.argv[2])
+    version = int(sys.argv[3])
+    require(version in (3,4,5), "unknown lab format")
+    scoped = version == 5
     require(shutil.disk_usage(".").free > (2_500_000_000 if scale == 1_000_000 else 1_300_000_000),
             "insufficient workspace for disposable PostgreSQL")
     with tempfile.TemporaryDirectory() as temp, postgres(parallel_lab=True) as (cid, pg):
         folder = Path(temp)
         pg, cert, tds, login = g7_load.secure_pg(cid, pg, folder)
-        fx.install(cid, orders=scale)
+        (fixture95 if scoped else fx).install(cid, orders=scale)
         require(admin(cid, "SHOW server_version_num") == "170012", "expected PG 17.12")
         with monitor(cid) as observer:
-            emit(phase="ready", fixture=fingerprint(cid,scale))
+            emit(phase="ready", fixture=fingerprint(cid,scale,scoped))
             for line in sys.stdin:
                 item = json.loads(line)
                 require(item["orders"] == scale, "wrong scale")
+                require(item["format"] in ((5,) if scoped else (3,4)), "wrong fixture")
                 measure(cid, observer, pg, cert, tds | login, folder, item)
 
 

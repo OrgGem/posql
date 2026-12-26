@@ -1,5 +1,6 @@
 //! Typed RPC fixtures drive TDS, compiler and response encoding with a recording PG stub.
 mod relational;
+mod scoped;
 use crate::{Metrics, QuerySurface, reload, requests, stream::Backend};
 use posql_catalog::CatalogSnapshot;
 use posql_core::{BindValue, QueryPlan, Value};
@@ -148,6 +149,7 @@ async fn scalar_nocount_is_local_to_sqlbatch_and_rpc_mismatch_never_reaches_pg()
         (2, include_str!("../../posql-catalog/src/lab-v2.toml")),
         (3, include_str!("../../posql-catalog/src/lab-v3.toml")),
         (4, include_str!("../../posql-catalog/src/lab-v4.toml")),
+        (5, include_str!("../../posql-catalog/src/lab-v5.toml")),
     ] {
         let catalog = CatalogSnapshot::parse(contents).unwrap();
         let pinned = reload::fixture(QuerySurface::Catalog(catalog.into()));

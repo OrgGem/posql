@@ -164,8 +164,8 @@ async fn requests(
                 posql_compiler::classify(*profile, q.rpc, &q.sql, &q.params)
             }),
             QuerySurface::Catalog(catalog) if surface.uses_typed_binds() => {
-                // Format 4 broadens relational SQL, retaining the same TDS scalar contract.
-                let scalar = matches!(catalog.format(), 3 | 4);
+                // Formats 4 and 5 extend SQL, keeping the format 3 TDS scalar contract.
+                let scalar = matches!(catalog.format(), 3..=5);
                 let decode = if scalar {
                     tds::decode_catalog_v3
                 } else {
@@ -227,6 +227,17 @@ async fn requests(
                 metrics.session_commands.inc();
             }
             Ok(Command::Query(plan)) => {
+                #[cfg(feature = "catalog-lab")]
+                if *PROFILE
+                    && let Some(spec) = &plan.catalog
+                    && spec.scoped.is_some()
+                {
+                    emit_event(format_args!(
+                        "session={id} request={request} profile=scoped rpc={} nocount={no_count} slots={}",
+                        kind == 3,
+                        spec.params.len(),
+                    ));
+                }
                 metrics.queries_started.inc();
                 let result = stream::run(
                     &mut input,

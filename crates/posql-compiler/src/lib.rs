@@ -383,8 +383,17 @@ fn select_shape(query: &Query) -> Result<&Select> {
 }
 
 fn query_body(query: &Query) -> Result<&SetExpr> {
+    if query.with.is_some() {
+        return Err(UNSUPPORTED);
+    }
+    query_body_with(query)
+}
+
+// Only the format 5 root can process WITH. All other callers go through
+// query_body and still reject it without inspecting any CTEs.
+fn query_body_with(query: &Query) -> Result<&SetExpr> {
     let Query {
-        with: None,
+        with: _,
         body,
         order_by: _,
         limit_clause: _,

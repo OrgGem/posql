@@ -41,9 +41,16 @@ struct Case {
 
 impl Case {
     fn load(code: &str, path: &Path) -> Result<Self> {
-        let sql = match code {
-            "R06v3" => sql!("06"),
-            "R12v3" | "R12v4" => sql!("12"),
+        let op = match code {
+            "R06v3" => "R06",
+            "R12v3" | "R12v4" | "R12v5" => "R12",
+            "R16v4" | "R16v5" => "R16",
+            "R17v4" | "R17v5" => "R17",
+            _ => code,
+        };
+        let sql = match op {
+            "R06" => sql!("06"),
+            "R12" => sql!("12"),
             "R15" => sql!("15"),
             "R16" => sql!("16"),
             "R17" => sql!("17"),
@@ -56,11 +63,20 @@ impl Case {
             "R24" => sql!("24"),
             "R25" => sql!("25"),
             "R26" => sql!("26"),
+            "R27" => sql!("27"),
+            "R28" => sql!("28"),
+            "R29" => sql!("29"),
+            "R30" => sql!("30"),
+            "R31" => sql!("31"),
+            "R32" => sql!("32"),
+            "R33" => sql!("33"),
+            "R34" => sql!("34"),
+            "T1" => include_str!("../../../tests/performance/fixtures/t1.sql"),
+            "T2" => include_str!("../../../tests/performance/fixtures/t2.sql"),
             _ => return Err("unknown PG reference case".into()),
         };
         let mut item: Value = serde_json::from_slice(&fs::read(path)?)?;
-        let op = &code[..3];
-        if item["id"].as_str().and_then(|v| v.get(..3)) != Some(op) {
+        if item["id"].as_str() != Some(op) {
             return Err("PG reference case mismatch".into());
         }
         let (unit, n) = if op == "R12" {
@@ -74,7 +90,7 @@ impl Case {
         if expected.len() > 1000 {
             return Err("too many reference rows".into());
         }
-        let bag = op >= "R22";
+        let bag = matches!(op, "R22" | "R23" | "R24" | "R25" | "R26");
         if bag {
             order_bag(&mut expected)?;
         }
@@ -281,9 +297,11 @@ pub async fn execute(
     measure: u64,
     expectation: &Path,
 ) -> Result<()> {
+    let control =
+        sessions == 10 && warm == 5 && measure == 30 && matches!(code, "R12v4" | "R16v4" | "R17v4");
     if !matches!(sessions, 1 | 10)
         || !(1..=5).contains(&warm)
-        || !(1..=15).contains(&measure)
+        || (!control && !(1..=15).contains(&measure))
         || env::var("PGHOST")? != "127.0.0.1"
         || env::var("PGDATABASE")? != "postgres"
         || env::var("PGUSER")? != "posql_reader"
