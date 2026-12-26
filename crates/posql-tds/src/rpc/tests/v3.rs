@@ -394,3 +394,28 @@ fn format_three_strictly_limits_parameters_and_consumes_the_last_argument() {
     }
     assert!(decode_catalog_v3(&vec![0; MAX_BODY + 1]).is_err());
 }
+
+#[test]
+fn typed_rpc_body_limit_is_inclusive_across_all_arguments() {
+    // Exercise the decoder directly. The transport also counts ALL_HEADERS.
+    let declaration = (0..17)
+        .map(|i| format!("@p{i} varbinary(8000)"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    for bytes in [MAX_BODY, MAX_BODY + 1] {
+        let mut body = header(&declaration);
+        for i in 0..17 {
+            argument(&mut body, &format!("@p{i}"), &[0xa5, 0x40, 0x1f]);
+            let size = (bytes - body.len() - 2).min(8000);
+            body.extend((size as u16).to_le_bytes());
+            body.resize(body.len() + size, 0x17);
+        }
+        assert_eq!(body.len(), bytes);
+        let decoded = decode_catalog_v3(&body);
+        if bytes == MAX_BODY {
+            assert_eq!(decoded.unwrap().1.len(), 17);
+        } else {
+            assert_eq!(decoded.unwrap_err(), "RPC exceeds size limit");
+        }
+    }
+}

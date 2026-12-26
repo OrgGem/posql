@@ -18,10 +18,17 @@ session.on('end', () => {
   setImmediate(() => emit({closed: true, metadata, rows, done, callback, errors, events}));
 });
 const key = process.argv[2];
-assert.ok(['Name', 'SortKey', 'RankKey'].includes(key));
-const labels = Array.from({length: 7}, (_,i) => 'V' + i);
-const projections = [...labels.map(label => 'Name AS ' + label), key];
-const sql = 'SELECT TOP (1000) ' + projections.join(', ') + ' FROM dbo.Customers ORDER BY Id';
+const scoped = process.argv[3] === 'scoped';
+assert.ok([scoped ? 'Id' : 'Name', 'SortKey', 'RankKey'].includes(key));
+// Scoped SELECT allows int projections. Keep enough PG data to cross the
+// relay's 64 KiB pause while the old epoch still holds both relation locks.
+const labels = Array.from({length: scoped ? 15 : 7}, (_,i) => 'V' + i);
+const sql = scoped
+  ? 'SELECT ' + [...labels.map(label => 'c.Id AS ' + label), 'c.' + key].join(', ') +
+    ' FROM dbo.Customers AS c WHERE NOT EXISTS ' +
+    '(SELECT 1 FROM dbo.Orders AS o WHERE o.CustomerId = c.Id) ORDER BY c.Id'
+  : 'SELECT TOP (1000) ' + [...labels.map(label => 'Name AS ' + label), key].join(', ') +
+    ' FROM dbo.Customers ORDER BY Id';
 const request = new Request(sql, err => {
   events.push('callback');
   callback = err ? (err.code ?? err.number ?? 'error') : 'success';
@@ -30,7 +37,8 @@ request.on('columnMetadata', columns => {
   assert.equal(metadata, false);
   const string = label => [label, 'NVarChar', 100, true];
   assert.deepEqual(columns.map(c => [c.colName, c.type.name, c.dataLength, Boolean(c.flags & 1)]),
-    [...labels.map(string), key === 'Name' ? string(key) : [key, 'IntN', 4, true]]);
+    [...labels.map(label => scoped ? [label, 'Int', undefined, false] : string(label)),
+     key === 'Name' ? string(key) : key === 'Id' ? [key, 'Int', undefined, false] : [key, 'IntN', 4, true]]);
   metadata = true;
 });
 request.on('done', (n, more) => { done.push([n, more]); events.push('done'); });
@@ -39,7 +47,7 @@ request.on('row', cols => {
   ++rows;
   const text = String(rows).padStart(50, 'x');
   assert.deepEqual(cols.map(c => c.value),
-    [...Array(7).fill(text), key === 'Name' ? text : rows]);
+    [...labels.map(() => scoped ? rows : text), key === 'Name' ? text : rows]);
   if (rows === 1) {
     request.pause();
     emit('first');

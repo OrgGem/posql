@@ -191,7 +191,7 @@ fn decode_rpc<T>(
         let value = read(&mut input, ty)?;
         #[cfg(feature = "catalog-lab")]
         if profile == Profile::Catalog3 {
-            trace_type(parameters.len() + 1, ty, before);
+            trace_type(parameters.len() + 1, ty, before, opts == RPC_NOMETADATA);
         }
         parameters.push((name, value));
     }
@@ -204,11 +204,15 @@ fn decode_rpc<T>(
 /// Synthetic lab only. Emit the verified type, never SQL, names, values,
 /// collation bytes or lengths of actual payloads. Called only after decoding.
 #[cfg(feature = "catalog-lab")]
-fn trace_type(slot: usize, kind: Kind, wire: &[u8]) {
+fn trace_type(slot: usize, kind: Kind, wire: &[u8], no_metadata: bool) {
     static PROFILE: std::sync::LazyLock<bool> =
         std::sync::LazyLock::new(|| std::env::var("POSQL_PROFILE").as_deref() == Ok("1"));
     if !*PROFILE {
         return;
+    }
+    // Keep the established TYPE_INFO event unchanged for prior observers.
+    if slot == 1 {
+        posql_core::emit_event(format_args!("profile=rpc_options nometadata={no_metadata}"));
     }
     let token = wire[0];
     let max_bytes = match token {
