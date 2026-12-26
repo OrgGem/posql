@@ -24,7 +24,21 @@ impl BoundQuery {
             plan: &self,
             budget: Budget::default(),
         };
-        emitter.select(0)?;
+        let mut root_id = 0;
+        for (i, scope) in self.graph.scopes.iter().enumerate() {
+            if scope.usage != ScopeUse::Cte {
+                break;
+            }
+            emitter.sql.push_str(if i == 0 { "WITH " } else { ", " });
+            write!(emitter.sql, "w{i} AS (").unwrap();
+            emitter.select(i as u8)?;
+            emitter.sql.push(')');
+            root_id += 1;
+        }
+        if root_id > 0 {
+            emitter.sql.push(' ');
+        }
+        emitter.select(root_id)?;
         write!(emitter.sql, " LIMIT {}", MAX_ROWS + 1).unwrap();
         let Emitter { sql, budget, .. } = emitter;
         let mut dependencies = vec![];
@@ -87,17 +101,24 @@ impl Emitter<'_> {
             }
             write!(self.sql, r#" AS "v{i}""#).unwrap();
         }
-        let ScopeSource::Table(i) = scope.source else {
-            return Err(UNSUPPORTED);
-        };
-        let table = self
-            .catalog
-            .by_id(self.plan.graph.tables[i as usize])
-            .ok_or(UNSUPPORTED)?;
-        write!(self.sql, " FROM ONLY {} AS t{id}", table.quoted()).unwrap();
+        match scope.source {
+            ScopeSource::Table(i) => {
+                let table = self
+                    .catalog
+                    .by_id(self.plan.graph.tables[i as usize])
+                    .ok_or(UNSUPPORTED)?;
+                write!(self.sql, " FROM ONLY {} AS t{id}", table.quoted()).unwrap();
+            }
+            ScopeSource::Cte(i) => write!(self.sql, " FROM w{i} AS t{id}").unwrap(),
+        }
         if let Some(condition) = &self.plan.filters[id as usize] {
             self.sql.push_str(" WHERE ");
             self.condition(condition, 1)?;
+        }
+        if let Some(key) = scope.group {
+            self.budget.charge(1)?;
+            self.sql.push_str(" GROUP BY ");
+            self.field(Field { scope: id, key })?;
         }
         if scope.usage == ScopeUse::Root {
             for (i, sort) in self.plan.order.iter().enumerate() {
@@ -123,8 +144,12 @@ impl Emitter<'_> {
 
     fn field(&mut self, field: Field) -> Result<()> {
         let id = field.scope;
-        let ScopeField::Base(column) = field.key else {
-            return Err(UNSUPPORTED);
+        let column = match field.key {
+            ScopeField::Base(column) => column,
+            ScopeField::Cte(ordinal) => {
+                write!(self.sql, r#"t{id}."v{ordinal}""#).unwrap();
+                return Ok(());
+            }
         };
         let table = self
             .catalog

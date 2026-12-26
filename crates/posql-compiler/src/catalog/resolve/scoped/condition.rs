@@ -85,7 +85,7 @@ impl Resolver<'_, '_> {
                 };
                 let child = self.select(
                     subquery,
-                    Some(Parent {
+                    Entry::Child(Parent {
                         source,
                         op,
                         key: None,
@@ -108,7 +108,7 @@ impl Resolver<'_, '_> {
                 };
                 let child = self.select(
                     query,
-                    Some(Parent {
+                    Entry::Child(Parent {
                         source,
                         op,
                         key: Some(field.key),
@@ -129,7 +129,7 @@ impl Resolver<'_, '_> {
                     op: SubqueryOp::ScalarWhere,
                     key: None,
                 };
-                return Ok(Term::Scalar(self.select(query, Some(parent))?));
+                return Ok(Term::Scalar(self.select(query, Entry::Child(parent))?));
             }
             Expr::Identifier(id) if id.value.starts_with('@') => (),
             Expr::Identifier(_) | Expr::CompoundIdentifier(_) => {

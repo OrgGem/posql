@@ -100,6 +100,23 @@ struct Relation<'a, 'q> {
 
 impl<'a, 'q> Relation<'a, 'q> {
     fn parse(catalog: &'a CatalogSnapshot, relation: &'q TableFactor) -> Result<Self> {
+        let (name, alias) = Self::parts(relation)?;
+        let [
+            ObjectNamePart::Identifier(schema),
+            ObjectNamePart::Identifier(table),
+        ] = name.0.as_slice()
+        else {
+            return Err(UNSUPPORTED);
+        };
+        let table = catalog
+            .table(identifier(schema)?, identifier(table)?)
+            .ok_or(UNSUPPORTED)?;
+        Ok(Self { table, alias })
+    }
+
+    fn parts(
+        relation: &'q TableFactor,
+    ) -> Result<(&'q sqlparser::ast::ObjectName, Option<&'q str>)> {
         let TableFactor::Table {
             name,
             alias,
@@ -119,16 +136,6 @@ impl<'a, 'q> Relation<'a, 'q> {
         if !with_hints.is_empty() || !partitions.is_empty() || !index_directives.is_empty() {
             return Err(UNSUPPORTED);
         }
-        let [
-            ObjectNamePart::Identifier(schema),
-            ObjectNamePart::Identifier(table),
-        ] = name.0.as_slice()
-        else {
-            return Err(UNSUPPORTED);
-        };
-        let table = catalog
-            .table(identifier(schema)?, identifier(table)?)
-            .ok_or(UNSUPPORTED)?;
         let alias = match alias {
             None => None,
             Some(TableAlias {
@@ -139,7 +146,7 @@ impl<'a, 'q> Relation<'a, 'q> {
             }) if columns.is_empty() => Some(identifier(name)?),
             _ => return Err(UNSUPPORTED),
         };
-        Ok(Self { table, alias })
+        Ok((name, alias))
     }
 
     fn qualifier(&self) -> &str {
