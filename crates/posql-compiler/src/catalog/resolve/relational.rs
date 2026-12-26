@@ -43,6 +43,7 @@ pub(in crate::catalog) fn compile(
     catalog: &CatalogSnapshot,
     query: &Query,
     params: &[(String, BindValue)],
+    timer: crate::catalog::profile::Profile,
 ) -> Result<QueryPlan> {
     if query.limit_clause.is_some() || query.fetch.is_some() {
         return Err(UNSUPPORTED);
@@ -52,11 +53,13 @@ pub(in crate::catalog) fn compile(
     match crate::query_body(query)? {
         SetExpr::Select(select) => {
             let plan = BoundSelect::resolve(catalog, select, order, &mut binds)?;
-            plan.emit(catalog, binds.finish()?)
+            let params = binds.finish()?;
+            timer.emit(|| plan.emit(catalog, params))
         }
         expr => {
             let plan = set::BoundSet::resolve(catalog, expr, order, &mut binds)?;
-            plan.emit(catalog, binds.finish()?)
+            let params = binds.finish()?;
+            timer.emit(|| plan.emit(catalog, params))
         }
     }
 }
@@ -357,7 +360,11 @@ impl<'a> BoundSelect<'a> {
         })
     }
 
-    fn emit(self, catalog: &CatalogSnapshot, params: Vec<BindValue>) -> Result<QueryPlan> {
+    fn emit(
+        self,
+        catalog: &CatalogSnapshot,
+        params: Vec<BindValue>,
+    ) -> Result<(QueryPlan, Budget)> {
         let relation = RelationPlan {
             tables: self.tables.iter().map(|t| t.id).collect(),
             joins: self.joins.iter().map(|(edge, _)| *edge).collect(),
@@ -472,28 +479,31 @@ impl Emitter {
         catalog: &CatalogSnapshot,
         relation: RelationPlan,
         params: Vec<BindValue>,
-    ) -> Result<QueryPlan> {
+    ) -> Result<(QueryPlan, Budget)> {
         if !relation.valid_shape() {
             return Err(UNSUPPORTED);
         }
         write!(self.sql, " LIMIT {}", MAX_ROWS + 1).unwrap();
-        Ok(QueryPlan {
-            source: Source::Catalog {
-                table_id: relation.tables[0],
-                digest: catalog.digest(),
+        Ok((
+            QueryPlan {
+                source: Source::Catalog {
+                    table_id: relation.tables[0],
+                    digest: catalog.digest(),
+                },
+                mapping_version: CATALOG_MAPPING_VERSION,
+                sql: self.sql,
+                columns: self.columns,
+                params: Vec::new(),
+                catalog: Some(Box::new(CatalogPlan {
+                    epoch: catalog.epoch(),
+                    dependencies: self.inputs.columns,
+                    join: None,
+                    relation: Some(relation),
+                    params,
+                    outputs: self.outputs,
+                })),
             },
-            mapping_version: CATALOG_MAPPING_VERSION,
-            sql: self.sql,
-            columns: self.columns,
-            params: Vec::new(),
-            catalog: Some(Box::new(CatalogPlan {
-                epoch: catalog.epoch(),
-                dependencies: self.inputs.columns,
-                join: None,
-                relation: Some(relation),
-                params,
-                outputs: self.outputs,
-            })),
-        })
+            self.budget,
+        ))
     }
 }

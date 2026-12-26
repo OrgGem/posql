@@ -42,6 +42,10 @@ pub(super) enum Condition<'a> {
 pub(super) struct Budget(usize);
 
 impl Budget {
+    pub fn nodes(&self) -> usize {
+        self.0
+    }
+
     pub fn clauses(&mut self, order: usize, page: Option<&super::Page>, join: bool) -> Result<()> {
         self.0 += order
             + page.map_or(0, |p| 1 + usize::from(p.skip.is_some()))
