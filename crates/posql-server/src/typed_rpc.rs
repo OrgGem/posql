@@ -115,12 +115,13 @@ fn v3_request(sql: &str, decimal_scale: Option<u8>) -> Vec<u8> {
 }
 
 #[tokio::test(start_paused = true)]
-async fn catalog_three_nocount_is_local_to_sqlbatch_and_rpc_mismatch_never_reaches_pg() {
+async fn scalar_nocount_is_local_to_sqlbatch_and_rpc_mismatch_never_reaches_pg() {
     use posql_core::Kind;
     let sql = "SELECT Price FROM dbo.Products WHERE Price >= @p ORDER BY Id";
     for (format, contents) in [
         (2, include_str!("../../posql-catalog/src/lab-v2.toml")),
         (3, include_str!("../../posql-catalog/src/lab-v3.toml")),
+        (4, include_str!("../../posql-catalog/src/lab-v4.toml")),
     ] {
         let catalog = CatalogSnapshot::parse(contents).unwrap();
         let pinned = reload::fixture(QuerySurface::Catalog(catalog.into()));
@@ -154,7 +155,7 @@ async fn catalog_three_nocount_is_local_to_sqlbatch_and_rpc_mismatch_never_reach
                     .write_all(&v3_request(&format!("SET NOCOUNT {mode}"), None))
                     .await
                     .unwrap();
-                let ack = if format == 3 {
+                let ack = if format != 2 {
                     posql_tds::set_ack()
                 } else {
                     posql_tds::error(50001, false)
@@ -177,11 +178,11 @@ async fn catalog_three_nocount_is_local_to_sqlbatch_and_rpc_mismatch_never_reach
         result.unwrap();
         assert_eq!(
             metrics.queries_started.get(),
-            if format == 3 { 2 } else { 0 }
+            if format != 2 { 2 } else { 0 }
         );
         assert_eq!(
             metrics.queries_rejected.get(),
-            if format == 3 { 3 } else { 7 }
+            if format != 2 { 3 } else { 7 }
         );
     }
 }
