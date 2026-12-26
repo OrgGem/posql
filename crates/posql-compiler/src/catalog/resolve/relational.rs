@@ -495,6 +495,7 @@ impl Emitter {
                 columns: self.columns,
                 params: Vec::new(),
                 catalog: Some(Box::new(CatalogPlan {
+                    scoped: None,
                     epoch: catalog.epoch(),
                     dependencies: self.inputs.columns,
                     join: None,
