@@ -13,6 +13,17 @@ const set = op => 'SELECT o.PreviousOrderId FROM dbo.Orders AS o WHERE o.Id <= @
 const lines = ' FROM dbo.Orders AS o INNER JOIN dbo.Customers AS c ON c.Id=o.CustomerId' +
   ' INNER JOIN dbo.OrderLines AS l ON o.Id=l.OrderId INNER JOIN dbo.Products AS p ON p.Id=l.ProductId';
 const sql = {
+  R27: 'SELECT c.Id AS CustomerId FROM dbo.Customers c WHERE c.Id<=@n AND EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerId=c.Id) ORDER BY c.Id',
+  R28: 'SELECT o.Id AS OrderId FROM dbo.Orders o WHERE o.Id<=@n AND NOT EXISTS (SELECT 1 FROM dbo.OrderLines l WHERE l.OrderId=o.Id) ORDER BY o.Id',
+  R29: 'SELECT p.Id AS ProductId FROM dbo.Products p WHERE p.Id<=@n AND p.Id IN (SELECT l.ProductId FROM dbo.OrderLines l) ORDER BY p.Id',
+  R30: 'SELECT c.Id AS CustomerId FROM dbo.Customers c WHERE EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerId=c.Id AND EXISTS (SELECT 1 FROM dbo.OrderLines l WHERE l.OrderId=o.Id AND l.Quantity>=@n)) ORDER BY c.Id',
+  R31: 'SELECT o.Id AS OrderId,(SELECT COUNT(*) FROM dbo.OrderLines l WHERE l.OrderId=o.Id) AS LineCount FROM dbo.Orders o WHERE o.Id<=@n ORDER BY o.Id',
+  R32: 'SELECT o.Id AS OrderId FROM dbo.Orders o WHERE (SELECT MAX(l.Quantity) FROM dbo.OrderLines l WHERE l.OrderId=o.Id)>=@n ORDER BY o.Id',
+  R33: 'SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id',
+  R34: 'SELECT o.Id AS OrderId,(SELECT MAX(s.DeliveredDay) FROM dbo.Shipments s WHERE s.OrderId=o.Id) AS LastDay FROM dbo.Orders o WHERE o.Id<=@n ORDER BY o.Id',
+  T1: 'WITH [Latest] AS ( SELECT [s].[OrderId], MAX([s].[DeliveredDay]) AS [LastDay] FROM [dbo].[Shipments] AS [s] GROUP BY [s].[OrderId] ) SELECT [l].[OrderId], [l].[LastDay] FROM [Latest] AS [l] WHERE [l].[OrderId] <= @n ORDER BY [l].[OrderId]',
+  T2: 'WITH [Delivered] AS ( SELECT [s].[OrderId], [s].[DeliveredDay] FROM [dbo].[Shipments] AS [s] WHERE [s].[DeliveredDay] IS NOT NULL ), [Totals] AS ( SELECT [d].[OrderId], COUNT(*) AS [DeliveredCount] FROM [Delivered] AS [d] GROUP BY [d].[OrderId] ) SELECT [t].[OrderId], [t].[DeliveredCount] FROM [Totals] AS [t] WHERE [t].[OrderId] <= @n ORDER BY [t].[OrderId]',
+
   R06: 'SELECT c.Id, r.Id AS RegionId, r.Code, r.Active FROM dbo.Customers AS c LEFT JOIN dbo.Regions AS r ON c.RegionId=r.Id WHERE c.Id <= @n ORDER BY c.Id',
   R12: 'SELECT Id, CAST(Id AS bigint) AS Wide, COALESCE(Stock,@unit) AS Quantity, CASE WHEN Active=CAST(1 AS bit) THEN 1 ELSE 0 END AS State FROM dbo.Products WHERE Id<=@n ORDER BY Id',
   R15: 'SELECT o.Id AS OrderId, l.LineNo,c.Id AS CustomerId,p.Id AS ProductId,p.Sku,l.LineTotal' + lines +
@@ -28,6 +39,17 @@ const sql = {
   R23: set('UNION'), R24: set('UNION ALL'), R25: set('EXCEPT'), R26: set('INTERSECT')
 };
 const shapes = {
+  R27: 'CustomerId',
+  R28: 'OrderId',
+  R29: 'ProductId',
+  R30: 'CustomerId',
+  R31: 'OrderId LineCount?',
+  R32: 'OrderId',
+  R33: 'OrderId',
+  R34: 'OrderId LastDay?',
+  T1: 'OrderId LastDay?',
+  T2: 'OrderId DeliveredCount?',
+
   R06: 'Id RegionId? Code? Active?', R12: 'Id Wide Quantity? State',
   R15: 'OrderId LineNo CustomerId ProductId Sku LineTotal', R16: 'CustomerId OrderId?',
   R17: 'OrderId LineNo ProductId RegionId? PaymentId? Amount?', R18: 'OrderId PriorId?',
@@ -59,7 +81,7 @@ function value({metadata, value}) {
 }
 const sorted = rows => rows.sort(([a],[b]) => (a ?? -Infinity) - (b ?? -Infinity));
 async function read(item, connection=session) {
-  const op = item.id.slice(0,3), meta = [], rows = [], done = [];
+  const op = item.id.split('.')[0], meta = [], rows = [], done = [];
   let first;
   const start = performance.now();
   const result = await new Promise(resolve => {
@@ -87,14 +109,16 @@ async function read(item, connection=session) {
   assert.deepEqual(errors,[],item.id);
   assert.equal(result.error,undefined);
   assert.deepEqual(meta,[expected(op)],item.id);
-  assert.deepEqual(op >= 'R22' ? sorted(rows) : rows,item.rows,item.id);
+  assert.deepEqual(['R22','R23','R24','R25','R26'].includes(op) ? sorted(rows) : rows,item.rows,item.id);
   assert.equal(result.n,rows.length);
   assert.deepEqual(done,[['in',rows.length,true],['proc',undefined,false,0]]);
   return mode === 'bench' ? {micros,first} : {id:item.id,verifiedRows:rows.length,metadata:true,done};
 }
 
 async function bench() {
-  assert.equal(input.id.slice(0,3),code.slice(0,3));
+  const ids = {R06v3:'R06',R12v3:'R12',R12v4:'R12',R12v5:'R12',
+               R16v4:'R16',R16v5:'R16',R17v4:'R17',R17v5:'R17'};
+  assert.equal(input.id,ids[code] ?? code);
   const lines = createInterface({input:process.stdin})[Symbol.asyncIterator]();
   async function barrier(signal, response) {
     console.log(signal);
