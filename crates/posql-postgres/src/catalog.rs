@@ -252,6 +252,7 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
             matches!(snapshot.format(), 2..=4)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
+                && spec.scoped.is_none()
                 // v4 joins always carry occurrence dependencies, including
                 // R06. Never downgrade a v4 join to the older two-source path.
                 && (snapshot.format() != 4 || spec.join.is_none())
@@ -433,6 +434,7 @@ fn outputs(
     let mut origins = Vec::with_capacity(plan.columns.len());
     for (output, column) in spec.outputs.iter().zip(&plan.columns) {
         match *output {
+            OutputOrigin::Scoped { .. } => return Err(MISMATCH),
             OutputOrigin::Computed { kind, nullable, .. } => {
                 if !typed_rows
                     || second.is_some()

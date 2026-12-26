@@ -36,6 +36,8 @@ pub enum Command {
     Session(SessionCommand),
 }
 
+mod scoped;
+pub use scoped::*;
 mod relational;
 pub use relational::{JoinKind, RelationJoin, RelationPlan, SetOp};
 mod types;
@@ -50,6 +52,10 @@ pub struct Column {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OutputOrigin {
+    /// Format 5 root output ordinal, interpreted through ScopedPlan.
+    Scoped {
+        ordinal: u8,
+    },
     Computed {
         op: ComputeOp,
         kind: Kind,
@@ -74,12 +80,13 @@ pub struct CatalogJoin {
     pub left: bool,
 }
 
-/// Format 2–4 binds and logical dependencies, independent of physical lock order.
+/// Format 2–5 binds and logical dependencies, independent of physical lock order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogPlan {
-    /// Present only for format 4 relational queries, mutually exclusive with join.
+    pub scoped: Option<ScopedPlan>,
+    /// Present only for format 4–5 relational queries, mutually exclusive with join.
     pub relation: Option<RelationPlan>,
-    /// Format 3 and 4 collect every referenced (table occurrence, column ID).
+    /// Formats 3–5 collect every referenced (table occurrence, column ID).
     pub dependencies: Vec<(u8, u32)>,
     pub epoch: u64,
     pub join: Option<CatalogJoin>,
@@ -92,7 +99,7 @@ pub struct QueryPlan {
     pub mapping_version: &'static str,
     pub sql: String,
     pub source: Source,
-    /// Present only for formats 2–4. Its typed params replace the integer list.
+    /// Present only for formats 2–5. Its typed params replace the integer list.
     pub catalog: Option<Box<CatalogPlan>>,
     /// Integer-only profiles, ordered by PG bind position starting at $1.
     pub params: Vec<Option<i32>>,

@@ -33,6 +33,7 @@ fn test_plan(
         },
         sql,
         catalog: Some(Box::new(CatalogPlan {
+            scoped: None,
             relation: None,
             epoch: catalog.epoch(),
             join: None,
