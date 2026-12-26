@@ -95,6 +95,44 @@ pub struct Request {
 }
 
 pub fn decode(kind: u8, data: &[u8]) -> Result<Request, &'static str> {
+    decode_message(kind, data, rpc::decode)
+}
+
+/// The catalog profile also admits Tedious' named sp_executesql envelope.
+/// The SQL and all arguments still have to pass the catalog compiler.
+pub fn decode_catalog(kind: u8, data: &[u8]) -> Result<Request, &'static str> {
+    decode_message(kind, data, rpc::decode_catalog)
+}
+
+/// Exact default preamble emitted by Tedious 18.6.1. The server checks that
+/// this is the first SQLBatch on a catalog connection. These settings match
+/// that profile's fixed read semantics, including READ COMMITTED on PostgreSQL.
+/// Do not recognize individual SETs, alternate values, or extra statements.
+pub fn is_catalog_init(sql: &str) -> bool {
+    sql.lines().eq([
+        "set ansi_nulls on",
+        "set ansi_null_dflt_on on",
+        "set ansi_padding on",
+        "set ansi_warnings on",
+        "set arithabort on",
+        "set concat_null_yields_null on",
+        "set datefirst 7",
+        "set dateformat mdy",
+        "set implicit_transactions off",
+        "set language us_english",
+        "set numeric_roundabort off",
+        "set quoted_identifier on",
+        "set textsize 2147483647",
+        "set transaction isolation level read committed",
+        "set xact_abort off",
+    ])
+}
+
+fn decode_message(
+    kind: u8,
+    data: &[u8],
+    decode_rpc: impl FnOnce(&[u8]) -> Result<rpc::Rpc, &'static str>,
+) -> Result<Request, &'static str> {
     // ALL_HEADERS with a single transaction descriptor, no transaction,
     // one outstanding request. Do not silently ignore other session state.
     const HEADERS: [u8; 22] = [
@@ -113,7 +151,7 @@ pub fn decode(kind: u8, data: &[u8]) -> Result<Request, &'static str> {
                 .map_err(|_| "invalid UTF16")?;
             (sql, Vec::new())
         }
-        3 => rpc::decode(body)?,
+        3 => decode_rpc(body)?,
         _ => return Err("unsupported request"),
     };
     Ok(Request {
@@ -126,6 +164,52 @@ pub fn decode(kind: u8, data: &[u8]) -> Result<Request, &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_complete_tedious_default_batch_is_catalog_initialization() {
+        let batch = "set ansi_nulls on\nset ansi_null_dflt_on on\nset ansi_padding on\n\
+                     set ansi_warnings on\nset arithabort on\nset concat_null_yields_null on\n\
+                     set datefirst 7\nset dateformat mdy\nset implicit_transactions off\n\
+                     set language us_english\nset numeric_roundabort off\nset quoted_identifier on\n\
+                     set textsize 2147483647\nset transaction isolation level read committed\n\
+                     set xact_abort off";
+        assert!(is_catalog_init(batch));
+        for invalid in [
+            batch.replace("implicit_transactions off", "implicit_transactions on"),
+            batch.replace("ansi_nulls on", "ansi_nulls off"),
+            batch.replace("read committed", "serializable"),
+            batch.replace("set datefirst 7\n", ""),
+            batch.replace("set datefirst 7", "set datefirst 7\nset datefirst 7"),
+            format!("{batch}\nSELECT 1"),
+            format!("{batch}; SET NOCOUNT ON"),
+            "set ansi_nulls on".to_owned(),
+        ] {
+            assert!(!is_catalog_init(&invalid));
+        }
+    }
+
+    #[test]
+    fn tedious_exec_sql_uses_the_catalog_decoder_and_validates_all_headers() {
+        // Tedious 18.6.1 execSql('SELECT @id') with @id int 42. Includes
+        // ALL_HEADERS, ProcID 10 and exact NVARCHAR byte lengths.
+        let wire = b"\x16\0\0\0\x12\0\0\0\x02\0\0\0\0\0\0\0\0\0\x01\0\0\0\
+                     \xff\xff\x0a\0\0\0\
+                     \x0a@\0s\0t\0a\0t\0e\0m\0e\0n\0t\0\0\
+                     \xe7\x14\0\0\0\0\0\0\x14\0S\0E\0L\0E\0C\0T\0 \0@\0i\0d\0\
+                     \x07@\0p\0a\0r\0a\0m\0s\0\0\
+                     \xe7\x0e\0\0\0\0\0\0\x0e\0@\0i\0d\0 \0i\0n\0t\0\
+                     \x03@\0i\0d\0\0\x26\x04\x04\x2a\0\0\0";
+        let request = decode_catalog(3, wire).unwrap();
+        assert!(request.rpc);
+        assert_eq!(request.sql, "SELECT @id");
+        assert_eq!(request.params, [("@id".into(), Some(42))]);
+        assert!(decode(3, wire).is_err());
+        for index in [0, 10, 18, 26, 49, 95, wire.len() - 8, wire.len() - 6] {
+            let mut invalid = *wire;
+            invalid[index] ^= 1;
+            assert!(decode_catalog(3, &invalid).is_err(), "offset {index}");
+        }
+    }
 
     #[test]
     fn configured_login_must_fit_on_the_wire() {

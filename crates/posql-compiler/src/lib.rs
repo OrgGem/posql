@@ -1,7 +1,10 @@
 //! Compile the read-only SQL profiles. Only emit SQL from checked
 //! expressions; in particular, never forward an AST fragment via Display.
 
+mod catalog;
 mod sales;
+
+pub use catalog::compile_catalog;
 
 use posql_core::{Column, Command, Kind, MAX_COLUMNS, MAX_ROWS, QueryPlan, Source, SqlProfile};
 use sqlparser::{
@@ -329,12 +332,21 @@ fn customers(from: &[TableWithJoins]) -> Result<bool> {
 }
 
 fn simple_select(query: &Query) -> Result<&Select> {
+    if query.limit_clause.is_some() || query.fetch.is_some() {
+        return Err(UNSUPPORTED);
+    }
+    select_shape(query)
+}
+
+// Validate the common SELECT envelope. Callers check paging in their own
+// grammar so the two historical profiles still reject OFFSET/FETCH.
+fn select_shape(query: &Query) -> Result<&Select> {
     let Query {
         with: None,
         body,
         order_by: _,
-        limit_clause: None,
-        fetch: None,
+        limit_clause: _,
+        fetch: _,
         locks,
         for_clause: None,
         settings: None,

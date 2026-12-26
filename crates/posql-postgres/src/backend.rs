@@ -1,7 +1,9 @@
 //! Database transport policy shared by queries, health checks and cancellation.
 
+use posql_catalog::CatalogSnapshot;
 use posql_core::{Source, SqlProfile};
 use postgres_native_tls::MakeTlsConnector;
+use std::sync::Arc;
 use tokio::task::JoinHandle;
 use tokio_native_tls::native_tls::{Certificate, Protocol, TlsConnector};
 use tokio_postgres::{
@@ -17,6 +19,7 @@ pub struct Backend {
     config: Config,
     pub(crate) tls: Option<MakeTlsConnector>,
     pub(crate) sql_profile: SqlProfile,
+    pub(crate) catalog: Option<Arc<CatalogSnapshot>>,
 }
 
 impl Backend {
@@ -46,11 +49,20 @@ impl Backend {
             config,
             tls,
             sql_profile: SqlProfile::CustomersV1,
+            catalog: None,
         })
     }
 
     pub fn with_sql_profile(mut self, profile: SqlProfile) -> Self {
         self.sql_profile = profile;
+        self.catalog = None;
+        self
+    }
+
+    /// Pin this immutable mapping for the lifetime of each new PG connection.
+    /// A configured catalog replaces, rather than extends, the legacy profiles.
+    pub fn with_catalog(mut self, catalog: Arc<CatalogSnapshot>) -> Self {
+        self.catalog = Some(catalog);
         self
     }
 
@@ -60,6 +72,9 @@ impl Backend {
         let mut probe = self.clone();
         probe.config.application_name("posql-probe");
         let mut session = Session::connect(&probe).await?;
+        if let Some(snapshot) = self.catalog.as_deref() {
+            return crate::catalog::probe(&mut session, snapshot).await;
+        }
         let source = match self.sql_profile {
             SqlProfile::CustomersV1 => Source::Customers,
             SqlProfile::SalesV2 => Source::CustomersOrders,

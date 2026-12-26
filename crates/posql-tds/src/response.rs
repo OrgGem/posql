@@ -558,6 +558,49 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn catalog_rpc_aliases_and_nullable_int_keep_metadata_for_empty_pages() {
+        let columns = [
+            Column {
+                name: "Region".into(),
+                kind: Kind::Int,
+                nullable: true,
+            },
+            Column {
+                name: "Active".into(),
+                kind: Kind::Bit,
+                nullable: false,
+            },
+        ];
+        let rows = [
+            [Value::Null, Value::Bit(false)],
+            [Value::Int(i32::MIN), Value::Bit(true)],
+            [Value::Int(i32::MAX), Value::Bit(false)],
+        ];
+        for n in [0, rows.len()] {
+            let mut wire = vec![];
+            let mut writer = ResponseWriter::new(&mut wire, true);
+            writer.start_borrowed(&columns).await.unwrap();
+            for row in rows.iter().take(n) {
+                writer.row(&columns, row).await.unwrap();
+            }
+            writer.finish(n).await.unwrap();
+
+            let mut expected = vec![0x81, 2, 0];
+            expected.extend([0, 0, 0, 0, 1, 0, 0x26, 4, 6]);
+            expected.extend("Region".encode_utf16().flat_map(u16::to_le_bytes));
+            expected.extend([0, 0, 0, 0, 0, 0, 0x68, 1, 6]);
+            expected.extend("Active".encode_utf16().flat_map(u16::to_le_bytes));
+            if n != 0 {
+                expected.extend([0xd1, 0, 1, 0]);
+                expected.extend([0xd1, 4, 0, 0, 0, 0x80, 1, 1]);
+                expected.extend([0xd1, 4, 0xff, 0xff, 0xff, 0x7f, 1, 0]);
+            }
+            expected.extend(expected_end(true, false, n as u64));
+            assert_eq!(packets(&wire).concat(), expected);
+        }
+    }
+
+    #[tokio::test]
     async fn count_result_always_reports_one_row_unless_suppressed() {
         let columns = [Column {
             name: "Total".into(),

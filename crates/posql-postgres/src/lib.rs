@@ -1,6 +1,7 @@
 //! One read-only PostgreSQL connection per TDS session. Only execute plans
 //! from the PoSQL compiler. The Backend owns the transport policy.
 mod backend;
+mod catalog;
 #[cfg(test)]
 mod pagination;
 mod prepared;
@@ -10,6 +11,7 @@ mod sales;
 mod transaction;
 
 pub use backend::Backend;
+use posql_catalog::CatalogSnapshot;
 use postgres_native_tls::MakeTlsConnector;
 use prepared::{Prepared, Relations};
 use profile::Profile;
@@ -38,6 +40,7 @@ pub struct Session {
     cleanup: Cleanup,
     driver: JoinHandle<()>,
     sql_profile: SqlProfile,
+    catalog: Option<Arc<CatalogSnapshot>>,
     tls: Option<MakeTlsConnector>,
     prepared: Prepared,
     profiling: bool,
@@ -69,6 +72,7 @@ impl Session {
             cleanup: Cleanup::Idle,
             driver,
             sql_profile: backend.sql_profile,
+            catalog: backend.catalog.clone(),
             tls: backend.tls.clone(),
             prepared: Prepared::default(),
             profiling: std::env::var("POSQL_PROFILE").as_deref() == Ok("1"),
@@ -110,7 +114,12 @@ impl Session {
             self.driver.abort();
             return Err(error);
         }
-        if !allowed(self.sql_profile, plan.source, plan.mapping_version) {
+        if !allowed(
+            self.sql_profile,
+            self.catalog.as_deref(),
+            plan.source,
+            plan.mapping_version,
+        ) {
             return Err(MISMATCH);
         }
         let mut profile = Profile::new(self.profiling);
@@ -153,8 +162,14 @@ impl Session {
         catalog: &mut Option<(Source, Statement)>,
         profile: &mut Profile,
     ) -> Result<(ReadTransaction<'_>, Relations), &'static str> {
+        let snapshot = self.catalog.clone();
         let tx = ReadTransaction::new(self);
-        match begin_locked(tx.client(), source, catalog, profile).await {
+        let result = if let Some(snapshot) = snapshot {
+            catalog::begin_locked(tx.client(), &snapshot, source, catalog, profile).await
+        } else {
+            begin_locked(tx.client(), source, catalog, profile).await
+        };
+        match result {
             Ok(relations) => Ok((tx, relations)),
             Err(error) => tx.finish(Err(error)).await,
         }
@@ -170,7 +185,7 @@ async fn begin_locked(
     // PostgreSQL locks the listed tables in order. Customers-only reads
     // never touch Orders, even on a SalesV2 connection.
     let (lock_sql, check_sql) = match source {
-        Source::NoTable => return Err(MISMATCH),
+        Source::NoTable | Source::Catalog { .. } => return Err(MISMATCH),
         Source::Customers => (
             "BEGIN READ ONLY; LOCK TABLE ONLY public.customers IN ACCESS SHARE MODE",
             CHECK_CUSTOMERS,
@@ -231,11 +246,25 @@ async fn begin_locked(
     } else {
         None
     };
-    Ok(Relations { customers, orders })
+    Ok(Relations {
+        first: customers,
+        joined: orders,
+    })
 }
 
-fn allowed(profile: SqlProfile, source: Source, mapping: &str) -> bool {
+fn allowed(
+    profile: SqlProfile,
+    catalog: Option<&CatalogSnapshot>,
+    source: Source,
+    mapping: &str,
+) -> bool {
+    if let Some(snapshot) = catalog {
+        return mapping == posql_core::CATALOG_MAPPING_VERSION
+            && matches!(source, Source::Catalog { table_id, digest }
+                if snapshot.digest() == digest && snapshot.by_id(table_id).is_some());
+    }
     match source {
+        Source::Catalog { .. } => false,
         Source::NoTable | Source::Customers => mapping == posql_core::MAPPING_VERSION,
         Source::CustomersOrders => {
             profile == SqlProfile::SalesV2 && mapping == posql_core::SALES_MAPPING_VERSION
@@ -326,8 +355,25 @@ async fn read_rows(
         .columns()
         .iter()
         .map(|col| (col.type_().clone(), col.type_modifier()));
-    if !plan.columns.iter().map(physical_type).eq(actual) {
+    if !plan
+        .columns
+        .iter()
+        .map(|c| physical_type(c.kind))
+        .eq(actual)
+    {
         return Err(MISMATCH);
+    }
+    // Catalog-v1 only projects physical columns of the locked relation.
+    // Also check their origin on the empty-page path, before transmitting metadata.
+    if matches!(plan.source, Source::Catalog { .. }) {
+        let oid = relations.ok_or(MISMATCH)?.first;
+        if statement
+            .columns()
+            .iter()
+            .any(|c| c.table_oid() != Some(oid))
+        {
+            return Err(MISMATCH);
+        }
     }
     let read_start = profile.elapsed();
     profile.prepare = read_start - start;
@@ -413,8 +459,8 @@ async fn forward_rows<R>(
     }
 }
 
-fn physical_type(col: &Column) -> (Type, i32) {
-    match col.kind {
+fn physical_type(kind: Kind) -> (Type, i32) {
+    match kind {
         Kind::Int => (Type::INT4, -1),
         Kind::Bit => (Type::BOOL, -1),
         // PostgreSQL varchar typmod includes its 4-byte varlena header.
@@ -490,12 +536,12 @@ mod tests {
         for profile in [SqlProfile::CustomersV1, SqlProfile::SalesV2] {
             for source in [Source::NoTable, Source::Customers, Source::CustomersOrders] {
                 let sales = source == Source::CustomersOrders;
-                assert_eq!(allowed(profile, source, MAPPING_VERSION), !sales);
+                assert_eq!(allowed(profile, None, source, MAPPING_VERSION), !sales);
                 assert_eq!(
-                    allowed(profile, source, SALES_MAPPING_VERSION),
+                    allowed(profile, None, source, SALES_MAPPING_VERSION),
                     sales && profile == SqlProfile::SalesV2
                 );
-                assert!(!allowed(profile, source, "unknown"));
+                assert!(!allowed(profile, None, source, "unknown"));
             }
         }
     }

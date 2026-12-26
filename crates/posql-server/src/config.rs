@@ -1,10 +1,13 @@
 //! Lab stays local by default. Enabling remote access is an explicit TLS-only profile.
-use posql_core::{MAPPING_VERSION, SALES_MAPPING_VERSION, SqlProfile};
+use posql_catalog::CatalogSnapshot;
+use posql_core::{CATALOG_MAPPING_VERSION, MAPPING_VERSION, SALES_MAPPING_VERSION, SqlProfile};
 use posql_postgres::Backend;
 use posql_tds::{Login, TlsAcceptor};
 use std::{
-    env, fs, io,
+    env, fs,
+    io::{self, Read},
     net::{Ipv4Addr, SocketAddrV4},
+    sync::Arc,
     time::Duration,
 };
 use tokio_postgres::Config;
@@ -16,7 +19,7 @@ pub struct Settings {
     pub auth: Login,
     pub tls: TlsAcceptor,
     pub backend: Backend,
-    pub sql_profile: SqlProfile,
+    pub surface: QuerySurface,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,9 +138,41 @@ fn sql_profile(value: Option<&str>) -> io::Result<SqlProfile> {
     }
 }
 
+#[derive(Clone)]
+pub enum QuerySurface {
+    Legacy(SqlProfile),
+    Catalog(Arc<CatalogSnapshot>),
+}
+
+impl QuerySurface {
+    fn load(profile: Option<&str>, path: Option<&str>) -> io::Result<Self> {
+        match (profile, path) {
+            (Some(CATALOG_MAPPING_VERSION), Some(path)) => {
+                let mut contents = String::new();
+                let file = fs::File::open(path).map_err(|_| invalid("POSQL_CATALOG_FILE"))?;
+                if !file.metadata()?.is_file() {
+                    return Err(invalid("POSQL_CATALOG_FILE"));
+                }
+                file.take(posql_catalog::MAX_BYTES as u64 + 1)
+                    .read_to_string(&mut contents)
+                    .map_err(|_| invalid("POSQL_CATALOG_FILE"))?;
+                let catalog = CatalogSnapshot::parse(&contents).map_err(io::Error::other)?;
+                Ok(Self::Catalog(Arc::new(catalog)))
+            }
+            (Some(CATALOG_MAPPING_VERSION), None) | (_, Some(_)) => {
+                Err(invalid("POSQL_CATALOG_FILE"))
+            }
+            (_, None) => sql_profile(profile).map(Self::Legacy),
+        }
+    }
+}
+
 impl Settings {
     pub fn load() -> io::Result<Self> {
-        let sql_profile = sql_profile(optional("POSQL_SQL_PROFILE")?.as_deref())?;
+        let surface = QuerySurface::load(
+            optional("POSQL_SQL_PROFILE")?.as_deref(),
+            optional("POSQL_CATALOG_FILE")?.as_deref(),
+        )?;
         let bind = optional("POSQL_BIND")?.map_or(Ok(Ipv4Addr::LOCALHOST), |s| {
             s.parse().map_err(|_| invalid("POSQL_BIND"))
         })?;
@@ -175,8 +210,11 @@ impl Settings {
             auth: Login::new(&required("POSQL_USER")?, &secret("POSQL_PASSWORD")?)
                 .map_err(io::Error::other)?,
             tls,
-            backend: backend.with_sql_profile(sql_profile),
-            sql_profile,
+            backend: match &surface {
+                QuerySurface::Legacy(profile) => backend.with_sql_profile(*profile),
+                QuerySurface::Catalog(snapshot) => backend.with_catalog(snapshot.clone()),
+            },
+            surface,
         })
     }
 }
@@ -229,6 +267,19 @@ mod tests {
                 assert_eq!(err.to_string(), format!("missing or invalid {key}"));
             }
         }
+    }
+
+    #[test]
+    fn catalog_configuration_is_explicit_and_never_falls_back() {
+        let fixture = concat!(env!("CARGO_MANIFEST_DIR"), "/../posql-catalog/src/lab.toml");
+        assert!(QuerySurface::load(None, Some(fixture)).is_err());
+        assert!(QuerySurface::load(Some("sales-v2"), Some(fixture)).is_err());
+        assert!(QuerySurface::load(Some("catalog-v1"), None).is_err());
+        assert!(QuerySurface::load(Some("catalog-v1"), Some("Cargo.toml")).is_err());
+        assert!(matches!(
+            QuerySurface::load(Some("catalog-v1"), Some(fixture)),
+            Ok(QuerySurface::Catalog(_))
+        ));
     }
 
     #[test]

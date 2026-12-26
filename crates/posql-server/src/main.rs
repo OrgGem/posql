@@ -7,9 +7,11 @@ mod login;
 mod metrics;
 mod stream;
 use admission::{Admission, Permit};
-use config::Settings;
+use config::{QuerySurface, Settings};
 use metrics::Metrics;
-use posql_core::{Column, Command, Kind, SessionCommand, SqlProfile, Value, emit_event};
+#[cfg(test)]
+use posql_core::SqlProfile;
+use posql_core::{Column, Command, Kind, SessionCommand, Value, emit_event};
 use posql_postgres::Session;
 use posql_tds as tds;
 use std::{
@@ -55,7 +57,7 @@ impl Gateway {
         let Some((stream, pg)) = login_outcome(established)? else {
             return Ok(());
         };
-        requests(stream, pg, id, self.settings.sql_profile, &self.metrics).await
+        requests(stream, pg, id, self.settings.surface.clone(), &self.metrics).await
     }
 }
 
@@ -92,7 +94,7 @@ async fn requests(
     stream: impl AsyncRead + AsyncWrite + Unpin,
     mut pg: impl stream::Backend,
     id: u64,
-    profile: SqlProfile,
+    surface: QuerySurface,
     metrics: &Metrics,
 ) -> io::Result<()> {
     let mut no_count = false;
@@ -123,9 +125,27 @@ async fn requests(
             break;
         }
         let started = Instant::now();
-        let command = tds::decode(kind, &packet).and_then(|q| {
+        let decoded_request = match &surface {
+            QuerySurface::Legacy(_) => tds::decode(kind, &packet),
+            QuerySurface::Catalog(_) => tds::decode_catalog(kind, &packet),
+        };
+        let command = decoded_request.and_then(|q| {
             let decoded = (*PROFILE).then(Instant::now);
-            let result = posql_compiler::classify(profile, q.rpc, &q.sql, &q.params);
+            let result = match &surface {
+                QuerySurface::Legacy(profile) => {
+                    posql_compiler::classify(*profile, q.rpc, &q.sql, &q.params)
+                }
+                // This exact initialization batch requests the supported defaults.
+                // Acknowledge locally and never forward a session batch to PostgreSQL.
+                QuerySurface::Catalog(_)
+                    if request == 1 && !q.rpc && tds::is_catalog_init(&q.sql) =>
+                {
+                    Ok(Command::Session(SessionCommand::SetNoCount(false)))
+                }
+                QuerySurface::Catalog(catalog) => {
+                    posql_compiler::compile_catalog(catalog, &q.sql, &q.params).map(Command::Query)
+                }
+            };
             if let Some(t) = decoded {
                 emit_event(format_args!(
                     "session={id} request={request} profile=compile decode_us={} compile_us={}",
@@ -218,6 +238,13 @@ async fn session_command(
 #[tokio::main]
 async fn main() -> io::Result<()> {
     let settings = Settings::load()?;
+    // Only publish the immutable startup snapshot after its complete probe
+    // transaction has committed. No TDS or health socket exists on failure.
+    if matches!(settings.surface, QuerySurface::Catalog(_)) {
+        timeout(Duration::from_secs(10), settings.backend.probe())
+            .await?
+            .map_err(|_| io::Error::other("Catalog verification failed"))?;
+    }
     let log = logging::install()?;
     let listener = TcpListener::bind(settings.listen).await?;
     let health = match settings.health_port {
@@ -436,7 +463,7 @@ mod tests {
                     overflow: false,
                 },
                 1,
-                SqlProfile::SalesV2,
+                QuerySurface::Legacy(SqlProfile::SalesV2),
                 &metrics,
             )
         };
@@ -490,7 +517,7 @@ mod tests {
                     overflow: false,
                 },
                 id,
-                SqlProfile::SalesV2,
+                QuerySurface::Legacy(SqlProfile::SalesV2),
                 &metrics,
             )
         };
@@ -571,7 +598,7 @@ mod tests {
                     overflow: true
                 },
                 1,
-                SqlProfile::SalesV2,
+                QuerySurface::Legacy(SqlProfile::SalesV2),
                 &metrics
             ),
             async {

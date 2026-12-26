@@ -6,6 +6,7 @@ pub const MAX_COLUMNS: usize = 32;
 /// Physical mappings. The Sales profile also accepts the original customer plans.
 pub const MAPPING_VERSION: &str = "customers-v1";
 pub const SALES_MAPPING_VERSION: &str = "sales-v2";
+pub const CATALOG_MAPPING_VERSION: &str = "catalog-v1";
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum SqlProfile {
@@ -19,6 +20,7 @@ pub enum Source {
     NoTable,
     Customers,
     CustomersOrders,
+    Catalog { table_id: u32, digest: [u8; 32] },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

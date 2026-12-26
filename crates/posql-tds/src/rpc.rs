@@ -43,13 +43,7 @@ impl<'a> Reader<'a> {
         Ok(name)
     }
 
-    fn text(&mut self, expected_name: &str) -> Result<String> {
-        let name = self.parameter_name()?;
-        // SqlClient sends positional arguments. mssql-rust names them without '@'.
-        let bare = name.strip_prefix('@').unwrap_or(&name);
-        if !name.is_empty() && !bare.eq_ignore_ascii_case(expected_name) {
-            return Err("Unexpected sp_executesql argument");
-        }
+    fn text(&mut self) -> Result<String> {
         if self.byte()? != NVARCHAR {
             return Err("Expected nvarchar argument");
         }
@@ -137,7 +131,24 @@ fn declarations(text: &str) -> Result<Vec<&str>> {
     Ok(names)
 }
 
+fn standard_name(name: &str, expected: &str) -> bool {
+    // SqlClient sends positional arguments. mssql-rust names them without '@'.
+    name.is_empty()
+        || name
+            .strip_prefix('@')
+            .unwrap_or(name)
+            .eq_ignore_ascii_case(expected)
+}
+
 pub fn decode(body: &[u8]) -> Result<Rpc> {
+    decode_rpc(body, false)
+}
+
+pub fn decode_catalog(body: &[u8]) -> Result<Rpc> {
+    decode_rpc(body, true)
+}
+
+fn decode_rpc(body: &[u8], allow_tedious: bool) -> Result<Rpc> {
     if body.len() > MAX_BODY {
         return Err("RPC exceeds size limit");
     }
@@ -159,8 +170,27 @@ pub fn decode(body: &[u8]) -> Result<Rpc> {
         return Err("Unsupported RPC procedure or options");
     }
 
-    let sql = input.text("stmt")?;
-    let decl = input.text("params")?;
+    let name = input.parameter_name()?;
+    let tedious = allow_tedious && name.eq_ignore_ascii_case("@statement");
+    if !tedious && !standard_name(&name, "stmt") {
+        return Err("Unexpected sp_executesql argument");
+    }
+    let sql = input.text()?;
+    // Tedious omits @params entirely for execSql without data parameters.
+    // The compiler still rejects any undeclared variable in the SQL.
+    if tedious && input.0.is_empty() {
+        return Ok((sql, Vec::new()));
+    }
+    let name = input.parameter_name()?;
+    let params_name = if tedious {
+        name.eq_ignore_ascii_case("@params")
+    } else {
+        standard_name(&name, "params")
+    };
+    if !params_name {
+        return Err("Unexpected sp_executesql argument");
+    }
+    let decl = input.text()?;
     let mut pending = declarations(&decl)?;
     let mut parameters = Vec::with_capacity(pending.len());
     while !pending.is_empty() {
@@ -223,6 +253,45 @@ mod tests {
         out.extend(unicode(name));
         out.push(0);
         out.extend(data);
+    }
+
+    #[test]
+    fn catalog_keeps_standard_rpc_and_limits_the_alternate_envelope() {
+        let mut standard = header("@id int");
+        argument(&mut standard, "@id", &[INTN, 4, 0]);
+        assert_eq!(decode_catalog(&standard), decode(&standard));
+
+        let mut no_binds = PROC.to_vec();
+        named_text(&mut no_binds, "@statement", "SELECT 1", None);
+        assert_eq!(
+            decode_catalog(&no_binds).unwrap(),
+            ("SELECT 1".into(), vec![])
+        );
+        assert!(decode(&no_binds).is_err());
+        no_binds.push(0);
+        assert!(decode_catalog(&no_binds).is_err());
+
+        let rpc = |stmt, decl| {
+            let mut out = PROC.to_vec();
+            named_text(&mut out, stmt, SQL, Some(UNKNOWN_PLP_SIZE));
+            named_text(&mut out, decl, "@id int", None);
+            argument(&mut out, "@id", &[INTN, 4, 0]);
+            out
+        };
+        assert_eq!(
+            decode_catalog(&rpc("@statement", "@params")).unwrap(),
+            (SQL.into(), vec![("@id".into(), None)])
+        );
+        for (stmt, decl) in [
+            ("@statement", ""),
+            ("@statement", "params"),
+            ("@@statement", "@params"),
+            ("statement", "@params"),
+            ("@params", "@statement"),
+            ("@statement", "@stmt"),
+        ] {
+            assert!(decode_catalog(&rpc(stmt, decl)).is_err());
+        }
     }
 
     #[test]
@@ -349,7 +418,9 @@ mod tests {
         for total in [0, u64::MAX, 3] {
             let mut body = Vec::new();
             text(&mut body, SQL, Some(total));
-            assert!(Reader(&body).text("stmt").is_err());
+            let mut reader = Reader(&body);
+            assert_eq!(reader.parameter_name().unwrap(), "");
+            assert!(reader.text().is_err());
         }
         assert!(utf16(&[0xd0]).is_err());
         assert!(utf16(&[0, 0xd8]).is_err());

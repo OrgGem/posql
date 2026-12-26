@@ -13,8 +13,8 @@ pub(super) struct Prepared {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct Relations {
-    pub customers: u32,
-    pub orders: Option<u32>,
+    pub first: u32,
+    pub joined: Option<u32>,
 }
 
 struct Key {
@@ -83,8 +83,8 @@ mod tests {
     }
 
     const IDS: Relations = Relations {
-        customers: 42,
-        orders: None,
+        first: 42,
+        joined: None,
     };
 
     #[test]
@@ -93,23 +93,20 @@ mod tests {
         plan.source = Source::CustomersOrders;
         plan.mapping_version = posql_core::SALES_MAPPING_VERSION;
         let pair = Relations {
-            customers: 42,
-            orders: Some(43),
+            first: 42,
+            joined: Some(43),
         };
         let key = Key::new(pair, &plan).unwrap();
         assert!(key.matches(pair, &plan, &[Type::INT4]));
         for other in [
             IDS,
             Relations {
-                customers: 43,
-                orders: Some(42),
+                first: 43,
+                joined: Some(42),
             },
+            Relations { first: 41, ..pair },
             Relations {
-                customers: 41,
-                ..pair
-            },
-            Relations {
-                orders: Some(44),
+                joined: Some(44),
                 ..pair
             },
         ] {
@@ -127,14 +124,7 @@ mod tests {
         assert!(key.matches(IDS, &plan, &[Type::INT4]));
         plan.params = vec![Some(11)];
         assert!(key.matches(IDS, &plan, &[Type::INT4]));
-        assert!(!key.matches(
-            Relations {
-                customers: 43,
-                ..IDS
-            },
-            &plan,
-            &[Type::INT4]
-        ));
+        assert!(!key.matches(Relations { first: 43, ..IDS }, &plan, &[Type::INT4]));
         assert!(!key.matches(IDS, &plan, &[Type::INT8]));
         assert!(!key.matches(IDS, &plan, &[]));
         plan.mapping_version = "different";
@@ -142,6 +132,25 @@ mod tests {
         plan.mapping_version = posql_core::MAPPING_VERSION;
         plan.sql.push_str(" ORDER BY customer_id");
         assert!(!key.matches(IDS, &plan, &[Type::INT4]));
+    }
+
+    #[test]
+    fn catalog_select_reuse_requires_same_snapshot_table_and_oid() {
+        let mut plan = plan();
+        plan.mapping_version = posql_core::CATALOG_MAPPING_VERSION;
+        let source = |id, byte| Source::Catalog {
+            table_id: id,
+            digest: [byte; 32],
+        };
+        plan.source = source(10, 1);
+        let key = Key::new(IDS, &plan).unwrap();
+        plan.params[0] = Some(42);
+        assert!(key.matches(IDS, &plan, &[Type::INT4]));
+        assert!(!key.matches(Relations { first: 99, ..IDS }, &plan, &[Type::INT4]));
+        for changed in [source(10, 2), source(20, 1)] {
+            plan.source = changed;
+            assert!(!key.matches(IDS, &plan, &[Type::INT4]));
+        }
     }
 
     #[test]

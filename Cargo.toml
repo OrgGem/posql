@@ -10,6 +10,7 @@ publish = false
 
 [workspace.dependencies]
 posql-core = { path = "crates/posql-core" }
+posql-catalog = { path = "crates/posql-catalog" }
 posql-tds = { path = "crates/posql-tds" }
 posql-compiler = { path = "crates/posql-compiler" }
 posql-postgres = { path = "crates/posql-postgres" }
