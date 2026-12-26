@@ -2,6 +2,7 @@
 //! and every literal to a typed position before the PostgreSQL emission pass.
 mod group;
 mod having;
+mod set;
 mod sources;
 
 use group::{Aggregate, GroupScope};
@@ -33,6 +34,7 @@ pub(in crate::catalog) fn applies(query: &Query) -> bool {
                 || !matches!(&s.group_by, sqlparser::ast::GroupByExpr::Expressions(v,_) if v.is_empty())
                 || s.projection.iter().any(group::projected)
         }
+        SetExpr::SetOperation { .. } => true,
         _ => false,
     }
 }
@@ -45,13 +47,18 @@ pub(in crate::catalog) fn compile(
     if query.limit_clause.is_some() || query.fetch.is_some() {
         return Err(UNSUPPORTED);
     }
-    let SetExpr::Select(select) = crate::query_body(query)? else {
-        return Err(UNSUPPORTED);
-    };
     let mut binds = Bindings::new(params, true);
-    let plan = BoundSelect::resolve(catalog, select, query.order_by.as_ref(), &mut binds)?;
-    let params = binds.finish()?;
-    plan.emit(catalog, params)
+    let order = query.order_by.as_ref();
+    match crate::query_body(query)? {
+        SetExpr::Select(select) => {
+            let plan = BoundSelect::resolve(catalog, select, order, &mut binds)?;
+            plan.emit(catalog, binds.finish()?)
+        }
+        expr => {
+            let plan = set::BoundSet::resolve(catalog, expr, order, &mut binds)?;
+            plan.emit(catalog, binds.finish()?)
+        }
+    }
 }
 
 enum Value<'a> {
@@ -65,17 +72,21 @@ struct Item<'a> {
     value: Value<'a>,
 }
 
+fn projection(item: &SelectItem) -> Result<(&Expr, Option<&str>)> {
+    Ok(match item {
+        SelectItem::UnnamedExpr(expr) => (expr, None),
+        SelectItem::ExprWithAlias { expr, alias } => (expr, Some(identifier(alias)?)),
+        _ => return Err(UNSUPPORTED),
+    })
+}
+
 impl<'a> Item<'a> {
     fn resolve(
         scope: &GroupScope<'_, 'a, '_>,
         item: &SelectItem,
         binds: &mut Bindings<'_>,
     ) -> Result<Self> {
-        let (expr, alias) = match item {
-            SelectItem::UnnamedExpr(expr) => (expr, None),
-            SelectItem::ExprWithAlias { expr, alias } => (expr, Some(identifier(alias)?)),
-            _ => return Err(UNSUPPORTED),
-        };
+        let (expr, alias) = projection(item)?;
         if matches!(expr, Expr::Identifier(_) | Expr::CompoundIdentifier(_)) {
             let field = scope.field(expr)?;
             binds.budget.charge(1)?;
@@ -141,12 +152,10 @@ fn orderable(kind: Kind) -> bool {
     )
 }
 
-fn resolve_order<'a>(
-    order: Option<&OrderBy>,
-    scope: &Visible<'_, 'a, '_>,
-    items: &[Item<'a>],
+fn order_terms<'a>(
+    order: Option<&'a OrderBy>,
     binds: &mut Bindings<'_>,
-) -> Result<Vec<Sort<'a>>> {
+) -> Result<Vec<(&'a Expr, bool)>> {
     let Some(order) = order else {
         return Ok(Vec::new());
     };
@@ -160,7 +169,7 @@ fn resolve_order<'a>(
     if !(1..=8).contains(&terms.len()) {
         return Err(UNSUPPORTED);
     }
-    let mut keys: Vec<Sort> = Vec::with_capacity(terms.len());
+    let mut keys = Vec::with_capacity(terms.len());
     for term in terms {
         binds.budget.charge(1)?;
         if term.with_fill.is_some() || term.options.nulls_first.is_some() {
@@ -171,8 +180,22 @@ fn resolve_order<'a>(
             Some(OrderBySort::Desc) => true,
             _ => return Err(UNSUPPORTED),
         };
+        keys.push((&term.expr, descending));
+    }
+    Ok(keys)
+}
+
+fn resolve_order<'a>(
+    order: Option<&OrderBy>,
+    scope: &Visible<'_, 'a, '_>,
+    items: &[Item<'a>],
+    binds: &mut Bindings<'_>,
+) -> Result<Vec<Sort<'a>>> {
+    let terms = order_terms(order, binds)?;
+    let mut keys: Vec<Sort> = Vec::with_capacity(terms.len());
+    for (expr, descending) in terms {
         let mut alias = None;
-        if let Expr::Identifier(id) = &term.expr {
+        if let Expr::Identifier(id) = expr {
             let label = identifier(id)?;
             if let Some((i, item)) = items
                 .iter()
@@ -182,7 +205,7 @@ fn resolve_order<'a>(
                 // A conflicting source name would make this ambiguous. Prefer
                 // explicit source qualification for that case.
                 if scope.list.iter().any(|r| r.table.column(label).is_some()) {
-                    let field = scope.field(&term.expr)?;
+                    let field = scope.field(expr)?;
                     if !matches!(item.value,Value::Field(col) if field.id() == col.id()) {
                         return Err("Ambiguous ORDER BY");
                     }
@@ -207,7 +230,7 @@ fn resolve_order<'a>(
                 {
                     *f
                 } else {
-                    scope.field(&term.expr)?
+                    scope.field(expr)?
                 };
                 (
                     SortBy::Field(field),
