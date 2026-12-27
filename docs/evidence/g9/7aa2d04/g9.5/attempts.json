@@ -1,0 +1,23 @@
+[
+  {
+    "step": "preflight-pg",
+    "initial_error": "No space left on device",
+    "original_log_sha256": "4521bee13f52cf2a8c8d51c5af8bbad273311747bde7fa15d06fa65c37651698",
+    "retry_log_sha256": "fe4bd3e605317e83bcf41a0452bb852cc5a3e8e4f6b47d67ccebd22c49c3d57b",
+    "retry": "39 PostgreSQL references, no load"
+  },
+  {
+    "step": "source-build",
+    "initial_error": "No space left on device",
+    "original_log_sha256": "a1c1d66d6712f0408f223a8a47df18a68a688a203f3302b500615b7ba181aa0c",
+    "retry_log_sha256": "495563915a85fddb4de4688571b3e01b7df4c9536958ee4553ee8e2bb300ab31",
+    "retry": "source image, 5 formats"
+  },
+  {
+    "step": "BACK-94",
+    "initial_error": "address already in use",
+    "original_log_sha256": "5c09ff589400d2b734503d34f8fd32b7d1e7aafa789c1d03ab85c9cb75b228aa",
+    "retry_log_sha256": "17fccb037b68f1d43dba5a8d1ac4be574eccd73b47db05ce81c4216107d1b8b6",
+    "retry": "324 reads after rollback"
+  }
+]

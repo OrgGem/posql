@@ -1,0 +1,50 @@
+{
+  "discarded_machine": "3fb5b9172a6b24107ca17b11ce492477d961d5e90e91c95ace9eaa1e461f77ef",
+  "discarded": {
+    "done": 360,
+    "elapsed": 7497,
+    "phase": "measure",
+    "remaining_measure_s": 2320,
+    "step": {
+      "baseline": "S1",
+      "calibration": true,
+      "client": "tedious",
+      "code": "R30",
+      "duration": 15,
+      "format": 5,
+      "group": 20,
+      "n": 3,
+      "orders": 100000,
+      "pair": 1,
+      "rows": 108,
+      "sessions": 1,
+      "side": "A2",
+      "warm": 5
+    },
+    "total": 476,
+    "utc": 1798337803
+  },
+  "discarded_groups": {
+    "group-1": "b1af65969a529c4ba2a007d74762aef42ff32baf9eb8555a66c30492834494b8",
+    "group-10": "d449f439e83f3e456010f1111ab3fe20ddd928abc5dc7cf4e0140494801a516b",
+    "group-11": "564ad616d877b20b3b62b32495f1eefe4379651b19c25d978eb24529bc7f4766",
+    "group-12": "41214ab7fcfa91e1a03417f98b5e48c3f163487f8c15c029b86210500b78611c",
+    "group-13": "7671895244c05bea48f645d0ad1fb08be8be5767279061c24429bedeeeb28042",
+    "group-14": "e64a976e9494c02a8ca1808a1b727541ce7cf01f846cd3dcd42c48c993558969",
+    "group-15": "933d06edb3bd0f65de124bb3424ed1f2676e3a5522820c3bf4552951bd0cea80",
+    "group-16": "b3166dbda3d3c4e7538c999fa929f0469f6bd894a70ad06ae6e0c74e88bb1501",
+    "group-17": "b5190abef6f11090e35c16a70f11edc97c17669f6102d9e59d182902b668dad5",
+    "group-18": "d12e084fc58619f77cbe895cd15e341135d00fd6b38a13a4483bad7e508967a1",
+    "group-19": "ba470cb36ce5f8144ed0b6204380edc5d2afab6908845c1c0923ad60c4453fa5",
+    "group-2": "b22267e1f8b7503be1f694a4bbeab0fb0555f28cac87c65f0027e22aed90eef3",
+    "group-3": "60a06365f40033f46d269c7018956ebfc735ebdfadd4dd7bfa167c0535994e5e",
+    "group-4": "6dc5a3308a4c59b09cb30be35decd3ade097227873905344507ba3848dbb65c9",
+    "group-5": "d5066268ccc36fe0ffc3ca0036915042a2e894cd2575005a3e65afa2f98be3da",
+    "group-6": "ecdf5dda59f87f864a435be7b98538d95f8a71aba10552203e3b2167304359d1",
+    "group-7": "b816fc6b0f5b6b6a232a9354840b5196e6f81b296d38c4ab34f8c3761d215d71",
+    "group-8": "e25e47876866b08e812b4f52ee37f65bc690722bfe0b259c1985a9dce2f11203",
+    "group-9": "bab1e796ff8e34101eb71806363dd58a6a935f62ba178c28a9c2e60582188aea"
+  },
+  "discarded_manifest": "202bc640257c1e46cca1d1c8f5123930214372ac4f12e84c9aa1a5802d1943d6",
+  "full_manifest": "ac965376ec095858ef3a98a8ad4ba5919f45d4eb6587957bf5975939fad4e08b"
+}

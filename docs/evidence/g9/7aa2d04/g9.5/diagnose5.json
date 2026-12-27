@@ -1,0 +1,614 @@
+{
+  "sha256": {
+    "S0": "278c6d7ccc3a7bcb0ec42bf584bc49ee39981dd07d6ec78f7c8fd706401b47e0",
+    "S4": "4be01326f6023f1cbb7e2a964077e4c860f7155ce38aafa5db3601c464720c31",
+    "S6": "33f469cddbcce3fa9c9e24ece900e3b89da334f90e4314ed2550d22a50bd2661",
+    "catalog": "b2388ee20327d9ae74af1f2f77842719193b5a9e99e566bdbfd00beb7a1abe98",
+    "observer": "3ab10fa206a4e4a5a878d09d5d96a186406c066255e72f04f2190424198ef66c"
+  },
+  "orders": 10000,
+  "client": "tedious",
+  "format": 5,
+  "diagnostic_only": true,
+  "tls": true,
+  "sessions": 1,
+  "gateway": {
+    "S0": {
+      "setup": {
+        "session": 1,
+        "setup_us": 22710,
+        "tds_tls_us": 10077
+      },
+      "requests": [
+        {
+          "code": "R16v5",
+          "case": "R16",
+          "pg": {
+            "rows": 501,
+            "total_us": 13378,
+            "begin_us": 0,
+            "lock_us": 658,
+            "catalog_us": 7160,
+            "prepare_us": 482,
+            "first_row_us": 9669,
+            "stream_wait_us": 1434,
+            "decode_us": 52,
+            "channel_wait_us": 427,
+            "read_us": 1969,
+            "commit_us": 3106,
+            "catalog_hit": 0,
+            "select_hit": 0
+          },
+          "compiler": {
+            "parse_us": 167,
+            "resolve_us": 11,
+            "emit_us": 12,
+            "nodes": 10,
+            "sources": 2,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 2,
+            "decode_us": 6,
+            "compile_us": 221
+          },
+          "tds": {
+            "session": 1,
+            "request": 2,
+            "rows": 501,
+            "packets": 3,
+            "bytes": 5115,
+            "first_us": 9708,
+            "total_us": 13424,
+            "encode_us": 24,
+            "write_us": 80,
+            "row_wait_us": 10271
+          }
+        },
+        {
+          "code": "R16v5",
+          "case": "R16",
+          "pg": {
+            "rows": 501,
+            "total_us": 4315,
+            "begin_us": 0,
+            "lock_us": 448,
+            "catalog_us": 1568,
+            "prepare_us": 2,
+            "first_row_us": 3017,
+            "stream_wait_us": 1000,
+            "decode_us": 106,
+            "channel_wait_us": 140,
+            "read_us": 1282,
+            "commit_us": 1011,
+            "catalog_hit": 1,
+            "select_hit": 1
+          },
+          "compiler": {
+            "parse_us": 124,
+            "resolve_us": 6,
+            "emit_us": 9,
+            "nodes": 10,
+            "sources": 2,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 3,
+            "decode_us": 5,
+            "compile_us": 166
+          },
+          "tds": {
+            "session": 1,
+            "request": 3,
+            "rows": 501,
+            "packets": 3,
+            "bytes": 5115,
+            "first_us": 3064,
+            "total_us": 4350,
+            "encode_us": 18,
+            "write_us": 48,
+            "row_wait_us": 3254
+          }
+        },
+        {
+          "code": "R17v5",
+          "case": "R17",
+          "pg": {
+            "rows": 900,
+            "total_us": 11025,
+            "begin_us": 0,
+            "lock_us": 423,
+            "catalog_us": 5276,
+            "prepare_us": 280,
+            "first_row_us": 8979,
+            "stream_wait_us": 3518,
+            "decode_us": 231,
+            "channel_wait_us": 895,
+            "read_us": 4727,
+            "commit_us": 316,
+            "catalog_hit": 1,
+            "select_hit": 0
+          },
+          "compiler": {
+            "parse_us": 116,
+            "resolve_us": 10,
+            "emit_us": 14,
+            "nodes": 27,
+            "sources": 6,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 4,
+            "decode_us": 5,
+            "compile_us": 151
+          },
+          "tds": {
+            "session": 1,
+            "request": 4,
+            "rows": 900,
+            "packets": 8,
+            "bytes": 27063,
+            "first_us": 9064,
+            "total_us": 11058,
+            "encode_us": 110,
+            "write_us": 147,
+            "row_wait_us": 10399
+          }
+        },
+        {
+          "code": "R17v5",
+          "case": "R17",
+          "pg": {
+            "rows": 900,
+            "total_us": 9941,
+            "begin_us": 0,
+            "lock_us": 435,
+            "catalog_us": 5540,
+            "prepare_us": 2,
+            "first_row_us": 7660,
+            "stream_wait_us": 2382,
+            "decode_us": 248,
+            "channel_wait_us": 998,
+            "read_us": 3713,
+            "commit_us": 249,
+            "catalog_hit": 1,
+            "select_hit": 1
+          },
+          "compiler": {
+            "parse_us": 161,
+            "resolve_us": 10,
+            "emit_us": 13,
+            "nodes": 27,
+            "sources": 6,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 5,
+            "decode_us": 5,
+            "compile_us": 206
+          },
+          "tds": {
+            "session": 1,
+            "request": 5,
+            "rows": 900,
+            "packets": 8,
+            "bytes": 27063,
+            "first_us": 7727,
+            "total_us": 9960,
+            "encode_us": 118,
+            "write_us": 139,
+            "row_wait_us": 9395
+          }
+        }
+      ],
+      "overflow": {
+        "unselected": 1,
+        "selected": 50002,
+        "closed": true
+      },
+      "sessions_after": 0
+    },
+    "S4": {
+      "setup": {
+        "session": 1,
+        "setup_us": 83186,
+        "tds_tls_us": 62144
+      },
+      "requests": [
+        {
+          "code": "R16v5",
+          "case": "R16",
+          "pg": {
+            "rows": 501,
+            "total_us": 10727,
+            "begin_us": 0,
+            "lock_us": 538,
+            "catalog_us": 6839,
+            "prepare_us": 471,
+            "first_row_us": 9323,
+            "stream_wait_us": 1563,
+            "decode_us": 75,
+            "channel_wait_us": 826,
+            "read_us": 2513,
+            "commit_us": 362,
+            "catalog_hit": 0,
+            "select_hit": 0
+          },
+          "compiler": {
+            "parse_us": 309,
+            "resolve_us": 14,
+            "emit_us": 11,
+            "nodes": 10,
+            "sources": 2,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 2,
+            "decode_us": 8,
+            "compile_us": 373
+          },
+          "tds": {
+            "session": 1,
+            "request": 2,
+            "rows": 501,
+            "packets": 3,
+            "bytes": 5115,
+            "first_us": 9371,
+            "total_us": 10789,
+            "encode_us": 37,
+            "write_us": 101,
+            "row_wait_us": 10300
+          }
+        },
+        {
+          "code": "R16v5",
+          "case": "R16",
+          "pg": {
+            "rows": 501,
+            "total_us": 4352,
+            "begin_us": 0,
+            "lock_us": 419,
+            "catalog_us": 1833,
+            "prepare_us": 1,
+            "first_row_us": 3224,
+            "stream_wait_us": 1048,
+            "decode_us": 58,
+            "channel_wait_us": 538,
+            "read_us": 1684,
+            "commit_us": 412,
+            "catalog_hit": 1,
+            "select_hit": 1
+          },
+          "compiler": {
+            "parse_us": 87,
+            "resolve_us": 8,
+            "emit_us": 10,
+            "nodes": 10,
+            "sources": 2,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 3,
+            "decode_us": 6,
+            "compile_us": 132
+          },
+          "tds": {
+            "session": 1,
+            "request": 3,
+            "rows": 501,
+            "packets": 3,
+            "bytes": 5115,
+            "first_us": 3260,
+            "total_us": 4382,
+            "encode_us": 27,
+            "write_us": 59,
+            "row_wait_us": 3871
+          }
+        },
+        {
+          "code": "R17v5",
+          "case": "R17",
+          "pg": {
+            "rows": 900,
+            "total_us": 14549,
+            "begin_us": 0,
+            "lock_us": 468,
+            "catalog_us": 7295,
+            "prepare_us": 465,
+            "first_row_us": 11248,
+            "stream_wait_us": 4216,
+            "decode_us": 237,
+            "channel_wait_us": 1097,
+            "read_us": 5627,
+            "commit_us": 691,
+            "catalog_hit": 1,
+            "select_hit": 0
+          },
+          "compiler": {
+            "parse_us": 153,
+            "resolve_us": 11,
+            "emit_us": 12,
+            "nodes": 27,
+            "sources": 6,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 4,
+            "decode_us": 7,
+            "compile_us": 204
+          },
+          "tds": {
+            "session": 1,
+            "request": 4,
+            "rows": 900,
+            "packets": 8,
+            "bytes": 27063,
+            "first_us": 11313,
+            "total_us": 14614,
+            "encode_us": 103,
+            "write_us": 278,
+            "row_wait_us": 13496
+          }
+        },
+        {
+          "code": "R17v5",
+          "case": "R17",
+          "pg": {
+            "rows": 900,
+            "total_us": 10661,
+            "begin_us": 0,
+            "lock_us": 433,
+            "catalog_us": 5877,
+            "prepare_us": 1,
+            "first_row_us": 8073,
+            "stream_wait_us": 2640,
+            "decode_us": 235,
+            "channel_wait_us": 1047,
+            "read_us": 4024,
+            "commit_us": 321,
+            "catalog_hit": 1,
+            "select_hit": 1
+          },
+          "compiler": {
+            "parse_us": 145,
+            "resolve_us": 10,
+            "emit_us": 13,
+            "nodes": 27,
+            "sources": 6,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 5,
+            "decode_us": 6,
+            "compile_us": 194
+          },
+          "tds": {
+            "session": 1,
+            "request": 5,
+            "rows": 900,
+            "packets": 8,
+            "bytes": 27063,
+            "first_us": 8108,
+            "total_us": 10689,
+            "encode_us": 112,
+            "write_us": 113,
+            "row_wait_us": 10081
+          }
+        }
+      ],
+      "overflow": {
+        "unselected": 1,
+        "selected": 50002,
+        "closed": true
+      },
+      "sessions_after": 0
+    },
+    "S6": {
+      "setup": {
+        "session": 1,
+        "setup_us": 28888,
+        "tds_tls_us": 9800
+      },
+      "requests": [
+        {
+          "code": "R16v5",
+          "case": "R16",
+          "pg": {
+            "rows": 501,
+            "total_us": 10273,
+            "begin_us": 0,
+            "lock_us": 546,
+            "catalog_us": 6644,
+            "prepare_us": 493,
+            "first_row_us": 9009,
+            "stream_wait_us": 1409,
+            "decode_us": 70,
+            "channel_wait_us": 693,
+            "read_us": 2243,
+            "commit_us": 343,
+            "catalog_hit": 0,
+            "select_hit": 0
+          },
+          "compiler": {
+            "parse_us": 283,
+            "resolve_us": 10,
+            "emit_us": 9,
+            "nodes": 10,
+            "sources": 2,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 2,
+            "decode_us": 5,
+            "compile_us": 327
+          },
+          "tds": {
+            "session": 1,
+            "request": 2,
+            "rows": 501,
+            "packets": 3,
+            "bytes": 5115,
+            "first_us": 9072,
+            "total_us": 10403,
+            "encode_us": 33,
+            "write_us": 112,
+            "row_wait_us": 9808
+          }
+        },
+        {
+          "code": "R16v5",
+          "case": "R16",
+          "pg": {
+            "rows": 501,
+            "total_us": 4930,
+            "begin_us": 0,
+            "lock_us": 392,
+            "catalog_us": 1840,
+            "prepare_us": 2,
+            "first_row_us": 3237,
+            "stream_wait_us": 1097,
+            "decode_us": 76,
+            "channel_wait_us": 692,
+            "read_us": 1916,
+            "commit_us": 778,
+            "catalog_hit": 1,
+            "select_hit": 1
+          },
+          "compiler": {
+            "parse_us": 130,
+            "resolve_us": 6,
+            "emit_us": 8,
+            "nodes": 10,
+            "sources": 2,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 3,
+            "decode_us": 6,
+            "compile_us": 166
+          },
+          "tds": {
+            "session": 1,
+            "request": 3,
+            "rows": 501,
+            "packets": 3,
+            "bytes": 5115,
+            "first_us": 3276,
+            "total_us": 4981,
+            "encode_us": 35,
+            "write_us": 75,
+            "row_wait_us": 4058
+          }
+        },
+        {
+          "code": "R17v5",
+          "case": "R17",
+          "pg": {
+            "rows": 900,
+            "total_us": 14342,
+            "begin_us": 0,
+            "lock_us": 446,
+            "catalog_us": 7706,
+            "prepare_us": 398,
+            "first_row_us": 11546,
+            "stream_wait_us": 4572,
+            "decode_us": 211,
+            "channel_wait_us": 580,
+            "read_us": 5442,
+            "commit_us": 347,
+            "catalog_hit": 1,
+            "select_hit": 0
+          },
+          "compiler": {
+            "parse_us": 140,
+            "resolve_us": 10,
+            "emit_us": 14,
+            "nodes": 27,
+            "sources": 6,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 4,
+            "decode_us": 6,
+            "compile_us": 189
+          },
+          "tds": {
+            "session": 1,
+            "request": 4,
+            "rows": 900,
+            "packets": 8,
+            "bytes": 27063,
+            "first_us": 11616,
+            "total_us": 14372,
+            "encode_us": 93,
+            "write_us": 184,
+            "row_wait_us": 13682
+          }
+        },
+        {
+          "code": "R17v5",
+          "case": "R17",
+          "pg": {
+            "rows": 900,
+            "total_us": 9611,
+            "begin_us": 0,
+            "lock_us": 423,
+            "catalog_us": 5630,
+            "prepare_us": 2,
+            "first_row_us": 7715,
+            "stream_wait_us": 1966,
+            "decode_us": 242,
+            "channel_wait_us": 1006,
+            "read_us": 3297,
+            "commit_us": 255,
+            "catalog_hit": 1,
+            "select_hit": 1
+          },
+          "compiler": {
+            "parse_us": 108,
+            "resolve_us": 9,
+            "emit_us": 12,
+            "nodes": 27,
+            "sources": 6,
+            "slots": 1
+          },
+          "compile": {
+            "session": 1,
+            "request": 5,
+            "decode_us": 4,
+            "compile_us": 154
+          },
+          "tds": {
+            "session": 1,
+            "request": 5,
+            "rows": 900,
+            "packets": 8,
+            "bytes": 27063,
+            "first_us": 7765,
+            "total_us": 9642,
+            "encode_us": 105,
+            "write_us": 108,
+            "row_wait_us": 9110
+          }
+        }
+      ],
+      "overflow": {
+        "unselected": 1,
+        "selected": 50002,
+        "closed": true
+      },
+      "sessions_after": 0
+    }
+  }
+}

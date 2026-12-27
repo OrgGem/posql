@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**26-12-2026 · [Kế hoạch G9.5](g9.5.md)** trên nền `g94/integration@d35a2e1`. S4 đạt 420 ca trên ba client cùng 16 lần CTE ngoài ma trận. Đang chạy BENCH-95 và kiểm bản ghép. [Sổ nhánh](#đồng-bộ-review-g95) · [Bàn giao A–D](#bàn-giao-g95) · [Lịch BENCH-95](g9.5/performance.md). Tiếp tục hoãn 207 đường và giữ staging mở 0/11.
+**27-12-2026 · [G9.5 trong lab](g9.5/results.md).** Bản ghép Rust `7aa2d04` đạt 102 tổ hợp, 420 biến thể, 16 lần CTE, 53 bước hồi quy và hai image × năm format. [BENCH-95](g9.5/comparisons.md) đã chạy 1.489 lượt. Tại S6 có 44/61 ô ổn định, 17 ô A/A nhiễu nên chưa nghiệm thu. [Bàn giao từng luồng](#bàn-giao-g95). Hoãn 207 đường. Staging mở 0/11.
 
 **26-12-2026 · [Kết quả G9.4](g9.4/results.md).** Bốn luồng Rust đã ghép. Chức năng lab đạt 324/324 biến thể trên sáu bảng, 53/53 bước và hai image × bốn format. Xem [BENCH-94](g9.4/results.md#bench-94), [bàn giao](#bàn-giao-g94) và [sổ nhánh](#đồng-bộ-review-g94). Đã push bốn luồng và bản ghép lên GitHub. Cả năm review đúng SHA, không có nhận xét chặn. Hoãn PERF-08, staging mở 0/11.
 
@@ -52,7 +52,7 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G9 · Đọc qua ORM | [G9.2 đạt 18/18 tổ hợp trong lab](g9.2/results.md) | [Kế hoạch](g9.md), [ma trận](g9/coverage.md), [ca thực tế trong lab](g9/baseline.md) |
 | G9.3 · Kiểu và biểu thức | [Kế hoạch bốn luồng](g9.3.md) | [Đã kiểm 42 tổ hợp, 180 biến thể](g9.3/results.md) qua ba client. Chỉ đọc trong lab |
 | G9.4 · Nhiều nguồn, nhóm và tập hợp | [Bốn luồng](g9.4.md) | [Đạt 78/78 và 324/324](g9.4/results.md) · [Đo hiệu năng riêng](g9.4/results.md#bench-94) |
-| G9.5 · Truy vấn lồng và CTE | [Kế hoạch Rust](g9.5.md) | [32 bộ đối số và 8 ca CTE đối chứng PG](g9.5/fixture.md) · [Chưa kiểm TDS](g9.5/acceptance.md) |
+| G9.5 · Truy vấn lồng và CTE | [Bốn luồng Rust](g9.5.md) | [Đã kiểm TDS 420/420 và 16/16](g9.5/results.md) · [Cách kiểm ngoại tuyến](g9.5/runbook.md) |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
@@ -65,22 +65,24 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | Chủ trì | Nguồn | Review chỉ đọc | Nền và nội dung |
 |---|---|---|---|
 | D cùng A/B/C | `plan/g9.5` | `review/plan/g9.5` | Từ `d35a2e1`. Hợp đồng, dữ liệu, việc và điều kiện nghiệm thu |
-| A | `g95/a-tds` | `review/g95/a-tds` | SHA kế hoạch chốt + core. RPC, metadata và vòng đời |
-| B | `g95/b-compiler` | `review/g95/b-compiler` | SHA kế hoạch chốt + core. Format 5, phạm vi tên và SQL |
-| C | `g95/c-postgres` | `review/g95/c-postgres` | SHA kế hoạch chốt + core. Xác minh từng tầng, cache và giao dịch |
-| D | `g95/d-integration` | `review/g95/d-integration` | SHA kế hoạch chốt. Core, client, điều phối và BENCH-95 |
-| D | `g95/integration` | `review/g95/integration` | Cùng gốc. Ghép A–D theo SHA, kiểm từng bước và quay lui |
+| A | `g95/a-tds` | `review/g95/a-tds` | `2510ca1`. RPC, metadata và vòng đời |
+| B | `g95/b-compiler` | `review/g95/b-compiler` | `6b69389`. Format 5, phạm vi tên và SQL |
+| C | `g95/c-postgres` | `review/g95/c-postgres` | `0548f77`. Xác minh từng tầng, cache và giao dịch |
+| D | `g95/d-integration` | `review/g95/d-integration` | `a9f2798`. Core, client, điều phối và BENCH-95 |
+| D | `g95/integration` | `review/g95/integration` | Ứng viên đã kiểm `7aa2d04`. Ghép A–D theo SHA, kiểm từng bước và quay lui |
 
 ## Bàn giao G9.5
 
-**Trước S0.** [Rust](g9.5/preflight.rs) nhận 10/10 câu tại parser, v4 với bảy bảng từ chối đủ 10 ở compiler. [EF Core](g9.5/linq.md) tạo 32 lệnh ngoại tuyến. [PostgreSQL](g9.5/fixture.md) khớp 32/32 ca và 8/8 CTE. [Dữ liệu đo](g9.5/performance.md) đã kiểm 39 phép đọc trên PG. Chưa đo tải G9.5. Mốc cũ vẫn mở BENCH-94.
+**Trước S0.** [Rust](g9.5/preflight.rs) nhận 10/10 câu tại parser, v4 với bảy bảng từ chối đủ 10 ở compiler. [EF Core](g9.5/linq.md) tạo 32 lệnh ngoại tuyến. [PostgreSQL](g9.5/fixture.md) khớp 32/32 ca và 8/8 CTE. [Dữ liệu đo](g9.5/performance.md) đã kiểm 39 phép đọc trên PG. [Kết quả BENCH-95](g9.5/results.md#bench-95) tách khỏi BENCH-94. Cả hai còn mở.
 
-| Luồng | Có thể làm độc lập khi bắt đầu | Đầu ra để tích hợp |
+**S6.** [Hồ sơ chức năng](g9.5/results.md#hồ-sơ-chức-năng) và [số đo](g9.5/comparisons.md) dùng mã `7aa2d04`. Năm nhánh code cục bộ chờ công bố. Chưa có kết luận review tự động cho code. Đã kiểm lại sau khi GitHub xác thực thành công. Đối chiếu lại ngay trước và sau khi được phép push.
+
+| Luồng | Kết quả | Việc còn lại |
 |---|---|---|
-| [A95](streams/a-tds.md#bàn-giao-g95) | Khóa vector byte và lệnh hợp lệ | Một bộ kết quả, lỗi, hủy và số liệu TLS |
-| [B95](streams/b-compiler.md#bàn-giao-g95) | Chạy lại mốc v4, thử phân giải bằng AST | Cây có kiểu, FK, slot và schema |
-| [C95](streams/c-postgres.md#bàn-giao-g95) | Đối chiếu PG, OID và RowDescription | Kiểu kiểm độc lập, khóa, cache và dọn |
-| [D95](streams/d-integration.md#bàn-giao-g95) | Ghi SHA kế hoạch, chốt fixture, phát hành commit core | Ghép S0–S6, 420 ca, 16 CTE, hồi quy, hai image và đo riêng |
+| [A95](streams/a-tds.md#bàn-giao-g95) | 112 bind RPC, metadata, DONE, hủy và truyền hàng | Theo dõi thời gian đến hàng đầu, áp lực ghi và TLS |
+| [B95](streams/b-compiler.md#bàn-giao-g95) | Phạm vi tên, FK, slot, schema và SQL từ cây đã phân giải | Giữ từ chối ngoài phạm vi và đo riêng chi phí dịch |
+| [C95](streams/c-postgres.md#bàn-giao-g95) | Kiểm nguồn, OID, cache, RowDescription và dọn sau lỗi | Đối chiếu vòng lặp PG và phương án generic, custom khi đo lại |
+| [D95](streams/d-integration.md#bàn-giao-g95) | Ghép S0–S6, ma trận, hồi quy, hai image và BENCH-95 | Giữ mốc, phân loại từng ô đo và đồng bộ review theo SHA |
 
 D giữ [hợp đồng bàn giao](coordination.md#chg-012). A, B và C dùng chung giao diện Rust ở `e4ff764`. Release S0 `d7f0b54` đã qua 324 ca trên cả v4 và v5. Với v4 bảy bảng, cả G9.4 và S0 đều chặn đúng 96 ca mới và 16 ca CTE trước PG. Nếu nhận review mới, kiểm đúng tên và SHA, giao luồng sở hữu và chốt cách kiểm lại trước khi ghép.
 

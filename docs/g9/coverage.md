@@ -4,7 +4,7 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
-**[G9.5 · Đề xuất format 5](../g9.5.md)** thêm 96 ca cho R27–R34 trên ba client và 16 lần CTE riêng. [Điều kiện và các ô còn mở](../g9.5/acceptance.md#quyết-định-về-ma-trận-g9) tách phần đề xuất hoãn khỏi phần được chứng minh.
+**[G9.5 · Format 5 trong lab](../g9.5/results.md)** đã kiểm thêm 96 ca cho R27–R34 trên ba client và 16 lần CTE riêng. [Điều kiện và các ô còn mở](../g9.5/acceptance.md#quyết-định-về-ma-trận-g9) tách phần đề xuất hoãn khỏi phần được chứng minh.
 
 **[G9.4 · Format 4 đã kiểm trong lab](../g9.4/results.md)** chạy R01–R26 qua TDS trên ba client. [12 lệnh mới](../g9.4/linq.md) · [Đối chiếu fixture](../g9.4/fixture.md). RIGHT/FULL, COUNT(cột), AVG số nguyên và biên kiểu có [nhóm kiểm riêng](../g9.4/acceptance.md#nhóm-kiểm-bắt-buộc-ngoài-ma-trận). Chưa mở paging trên JOIN, chuỗi trong khóa loại trùng, nhiều tầng tập hợp, khóa ngoại ghép hoặc truy vấn lồng.
 

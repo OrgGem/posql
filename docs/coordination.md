@@ -21,7 +21,7 @@ Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, m�
 
 ### CHG-012
 
-**[G9.5 · Đề xuất](g9.5.md)** · [v0.12](contracts.md#v012--chg-012) · [ADR 0011](decisions/0011-g95.md) · [Sổ bàn giao](status.md#bàn-giao-g95). D khóa SHA kế hoạch và giao commit core build được, A/B/C ghi commit phụ thuộc vào sổ trước khi nhận. Không tự ghép cả nhánh khác để lấy một kiểu dùng chung. Khi cần thay giao diện, D cập nhật ví dụ, ca từ chối và trạng thái các nhánh bị ảnh hưởng.
+**[G9.5 · Đã ghép và kiểm trong lab](g9.5/results.md)** · [v0.12](contracts.md#v012--chg-012) · [ADR 0011](decisions/0011-g95.md) · [Sổ bàn giao](status.md#bàn-giao-g95). D khóa SHA kế hoạch và giao commit core build được, A/B/C ghi commit phụ thuộc vào sổ trước khi nhận. Không tự ghép cả nhánh khác để lấy một kiểu dùng chung. Khi cần thay giao diện, D cập nhật ví dụ, ca từ chối và trạng thái các nhánh bị ảnh hưởng.
 
 Mỗi bước S0–S6 có một dòng tổng hợp và một bản ghi cho từng lỗi. Ghi `bước / mã việc và ca / chủ trì / SHA nguồn, phụ thuộc và bản ghép / client / digest và epoch / kiểu, slot, phạm vi, nguồn / kỳ vọng / quan sát tại tầng đầu tiên sai / lệnh lab / bằng chứng / quyết định / người nhận`. Với phép đo ghi thêm profile, mã mốc, hash A/B, nhóm, số mẫu và kết luận. Không lưu bind thực của ứng dụng.
 

@@ -1,0 +1,871 @@
+{
+  "plans": {
+    "R16": {
+      "generic": {
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 501,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 56,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Actual Rows": 501,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 56,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Hash Join",
+                  "Parent Relationship": "Outer",
+                  "Join Type": "Right",
+                  "Actual Rows": 501,
+                  "Actual Loops": 1,
+                  "Shared Hit Blocks": 56,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Seq Scan",
+                      "Parent Relationship": "Outer",
+                      "Relation Name": "orders",
+                      "Actual Rows": 10000,
+                      "Actual Loops": 1,
+                      "Shared Hit Blocks": 55,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": []
+                    },
+                    {
+                      "Node Type": "Hash",
+                      "Parent Relationship": "Inner",
+                      "Actual Rows": 9,
+                      "Actual Loops": 1,
+                      "Shared Hit Blocks": 1,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Seq Scan",
+                          "Parent Relationship": "Outer",
+                          "Relation Name": "customers",
+                          "Actual Rows": 9,
+                          "Actual Loops": 1,
+                          "Shared Hit Blocks": 1,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "planning_ms": 0.004,
+        "execution_ms": 0.826
+      },
+      "custom": {
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 501,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 56,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Actual Rows": 501,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 56,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Hash Join",
+                  "Parent Relationship": "Outer",
+                  "Join Type": "Right",
+                  "Actual Rows": 501,
+                  "Actual Loops": 1,
+                  "Shared Hit Blocks": 56,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Seq Scan",
+                      "Parent Relationship": "Outer",
+                      "Relation Name": "orders",
+                      "Actual Rows": 10000,
+                      "Actual Loops": 1,
+                      "Shared Hit Blocks": 55,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": []
+                    },
+                    {
+                      "Node Type": "Hash",
+                      "Parent Relationship": "Inner",
+                      "Actual Rows": 9,
+                      "Actual Loops": 1,
+                      "Shared Hit Blocks": 1,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Seq Scan",
+                          "Parent Relationship": "Outer",
+                          "Relation Name": "customers",
+                          "Actual Rows": 9,
+                          "Actual Loops": 1,
+                          "Shared Hit Blocks": 1,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "planning_ms": 0.151,
+        "execution_ms": 0.774
+      }
+    },
+    "R17": {
+      "generic": {
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 900,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 150,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Incremental Sort",
+              "Parent Relationship": "Outer",
+              "Actual Rows": 900,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 150,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Nested Loop",
+                  "Parent Relationship": "Outer",
+                  "Join Type": "Left",
+                  "Actual Rows": 900,
+                  "Actual Loops": 1,
+                  "Shared Hit Blocks": 150,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Nested Loop",
+                      "Parent Relationship": "Outer",
+                      "Join Type": "Inner",
+                      "Actual Rows": 900,
+                      "Actual Loops": 1,
+                      "Shared Hit Blocks": 146,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Nested Loop",
+                          "Parent Relationship": "Outer",
+                          "Join Type": "Inner",
+                          "Actual Rows": 900,
+                          "Actual Loops": 1,
+                          "Shared Hit Blocks": 134,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": [
+                            {
+                              "Node Type": "Merge Join",
+                              "Parent Relationship": "Outer",
+                              "Join Type": "Inner",
+                              "Actual Rows": 900,
+                              "Actual Loops": 1,
+                              "Shared Hit Blocks": 118,
+                              "Shared Read Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Index Scan",
+                                  "Parent Relationship": "Outer",
+                                  "Scan Direction": "Forward",
+                                  "Relation Name": "order_lines",
+                                  "Index Name": "order_lines_pkey",
+                                  "Actual Rows": 501,
+                                  "Actual Loops": 1,
+                                  "Shared Hit Blocks": 7,
+                                  "Shared Read Blocks": 0,
+                                  "Temp Read Blocks": 0,
+                                  "Temp Written Blocks": 0,
+                                  "Plans": []
+                                },
+                                {
+                                  "Node Type": "Sort",
+                                  "Parent Relationship": "Inner",
+                                  "Actual Rows": 899,
+                                  "Actual Loops": 1,
+                                  "Shared Hit Blocks": 111,
+                                  "Shared Read Blocks": 0,
+                                  "Temp Read Blocks": 0,
+                                  "Temp Written Blocks": 0,
+                                  "Plans": [
+                                    {
+                                      "Node Type": "Hash Join",
+                                      "Parent Relationship": "Outer",
+                                      "Join Type": "Right",
+                                      "Actual Rows": 450,
+                                      "Actual Loops": 1,
+                                      "Shared Hit Blocks": 111,
+                                      "Shared Read Blocks": 0,
+                                      "Temp Read Blocks": 0,
+                                      "Temp Written Blocks": 0,
+                                      "Plans": [
+                                        {
+                                          "Node Type": "Seq Scan",
+                                          "Parent Relationship": "Outer",
+                                          "Relation Name": "payments",
+                                          "Actual Rows": 20000,
+                                          "Actual Loops": 1,
+                                          "Shared Hit Blocks": 107,
+                                          "Shared Read Blocks": 0,
+                                          "Temp Read Blocks": 0,
+                                          "Temp Written Blocks": 0,
+                                          "Plans": []
+                                        },
+                                        {
+                                          "Node Type": "Hash",
+                                          "Parent Relationship": "Inner",
+                                          "Actual Rows": 250,
+                                          "Actual Loops": 1,
+                                          "Shared Hit Blocks": 4,
+                                          "Shared Read Blocks": 0,
+                                          "Temp Read Blocks": 0,
+                                          "Temp Written Blocks": 0,
+                                          "Plans": [
+                                            {
+                                              "Node Type": "Index Scan",
+                                              "Parent Relationship": "Outer",
+                                              "Scan Direction": "Forward",
+                                              "Relation Name": "orders",
+                                              "Index Name": "orders_pkey",
+                                              "Actual Rows": 250,
+                                              "Actual Loops": 1,
+                                              "Shared Hit Blocks": 4,
+                                              "Shared Read Blocks": 0,
+                                              "Temp Read Blocks": 0,
+                                              "Temp Written Blocks": 0,
+                                              "Plans": []
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "Node Type": "Memoize",
+                              "Parent Relationship": "Inner",
+                              "Actual Rows": 1,
+                              "Actual Loops": 900,
+                              "Shared Hit Blocks": 16,
+                              "Shared Read Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Index Scan",
+                                  "Parent Relationship": "Outer",
+                                  "Scan Direction": "Forward",
+                                  "Relation Name": "customers",
+                                  "Index Name": "customers_pkey",
+                                  "Actual Rows": 1,
+                                  "Actual Loops": 8,
+                                  "Shared Hit Blocks": 16,
+                                  "Shared Read Blocks": 0,
+                                  "Temp Read Blocks": 0,
+                                  "Temp Written Blocks": 0,
+                                  "Plans": []
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "Node Type": "Memoize",
+                          "Parent Relationship": "Inner",
+                          "Actual Rows": 1,
+                          "Actual Loops": 900,
+                          "Shared Hit Blocks": 12,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": [
+                            {
+                              "Node Type": "Index Only Scan",
+                              "Parent Relationship": "Outer",
+                              "Scan Direction": "Forward",
+                              "Relation Name": "products",
+                              "Index Name": "products_pkey",
+                              "Actual Rows": 1,
+                              "Actual Loops": 6,
+                              "Shared Hit Blocks": 12,
+                              "Shared Read Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0,
+                              "Plans": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "Node Type": "Memoize",
+                      "Parent Relationship": "Inner",
+                      "Actual Rows": 1,
+                      "Actual Loops": 900,
+                      "Shared Hit Blocks": 4,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Index Only Scan",
+                          "Parent Relationship": "Outer",
+                          "Scan Direction": "Forward",
+                          "Relation Name": "regions",
+                          "Index Name": "regions_pkey",
+                          "Actual Rows": 1,
+                          "Actual Loops": 3,
+                          "Shared Hit Blocks": 4,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "planning_ms": 0.006,
+        "execution_ms": 2.246
+      },
+      "custom": {
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 900,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 241,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Actual Rows": 900,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 241,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Hash Join",
+                  "Parent Relationship": "Outer",
+                  "Join Type": "Left",
+                  "Actual Rows": 900,
+                  "Actual Loops": 1,
+                  "Shared Hit Blocks": 241,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Hash Join",
+                      "Parent Relationship": "Outer",
+                      "Join Type": "Inner",
+                      "Actual Rows": 900,
+                      "Actual Loops": 1,
+                      "Shared Hit Blocks": 240,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Hash Join",
+                          "Parent Relationship": "Outer",
+                          "Join Type": "Inner",
+                          "Actual Rows": 900,
+                          "Actual Loops": 1,
+                          "Shared Hit Blocks": 239,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": [
+                            {
+                              "Node Type": "Seq Scan",
+                              "Parent Relationship": "Outer",
+                              "Relation Name": "order_lines",
+                              "Actual Rows": 19800,
+                              "Actual Loops": 1,
+                              "Shared Hit Blocks": 127,
+                              "Shared Read Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0,
+                              "Plans": []
+                            },
+                            {
+                              "Node Type": "Hash",
+                              "Parent Relationship": "Inner",
+                              "Actual Rows": 450,
+                              "Actual Loops": 1,
+                              "Shared Hit Blocks": 112,
+                              "Shared Read Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Hash Join",
+                                  "Parent Relationship": "Outer",
+                                  "Join Type": "Inner",
+                                  "Actual Rows": 450,
+                                  "Actual Loops": 1,
+                                  "Shared Hit Blocks": 112,
+                                  "Shared Read Blocks": 0,
+                                  "Temp Read Blocks": 0,
+                                  "Temp Written Blocks": 0,
+                                  "Plans": [
+                                    {
+                                      "Node Type": "Hash Join",
+                                      "Parent Relationship": "Outer",
+                                      "Join Type": "Right",
+                                      "Actual Rows": 450,
+                                      "Actual Loops": 1,
+                                      "Shared Hit Blocks": 111,
+                                      "Shared Read Blocks": 0,
+                                      "Temp Read Blocks": 0,
+                                      "Temp Written Blocks": 0,
+                                      "Plans": [
+                                        {
+                                          "Node Type": "Seq Scan",
+                                          "Parent Relationship": "Outer",
+                                          "Relation Name": "payments",
+                                          "Actual Rows": 20000,
+                                          "Actual Loops": 1,
+                                          "Shared Hit Blocks": 107,
+                                          "Shared Read Blocks": 0,
+                                          "Temp Read Blocks": 0,
+                                          "Temp Written Blocks": 0,
+                                          "Plans": []
+                                        },
+                                        {
+                                          "Node Type": "Hash",
+                                          "Parent Relationship": "Inner",
+                                          "Actual Rows": 250,
+                                          "Actual Loops": 1,
+                                          "Shared Hit Blocks": 4,
+                                          "Shared Read Blocks": 0,
+                                          "Temp Read Blocks": 0,
+                                          "Temp Written Blocks": 0,
+                                          "Plans": [
+                                            {
+                                              "Node Type": "Index Scan",
+                                              "Parent Relationship": "Outer",
+                                              "Scan Direction": "Forward",
+                                              "Relation Name": "orders",
+                                              "Index Name": "orders_pkey",
+                                              "Actual Rows": 250,
+                                              "Actual Loops": 1,
+                                              "Shared Hit Blocks": 4,
+                                              "Shared Read Blocks": 0,
+                                              "Temp Read Blocks": 0,
+                                              "Temp Written Blocks": 0,
+                                              "Plans": []
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "Node Type": "Hash",
+                                      "Parent Relationship": "Inner",
+                                      "Actual Rows": 109,
+                                      "Actual Loops": 1,
+                                      "Shared Hit Blocks": 1,
+                                      "Shared Read Blocks": 0,
+                                      "Temp Read Blocks": 0,
+                                      "Temp Written Blocks": 0,
+                                      "Plans": [
+                                        {
+                                          "Node Type": "Seq Scan",
+                                          "Parent Relationship": "Outer",
+                                          "Relation Name": "customers",
+                                          "Actual Rows": 109,
+                                          "Actual Loops": 1,
+                                          "Shared Hit Blocks": 1,
+                                          "Shared Read Blocks": 0,
+                                          "Temp Read Blocks": 0,
+                                          "Temp Written Blocks": 0,
+                                          "Plans": []
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "Node Type": "Hash",
+                          "Parent Relationship": "Inner",
+                          "Actual Rows": 6,
+                          "Actual Loops": 1,
+                          "Shared Hit Blocks": 1,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": [
+                            {
+                              "Node Type": "Seq Scan",
+                              "Parent Relationship": "Outer",
+                              "Relation Name": "products",
+                              "Actual Rows": 6,
+                              "Actual Loops": 1,
+                              "Shared Hit Blocks": 1,
+                              "Shared Read Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0,
+                              "Plans": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "Node Type": "Hash",
+                      "Parent Relationship": "Inner",
+                      "Actual Rows": 2,
+                      "Actual Loops": 1,
+                      "Shared Hit Blocks": 1,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Seq Scan",
+                          "Parent Relationship": "Outer",
+                          "Relation Name": "regions",
+                          "Actual Rows": 2,
+                          "Actual Loops": 1,
+                          "Shared Hit Blocks": 1,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "planning_ms": 0.821,
+        "execution_ms": 3.271
+      }
+    },
+    "R32": {
+      "generic": {
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 500,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 30047,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Only Scan",
+              "Parent Relationship": "Outer",
+              "Scan Direction": "Forward",
+              "Relation Name": "orders",
+              "Index Name": "orders_pkey",
+              "Actual Rows": 500,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 30047,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Aggregate",
+                  "Parent Relationship": "SubPlan",
+                  "Strategy": "Plain",
+                  "Actual Rows": 1,
+                  "Actual Loops": 10000,
+                  "Shared Hit Blocks": 29963,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Scan Direction": "Forward",
+                      "Relation Name": "order_lines",
+                      "Index Name": "order_lines_pkey",
+                      "Actual Rows": 2,
+                      "Actual Loops": 10000,
+                      "Shared Hit Blocks": 29963,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "planning_ms": 0.005,
+        "execution_ms": 12.732
+      },
+      "custom": {
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 500,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 30047,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Only Scan",
+              "Parent Relationship": "Outer",
+              "Scan Direction": "Forward",
+              "Relation Name": "orders",
+              "Index Name": "orders_pkey",
+              "Actual Rows": 500,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 30047,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Aggregate",
+                  "Parent Relationship": "SubPlan",
+                  "Strategy": "Plain",
+                  "Actual Rows": 1,
+                  "Actual Loops": 10000,
+                  "Shared Hit Blocks": 29963,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Scan Direction": "Forward",
+                      "Relation Name": "order_lines",
+                      "Index Name": "order_lines_pkey",
+                      "Actual Rows": 2,
+                      "Actual Loops": 10000,
+                      "Shared Hit Blocks": 29963,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "planning_ms": 0.126,
+        "execution_ms": 12.715
+      }
+    },
+    "R34": {
+      "generic": {
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 1000,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 3010,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Only Scan",
+              "Parent Relationship": "Outer",
+              "Scan Direction": "Forward",
+              "Relation Name": "orders",
+              "Index Name": "orders_pkey",
+              "Actual Rows": 1000,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 3010,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Aggregate",
+                  "Parent Relationship": "SubPlan",
+                  "Strategy": "Plain",
+                  "Actual Rows": 1,
+                  "Actual Loops": 1000,
+                  "Shared Hit Blocks": 3000,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Scan Direction": "Forward",
+                      "Relation Name": "shipments",
+                      "Index Name": "shipments_order_id",
+                      "Actual Rows": 1,
+                      "Actual Loops": 1000,
+                      "Shared Hit Blocks": 3000,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "planning_ms": 0.005,
+        "execution_ms": 1.434
+      },
+      "custom": {
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 1000,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 3010,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Only Scan",
+              "Parent Relationship": "Outer",
+              "Scan Direction": "Forward",
+              "Relation Name": "orders",
+              "Index Name": "orders_pkey",
+              "Actual Rows": 1000,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 3010,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Aggregate",
+                  "Parent Relationship": "SubPlan",
+                  "Strategy": "Plain",
+                  "Actual Rows": 1,
+                  "Actual Loops": 1000,
+                  "Shared Hit Blocks": 3000,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Scan Direction": "Forward",
+                      "Relation Name": "shipments",
+                      "Index Name": "shipments_order_id",
+                      "Actual Rows": 1,
+                      "Actual Loops": 1000,
+                      "Shared Hit Blocks": 3000,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "planning_ms": 0.12,
+        "execution_ms": 1.199
+      }
+    }
+  },
+  "orders": 10000,
+  "validated_cache_hits": 4,
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "sessions_after": 0,
+  "rust": "catalog_lab::scoped::postgres_format_five",
+  "sha256": {
+    "runner": "914a8000c69b0336de2dc31488be6566273c8d3a6e509f8791d13a48f86802aa",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "ddl": "8ea746e10405149f13feb7adf678b0d71b5089cbc131856814974671f42680cf",
+    "cases": "eaf0f7be3fe91a937642fa6d3932ecc61c15cbff1dbeb1f3905d2d9a81e9b598",
+    "rust": "bcde39130e312385c479197dbd35bb9128bc0535b00bef13d53afcb614dcf297",
+    "common": "3bea9754c3d0aacf10cdac18a68c1b6d17ea070012a62921651230c761eaa80f",
+    "catalog": "b2388ee20327d9ae74af1f2f77842719193b5a9e99e566bdbfd00beb7a1abe98",
+    "diagnostics": "80aac79c23c43049e09803ff6b50b7ab27d024fa59f369e4b3a12a1e00d0aa6c",
+    "scale": "7ae1d78b1bfc3acf0a609803821f37675d9d8159a2c3467beefad1de684230ce",
+    "legacy": "283ba3ec38fec43f4390f8f24ad1d6a2b80ddf98788cde2956e78ef01c5e8087",
+    "scoped": "22d145604d6ab942b8962bc4ff3730944457b16d1305a52c7baea8da2abaa7a5"
+  }
+}

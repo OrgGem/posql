@@ -6,7 +6,7 @@
 
 ## v0.12 · CHG-012
 
-**Dự thảo cho [G9.5](g9.5.md)**, chỉ khi chọn format 5. Hợp đồng đang chạy của format 4 vẫn là [v0.11](#v011--chg-011). [Quyết định đề xuất](decisions/0011-g95.md) · [Điểm bàn giao](coordination.md#chg-012) · [Đối chiếu metadata và slot](g9.5/acceptance.md#metadata-và-tham-số).
+**Đã kiểm trong [lab G9.5](g9.5/results.md)**, chỉ khi chọn format 5. Hợp đồng đang chạy của format 4 vẫn là [v0.11](#v011--chg-011). [Quyết định](decisions/0011-g95.md) · [Điểm bàn giao](coordination.md#chg-012) · [Đối chiếu metadata và slot](g9.5/acceptance.md#metadata-và-tham-số).
 
 | Biên | Điều kiện trước khi ghép |
 |---|---|

@@ -1,0 +1,228 @@
+{
+  "quick0": {
+    "profile": "g95:quick",
+    "stage": 0,
+    "runs": 9,
+    "attempts": 1,
+    "elapsed_wall_s": 45,
+    "budget_s": 27,
+    "status": {
+      "diagnostic": 9
+    },
+    "queries": 4130
+  },
+  "reg0": {
+    "profile": "g95:regression",
+    "stage": 0,
+    "runs": 54,
+    "attempts": 1,
+    "elapsed_wall_s": 587,
+    "budget_s": 540,
+    "status": {
+      "inconclusive": 1,
+      "initial": 6,
+      "calibrated": 1
+    },
+    "queries": 441730
+  },
+  "quick1": {
+    "profile": "g95:quick",
+    "stage": 1,
+    "runs": 12,
+    "attempts": 1,
+    "elapsed_wall_s": 60,
+    "budget_s": 36,
+    "status": {
+      "diagnostic": 12
+    },
+    "queries": 5363
+  },
+  "reg1": {
+    "profile": "g95:regression",
+    "stage": 1,
+    "runs": 80,
+    "attempts": 1,
+    "elapsed_wall_s": 858,
+    "budget_s": 800,
+    "status": {
+      "inconclusive": 4,
+      "calibrated": 3,
+      "initial": 2,
+      "stable": 3
+    },
+    "queries": 534276
+  },
+  "quick2": {
+    "profile": "g95:quick",
+    "stage": 2,
+    "runs": 15,
+    "attempts": 1,
+    "elapsed_wall_s": 71,
+    "budget_s": 45,
+    "status": {
+      "diagnostic": 15
+    },
+    "queries": 6167
+  },
+  "reg2": {
+    "profile": "g95:regression",
+    "stage": 2,
+    "runs": 106,
+    "attempts": 1,
+    "elapsed_wall_s": 1131,
+    "budget_s": 1060,
+    "status": {
+      "inconclusive": 10,
+      "calibrated": 2,
+      "stable": 2,
+      "initial": 2
+    },
+    "queries": 573845
+  },
+  "quick3": {
+    "profile": "g95:quick",
+    "stage": 3,
+    "runs": 17,
+    "attempts": 1,
+    "elapsed_wall_s": 80,
+    "budget_s": 51,
+    "status": {
+      "diagnostic": 17
+    },
+    "queries": 6932
+  },
+  "reg3": {
+    "profile": "g95:regression",
+    "stage": 3,
+    "runs": 132,
+    "attempts": 1,
+    "elapsed_wall_s": 1421,
+    "budget_s": 1320,
+    "status": {
+      "inconclusive": 15,
+      "initial": 2,
+      "calibrated": 2,
+      "stable": 1
+    },
+    "queries": 620240
+  },
+  "quick4": {
+    "profile": "g95:quick",
+    "stage": 4,
+    "runs": 20,
+    "attempts": 1,
+    "elapsed_wall_s": 91,
+    "budget_s": 60,
+    "status": {
+      "diagnostic": 20
+    },
+    "queries": 8506
+  },
+  "reg4": {
+    "profile": "g95:regression",
+    "stage": 4,
+    "runs": 158,
+    "attempts": 1,
+    "elapsed_wall_s": 1680,
+    "budget_s": 1580,
+    "status": {
+      "calibrated": 6,
+      "stable": 6,
+      "warning": 1,
+      "inconclusive": 7,
+      "initial": 4
+    },
+    "queries": 853505
+  },
+  "quick5": {
+    "profile": "g95:quick",
+    "stage": 5,
+    "runs": 20,
+    "attempts": 1,
+    "elapsed_wall_s": 87,
+    "budget_s": 60,
+    "status": {
+      "diagnostic": 20
+    },
+    "queries": 8359
+  },
+  "reg5": {
+    "profile": "g95:regression",
+    "stage": 5,
+    "runs": 158,
+    "attempts": 2,
+    "elapsed_wall_s": 1810,
+    "budget_s": 1580,
+    "status": {
+      "inconclusive": 8,
+      "calibrated": 7,
+      "stable": 9
+    },
+    "queries": 810022
+  },
+  "quick6": {
+    "profile": "g95:quick",
+    "stage": 6,
+    "runs": 20,
+    "attempts": 1,
+    "elapsed_wall_s": 89,
+    "budget_s": 60,
+    "status": {
+      "diagnostic": 20
+    },
+    "queries": 8597
+  },
+  "reg6": {
+    "profile": "g95:regression",
+    "stage": 6,
+    "runs": 158,
+    "attempts": 1,
+    "elapsed_wall_s": 1681,
+    "budget_s": 1580,
+    "status": {
+      "inconclusive": 14,
+      "calibrated": 4,
+      "stable": 6
+    },
+    "queries": 883718
+  },
+  "control0": {
+    "profile": "g95:control",
+    "stage": 0,
+    "runs": 27,
+    "attempts": 1,
+    "elapsed_wall_s": 1056,
+    "budget_s": 945,
+    "status": {
+      "inconclusive": 4
+    },
+    "queries": 1171025
+  },
+  "control6": {
+    "profile": "g95:control",
+    "stage": 6,
+    "runs": 27,
+    "attempts": 1,
+    "elapsed_wall_s": 1056,
+    "budget_s": 945,
+    "status": {
+      "calibrated": 1,
+      "stable": 3
+    },
+    "queries": 1204887
+  },
+  "full6": {
+    "profile": "g95:full",
+    "stage": 6,
+    "runs": 476,
+    "attempts": 1,
+    "elapsed_wall_s": 9858,
+    "budget_s": 9520,
+    "status": {
+      "inconclusive": 13,
+      "calibrated": 24,
+      "stable": 35
+    },
+    "queries": 4500322
+  }
+}

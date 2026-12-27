@@ -27,15 +27,19 @@
 | A92.4 · Ngày 9–11 | Đã kiểm Rust và bản ghép | B kiểm bản mới, C xác nhận COMMIT | Nạp lại, rút phiên cũ và giao D lịch kiểm tranh chấp | SIGHUP, ATTENTION, SIGTERM |
 | A93.1–A93.4 | Đã kiểm Rust và STREAM-93 trong lab | D giao kiểu và mẫu RPC, B giao schema, C giao hàng và lỗi | [Bind, byte TDS và vòng đời phiên](#bàn-giao-g93) | R01–R14 và các nhóm kiểm riêng |
 | A94.1–A94.5 | Đã kiểm Rust, RPC và TLS trong lab | D giao core, B giao cột, C giao dạng lỗi | [TDS, RPC, metadata và phiên](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
-| A95.1–A95.5 | Kiểm chức năng trên `4ae74f6`, bàn giao số đo cho D | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
+| A95.1–A95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.5
 
+**[Chức năng S6 đạt trong lab](../g9.5/results.md) tại `g95/integration@7aa2d04`.** Nhánh `g95/a-tds@2510ca1`. A đã kiểm 112 RPC gồm 96 lượt R27–R34 và 16 lượt CTE trên bản quan sát. Bản Release qua TLS trả đủ 18 lượt đọc với 4.670 hàng. Cả năm ca lỗi đều trả 50002 và đóng phiên lỗi. Đã kiểm hủy CTE, nạp lại và rút phiên trước khi quay về G9.4.
+
+**[BENCH-95 chưa nghiệm thu](../g9.5/comparisons.md).** A nhận từ D các cặp cần điều tra, đối chiếu thời gian tới hàng đầu của Dapper và Tedious với thời gian chờ hàng và ghi TLS. Phối hợp C kiểm dọn phiên khi hủy. Giữ chẩn đoán tách khỏi lượt chấm. Tiếp tục hoãn 207 đường PERF-08. Staging mở 0/11.
+
 [Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95).
 
-**Nhánh `g95/a-tds`** từ kế hoạch `7ad398f`. Đã ghép core `e4ff764`, catalog `81b3856`, compiler `2b2b0ae`, adapter `3f24b87` và ứng dụng thử `11bf230`. A kiểm riêng tại `4ae74f6` bằng bản debug, PG 17.12 và TLS hai chặng trên loopback. D xác minh lại trên bản ghép và chốt [BENCH-95](../g9.5/performance.md) riêng. PERF-08 vẫn hoãn 207 đường. Staging mở 0/11.
+**Kiểm riêng trước khi ghép.** A dùng bản debug `4ae74f6`, PG 17.12 và TLS hai chặng trên loopback.
 
 | Phần việc | Kết quả và điều kiện bàn giao |
 |---|---|

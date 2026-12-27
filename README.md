@@ -2,13 +2,15 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
-**[Kế hoạch G9.5 · Truy vấn lồng bằng Rust](docs/g9.5.md)** trên nền [năm nhánh G9.4 đã push](docs/status.md#đồng-bộ-review-g94). Mục tiêu tiếp theo là 420 ca trên ba client, thêm 16 ca CTE độc lập và thử mở rộng catalog bằng cấu hình. [Kiểm tra đầu vào](docs/g9.5/acceptance.md) · [Kế hoạch đo từ S0](docs/g9.5/performance.md) · [Sổ nhánh](docs/status.md#đồng-bộ-review-g95).
+**[G9.5 · Đọc qua TDS bằng Rust](docs/g9.5/results.md)**. EF Core LINQ, Dapper và Tedious đạt 420/420 biến thể trên bảy bảng. Dapper và Tedious chạy thêm 16/16 ca CTE. Lab đã kiểm mở rộng catalog bằng TOML và quay lui về G9.4. [BENCH-95 còn mở, 44/61 ô ổn định](docs/g9.5/comparisons.md) · [Cách kiểm lại](docs/g9.5/runbook.md) · [Nhánh và review](docs/status.md#đồng-bộ-review-g95).
 
 **[G9.4 · Đọc hóa đơn qua TDS bằng Rust](docs/g9.4/results.md)** đã kiểm **324/324 biến thể** trên sáu bảng với EF Core LINQ, Dapper và Tedious. Format 4 hỗ trợ JOIN gồm cả tự nối, nhóm, HAVING, DISTINCT và các phép tập hợp có giới hạn. Xem [cách chạy](docs/g9.4/runbook.md), [BENCH-94](docs/performance/README.md), [nhánh và review](docs/status.md#đồng-bộ-review-g94) và [bàn giao](docs/status.md#bàn-giao-g94). Gateway vẫn chỉ đọc trong lab. Hoãn 207 đường PERF-08, staging mở 0/11.
 
 **[G9.3 · Đọc dữ liệu có kiểu bằng Rust](docs/g9.3/results.md).** PoSQL nhận TDS qua TLS, phân giải T-SQL theo catalog rồi gửi SQL đã tham số hóa tới PostgreSQL. Trong lab, EF Core LINQ, Dapper và Tedious đọc đúng **180/180 biến thể** trên Customers, Regions và Products. Mỗi client chạy 14 nghiệp vụ từ tra cứu và phân trang đến lọc khoảng ngày, so giá và tính giá trị mặc định cho cột NULL.
 
-Chọn `POSQL_SQL_PROFILE=catalog-v1` và trỏ `POSQL_CATALOG_FILE` tới [TOML format 3](crates/posql-catalog/src/lab-v3.toml) sau khi kiểm quyền và ràng buộc. Xem [cách chạy và quay lui](docs/g9.3/runbook.md), [các lệnh LINQ](docs/g9.3/linq.md), [kiến trúc](docs/architecture.md), [bằng chứng](docs/g9.3/acceptance.md) và [bàn giao A–D](docs/status.md#bàn-giao-g93).
+Với G9.5, chọn `POSQL_SQL_PROFILE=catalog-v1` và trỏ `POSQL_CATALOG_FILE` tới [TOML format 5](crates/posql-catalog/src/lab-v5.toml) trên schema lab phù hợp. [Hướng dẫn G9.5](docs/g9.5/runbook.md) ghi cách kiểm quyền, thêm bảng và quay lui.
+
+Với G9.3, dùng [TOML format 3](crates/posql-catalog/src/lab-v3.toml) sau khi kiểm quyền và ràng buộc. Xem [cách chạy và quay lui](docs/g9.3/runbook.md), [các lệnh LINQ](docs/g9.3/linq.md), [kiến trúc](docs/architecture.md), [bằng chứng](docs/g9.3/acceptance.md) và [bàn giao A–D](docs/status.md#bàn-giao-g93).
 
 **Trước khi sử dụng với ứng dụng** hãy kiểm tra quy tắc so chuỗi. Catalog mẫu phân biệt hoa thường, dấu và cách mã hóa Unicode, chỉ bỏ dấu cách U+0020 cuối chuỗi khi so bằng. Nếu ứng dụng đang dùng collation không phân biệt hoa thường của SQL Server, kết quả có thể khác. Chỉ bật `text_ops = "eq_cs_as_space"` cho cột đã xác nhận quy tắc này.
 

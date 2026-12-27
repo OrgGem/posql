@@ -24,14 +24,19 @@
 | B92.1–B92.4 | Đã kiểm hai crate Rust và bản ghép | [ADR 0008](../decisions/0008-g92.md), hợp đồng Rust của D và mẫu truy vấn do client sinh | Bind có kiểu, so sánh chuỗi theo chính sách, COUNT, JOIN và kiểm thay đổi catalog | [R01–R06 và nạp nóng](../g9.2/acceptance.md) |
 | B93.1–B93.4 | Đã kiểm hai crate Rust | [ADR 0009](../decisions/0009-g93.md), kiểu của D và bind của A | Catalog format 3, cây biểu thức, SQL và nguồn cột | [R01–R14, MAP-93, EXPR-93, LIMIT-93](../g9.3/acceptance.md) |
 | B94.1–B94.5 | Đã kiểm hai crate Rust tại `b97d787` | [ADR 0010](../decisions/0010-g94.md), core của D, bind của A | [Catalog, phân giải và phát SQL](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
-| B95.1–B95.5 | Đã kiểm hai crate Rust tại `43c0ed3` | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
+| B95.1–B95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.5
 
+**[Chức năng S6 đạt trong lab](../g9.5/results.md) tại `g95/integration@7aa2d04`.** Nhánh `g95/b-compiler@6b69389`. Format 5 đạt 420/420 ca đọc và 16/16 lần CTE. Cùng binary đọc được 396 ca với sáu bảng trước khi thêm Shipments bằng cấu hình. Trên format 4 đã thêm bảng, cả 96 ca mới và 16 lần CTE đều bị từ chối với 50001.
+
+**[BENCH-95 chưa nghiệm thu](../g9.5/comparisons.md).** B giữ các ca kiểm phạm vi tên, NULL trong NOT IN và thứ tự bind. Khi D báo mã chậm, B đo riêng thời gian phân giải và phát SQL, chuyển câu SQL lab cùng kiểu bind cho C đối chiếu kế hoạch PostgreSQL. Tiếp tục hoãn 207 đường PERF-08. Staging mở 0/11.
+
 [Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95).
-**26-12-2026 · Nhánh `g95/b-compiler`.** Nền `plan/g9.5@7ad398f`, giao diện [CHG-012](../coordination.md#chg-012) do D bàn giao tại `e4ff764`. Các kiểm tra dưới đây thuộc hai crate Rust của B. D xác nhận riêng [ma trận 420 ca và 16 lần CTE](../g9.5/acceptance.md), PostgreSQL, TDS, image và [BENCH-95](../g9.5/performance.md) trên bản ghép.
+
+**Kiểm riêng trước khi ghép.** B dùng giao diện [CHG-012](../coordination.md#chg-012) tại `e4ff764` cho hai crate Rust.
 
 | Mã việc và commit | Kết quả tại B | Đầu ra cho các luồng |
 |---|---|---|
@@ -48,8 +53,6 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 **Kiểm tại `43c0ed3`.** Đạt 14 test catalog và 105 test compiler ở cả cấu hình mặc định và `--all-features`. Đạt `cargo fmt --check` và Clippy với `--all-features --all-targets -- -D warnings` cho hai crate. [Định danh chuẩn](../../crates/posql-catalog/src/tests.rs) khóa digest v5 `771ec7e6aed3c6c7034fd2df89c2977db7d305a100487155fd0f914f71af0184` cùng bốn digest cũ. Một phép đo cũ `tests::measure_compile` được đánh dấu ignored, D chạy riêng trong hồi quy.
 
 **Đối chứng compiler.** [Preflight](../g9.5/acceptance.md#kiểm-tra-trước-khi-viết-gateway) đọc đủ 10 câu và từ chối 10/10 trên v4 có thêm bảng 70. Với v5, bật chẩn đoán trên bản dev, đọc trực tiếp [R27–R34](../g9.5/linq.md) và [T1/T2](../g9.5/cte.sql), mỗi câu một lần với `@n=104`. Đã nhận 10/10 sự kiện và kiểm hình dạng cây. Theo thứ tự này, số nút sau chuẩn hóa là `11, 11, 9, 17, 10, 10, 11, 11, 10, 13`. Các slot đều int4. Test `emitted_pg_is_stable_for_each_bench95_shape` so từng byte SQL sinh cho R30, R34 và T2 khi đổi alias hoặc giá trị bind. Dùng các con số này để kiểm cấu trúc trước đo. Chỉ đánh giá tốc độ bằng lượt Release độc lập của D.
-
-**Tích hợp.** Theo dõi [bản ghép](../status.md#đồng-bộ-review-g95), chỉ đọc `review/g95/b-compiler`. Tiếp tục hoãn 207 đường PERF-08 và giữ staging mở.
 
 ## Bàn giao G9.4
 

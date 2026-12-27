@@ -1,0 +1,110 @@
+{
+  "S0": {
+    "revision": "d7f0b54cba9c6f2236a72b19d65032bf243f6a2b",
+    "binary": "278c6d7ccc3a7bcb0ec42bf584bc49ee39981dd07d6ec78f7c8fd706401b47e0",
+    "development_checkout": "11bf230d5f66cb72b56bb5d1008fe9fd4c6c2486",
+    "dirty": false,
+    "started": "2026-12-26T19:34:10.616425+00:00",
+    "finished": "2026-12-26T19:34:45.572880+00:00",
+    "observations": 324,
+    "cte": 0,
+    "client_reads": {
+      "linq": 108,
+      "dapper": 108,
+      "tedious": 108
+    },
+    "original_sha256": "5c6b2df18dcac275723e5968334b58823eedd2327694fcd361c68dee91a39685",
+    "frozen_replay": "stage0.json"
+  },
+  "S1": {
+    "revision": "c71afb059a19e460711a3c361f55fa54987eb38d",
+    "binary": "6d8a4d5c429b36c6ceea0309e39679e5d24ce906643ea6cabee86a8279d179ab",
+    "development_checkout": "c71afb059a19e460711a3c361f55fa54987eb38d",
+    "dirty": false,
+    "started": "2026-12-26T20:06:06.580804+00:00",
+    "finished": "2026-12-26T20:06:42.250086+00:00",
+    "observations": 372,
+    "cte": 0,
+    "client_reads": {
+      "linq": 124,
+      "dapper": 124,
+      "tedious": 124
+    },
+    "original_sha256": "823715eb4d9dea843e902be935e62f8cc64a655d775e48bd4b66f25f030ca126",
+    "frozen_replay": "stage1.json"
+  },
+  "S2": {
+    "revision": "f891d2d6a894560b8738eab32362cc492ad64ea0",
+    "binary": "4fedc44180f9a4599537d9d65e4b80dd930124e8dfbd8e1db76f0f5ece4cba0b",
+    "development_checkout": "f891d2d6a894560b8738eab32362cc492ad64ea0",
+    "dirty": false,
+    "started": "2026-12-26T20:09:58.443582+00:00",
+    "finished": "2026-12-26T20:10:29.917733+00:00",
+    "observations": 396,
+    "cte": 0,
+    "client_reads": {
+      "linq": 132,
+      "dapper": 132,
+      "tedious": 132
+    },
+    "original_sha256": "ba1c9ecada9f20cfd7a0e6e3065b6ee507499e3cf84b3b824f4ffec70690d70f",
+    "frozen_replay": "stage2.json"
+  },
+  "S3": {
+    "revision": "0f260f836c0eaa085b7201a9413476083531c664",
+    "binary": "4be01326f6023f1cbb7e2a964077e4c860f7155ce38aafa5db3601c464720c31",
+    "development_checkout": "0f260f836c0eaa085b7201a9413476083531c664",
+    "dirty": false,
+    "started": "2026-12-26T20:11:03.577156+00:00",
+    "finished": "2026-12-26T20:11:40.508232+00:00",
+    "observations": 396,
+    "cte": 16,
+    "client_reads": {
+      "linq": 132,
+      "dapper": 132,
+      "tedious": 132
+    },
+    "original_sha256": "f59979a81eabf2d95f3a7c0491907f8277962f7aaf72c43e201c71691082ab5e",
+    "frozen_replay": "stage3.json"
+  },
+  "S4": {
+    "revision": "b20ae0d2848c57544818a41cec8c6f9590410bbf",
+    "binary": "4be01326f6023f1cbb7e2a964077e4c860f7155ce38aafa5db3601c464720c31",
+    "development_checkout": "b20ae0d2848c57544818a41cec8c6f9590410bbf",
+    "dirty": false,
+    "started": "2026-12-26T20:11:53.520074+00:00",
+    "finished": "2026-12-26T20:12:27.690424+00:00",
+    "observations": 420,
+    "cte": 16,
+    "client_reads": {
+      "linq": 140,
+      "dapper": 140,
+      "tedious": 140
+    },
+    "original_sha256": "7b3905803bb2fc7c73995517f5a92b86269f7e1f0f3094429416317836232fe8",
+    "frozen_replay": "stage4.json"
+  },
+  "S5": {
+    "revision": "616001972c83d9728fd3189f5a12a251cfcc56a0",
+    "binary": "33f469cddbcce3fa9c9e24ece900e3b89da334f90e4314ed2550d22a50bd2661",
+    "development_checkout": "616001972c83d9728fd3189f5a12a251cfcc56a0",
+    "dirty": false,
+    "started": "2026-12-26T21:45:27.411632+00:00",
+    "finished": "2026-12-26T21:46:06.397208+00:00",
+    "observations": 420,
+    "cte": 16,
+    "client_reads": {
+      "linq": 140,
+      "dapper": 140,
+      "tedious": 140
+    },
+    "original_sha256": "e1950a2807f2270f04049f377d062433c87861a95bcb9ce996c513eef5e40fef",
+    "frozen_replay": "stage5.json"
+  },
+  "S6": {
+    "revision": "7aa2d043d799a3e57eb1d04296e0291c6c6b6cc7",
+    "binary": "33f469cddbcce3fa9c9e24ece900e3b89da334f90e4314ed2550d22a50bd2661",
+    "observations": 420,
+    "cte": 16
+  }
+}

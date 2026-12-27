@@ -1,0 +1,6377 @@
+{
+  "scored": false,
+  "started_utc": "2026-12-26T22:41:54+00:00",
+  "sha256": {
+    "baseline": "1bf8b601437c78c6f7989c01ab84e6e2b6ec04c267871a0bf8da99fa43cdb501",
+    "candidate": "33f469cddbcce3fa9c9e24ece900e3b89da334f90e4314ed2550d22a50bd2661",
+    "client": "925e7060c27c18ec519bcde939d882a9da4b74330458b7603da607d3cdb324c5"
+  },
+  "warmup_s": 8,
+  "duration_s": 15,
+  "revision": "7aa2d043d799a3e57eb1d04296e0291c6c6b6cc7",
+  "trials": [
+    {
+      "gateway": "baseline",
+      "case": "pages",
+      "clients": 1,
+      "rows": 1000,
+      "n": 1620,
+      "elapsed_us": 15007449,
+      "cgroup": {
+        "usage_usec": 25138219,
+        "nr_periods": 150,
+        "nr_throttled": 0,
+        "throttled_usec": 0
+      },
+      "stages": {
+        "compile": {
+          "n": 6480,
+          "compile_us": {
+            "p50": 46,
+            "p95": 63,
+            "p99": 104
+          },
+          "decode_us": {
+            "p50": 3,
+            "p95": 4,
+            "p99": 5
+          }
+        },
+        "pg_1000": {
+          "n": 3240,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 172,
+            "p95": 270,
+            "p99": 403
+          },
+          "channel_wait_us": {
+            "p50": 1063,
+            "p95": 1392,
+            "p99": 1526
+          },
+          "commit_us": {
+            "p50": 259,
+            "p95": 386,
+            "p99": 618
+          },
+          "decode_us": {
+            "p50": 168,
+            "p95": 218,
+            "p99": 274
+          },
+          "first_row_us": {
+            "p50": 1002,
+            "p95": 1332,
+            "p99": 1603
+          },
+          "lock_us": {
+            "p50": 234,
+            "p95": 427,
+            "p99": 532
+          },
+          "prepare_us": {
+            "p50": 212,
+            "p95": 304,
+            "p99": 434
+          },
+          "read_us": {
+            "p50": 1903,
+            "p95": 2345,
+            "p99": 2585
+          },
+          "stream_wait_us": {
+            "p50": 561,
+            "p95": 799,
+            "p99": 973
+          },
+          "total_us": {
+            "p50": 2807,
+            "p95": 3359,
+            "p99": 3796
+          }
+        },
+        "tds_1000": {
+          "n": 3240,
+          "bytes": {
+            "p50": 30887,
+            "p95": 33149,
+            "p99": 33149
+          },
+          "encode_us": {
+            "p50": 55,
+            "p95": 81,
+            "p99": 112
+          },
+          "first_us": {
+            "p50": 1052,
+            "p95": 1386,
+            "p99": 1656
+          },
+          "packets": {
+            "p50": 9,
+            "p95": 10,
+            "p99": 10
+          },
+          "row_wait_us": {
+            "p50": 2265,
+            "p95": 2757,
+            "p99": 3078
+          },
+          "total_us": {
+            "p50": 2856,
+            "p95": 3413,
+            "p99": 3872
+          },
+          "write_us": {
+            "p50": 154,
+            "p95": 224,
+            "p99": 276
+          }
+        },
+        "pg_501": {
+          "n": 1620,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 184,
+            "p95": 281,
+            "p99": 377
+          },
+          "channel_wait_us": {
+            "p50": 547,
+            "p95": 745,
+            "p99": 850
+          },
+          "commit_us": {
+            "p50": 261,
+            "p95": 402,
+            "p99": 589
+          },
+          "decode_us": {
+            "p50": 85,
+            "p95": 117,
+            "p99": 146
+          },
+          "first_row_us": {
+            "p50": 794,
+            "p95": 996,
+            "p99": 1250
+          },
+          "lock_us": {
+            "p50": 240,
+            "p95": 438,
+            "p99": 559
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "read_us": {
+            "p50": 1129,
+            "p95": 1419,
+            "p99": 1569
+          },
+          "stream_wait_us": {
+            "p50": 452,
+            "p95": 632,
+            "p99": 768
+          },
+          "total_us": {
+            "p50": 1842,
+            "p95": 2222,
+            "p99": 2536
+          }
+        },
+        "tds_501": {
+          "n": 1620,
+          "bytes": {
+            "p50": 16650,
+            "p95": 16650,
+            "p99": 16650
+          },
+          "encode_us": {
+            "p50": 28,
+            "p95": 44,
+            "p99": 66
+          },
+          "first_us": {
+            "p50": 838,
+            "p95": 1047,
+            "p99": 1308
+          },
+          "packets": {
+            "p50": 6,
+            "p95": 6,
+            "p99": 6
+          },
+          "row_wait_us": {
+            "p50": 1455,
+            "p95": 1794,
+            "p99": 2029
+          },
+          "total_us": {
+            "p50": 1888,
+            "p95": 2277,
+            "p99": 2579
+          },
+          "write_us": {
+            "p50": 105,
+            "p95": 175,
+            "p99": 228
+          }
+        },
+        "pg_0": {
+          "n": 1620,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 175,
+            "p95": 266,
+            "p99": 351
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 170,
+            "p95": 261,
+            "p99": 366
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_row_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "lock_us": {
+            "p50": 241,
+            "p95": 442,
+            "p99": 592
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "read_us": {
+            "p50": 251,
+            "p95": 351,
+            "p99": 504
+          },
+          "stream_wait_us": {
+            "p50": 249,
+            "p95": 350,
+            "p99": 502
+          },
+          "total_us": {
+            "p50": 862,
+            "p95": 1102,
+            "p99": 1361
+          }
+        },
+        "tds_0": {
+          "n": 1620,
+          "bytes": {
+            "p50": 77,
+            "p95": 77,
+            "p99": 77
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "packets": {
+            "p50": 1,
+            "p95": 1,
+            "p99": 1
+          },
+          "row_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "total_us": {
+            "p50": 908,
+            "p95": 1155,
+            "p99": 1406
+          },
+          "write_us": {
+            "p50": 15,
+            "p95": 44,
+            "p99": 93
+          }
+        }
+      },
+      "client": {
+        "walk": {
+          "n": 1620,
+          "p50_ms": 9.22,
+          "p95_ms": 10.521,
+          "p99_ms": 11.998
+        },
+        "page0": {
+          "n": 1620,
+          "p50_ms": 2.992,
+          "p95_ms": 3.569,
+          "p99_ms": 4.051
+        },
+        "first0": {
+          "n": 1620,
+          "p50_ms": 1.272,
+          "p95_ms": 1.716,
+          "p99_ms": 2.221
+        },
+        "page1": {
+          "n": 1620,
+          "p50_ms": 3.055,
+          "p95_ms": 3.634,
+          "p99_ms": 4.176
+        },
+        "first1": {
+          "n": 1620,
+          "p50_ms": 1.337,
+          "p95_ms": 1.805,
+          "p99_ms": 2.323
+        },
+        "page2": {
+          "n": 1620,
+          "p50_ms": 2.055,
+          "p95_ms": 2.467,
+          "p99_ms": 2.791
+        },
+        "first2": {
+          "n": 1620,
+          "p50_ms": 1.06,
+          "p95_ms": 1.606,
+          "p99_ms": 1.937
+        },
+        "page3": {
+          "n": 1620,
+          "p50_ms": 1.093,
+          "p95_ms": 1.383,
+          "p99_ms": 1.666
+        }
+      },
+      "sessions_after": 0,
+      "client_cpu_s": 6.99,
+      "gateway_cpu_s": 9.330000000000002,
+      "setup_ms": 272.5914089969592,
+      "traces": [
+        {
+          "worker": 1,
+          "walk": 1383,
+          "percentile": 50,
+          "client_us": {
+            "walk": 9220,
+            "page0": 2595,
+            "first0": 916,
+            "page1": 3477,
+            "first1": 1542,
+            "page2": 2080,
+            "first2": 1049,
+            "page3": 1064
+          },
+          "requests": [
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 1,
+                "compile_us": 22
+              },
+              "pg": {
+                "rows": 1000,
+                "total_us": 2394,
+                "begin_us": 0,
+                "lock_us": 144,
+                "catalog_us": 176,
+                "prepare_us": 156,
+                "first_row_us": 775,
+                "stream_wait_us": 481,
+                "decode_us": 176,
+                "channel_wait_us": 942,
+                "read_us": 1677,
+                "commit_us": 238
+              },
+              "tds": {
+                "rows": 1000,
+                "first_us": 798,
+                "total_us": 2466,
+                "encode_us": 49,
+                "write_us": 142,
+                "row_wait_us": 1911,
+                "packets": 9,
+                "bytes": 30887
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 49
+              },
+              "pg": {
+                "rows": 1000,
+                "total_us": 3290,
+                "begin_us": 0,
+                "lock_us": 414,
+                "catalog_us": 80,
+                "prepare_us": 212,
+                "first_row_us": 1329,
+                "stream_wait_us": 787,
+                "decode_us": 154,
+                "channel_wait_us": 1255,
+                "read_us": 2280,
+                "commit_us": 300
+              },
+              "tds": {
+                "rows": 1000,
+                "first_us": 1367,
+                "total_us": 3337,
+                "encode_us": 54,
+                "write_us": 141,
+                "row_wait_us": 2740,
+                "packets": 10,
+                "bytes": 33149
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 48
+              },
+              "pg": {
+                "rows": 501,
+                "total_us": 1892,
+                "begin_us": 0,
+                "lock_us": 226,
+                "catalog_us": 228,
+                "prepare_us": 0,
+                "first_row_us": 873,
+                "stream_wait_us": 577,
+                "decode_us": 99,
+                "channel_wait_us": 492,
+                "read_us": 1212,
+                "commit_us": 224
+              },
+              "tds": {
+                "rows": 501,
+                "first_us": 912,
+                "total_us": 1938,
+                "encode_us": 26,
+                "write_us": 90,
+                "row_wait_us": 1604,
+                "packets": 6,
+                "bytes": 16650
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 48
+              },
+              "pg": {
+                "rows": 0,
+                "total_us": 884,
+                "begin_us": 0,
+                "lock_us": 203,
+                "catalog_us": 228,
+                "prepare_us": 0,
+                "first_row_us": 0,
+                "stream_wait_us": 289,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 292,
+                "commit_us": 158
+              },
+              "tds": {
+                "rows": 0,
+                "first_us": 0,
+                "total_us": 932,
+                "encode_us": 0,
+                "write_us": 20,
+                "row_wait_us": 0,
+                "packets": 1,
+                "bytes": 77
+              }
+            }
+          ]
+        },
+        {
+          "worker": 1,
+          "walk": 1304,
+          "percentile": 95,
+          "client_us": {
+            "walk": 10521,
+            "page0": 3268,
+            "first0": 1810,
+            "page1": 3077,
+            "first1": 1481,
+            "page2": 2711,
+            "first2": 1463,
+            "page3": 1456
+          },
+          "requests": [
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 1,
+                "compile_us": 25
+              },
+              "pg": {
+                "rows": 1000,
+                "total_us": 3037,
+                "begin_us": 0,
+                "lock_us": 319,
+                "catalog_us": 182,
+                "prepare_us": 239,
+                "first_row_us": 1320,
+                "stream_wait_us": 763,
+                "decode_us": 168,
+                "channel_wait_us": 1011,
+                "read_us": 2030,
+                "commit_us": 264
+              },
+              "tds": {
+                "rows": 1000,
+                "first_us": 1349,
+                "total_us": 3077,
+                "encode_us": 57,
+                "write_us": 148,
+                "row_wait_us": 2508,
+                "packets": 9,
+                "bytes": 30887
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 57
+              },
+              "pg": {
+                "rows": 1000,
+                "total_us": 2857,
+                "begin_us": 0,
+                "lock_us": 380,
+                "catalog_us": 2,
+                "prepare_us": 264,
+                "first_row_us": 1166,
+                "stream_wait_us": 692,
+                "decode_us": 176,
+                "channel_wait_us": 972,
+                "read_us": 1930,
+                "commit_us": 278
+              },
+              "tds": {
+                "rows": 1000,
+                "first_us": 1207,
+                "total_us": 2900,
+                "encode_us": 58,
+                "write_us": 168,
+                "row_wait_us": 2296,
+                "packets": 10,
+                "bytes": 33149
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 47
+              },
+              "pg": {
+                "rows": 501,
+                "total_us": 2536,
+                "begin_us": 0,
+                "lock_us": 518,
+                "catalog_us": 2,
+                "prepare_us": 0,
+                "first_row_us": 1139,
+                "stream_wait_us": 705,
+                "decode_us": 99,
+                "channel_wait_us": 618,
+                "read_us": 1468,
+                "commit_us": 546
+              },
+              "tds": {
+                "rows": 501,
+                "first_us": 1177,
+                "total_us": 2579,
+                "encode_us": 29,
+                "write_us": 89,
+                "row_wait_us": 1884,
+                "packets": 6,
+                "bytes": 16650
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 50
+              },
+              "pg": {
+                "rows": 0,
+                "total_us": 1242,
+                "begin_us": 0,
+                "lock_us": 605,
+                "catalog_us": 2,
+                "prepare_us": 0,
+                "first_row_us": 0,
+                "stream_wait_us": 400,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 402,
+                "commit_us": 230
+              },
+              "tds": {
+                "rows": 0,
+                "first_us": 0,
+                "total_us": 1290,
+                "encode_us": 0,
+                "write_us": 26,
+                "row_wait_us": 0,
+                "packets": 1,
+                "bytes": 77
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "gateway": "candidate",
+      "case": "pages",
+      "clients": 1,
+      "rows": 1000,
+      "n": 1590,
+      "elapsed_us": 15008168,
+      "cgroup": {
+        "usage_usec": 25646332,
+        "nr_periods": 150,
+        "nr_throttled": 0,
+        "throttled_usec": 0
+      },
+      "stages": {
+        "compile": {
+          "n": 6360,
+          "compile_us": {
+            "p50": 49,
+            "p95": 69,
+            "p99": 108
+          },
+          "decode_us": {
+            "p50": 3,
+            "p95": 5,
+            "p99": 6
+          }
+        },
+        "pg_1000": {
+          "n": 3180,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 156,
+            "p95": 268,
+            "p99": 366
+          },
+          "channel_wait_us": {
+            "p50": 1165,
+            "p95": 1489,
+            "p99": 1643
+          },
+          "commit_us": {
+            "p50": 256,
+            "p95": 401,
+            "p99": 650
+          },
+          "decode_us": {
+            "p50": 168,
+            "p95": 215,
+            "p99": 273
+          },
+          "first_row_us": {
+            "p50": 975,
+            "p95": 1372,
+            "p99": 1635
+          },
+          "lock_us": {
+            "p50": 236,
+            "p95": 452,
+            "p99": 583
+          },
+          "prepare_us": {
+            "p50": 202,
+            "p95": 298,
+            "p99": 456
+          },
+          "read_us": {
+            "p50": 1992,
+            "p95": 2471,
+            "p99": 2679
+          },
+          "stream_wait_us": {
+            "p50": 557,
+            "p95": 829,
+            "p99": 987
+          },
+          "total_us": {
+            "p50": 2867,
+            "p95": 3507,
+            "p99": 3882
+          }
+        },
+        "tds_1000": {
+          "n": 3180,
+          "bytes": {
+            "p50": 30887,
+            "p95": 33149,
+            "p99": 33149
+          },
+          "encode_us": {
+            "p50": 70,
+            "p95": 97,
+            "p99": 129
+          },
+          "first_us": {
+            "p50": 1023,
+            "p95": 1419,
+            "p99": 1713
+          },
+          "packets": {
+            "p50": 9,
+            "p95": 10,
+            "p99": 10
+          },
+          "row_wait_us": {
+            "p50": 2306,
+            "p95": 2870,
+            "p99": 3175
+          },
+          "total_us": {
+            "p50": 2903,
+            "p95": 3559,
+            "p99": 3929
+          },
+          "write_us": {
+            "p50": 155,
+            "p95": 223,
+            "p99": 287
+          }
+        },
+        "pg_501": {
+          "n": 1590,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 163,
+            "p95": 278,
+            "p99": 353
+          },
+          "channel_wait_us": {
+            "p50": 607,
+            "p95": 798,
+            "p99": 875
+          },
+          "commit_us": {
+            "p50": 260,
+            "p95": 399,
+            "p99": 627
+          },
+          "decode_us": {
+            "p50": 86,
+            "p95": 117,
+            "p99": 143
+          },
+          "first_row_us": {
+            "p50": 767,
+            "p95": 1018,
+            "p99": 1363
+          },
+          "lock_us": {
+            "p50": 243,
+            "p95": 467,
+            "p99": 560
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 1,
+            "p99": 1
+          },
+          "read_us": {
+            "p50": 1182,
+            "p95": 1459,
+            "p99": 1607
+          },
+          "stream_wait_us": {
+            "p50": 444,
+            "p95": 610,
+            "p99": 803
+          },
+          "total_us": {
+            "p50": 1869,
+            "p95": 2289,
+            "p99": 2736
+          }
+        },
+        "tds_501": {
+          "n": 1590,
+          "bytes": {
+            "p50": 16650,
+            "p95": 16650,
+            "p99": 16650
+          },
+          "encode_us": {
+            "p50": 37,
+            "p95": 55,
+            "p99": 70
+          },
+          "first_us": {
+            "p50": 813,
+            "p95": 1072,
+            "p99": 1400
+          },
+          "packets": {
+            "p50": 6,
+            "p95": 6,
+            "p99": 6
+          },
+          "row_wait_us": {
+            "p50": 1491,
+            "p95": 1822,
+            "p99": 2096
+          },
+          "total_us": {
+            "p50": 1907,
+            "p95": 2327,
+            "p99": 2787
+          },
+          "write_us": {
+            "p50": 105,
+            "p95": 166,
+            "p99": 228
+          }
+        },
+        "pg_0": {
+          "n": 1590,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 161,
+            "p95": 277,
+            "p99": 366
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 158,
+            "p95": 258,
+            "p99": 376
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_row_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "lock_us": {
+            "p50": 241,
+            "p95": 457,
+            "p99": 582
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 1,
+            "p99": 1
+          },
+          "read_us": {
+            "p50": 245,
+            "p95": 352,
+            "p99": 482
+          },
+          "stream_wait_us": {
+            "p50": 243,
+            "p95": 350,
+            "p99": 479
+          },
+          "total_us": {
+            "p50": 832,
+            "p95": 1114,
+            "p99": 1520
+          }
+        },
+        "tds_0": {
+          "n": 1590,
+          "bytes": {
+            "p50": 77,
+            "p95": 77,
+            "p99": 77
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "packets": {
+            "p50": 1,
+            "p95": 1,
+            "p99": 1
+          },
+          "row_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "total_us": {
+            "p50": 864,
+            "p95": 1155,
+            "p99": 1568
+          },
+          "write_us": {
+            "p50": 15,
+            "p95": 48,
+            "p99": 94
+          }
+        }
+      },
+      "client": {
+        "walk": {
+          "n": 1590,
+          "p50_ms": 9.322,
+          "p95_ms": 10.965,
+          "p99_ms": 13.029
+        },
+        "page0": {
+          "n": 1590,
+          "p50_ms": 3.051,
+          "p95_ms": 3.737,
+          "p99_ms": 4.188
+        },
+        "first0": {
+          "n": 1590,
+          "p50_ms": 1.245,
+          "p95_ms": 1.8,
+          "p99_ms": 2.415
+        },
+        "page1": {
+          "n": 1590,
+          "p50_ms": 3.113,
+          "p95_ms": 3.81,
+          "p99_ms": 4.479
+        },
+        "first1": {
+          "n": 1590,
+          "p50_ms": 1.31,
+          "p95_ms": 1.878,
+          "p99_ms": 2.807
+        },
+        "page2": {
+          "n": 1590,
+          "p50_ms": 2.079,
+          "p95_ms": 2.528,
+          "p99_ms": 3.216
+        },
+        "first2": {
+          "n": 1590,
+          "p50_ms": 1.034,
+          "p95_ms": 1.641,
+          "p99_ms": 2.119
+        },
+        "page3": {
+          "n": 1590,
+          "p50_ms": 1.061,
+          "p95_ms": 1.388,
+          "p99_ms": 1.877
+        }
+      },
+      "sessions_after": 0,
+      "client_cpu_s": 7.369999999999999,
+      "gateway_cpu_s": 9.71,
+      "setup_ms": 246.49097300425638,
+      "traces": [
+        {
+          "worker": 1,
+          "walk": 1192,
+          "percentile": 50,
+          "client_us": {
+            "walk": 9322,
+            "page0": 3287,
+            "first0": 1390,
+            "page1": 2806,
+            "first1": 1276,
+            "page2": 1937,
+            "first2": 890,
+            "page3": 1286
+          },
+          "requests": [
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 67
+              },
+              "pg": {
+                "rows": 1000,
+                "total_us": 2873,
+                "begin_us": 0,
+                "lock_us": 257,
+                "catalog_us": 153,
+                "prepare_us": 227,
+                "first_row_us": 1109,
+                "stream_wait_us": 656,
+                "decode_us": 159,
+                "channel_wait_us": 1070,
+                "read_us": 1969,
+                "commit_us": 263
+              },
+              "tds": {
+                "rows": 1000,
+                "first_us": 1149,
+                "total_us": 2948,
+                "encode_us": 68,
+                "write_us": 168,
+                "row_wait_us": 2337,
+                "packets": 9,
+                "bytes": 30887
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 50
+              },
+              "pg": {
+                "rows": 1000,
+                "total_us": 2565,
+                "begin_us": 0,
+                "lock_us": 262,
+                "catalog_us": 177,
+                "prepare_us": 251,
+                "first_row_us": 1056,
+                "stream_wait_us": 608,
+                "decode_us": 120,
+                "channel_wait_us": 869,
+                "read_us": 1669,
+                "commit_us": 201
+              },
+              "tds": {
+                "rows": 1000,
+                "first_us": 1109,
+                "total_us": 2586,
+                "encode_us": 70,
+                "write_us": 134,
+                "row_wait_us": 2152,
+                "packets": 10,
+                "bytes": 33149
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 46
+              },
+              "pg": {
+                "rows": 501,
+                "total_us": 1771,
+                "begin_us": 0,
+                "lock_us": 194,
+                "catalog_us": 186,
+                "prepare_us": 0,
+                "first_row_us": 705,
+                "stream_wait_us": 485,
+                "decode_us": 72,
+                "channel_wait_us": 553,
+                "read_us": 1150,
+                "commit_us": 237
+              },
+              "tds": {
+                "rows": 501,
+                "first_us": 750,
+                "total_us": 1809,
+                "encode_us": 30,
+                "write_us": 117,
+                "row_wait_us": 1486,
+                "packets": 6,
+                "bytes": 16650
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 71
+              },
+              "pg": {
+                "rows": 0,
+                "total_us": 1018,
+                "begin_us": 0,
+                "lock_us": 390,
+                "catalog_us": 40,
+                "prepare_us": 1,
+                "first_row_us": 0,
+                "stream_wait_us": 245,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 248,
+                "commit_us": 336
+              },
+              "tds": {
+                "rows": 0,
+                "first_us": 0,
+                "total_us": 1053,
+                "encode_us": 0,
+                "write_us": 19,
+                "row_wait_us": 0,
+                "packets": 1,
+                "bytes": 77
+              }
+            }
+          ]
+        },
+        {
+          "worker": 1,
+          "walk": 39,
+          "percentile": 95,
+          "client_us": {
+            "walk": 10965,
+            "page0": 4188,
+            "first0": 2079,
+            "page1": 3388,
+            "first1": 1602,
+            "page2": 2282,
+            "first2": 1105,
+            "page3": 1099
+          },
+          "requests": [
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 2,
+                "compile_us": 56
+              },
+              "pg": {
+                "rows": 1000,
+                "total_us": 3882,
+                "begin_us": 0,
+                "lock_us": 1024,
+                "catalog_us": 117,
+                "prepare_us": 238,
+                "first_row_us": 1664,
+                "stream_wait_us": 473,
+                "decode_us": 250,
+                "channel_wait_us": 1360,
+                "read_us": 2179,
+                "commit_us": 320
+              },
+              "tds": {
+                "rows": 1000,
+                "first_us": 1700,
+                "total_us": 3920,
+                "encode_us": 83,
+                "write_us": 173,
+                "row_wait_us": 3216,
+                "packets": 9,
+                "bytes": 30887
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 63
+              },
+              "pg": {
+                "rows": 1000,
+                "total_us": 3065,
+                "begin_us": 0,
+                "lock_us": 326,
+                "catalog_us": 170,
+                "prepare_us": 273,
+                "first_row_us": 1142,
+                "stream_wait_us": 547,
+                "decode_us": 170,
+                "channel_wait_us": 1223,
+                "read_us": 2030,
+                "commit_us": 263
+              },
+              "tds": {
+                "rows": 1000,
+                "first_us": 1185,
+                "total_us": 3193,
+                "encode_us": 75,
+                "write_us": 195,
+                "row_wait_us": 2471,
+                "packets": 10,
+                "bytes": 33149
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 63
+              },
+              "pg": {
+                "rows": 501,
+                "total_us": 1999,
+                "begin_us": 0,
+                "lock_us": 255,
+                "catalog_us": 139,
+                "prepare_us": 0,
+                "first_row_us": 791,
+                "stream_wait_us": 488,
+                "decode_us": 95,
+                "channel_wait_us": 661,
+                "read_us": 1294,
+                "commit_us": 307
+              },
+              "tds": {
+                "rows": 501,
+                "first_us": 827,
+                "total_us": 2030,
+                "encode_us": 41,
+                "write_us": 97,
+                "row_wait_us": 1596,
+                "packets": 6,
+                "bytes": 16650
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 49
+              },
+              "pg": {
+                "rows": 0,
+                "total_us": 856,
+                "begin_us": 0,
+                "lock_us": 217,
+                "catalog_us": 144,
+                "prepare_us": 0,
+                "first_row_us": 0,
+                "stream_wait_us": 272,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 274,
+                "commit_us": 217
+              },
+              "tds": {
+                "rows": 0,
+                "first_us": 0,
+                "total_us": 886,
+                "encode_us": 0,
+                "write_us": 16,
+                "row_wait_us": 0,
+                "packets": 1,
+                "bytes": 77
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "gateway": "candidate",
+      "case": "sales",
+      "clients": 1,
+      "rows": 256,
+      "n": 605,
+      "elapsed_us": 15002251,
+      "cgroup": {
+        "usage_usec": 22476459,
+        "nr_periods": 150,
+        "nr_throttled": 0,
+        "throttled_usec": 0
+      },
+      "stages": {
+        "compile": {
+          "n": 7260,
+          "compile_us": {
+            "p50": 85,
+            "p95": 120,
+            "p99": 158
+          },
+          "decode_us": {
+            "p50": 4,
+            "p95": 5,
+            "p99": 6
+          }
+        },
+        "pg_1": {
+          "n": 605,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 223,
+            "p95": 345,
+            "p99": 407
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 268,
+            "p95": 399,
+            "p99": 571
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 1,
+            "p99": 13
+          },
+          "first_row_us": {
+            "p50": 1528,
+            "p95": 1847,
+            "p99": 2194
+          },
+          "lock_us": {
+            "p50": 224,
+            "p95": 495,
+            "p99": 587
+          },
+          "prepare_us": {
+            "p50": 235,
+            "p95": 316,
+            "p99": 409
+          },
+          "read_us": {
+            "p50": 822,
+            "p95": 993,
+            "p99": 1139
+          },
+          "stream_wait_us": {
+            "p50": 817,
+            "p95": 989,
+            "p99": 1137
+          },
+          "total_us": {
+            "p50": 1817,
+            "p95": 2181,
+            "p99": 2629
+          }
+        },
+        "tds_1": {
+          "n": 605,
+          "bytes": {
+            "p50": 57,
+            "p95": 57,
+            "p99": 57
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 1603,
+            "p95": 1924,
+            "p99": 2242
+          },
+          "packets": {
+            "p50": 2,
+            "p95": 2,
+            "p99": 2
+          },
+          "row_wait_us": {
+            "p50": 1576,
+            "p95": 1900,
+            "p99": 2222
+          },
+          "total_us": {
+            "p50": 1850,
+            "p95": 2214,
+            "p99": 2664
+          },
+          "write_us": {
+            "p50": 37,
+            "p95": 83,
+            "p99": 129
+          }
+        },
+        "pg_256": {
+          "n": 5445,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 246,
+            "p95": 367,
+            "p99": 445
+          },
+          "channel_wait_us": {
+            "p50": 347,
+            "p95": 486,
+            "p99": 581
+          },
+          "commit_us": {
+            "p50": 249,
+            "p95": 384,
+            "p99": 564
+          },
+          "decode_us": {
+            "p50": 60,
+            "p95": 90,
+            "p99": 134
+          },
+          "first_row_us": {
+            "p50": 1080,
+            "p95": 1518,
+            "p99": 1726
+          },
+          "lock_us": {
+            "p50": 247,
+            "p95": 529,
+            "p99": 626
+          },
+          "prepare_us": {
+            "p50": 1,
+            "p95": 286,
+            "p99": 343
+          },
+          "read_us": {
+            "p50": 1024,
+            "p95": 1316,
+            "p99": 1535
+          },
+          "stream_wait_us": {
+            "p50": 592,
+            "p95": 829,
+            "p99": 995
+          },
+          "total_us": {
+            "p50": 1850,
+            "p95": 2389,
+            "p99": 2765
+          }
+        },
+        "tds_256": {
+          "n": 5445,
+          "bytes": {
+            "p50": 10589,
+            "p95": 11100,
+            "p99": 11100
+          },
+          "encode_us": {
+            "p50": 27,
+            "p95": 46,
+            "p99": 64
+          },
+          "first_us": {
+            "p50": 1131,
+            "p95": 1573,
+            "p99": 1790
+          },
+          "packets": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4
+          },
+          "row_wait_us": {
+            "p50": 1483,
+            "p95": 1975,
+            "p99": 2267
+          },
+          "total_us": {
+            "p50": 1888,
+            "p95": 2429,
+            "p99": 2827
+          },
+          "write_us": {
+            "p50": 70,
+            "p95": 140,
+            "p99": 208
+          }
+        },
+        "pg_197": {
+          "n": 605,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 238,
+            "p95": 358,
+            "p99": 439
+          },
+          "channel_wait_us": {
+            "p50": 273,
+            "p95": 363,
+            "p99": 446
+          },
+          "commit_us": {
+            "p50": 259,
+            "p95": 424,
+            "p99": 645
+          },
+          "decode_us": {
+            "p50": 46,
+            "p95": 71,
+            "p99": 92
+          },
+          "first_row_us": {
+            "p50": 927,
+            "p95": 1181,
+            "p99": 1400
+          },
+          "lock_us": {
+            "p50": 252,
+            "p95": 528,
+            "p99": 664
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 1,
+            "p99": 1
+          },
+          "read_us": {
+            "p50": 794,
+            "p95": 998,
+            "p99": 1195
+          },
+          "stream_wait_us": {
+            "p50": 458,
+            "p95": 623,
+            "p99": 806
+          },
+          "total_us": {
+            "p50": 1578,
+            "p95": 1981,
+            "p99": 2404
+          }
+        },
+        "tds_197": {
+          "n": 605,
+          "bytes": {
+            "p50": 8584,
+            "p95": 8584,
+            "p99": 8584
+          },
+          "encode_us": {
+            "p50": 22,
+            "p95": 38,
+            "p99": 57
+          },
+          "first_us": {
+            "p50": 975,
+            "p95": 1239,
+            "p99": 1442
+          },
+          "packets": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4
+          },
+          "row_wait_us": {
+            "p50": 1261,
+            "p95": 1574,
+            "p99": 1814
+          },
+          "total_us": {
+            "p50": 1617,
+            "p95": 2030,
+            "p99": 2463
+          },
+          "write_us": {
+            "p50": 74,
+            "p95": 139,
+            "p99": 187
+          }
+        },
+        "pg_0": {
+          "n": 605,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 239,
+            "p95": 363,
+            "p99": 443
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 169,
+            "p95": 248,
+            "p99": 378
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_row_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "lock_us": {
+            "p50": 246,
+            "p95": 532,
+            "p99": 629
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 1,
+            "p99": 1
+          },
+          "read_us": {
+            "p50": 228,
+            "p95": 325,
+            "p99": 548
+          },
+          "stream_wait_us": {
+            "p50": 225,
+            "p95": 323,
+            "p99": 546
+          },
+          "total_us": {
+            "p50": 901,
+            "p95": 1168,
+            "p99": 1483
+          }
+        },
+        "tds_0": {
+          "n": 605,
+          "bytes": {
+            "p50": 154,
+            "p95": 154,
+            "p99": 154
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "packets": {
+            "p50": 1,
+            "p95": 1,
+            "p99": 1
+          },
+          "row_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "total_us": {
+            "p50": 936,
+            "p95": 1212,
+            "p99": 1512
+          },
+          "write_us": {
+            "p50": 16,
+            "p95": 53,
+            "p99": 109
+          }
+        }
+      },
+      "client": {
+        "walk": {
+          "n": 605,
+          "p50_ms": 24.428,
+          "p95_ms": 28.373,
+          "p99_ms": 31.962
+        },
+        "count": {
+          "n": 605,
+          "p50_ms": 2.013,
+          "p95_ms": 2.463,
+          "p99_ms": 2.875
+        },
+        "page0": {
+          "n": 605,
+          "p50_ms": 2.36,
+          "p95_ms": 2.838,
+          "p99_ms": 3.273
+        },
+        "page1": {
+          "n": 605,
+          "p50_ms": 2.399,
+          "p95_ms": 2.903,
+          "p99_ms": 3.173
+        },
+        "page2": {
+          "n": 605,
+          "p50_ms": 2.125,
+          "p95_ms": 2.592,
+          "p99_ms": 3.226
+        },
+        "page3": {
+          "n": 605,
+          "p50_ms": 2.106,
+          "p95_ms": 2.6,
+          "p99_ms": 3.087
+        },
+        "page4": {
+          "n": 605,
+          "p50_ms": 2.117,
+          "p95_ms": 2.553,
+          "p99_ms": 2.984
+        },
+        "page5": {
+          "n": 605,
+          "p50_ms": 2.128,
+          "p95_ms": 2.636,
+          "p99_ms": 3.01
+        },
+        "page6": {
+          "n": 605,
+          "p50_ms": 2.111,
+          "p95_ms": 2.571,
+          "p99_ms": 3.07
+        },
+        "page7": {
+          "n": 605,
+          "p50_ms": 1.972,
+          "p95_ms": 2.421,
+          "p99_ms": 3.018
+        },
+        "page8": {
+          "n": 605,
+          "p50_ms": 1.956,
+          "p95_ms": 2.461,
+          "p99_ms": 3.174
+        },
+        "page9": {
+          "n": 605,
+          "p50_ms": 1.826,
+          "p95_ms": 2.273,
+          "p99_ms": 2.769
+        },
+        "page10": {
+          "n": 605,
+          "p50_ms": 1.193,
+          "p95_ms": 1.486,
+          "p99_ms": 1.857
+        },
+        "first0": {
+          "n": 605,
+          "p50_ms": 1.647,
+          "p95_ms": 2.145,
+          "p99_ms": 2.38
+        },
+        "first1": {
+          "n": 605,
+          "p50_ms": 1.698,
+          "p95_ms": 2.193,
+          "p99_ms": 2.408
+        },
+        "first2": {
+          "n": 605,
+          "p50_ms": 1.407,
+          "p95_ms": 1.876,
+          "p99_ms": 2.116
+        },
+        "first3": {
+          "n": 605,
+          "p50_ms": 1.396,
+          "p95_ms": 1.848,
+          "p99_ms": 2.378
+        },
+        "first4": {
+          "n": 605,
+          "p50_ms": 1.419,
+          "p95_ms": 1.846,
+          "p99_ms": 2.064
+        },
+        "first5": {
+          "n": 605,
+          "p50_ms": 1.402,
+          "p95_ms": 1.817,
+          "p99_ms": 2.093
+        },
+        "first6": {
+          "n": 605,
+          "p50_ms": 1.404,
+          "p95_ms": 1.837,
+          "p99_ms": 2.068
+        },
+        "first7": {
+          "n": 605,
+          "p50_ms": 1.265,
+          "p95_ms": 1.699,
+          "p99_ms": 1.966
+        },
+        "first8": {
+          "n": 605,
+          "p50_ms": 1.25,
+          "p95_ms": 1.71,
+          "p99_ms": 1.965
+        },
+        "first9": {
+          "n": 605,
+          "p50_ms": 1.247,
+          "p95_ms": 1.663,
+          "p99_ms": 1.806
+        }
+      },
+      "sessions_after": 0,
+      "client_cpu_s": 5.19,
+      "gateway_cpu_s": 6.42,
+      "setup_ms": 247.09300900576636,
+      "traces": [
+        {
+          "worker": 1,
+          "walk": 242,
+          "percentile": 50,
+          "client_us": {
+            "walk": 24428,
+            "count": 2756,
+            "page0": 2195,
+            "page1": 2486,
+            "page2": 1881,
+            "page3": 1941,
+            "page4": 2067,
+            "page5": 2036,
+            "page6": 2312,
+            "page7": 1996,
+            "page8": 1932,
+            "page9": 1788,
+            "page10": 1019,
+            "first0": 1636,
+            "first1": 1565,
+            "first2": 1317,
+            "first3": 1304,
+            "first4": 1383,
+            "first5": 1433,
+            "first6": 1586,
+            "first7": 1339,
+            "first8": 1251,
+            "first9": 1294
+          },
+          "requests": [
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 2,
+                "compile_us": 55
+              },
+              "pg": {
+                "rows": 1,
+                "total_us": 2524,
+                "begin_us": 0,
+                "lock_us": 288,
+                "catalog_us": 243,
+                "prepare_us": 368,
+                "first_row_us": 1830,
+                "stream_wait_us": 927,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 930,
+                "commit_us": 691
+              },
+              "tds": {
+                "rows": 1,
+                "first_us": 1908,
+                "total_us": 2549,
+                "encode_us": 0,
+                "write_us": 26,
+                "row_wait_us": 1890,
+                "packets": 2,
+                "bytes": 57
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 93
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1928,
+                "begin_us": 0,
+                "lock_us": 267,
+                "catalog_us": 202,
+                "prepare_us": 274,
+                "first_row_us": 1229,
+                "stream_wait_us": 650,
+                "decode_us": 59,
+                "channel_wait_us": 152,
+                "read_us": 887,
+                "commit_us": 295
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1352,
+                "total_us": 1956,
+                "encode_us": 27,
+                "write_us": 68,
+                "row_wait_us": 1550,
+                "packets": 4,
+                "bytes": 10077
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 98
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2142,
+                "begin_us": 0,
+                "lock_us": 236,
+                "catalog_us": 191,
+                "prepare_us": 262,
+                "first_row_us": 1266,
+                "stream_wait_us": 796,
+                "decode_us": 57,
+                "channel_wait_us": 336,
+                "read_us": 1215,
+                "commit_us": 234
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1300,
+                "total_us": 2195,
+                "encode_us": 27,
+                "write_us": 92,
+                "row_wait_us": 1842,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 99
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1575,
+                "begin_us": 0,
+                "lock_us": 240,
+                "catalog_us": 184,
+                "prepare_us": 0,
+                "first_row_us": 1012,
+                "stream_wait_us": 559,
+                "decode_us": 58,
+                "channel_wait_us": 151,
+                "read_us": 883,
+                "commit_us": 264
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1049,
+                "total_us": 1601,
+                "encode_us": 25,
+                "write_us": 66,
+                "row_wait_us": 1229,
+                "packets": 4,
+                "bytes": 10588
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 94
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1666,
+                "begin_us": 0,
+                "lock_us": 232,
+                "catalog_us": 170,
+                "prepare_us": 0,
+                "first_row_us": 950,
+                "stream_wait_us": 724,
+                "decode_us": 101,
+                "channel_wait_us": 209,
+                "read_us": 1060,
+                "commit_us": 200
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1025,
+                "total_us": 1694,
+                "encode_us": 26,
+                "write_us": 68,
+                "row_wait_us": 1381,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 89
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1768,
+                "begin_us": 0,
+                "lock_us": 218,
+                "catalog_us": 181,
+                "prepare_us": 1,
+                "first_row_us": 899,
+                "stream_wait_us": 717,
+                "decode_us": 79,
+                "channel_wait_us": 273,
+                "read_us": 1097,
+                "commit_us": 268
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 929,
+                "total_us": 1796,
+                "encode_us": 29,
+                "write_us": 64,
+                "row_wait_us": 1412,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 100
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1746,
+                "begin_us": 0,
+                "lock_us": 234,
+                "catalog_us": 194,
+                "prepare_us": 0,
+                "first_row_us": 935,
+                "stream_wait_us": 739,
+                "decode_us": 64,
+                "channel_wait_us": 287,
+                "read_us": 1116,
+                "commit_us": 199
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 973,
+                "total_us": 1770,
+                "encode_us": 29,
+                "write_us": 65,
+                "row_wait_us": 1443,
+                "packets": 4,
+                "bytes": 10588
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 99
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2043,
+                "begin_us": 0,
+                "lock_us": 236,
+                "catalog_us": 182,
+                "prepare_us": 0,
+                "first_row_us": 1022,
+                "stream_wait_us": 861,
+                "decode_us": 66,
+                "channel_wait_us": 336,
+                "read_us": 1291,
+                "commit_us": 330
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1053,
+                "total_us": 2068,
+                "encode_us": 30,
+                "write_us": 66,
+                "row_wait_us": 1658,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 96
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1743,
+                "begin_us": 0,
+                "lock_us": 240,
+                "catalog_us": 219,
+                "prepare_us": 1,
+                "first_row_us": 834,
+                "stream_wait_us": 611,
+                "decode_us": 67,
+                "channel_wait_us": 339,
+                "read_us": 1045,
+                "commit_us": 236
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 871,
+                "total_us": 1769,
+                "encode_us": 30,
+                "write_us": 67,
+                "row_wait_us": 1410,
+                "packets": 4,
+                "bytes": 10689
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 97
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1674,
+                "begin_us": 0,
+                "lock_us": 228,
+                "catalog_us": 197,
+                "prepare_us": 0,
+                "first_row_us": 769,
+                "stream_wait_us": 579,
+                "decode_us": 65,
+                "channel_wait_us": 284,
+                "read_us": 954,
+                "commit_us": 290
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 807,
+                "total_us": 1699,
+                "encode_us": 44,
+                "write_us": 65,
+                "row_wait_us": 1274,
+                "packets": 4,
+                "bytes": 11100
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 102
+              },
+              "pg": {
+                "rows": 197,
+                "total_us": 1557,
+                "begin_us": 0,
+                "lock_us": 209,
+                "catalog_us": 153,
+                "prepare_us": 0,
+                "first_row_us": 738,
+                "stream_wait_us": 597,
+                "decode_us": 53,
+                "channel_wait_us": 302,
+                "read_us": 974,
+                "commit_us": 216
+              },
+              "tds": {
+                "rows": 197,
+                "first_us": 776,
+                "total_us": 1583,
+                "encode_us": 23,
+                "write_us": 64,
+                "row_wait_us": 1264,
+                "packets": 4,
+                "bytes": 8584
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 96
+              },
+              "pg": {
+                "rows": 0,
+                "total_us": 703,
+                "begin_us": 0,
+                "lock_us": 232,
+                "catalog_us": 144,
+                "prepare_us": 0,
+                "first_row_us": 0,
+                "stream_wait_us": 193,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 195,
+                "commit_us": 128
+              },
+              "tds": {
+                "rows": 0,
+                "first_us": 0,
+                "total_us": 757,
+                "encode_us": 0,
+                "write_us": 17,
+                "row_wait_us": 0,
+                "packets": 1,
+                "bytes": 154
+              }
+            }
+          ]
+        },
+        {
+          "worker": 1,
+          "walk": 431,
+          "percentile": 95,
+          "client_us": {
+            "walk": 28373,
+            "count": 2012,
+            "page0": 2276,
+            "page1": 2088,
+            "page2": 1945,
+            "page3": 1901,
+            "page4": 6619,
+            "page5": 2179,
+            "page6": 2111,
+            "page7": 2075,
+            "page8": 1956,
+            "page9": 2005,
+            "page10": 1190,
+            "first0": 1669,
+            "first1": 1486,
+            "first2": 1352,
+            "first3": 1265,
+            "first4": 6397,
+            "first5": 1528,
+            "first6": 1663,
+            "first7": 1230,
+            "first8": 1270,
+            "first9": 1332
+          },
+          "requests": [
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 2,
+                "compile_us": 56
+              },
+              "pg": {
+                "rows": 1,
+                "total_us": 1802,
+                "begin_us": 0,
+                "lock_us": 224,
+                "catalog_us": 345,
+                "prepare_us": 212,
+                "first_row_us": 1566,
+                "stream_wait_us": 782,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 786,
+                "commit_us": 231
+              },
+              "tds": {
+                "rows": 1,
+                "first_us": 1665,
+                "total_us": 1835,
+                "encode_us": 0,
+                "write_us": 45,
+                "row_wait_us": 1636,
+                "packets": 2,
+                "bytes": 57
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 71
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2040,
+                "begin_us": 0,
+                "lock_us": 187,
+                "catalog_us": 413,
+                "prepare_us": 266,
+                "first_row_us": 1448,
+                "stream_wait_us": 624,
+                "decode_us": 55,
+                "channel_wait_us": 277,
+                "read_us": 979,
+                "commit_us": 191
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1482,
+                "total_us": 2065,
+                "encode_us": 26,
+                "write_us": 56,
+                "row_wait_us": 1756,
+                "packets": 4,
+                "bytes": 10077
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 67
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1853,
+                "begin_us": 0,
+                "lock_us": 204,
+                "catalog_us": 321,
+                "prepare_us": 211,
+                "first_row_us": 1261,
+                "stream_wait_us": 561,
+                "decode_us": 44,
+                "channel_wait_us": 289,
+                "read_us": 915,
+                "commit_us": 199
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1289,
+                "total_us": 1884,
+                "encode_us": 19,
+                "write_us": 59,
+                "row_wait_us": 1574,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 69
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1708,
+                "begin_us": 0,
+                "lock_us": 260,
+                "catalog_us": 311,
+                "prepare_us": 0,
+                "first_row_us": 1104,
+                "stream_wait_us": 578,
+                "decode_us": 60,
+                "channel_wait_us": 286,
+                "read_us": 950,
+                "commit_us": 183
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1140,
+                "total_us": 1733,
+                "encode_us": 28,
+                "write_us": 66,
+                "row_wait_us": 1417,
+                "packets": 4,
+                "bytes": 10588
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 65
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1689,
+                "begin_us": 0,
+                "lock_us": 215,
+                "catalog_us": 320,
+                "prepare_us": 0,
+                "first_row_us": 1017,
+                "stream_wait_us": 526,
+                "decode_us": 75,
+                "channel_wait_us": 350,
+                "read_us": 978,
+                "commit_us": 172
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1045,
+                "total_us": 1717,
+                "encode_us": 41,
+                "write_us": 59,
+                "row_wait_us": 1403,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 105
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2028,
+                "begin_us": 0,
+                "lock_us": 294,
+                "catalog_us": 294,
+                "prepare_us": 1,
+                "first_row_us": 1132,
+                "stream_wait_us": 691,
+                "decode_us": 64,
+                "channel_wait_us": 443,
+                "read_us": 1226,
+                "commit_us": 210
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1203,
+                "total_us": 2051,
+                "encode_us": 28,
+                "write_us": 78,
+                "row_wait_us": 1775,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 101
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1838,
+                "begin_us": 0,
+                "lock_us": 316,
+                "catalog_us": 248,
+                "prepare_us": 1,
+                "first_row_us": 1113,
+                "stream_wait_us": 591,
+                "decode_us": 60,
+                "channel_wait_us": 259,
+                "read_us": 936,
+                "commit_us": 333
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1152,
+                "total_us": 1869,
+                "encode_us": 28,
+                "write_us": 72,
+                "row_wait_us": 1395,
+                "packets": 4,
+                "bytes": 10588
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 81
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1825,
+                "begin_us": 0,
+                "lock_us": 260,
+                "catalog_us": 282,
+                "prepare_us": 1,
+                "first_row_us": 1095,
+                "stream_wait_us": 597,
+                "decode_us": 80,
+                "channel_wait_us": 304,
+                "read_us": 1007,
+                "commit_us": 272
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1133,
+                "total_us": 1880,
+                "encode_us": 27,
+                "write_us": 98,
+                "row_wait_us": 1445,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 82
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1802,
+                "begin_us": 0,
+                "lock_us": 216,
+                "catalog_us": 296,
+                "prepare_us": 0,
+                "first_row_us": 955,
+                "stream_wait_us": 524,
+                "decode_us": 64,
+                "channel_wait_us": 437,
+                "read_us": 1052,
+                "commit_us": 234
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 994,
+                "total_us": 1827,
+                "encode_us": 46,
+                "write_us": 68,
+                "row_wait_us": 1438,
+                "packets": 4,
+                "bytes": 10689
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 84
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1664,
+                "begin_us": 0,
+                "lock_us": 221,
+                "catalog_us": 308,
+                "prepare_us": 0,
+                "first_row_us": 934,
+                "stream_wait_us": 449,
+                "decode_us": 83,
+                "channel_wait_us": 306,
+                "read_us": 865,
+                "commit_us": 266
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 977,
+                "total_us": 1695,
+                "encode_us": 28,
+                "write_us": 71,
+                "row_wait_us": 1291,
+                "packets": 4,
+                "bytes": 11100
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 146
+              },
+              "pg": {
+                "rows": 197,
+                "total_us": 1686,
+                "begin_us": 0,
+                "lock_us": 261,
+                "catalog_us": 262,
+                "prepare_us": 0,
+                "first_row_us": 939,
+                "stream_wait_us": 451,
+                "decode_us": 51,
+                "channel_wait_us": 345,
+                "read_us": 909,
+                "commit_us": 251
+              },
+              "tds": {
+                "rows": 197,
+                "first_us": 975,
+                "total_us": 1707,
+                "encode_us": 23,
+                "write_us": 62,
+                "row_wait_us": 1362,
+                "packets": 4,
+                "bytes": 8584
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 69
+              },
+              "pg": {
+                "rows": 0,
+                "total_us": 924,
+                "begin_us": 0,
+                "lock_us": 233,
+                "catalog_us": 289,
+                "prepare_us": 0,
+                "first_row_us": 0,
+                "stream_wait_us": 185,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 186,
+                "commit_us": 213
+              },
+              "tds": {
+                "rows": 0,
+                "first_us": 0,
+                "total_us": 976,
+                "encode_us": 0,
+                "write_us": 40,
+                "row_wait_us": 0,
+                "packets": 1,
+                "bytes": 154
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "gateway": "baseline",
+      "case": "sales",
+      "clients": 1,
+      "rows": 256,
+      "n": 570,
+      "elapsed_us": 15004205,
+      "cgroup": {
+        "usage_usec": 21974435,
+        "nr_periods": 150,
+        "nr_throttled": 0,
+        "throttled_usec": 0
+      },
+      "stages": {
+        "compile": {
+          "n": 6840,
+          "compile_us": {
+            "p50": 83,
+            "p95": 126,
+            "p99": 186
+          },
+          "decode_us": {
+            "p50": 3,
+            "p95": 5,
+            "p99": 6
+          }
+        },
+        "pg_1": {
+          "n": 570,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 247,
+            "p95": 367,
+            "p99": 436
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 274,
+            "p95": 425,
+            "p99": 897
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 1
+          },
+          "first_row_us": {
+            "p50": 1620,
+            "p95": 2035,
+            "p99": 3169
+          },
+          "lock_us": {
+            "p50": 249,
+            "p95": 513,
+            "p99": 828
+          },
+          "prepare_us": {
+            "p50": 243,
+            "p95": 350,
+            "p99": 537
+          },
+          "read_us": {
+            "p50": 849,
+            "p95": 1091,
+            "p99": 1466
+          },
+          "stream_wait_us": {
+            "p50": 845,
+            "p95": 1087,
+            "p99": 1463
+          },
+          "total_us": {
+            "p50": 1908,
+            "p95": 2366,
+            "p99": 3669
+          }
+        },
+        "tds_1": {
+          "n": 570,
+          "bytes": {
+            "p50": 57,
+            "p95": 57,
+            "p99": 57
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 1691,
+            "p95": 2098,
+            "p99": 3219
+          },
+          "packets": {
+            "p50": 2,
+            "p95": 2,
+            "p99": 2
+          },
+          "row_wait_us": {
+            "p50": 1667,
+            "p95": 2079,
+            "p99": 3201
+          },
+          "total_us": {
+            "p50": 1960,
+            "p95": 2455,
+            "p99": 3736
+          },
+          "write_us": {
+            "p50": 38,
+            "p95": 88,
+            "p99": 143
+          }
+        },
+        "pg_256": {
+          "n": 5130,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 265,
+            "p95": 384,
+            "p99": 536
+          },
+          "channel_wait_us": {
+            "p50": 312,
+            "p95": 474,
+            "p99": 569
+          },
+          "commit_us": {
+            "p50": 265,
+            "p95": 429,
+            "p99": 1063
+          },
+          "decode_us": {
+            "p50": 57,
+            "p95": 97,
+            "p99": 154
+          },
+          "first_row_us": {
+            "p50": 1120,
+            "p95": 1638,
+            "p99": 2556
+          },
+          "lock_us": {
+            "p50": 270,
+            "p95": 563,
+            "p99": 884
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 298,
+            "p99": 384
+          },
+          "read_us": {
+            "p50": 1017,
+            "p95": 1346,
+            "p99": 1889
+          },
+          "stream_wait_us": {
+            "p50": 615,
+            "p95": 872,
+            "p99": 1377
+          },
+          "total_us": {
+            "p50": 1890,
+            "p95": 2561,
+            "p99": 4087
+          }
+        },
+        "tds_256": {
+          "n": 5130,
+          "bytes": {
+            "p50": 10589,
+            "p95": 11100,
+            "p99": 11100
+          },
+          "encode_us": {
+            "p50": 17,
+            "p95": 34,
+            "p99": 60
+          },
+          "first_us": {
+            "p50": 1175,
+            "p95": 1705,
+            "p99": 2616
+          },
+          "packets": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4
+          },
+          "row_wait_us": {
+            "p50": 1513,
+            "p95": 2100,
+            "p99": 3123
+          },
+          "total_us": {
+            "p50": 1941,
+            "p95": 2627,
+            "p99": 4175
+          },
+          "write_us": {
+            "p50": 74,
+            "p95": 144,
+            "p99": 206
+          }
+        },
+        "pg_197": {
+          "n": 570,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 256,
+            "p95": 382,
+            "p99": 870
+          },
+          "channel_wait_us": {
+            "p50": 243,
+            "p95": 367,
+            "p99": 433
+          },
+          "commit_us": {
+            "p50": 279,
+            "p95": 440,
+            "p99": 1099
+          },
+          "decode_us": {
+            "p50": 43,
+            "p95": 70,
+            "p99": 99
+          },
+          "first_row_us": {
+            "p50": 966,
+            "p95": 1311,
+            "p99": 2180
+          },
+          "lock_us": {
+            "p50": 270,
+            "p95": 555,
+            "p99": 921
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 1
+          },
+          "read_us": {
+            "p50": 775,
+            "p95": 1054,
+            "p99": 1294
+          },
+          "stream_wait_us": {
+            "p50": 466,
+            "p95": 666,
+            "p99": 920
+          },
+          "total_us": {
+            "p50": 1604,
+            "p95": 2103,
+            "p99": 3948
+          }
+        },
+        "tds_197": {
+          "n": 570,
+          "bytes": {
+            "p50": 8584,
+            "p95": 8584,
+            "p99": 8584
+          },
+          "encode_us": {
+            "p50": 13,
+            "p95": 29,
+            "p99": 59
+          },
+          "first_us": {
+            "p50": 1012,
+            "p95": 1365,
+            "p99": 2228
+          },
+          "packets": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4
+          },
+          "row_wait_us": {
+            "p50": 1275,
+            "p95": 1722,
+            "p99": 2649
+          },
+          "total_us": {
+            "p50": 1656,
+            "p95": 2160,
+            "p99": 4048
+          },
+          "write_us": {
+            "p50": 78,
+            "p95": 148,
+            "p99": 206
+          }
+        },
+        "pg_0": {
+          "n": 570,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 262,
+            "p95": 386,
+            "p99": 549
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 182,
+            "p95": 309,
+            "p99": 488
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_row_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "lock_us": {
+            "p50": 270,
+            "p95": 563,
+            "p99": 972
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 1
+          },
+          "read_us": {
+            "p50": 241,
+            "p95": 365,
+            "p99": 775
+          },
+          "stream_wait_us": {
+            "p50": 239,
+            "p95": 363,
+            "p99": 773
+          },
+          "total_us": {
+            "p50": 974,
+            "p95": 1342,
+            "p99": 2173
+          }
+        },
+        "tds_0": {
+          "n": 570,
+          "bytes": {
+            "p50": 154,
+            "p95": 154,
+            "p99": 154
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "packets": {
+            "p50": 1,
+            "p95": 1,
+            "p99": 1
+          },
+          "row_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "total_us": {
+            "p50": 1022,
+            "p95": 1400,
+            "p99": 2226
+          },
+          "write_us": {
+            "p50": 17,
+            "p95": 53,
+            "p99": 137
+          }
+        }
+      },
+      "client": {
+        "walk": {
+          "n": 570,
+          "p50_ms": 25.358,
+          "p95_ms": 32.367,
+          "p99_ms": 57.396
+        },
+        "count": {
+          "n": 570,
+          "p50_ms": 2.138,
+          "p95_ms": 2.728,
+          "p99_ms": 4.446
+        },
+        "page0": {
+          "n": 570,
+          "p50_ms": 2.447,
+          "p95_ms": 3.259,
+          "p99_ms": 5.725
+        },
+        "page1": {
+          "n": 570,
+          "p50_ms": 2.461,
+          "p95_ms": 3.286,
+          "p99_ms": 5.263
+        },
+        "page2": {
+          "n": 570,
+          "p50_ms": 2.172,
+          "p95_ms": 2.88,
+          "p99_ms": 4.904
+        },
+        "page3": {
+          "n": 570,
+          "p50_ms": 2.163,
+          "p95_ms": 2.791,
+          "p99_ms": 5.197
+        },
+        "page4": {
+          "n": 570,
+          "p50_ms": 2.161,
+          "p95_ms": 2.892,
+          "p99_ms": 5.566
+        },
+        "page5": {
+          "n": 570,
+          "p50_ms": 2.172,
+          "p95_ms": 2.892,
+          "p99_ms": 5.465
+        },
+        "page6": {
+          "n": 570,
+          "p50_ms": 2.153,
+          "p95_ms": 2.784,
+          "p99_ms": 4.548
+        },
+        "page7": {
+          "n": 570,
+          "p50_ms": 2.023,
+          "p95_ms": 2.742,
+          "p99_ms": 5.529
+        },
+        "page8": {
+          "n": 570,
+          "p50_ms": 2.026,
+          "p95_ms": 2.877,
+          "p99_ms": 6.236
+        },
+        "page9": {
+          "n": 570,
+          "p50_ms": 1.876,
+          "p95_ms": 2.487,
+          "p99_ms": 4.821
+        },
+        "page10": {
+          "n": 570,
+          "p50_ms": 1.263,
+          "p95_ms": 1.802,
+          "p99_ms": 3.087
+        },
+        "first0": {
+          "n": 570,
+          "p50_ms": 1.747,
+          "p95_ms": 2.374,
+          "p99_ms": 3.619
+        },
+        "first1": {
+          "n": 570,
+          "p50_ms": 1.762,
+          "p95_ms": 2.448,
+          "p99_ms": 3.653
+        },
+        "first2": {
+          "n": 570,
+          "p50_ms": 1.443,
+          "p95_ms": 1.947,
+          "p99_ms": 2.783
+        },
+        "first3": {
+          "n": 570,
+          "p50_ms": 1.441,
+          "p95_ms": 1.911,
+          "p99_ms": 3.163
+        },
+        "first4": {
+          "n": 570,
+          "p50_ms": 1.446,
+          "p95_ms": 2.006,
+          "p99_ms": 3.553
+        },
+        "first5": {
+          "n": 570,
+          "p50_ms": 1.453,
+          "p95_ms": 1.973,
+          "p99_ms": 3.791
+        },
+        "first6": {
+          "n": 570,
+          "p50_ms": 1.427,
+          "p95_ms": 1.891,
+          "p99_ms": 3.17
+        },
+        "first7": {
+          "n": 570,
+          "p50_ms": 1.292,
+          "p95_ms": 1.889,
+          "p99_ms": 3.371
+        },
+        "first8": {
+          "n": 570,
+          "p50_ms": 1.304,
+          "p95_ms": 1.969,
+          "p99_ms": 3.364
+        },
+        "first9": {
+          "n": 570,
+          "p50_ms": 1.278,
+          "p95_ms": 1.805,
+          "p99_ms": 3.496
+        }
+      },
+      "sessions_after": 0,
+      "client_cpu_s": 5.18,
+      "gateway_cpu_s": 6.01,
+      "setup_ms": 273.5408029984683,
+      "traces": [
+        {
+          "worker": 1,
+          "walk": 490,
+          "percentile": 50,
+          "client_us": {
+            "walk": 25358,
+            "count": 1921,
+            "page0": 2239,
+            "page1": 2096,
+            "page2": 2216,
+            "page3": 2351,
+            "page4": 2812,
+            "page5": 2466,
+            "page6": 2054,
+            "page7": 2083,
+            "page8": 2095,
+            "page9": 1749,
+            "page10": 1258,
+            "first0": 1633,
+            "first1": 1535,
+            "first2": 1440,
+            "first3": 1617,
+            "first4": 1459,
+            "first5": 1879,
+            "first6": 1345,
+            "first7": 1278,
+            "first8": 1362,
+            "first9": 1103
+          },
+          "requests": [
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 2,
+                "compile_us": 64
+              },
+              "pg": {
+                "rows": 1,
+                "total_us": 1735,
+                "begin_us": 0,
+                "lock_us": 495,
+                "catalog_us": 12,
+                "prepare_us": 185,
+                "first_row_us": 1498,
+                "stream_wait_us": 803,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 806,
+                "commit_us": 235
+              },
+              "tds": {
+                "rows": 1,
+                "first_us": 1595,
+                "total_us": 1799,
+                "encode_us": 0,
+                "write_us": 70,
+                "row_wait_us": 1567,
+                "packets": 2,
+                "bytes": 57
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 76
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1992,
+                "begin_us": 0,
+                "lock_us": 534,
+                "catalog_us": 20,
+                "prepare_us": 268,
+                "first_row_us": 1378,
+                "stream_wait_us": 592,
+                "decode_us": 43,
+                "channel_wait_us": 304,
+                "read_us": 961,
+                "commit_us": 207
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1436,
+                "total_us": 2057,
+                "encode_us": 37,
+                "write_us": 105,
+                "row_wait_us": 1666,
+                "packets": 4,
+                "bytes": 10077
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 80
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1805,
+                "begin_us": 0,
+                "lock_us": 502,
+                "catalog_us": 12,
+                "prepare_us": 217,
+                "first_row_us": 1307,
+                "stream_wait_us": 610,
+                "decode_us": 42,
+                "channel_wait_us": 202,
+                "read_us": 875,
+                "commit_us": 195
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1343,
+                "total_us": 1888,
+                "encode_us": 11,
+                "write_us": 55,
+                "row_wait_us": 1538,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 81
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1955,
+                "begin_us": 0,
+                "lock_us": 309,
+                "catalog_us": 331,
+                "prepare_us": 0,
+                "first_row_us": 1198,
+                "stream_wait_us": 724,
+                "decode_us": 52,
+                "channel_wait_us": 336,
+                "read_us": 1135,
+                "commit_us": 177
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1237,
+                "total_us": 2002,
+                "encode_us": 41,
+                "write_us": 74,
+                "row_wait_us": 1690,
+                "packets": 4,
+                "bytes": 10588
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 136
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1984,
+                "begin_us": 0,
+                "lock_us": 220,
+                "catalog_us": 352,
+                "prepare_us": 0,
+                "first_row_us": 1184,
+                "stream_wait_us": 659,
+                "decode_us": 102,
+                "channel_wait_us": 383,
+                "read_us": 1170,
+                "commit_us": 239
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1259,
+                "total_us": 2048,
+                "encode_us": 20,
+                "write_us": 116,
+                "row_wait_us": 1599,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 107
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2479,
+                "begin_us": 0,
+                "lock_us": 633,
+                "catalog_us": 13,
+                "prepare_us": 0,
+                "first_row_us": 1114,
+                "stream_wait_us": 831,
+                "decode_us": 85,
+                "channel_wait_us": 650,
+                "read_us": 1595,
+                "commit_us": 234
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1186,
+                "total_us": 2547,
+                "encode_us": 31,
+                "write_us": 96,
+                "row_wait_us": 2140,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 96
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2186,
+                "begin_us": 0,
+                "lock_us": 259,
+                "catalog_us": 375,
+                "prepare_us": 0,
+                "first_row_us": 1497,
+                "stream_wait_us": 907,
+                "decode_us": 63,
+                "channel_wait_us": 351,
+                "read_us": 1350,
+                "commit_us": 198
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1555,
+                "total_us": 2226,
+                "encode_us": 21,
+                "write_us": 88,
+                "row_wait_us": 1868,
+                "packets": 4,
+                "bytes": 10588
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 81
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1797,
+                "begin_us": 0,
+                "lock_us": 514,
+                "catalog_us": 12,
+                "prepare_us": 0,
+                "first_row_us": 1034,
+                "stream_wait_us": 774,
+                "decode_us": 48,
+                "channel_wait_us": 210,
+                "read_us": 1057,
+                "commit_us": 211
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1090,
+                "total_us": 1836,
+                "encode_us": 14,
+                "write_us": 66,
+                "row_wait_us": 1513,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 103
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1765,
+                "begin_us": 0,
+                "lock_us": 191,
+                "catalog_us": 405,
+                "prepare_us": 0,
+                "first_row_us": 976,
+                "stream_wait_us": 460,
+                "decode_us": 63,
+                "channel_wait_us": 375,
+                "read_us": 951,
+                "commit_us": 214
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1012,
+                "total_us": 1826,
+                "encode_us": 19,
+                "write_us": 87,
+                "row_wait_us": 1452,
+                "packets": 4,
+                "bytes": 10689
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 86
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1805,
+                "begin_us": 0,
+                "lock_us": 292,
+                "catalog_us": 330,
+                "prepare_us": 0,
+                "first_row_us": 1057,
+                "stream_wait_us": 557,
+                "decode_us": 67,
+                "channel_wait_us": 350,
+                "read_us": 1002,
+                "commit_us": 175
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1126,
+                "total_us": 1845,
+                "encode_us": 18,
+                "write_us": 105,
+                "row_wait_us": 1529,
+                "packets": 4,
+                "bytes": 11100
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 122
+              },
+              "pg": {
+                "rows": 197,
+                "total_us": 1465,
+                "begin_us": 0,
+                "lock_us": 177,
+                "catalog_us": 285,
+                "prepare_us": 0,
+                "first_row_us": 783,
+                "stream_wait_us": 358,
+                "decode_us": 49,
+                "channel_wait_us": 343,
+                "read_us": 772,
+                "commit_us": 229
+              },
+              "tds": {
+                "rows": 197,
+                "first_us": 811,
+                "total_us": 1516,
+                "encode_us": 16,
+                "write_us": 79,
+                "row_wait_us": 1165,
+                "packets": 4,
+                "bytes": 8584
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 79
+              },
+              "pg": {
+                "rows": 0,
+                "total_us": 970,
+                "begin_us": 0,
+                "lock_us": 232,
+                "catalog_us": 319,
+                "prepare_us": 0,
+                "first_row_us": 0,
+                "stream_wait_us": 241,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 244,
+                "commit_us": 171
+              },
+              "tds": {
+                "rows": 0,
+                "first_us": 0,
+                "total_us": 1063,
+                "encode_us": 0,
+                "write_us": 19,
+                "row_wait_us": 0,
+                "packets": 1,
+                "bytes": 154
+              }
+            }
+          ]
+        },
+        {
+          "worker": 1,
+          "walk": 237,
+          "percentile": 95,
+          "client_us": {
+            "walk": 32367,
+            "count": 2729,
+            "page0": 2790,
+            "page1": 2687,
+            "page2": 2423,
+            "page3": 2433,
+            "page4": 2357,
+            "page5": 6674,
+            "page6": 2505,
+            "page7": 2164,
+            "page8": 2157,
+            "page9": 2021,
+            "page10": 1405,
+            "first0": 2140,
+            "first1": 1739,
+            "first2": 1503,
+            "first3": 1525,
+            "first4": 1449,
+            "first5": 5791,
+            "first6": 1504,
+            "first7": 1341,
+            "first8": 1344,
+            "first9": 1503
+          },
+          "requests": [
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 2,
+                "compile_us": 112
+              },
+              "pg": {
+                "rows": 1,
+                "total_us": 2335,
+                "begin_us": 0,
+                "lock_us": 318,
+                "catalog_us": 315,
+                "prepare_us": 332,
+                "first_row_us": 1947,
+                "stream_wait_us": 979,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 982,
+                "commit_us": 384
+              },
+              "tds": {
+                "rows": 1,
+                "first_us": 2044,
+                "total_us": 2385,
+                "encode_us": 0,
+                "write_us": 45,
+                "row_wait_us": 2021,
+                "packets": 2,
+                "bytes": 57
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 163
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2418,
+                "begin_us": 0,
+                "lock_us": 311,
+                "catalog_us": 314,
+                "prepare_us": 292,
+                "first_row_us": 1753,
+                "stream_wait_us": 877,
+                "decode_us": 58,
+                "channel_wait_us": 298,
+                "read_us": 1259,
+                "commit_us": 239
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1802,
+                "total_us": 2455,
+                "encode_us": 18,
+                "write_us": 71,
+                "row_wait_us": 2080,
+                "packets": 4,
+                "bytes": 10077
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 82
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2292,
+                "begin_us": 0,
+                "lock_us": 295,
+                "catalog_us": 276,
+                "prepare_us": 264,
+                "first_row_us": 1433,
+                "stream_wait_us": 790,
+                "decode_us": 49,
+                "channel_wait_us": 233,
+                "read_us": 1096,
+                "commit_us": 359
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1466,
+                "total_us": 2434,
+                "encode_us": 14,
+                "write_us": 76,
+                "row_wait_us": 1902,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 100
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2112,
+                "begin_us": 0,
+                "lock_us": 287,
+                "catalog_us": 304,
+                "prepare_us": 0,
+                "first_row_us": 1191,
+                "stream_wait_us": 849,
+                "decode_us": 67,
+                "channel_wait_us": 297,
+                "read_us": 1238,
+                "commit_us": 280
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1253,
+                "total_us": 2162,
+                "encode_us": 16,
+                "write_us": 84,
+                "row_wait_us": 1757,
+                "packets": 4,
+                "bytes": 10588
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 99
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2070,
+                "begin_us": 0,
+                "lock_us": 309,
+                "catalog_us": 337,
+                "prepare_us": 0,
+                "first_row_us": 1201,
+                "stream_wait_us": 747,
+                "decode_us": 56,
+                "channel_wait_us": 332,
+                "read_us": 1159,
+                "commit_us": 262
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1296,
+                "total_us": 2148,
+                "encode_us": 16,
+                "write_us": 103,
+                "row_wait_us": 1718,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 102
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2049,
+                "begin_us": 0,
+                "lock_us": 258,
+                "catalog_us": 294,
+                "prepare_us": 1,
+                "first_row_us": 1128,
+                "stream_wait_us": 625,
+                "decode_us": 65,
+                "channel_wait_us": 454,
+                "read_us": 1170,
+                "commit_us": 323
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1209,
+                "total_us": 2098,
+                "encode_us": 20,
+                "write_us": 128,
+                "row_wait_us": 1574,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 79
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 6281,
+                "begin_us": 0,
+                "lock_us": 275,
+                "catalog_us": 335,
+                "prepare_us": 0,
+                "first_row_us": 5374,
+                "stream_wait_us": 4811,
+                "decode_us": 58,
+                "channel_wait_us": 420,
+                "read_us": 5315,
+                "commit_us": 352
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 5480,
+                "total_us": 6361,
+                "encode_us": 18,
+                "write_us": 136,
+                "row_wait_us": 5773,
+                "packets": 4,
+                "bytes": 10588
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 148
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 2110,
+                "begin_us": 0,
+                "lock_us": 332,
+                "catalog_us": 254,
+                "prepare_us": 0,
+                "first_row_us": 1116,
+                "stream_wait_us": 578,
+                "decode_us": 64,
+                "channel_wait_us": 579,
+                "read_us": 1248,
+                "commit_us": 271
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1159,
+                "total_us": 2149,
+                "encode_us": 19,
+                "write_us": 87,
+                "row_wait_us": 1593,
+                "packets": 4,
+                "bytes": 10589
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 85
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1885,
+                "begin_us": 0,
+                "lock_us": 290,
+                "catalog_us": 320,
+                "prepare_us": 0,
+                "first_row_us": 1066,
+                "stream_wait_us": 656,
+                "decode_us": 48,
+                "channel_wait_us": 262,
+                "read_us": 988,
+                "commit_us": 283
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1128,
+                "total_us": 1924,
+                "encode_us": 13,
+                "write_us": 119,
+                "row_wait_us": 1494,
+                "packets": 4,
+                "bytes": 10689
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 3,
+                "compile_us": 84
+              },
+              "pg": {
+                "rows": 256,
+                "total_us": 1848,
+                "begin_us": 0,
+                "lock_us": 315,
+                "catalog_us": 238,
+                "prepare_us": 0,
+                "first_row_us": 973,
+                "stream_wait_us": 467,
+                "decode_us": 86,
+                "channel_wait_us": 427,
+                "read_us": 1008,
+                "commit_us": 283
+              },
+              "tds": {
+                "rows": 256,
+                "first_us": 1014,
+                "total_us": 1893,
+                "encode_us": 19,
+                "write_us": 82,
+                "row_wait_us": 1442,
+                "packets": 4,
+                "bytes": 11100
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 5,
+                "compile_us": 97
+              },
+              "pg": {
+                "rows": 197,
+                "total_us": 1676,
+                "begin_us": 0,
+                "lock_us": 304,
+                "catalog_us": 312,
+                "prepare_us": 0,
+                "first_row_us": 1145,
+                "stream_wait_us": 560,
+                "decode_us": 42,
+                "channel_wait_us": 164,
+                "read_us": 785,
+                "commit_us": 271
+              },
+              "tds": {
+                "rows": 197,
+                "first_us": 1193,
+                "total_us": 1724,
+                "encode_us": 13,
+                "write_us": 100,
+                "row_wait_us": 1381,
+                "packets": 4,
+                "bytes": 8584
+              }
+            },
+            {
+              "compile": {
+                "rows": null,
+                "decode_us": 4,
+                "compile_us": 101
+              },
+              "pg": {
+                "rows": 0,
+                "total_us": 1077,
+                "begin_us": 0,
+                "lock_us": 259,
+                "catalog_us": 306,
+                "prepare_us": 0,
+                "first_row_us": 0,
+                "stream_wait_us": 240,
+                "decode_us": 0,
+                "channel_wait_us": 0,
+                "read_us": 242,
+                "commit_us": 266
+              },
+              "tds": {
+                "rows": 0,
+                "first_us": 0,
+                "total_us": 1129,
+                "encode_us": 0,
+                "write_us": 21,
+                "row_wait_us": 0,
+                "packets": 1,
+                "bytes": 154
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "gateway": "baseline",
+      "case": "sales",
+      "clients": 10,
+      "rows": 256,
+      "n": 1909,
+      "elapsed_us": 15047361,
+      "cgroup": {
+        "usage_usec": 58952874,
+        "nr_periods": 151,
+        "nr_throttled": 58,
+        "throttled_usec": 156433
+      },
+      "stages": {
+        "compile": {
+          "n": 22908,
+          "compile_us": {
+            "p50": 102,
+            "p95": 442,
+            "p99": 1030
+          },
+          "decode_us": {
+            "p50": 4,
+            "p95": 8,
+            "p99": 67
+          }
+        },
+        "pg_1": {
+          "n": 1909,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 3,
+            "p95": 1331,
+            "p99": 2185
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 1201,
+            "p95": 2457,
+            "p99": 3026
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 1
+          },
+          "first_row_us": {
+            "p50": 4886,
+            "p95": 7281,
+            "p99": 8876
+          },
+          "lock_us": {
+            "p50": 1140,
+            "p95": 2223,
+            "p99": 3184
+          },
+          "prepare_us": {
+            "p50": 1150,
+            "p95": 2323,
+            "p99": 3135
+          },
+          "read_us": {
+            "p50": 2060,
+            "p95": 3948,
+            "p99": 4947
+          },
+          "stream_wait_us": {
+            "p50": 2054,
+            "p95": 3944,
+            "p99": 4944
+          },
+          "total_us": {
+            "p50": 6177,
+            "p95": 8822,
+            "p99": 10253
+          }
+        },
+        "tds_1": {
+          "n": 1909,
+          "bytes": {
+            "p50": 57,
+            "p95": 57,
+            "p99": 57
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 4987,
+            "p95": 7370,
+            "p99": 9072
+          },
+          "packets": {
+            "p50": 2,
+            "p95": 2,
+            "p99": 2
+          },
+          "row_wait_us": {
+            "p50": 4968,
+            "p95": 7328,
+            "p99": 8960
+          },
+          "total_us": {
+            "p50": 6272,
+            "p95": 8885,
+            "p99": 10420
+          },
+          "write_us": {
+            "p50": 28,
+            "p95": 163,
+            "p99": 569
+          }
+        },
+        "pg_256": {
+          "n": 17181,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 3,
+            "p95": 1391,
+            "p99": 2234
+          },
+          "channel_wait_us": {
+            "p50": 242,
+            "p95": 937,
+            "p99": 1559
+          },
+          "commit_us": {
+            "p50": 1103,
+            "p95": 2339,
+            "p99": 3263
+          },
+          "decode_us": {
+            "p50": 62,
+            "p95": 166,
+            "p99": 680
+          },
+          "first_row_us": {
+            "p50": 3370,
+            "p95": 5776,
+            "p99": 7385
+          },
+          "lock_us": {
+            "p50": 1164,
+            "p95": 2271,
+            "p99": 3119
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 1675,
+            "p99": 2444
+          },
+          "read_us": {
+            "p50": 2199,
+            "p95": 3922,
+            "p99": 5103
+          },
+          "stream_wait_us": {
+            "p50": 1745,
+            "p95": 3312,
+            "p99": 4477
+          },
+          "total_us": {
+            "p50": 5216,
+            "p95": 7984,
+            "p99": 9796
+          }
+        },
+        "tds_256": {
+          "n": 17181,
+          "bytes": {
+            "p50": 10589,
+            "p95": 11100,
+            "p99": 11100
+          },
+          "encode_us": {
+            "p50": 18,
+            "p95": 44,
+            "p99": 212
+          },
+          "first_us": {
+            "p50": 3452,
+            "p95": 5884,
+            "p99": 7516
+          },
+          "packets": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4
+          },
+          "row_wait_us": {
+            "p50": 3878,
+            "p95": 6409,
+            "p99": 7945
+          },
+          "total_us": {
+            "p50": 5322,
+            "p95": 8124,
+            "p99": 9929
+          },
+          "write_us": {
+            "p50": 60,
+            "p95": 289,
+            "p99": 826
+          }
+        },
+        "pg_197": {
+          "n": 1909,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 3,
+            "p95": 1382,
+            "p99": 2123
+          },
+          "channel_wait_us": {
+            "p50": 187,
+            "p95": 749,
+            "p99": 1206
+          },
+          "commit_us": {
+            "p50": 1093,
+            "p95": 2344,
+            "p99": 3083
+          },
+          "decode_us": {
+            "p50": 48,
+            "p95": 132,
+            "p99": 712
+          },
+          "first_row_us": {
+            "p50": 2940,
+            "p95": 4808,
+            "p99": 6213
+          },
+          "lock_us": {
+            "p50": 1154,
+            "p95": 2269,
+            "p99": 3122
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 1
+          },
+          "read_us": {
+            "p50": 1869,
+            "p95": 3370,
+            "p99": 4209
+          },
+          "stream_wait_us": {
+            "p50": 1517,
+            "p95": 2884,
+            "p99": 3810
+          },
+          "total_us": {
+            "p50": 4612,
+            "p95": 6872,
+            "p99": 8326
+          }
+        },
+        "tds_197": {
+          "n": 1909,
+          "bytes": {
+            "p50": 8584,
+            "p95": 8584,
+            "p99": 8584
+          },
+          "encode_us": {
+            "p50": 14,
+            "p95": 34,
+            "p99": 159
+          },
+          "first_us": {
+            "p50": 3022,
+            "p95": 4885,
+            "p99": 6294
+          },
+          "packets": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4
+          },
+          "row_wait_us": {
+            "p50": 3337,
+            "p95": 5299,
+            "p99": 6546
+          },
+          "total_us": {
+            "p50": 4725,
+            "p95": 6988,
+            "p99": 8550
+          },
+          "write_us": {
+            "p50": 59,
+            "p95": 293,
+            "p99": 856
+          }
+        },
+        "pg_0": {
+          "n": 1909,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 2,
+            "p95": 1350,
+            "p99": 2293
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 1051,
+            "p95": 2169,
+            "p99": 3374
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_row_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "lock_us": {
+            "p50": 1180,
+            "p95": 2300,
+            "p99": 3173
+          },
+          "prepare_us": {
+            "p50": 0,
+            "p95": 1,
+            "p99": 1
+          },
+          "read_us": {
+            "p50": 1184,
+            "p95": 2409,
+            "p99": 3193
+          },
+          "stream_wait_us": {
+            "p50": 1182,
+            "p95": 2408,
+            "p99": 3189
+          },
+          "total_us": {
+            "p50": 3847,
+            "p95": 5977,
+            "p99": 7442
+          }
+        },
+        "tds_0": {
+          "n": 1909,
+          "bytes": {
+            "p50": 154,
+            "p95": 154,
+            "p99": 154
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "packets": {
+            "p50": 1,
+            "p95": 1,
+            "p99": 1
+          },
+          "row_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "total_us": {
+            "p50": 3952,
+            "p95": 6103,
+            "p99": 7612
+          },
+          "write_us": {
+            "p50": 16,
+            "p95": 69,
+            "p99": 283
+          }
+        }
+      },
+      "client": {
+        "walk": {
+          "n": 1909,
+          "p50_ms": 78.324,
+          "p95_ms": 88.227,
+          "p99_ms": 95.796
+        },
+        "count": {
+          "n": 1909,
+          "p50_ms": 7.22,
+          "p95_ms": 10.2,
+          "p99_ms": 12.031
+        },
+        "page0": {
+          "n": 1909,
+          "p50_ms": 7.444,
+          "p95_ms": 10.729,
+          "p99_ms": 13.025
+        },
+        "page1": {
+          "n": 1909,
+          "p50_ms": 7.492,
+          "p95_ms": 10.647,
+          "p99_ms": 12.704
+        },
+        "page2": {
+          "n": 1909,
+          "p50_ms": 6.221,
+          "p95_ms": 9.061,
+          "p99_ms": 11.105
+        },
+        "page3": {
+          "n": 1909,
+          "p50_ms": 6.26,
+          "p95_ms": 9.054,
+          "p99_ms": 10.767
+        },
+        "page4": {
+          "n": 1909,
+          "p50_ms": 6.333,
+          "p95_ms": 9.152,
+          "p99_ms": 11.659
+        },
+        "page5": {
+          "n": 1909,
+          "p50_ms": 6.309,
+          "p95_ms": 9.021,
+          "p99_ms": 10.804
+        },
+        "page6": {
+          "n": 1909,
+          "p50_ms": 6.227,
+          "p95_ms": 9.189,
+          "p99_ms": 10.747
+        },
+        "page7": {
+          "n": 1909,
+          "p50_ms": 5.977,
+          "p95_ms": 8.716,
+          "p99_ms": 10.355
+        },
+        "page8": {
+          "n": 1909,
+          "p50_ms": 6.043,
+          "p95_ms": 8.702,
+          "p99_ms": 10.226
+        },
+        "page9": {
+          "n": 1909,
+          "p50_ms": 5.84,
+          "p95_ms": 8.436,
+          "p99_ms": 10.013
+        },
+        "page10": {
+          "n": 1909,
+          "p50_ms": 5.004,
+          "p95_ms": 7.595,
+          "p99_ms": 9.344
+        },
+        "first0": {
+          "n": 1909,
+          "p50_ms": 5.66,
+          "p95_ms": 8.428,
+          "p99_ms": 10.374
+        },
+        "first1": {
+          "n": 1909,
+          "p50_ms": 5.713,
+          "p95_ms": 8.557,
+          "p99_ms": 9.966
+        },
+        "first2": {
+          "n": 1909,
+          "p50_ms": 4.42,
+          "p95_ms": 6.989,
+          "p99_ms": 8.569
+        },
+        "first3": {
+          "n": 1909,
+          "p50_ms": 4.504,
+          "p95_ms": 6.871,
+          "p99_ms": 8.381
+        },
+        "first4": {
+          "n": 1909,
+          "p50_ms": 4.419,
+          "p95_ms": 6.793,
+          "p99_ms": 8.812
+        },
+        "first5": {
+          "n": 1909,
+          "p50_ms": 4.392,
+          "p95_ms": 6.878,
+          "p99_ms": 8.434
+        },
+        "first6": {
+          "n": 1909,
+          "p50_ms": 4.394,
+          "p95_ms": 6.925,
+          "p99_ms": 8.509
+        },
+        "first7": {
+          "n": 1909,
+          "p50_ms": 4.219,
+          "p95_ms": 6.663,
+          "p99_ms": 8.382
+        },
+        "first8": {
+          "n": 1909,
+          "p50_ms": 4.187,
+          "p95_ms": 6.53,
+          "p99_ms": 8.152
+        },
+        "first9": {
+          "n": 1909,
+          "p50_ms": 4.168,
+          "p95_ms": 6.529,
+          "p99_ms": 8.113
+        }
+      },
+      "sessions_after": 0,
+      "client_cpu_s": 8.41,
+      "gateway_cpu_s": 15.450000000000003,
+      "setup_ms": 363.2259470032295,
+      "traces": [
+        {
+          "worker": 1,
+          "walk": 23,
+          "percentile": 50,
+          "client_us": {
+            "walk": 79405,
+            "count": 6822,
+            "page0": 9699,
+            "page1": 6477,
+            "page2": 4507,
+            "page3": 9045,
+            "page4": 6200,
+            "page5": 7279,
+            "page6": 5993,
+            "page7": 5486,
+            "page8": 5201,
+            "page9": 6232,
+            "page10": 6443,
+            "first0": 7117,
+            "first1": 6347,
+            "first2": 3572,
+            "first3": 7368,
+            "first4": 4612,
+            "first5": 4131,
+            "first6": 3854,
+            "first7": 2729,
+            "first8": 3608,
+            "first9": 6168
+          }
+        },
+        {
+          "worker": 1,
+          "walk": 70,
+          "percentile": 95,
+          "client_us": {
+            "walk": 88011,
+            "count": 6531,
+            "page0": 8436,
+            "page1": 5817,
+            "page2": 5517,
+            "page3": 5849,
+            "page4": 7383,
+            "page5": 7190,
+            "page6": 7727,
+            "page7": 7730,
+            "page8": 12775,
+            "page9": 5278,
+            "page10": 7759,
+            "first0": 5669,
+            "first1": 4583,
+            "first2": 2956,
+            "first3": 4094,
+            "first4": 4247,
+            "first5": 5365,
+            "first6": 4292,
+            "first7": 5011,
+            "first8": 7321,
+            "first9": 5200
+          }
+        },
+        {
+          "worker": 2,
+          "walk": 154,
+          "percentile": 50,
+          "client_us": {
+            "walk": 76994,
+            "count": 6678,
+            "page0": 7204,
+            "page1": 6139,
+            "page2": 5941,
+            "page3": 6506,
+            "page4": 5323,
+            "page5": 6101,
+            "page6": 5446,
+            "page7": 6274,
+            "page8": 5615,
+            "page9": 6883,
+            "page10": 8842,
+            "first0": 3661,
+            "first1": 4116,
+            "first2": 4135,
+            "first3": 5268,
+            "first4": 5190,
+            "first5": 5970,
+            "first6": 3127,
+            "first7": 4123,
+            "first8": 4570,
+            "first9": 4212
+          }
+        },
+        {
+          "worker": 2,
+          "walk": 115,
+          "percentile": 95,
+          "client_us": {
+            "walk": 86748,
+            "count": 6544,
+            "page0": 13958,
+            "page1": 8392,
+            "page2": 4267,
+            "page3": 5113,
+            "page4": 7123,
+            "page5": 7937,
+            "page6": 8063,
+            "page7": 7062,
+            "page8": 6870,
+            "page9": 4580,
+            "page10": 6818,
+            "first0": 10597,
+            "first1": 7270,
+            "first2": 3996,
+            "first3": 4027,
+            "first4": 5731,
+            "first5": 4745,
+            "first6": 7054,
+            "first7": 5279,
+            "first8": 6218,
+            "first9": 3754
+          }
+        },
+        {
+          "worker": 3,
+          "walk": 67,
+          "percentile": 50,
+          "client_us": {
+            "walk": 78033,
+            "count": 6223,
+            "page0": 5983,
+            "page1": 6708,
+            "page2": 8545,
+            "page3": 7188,
+            "page4": 6465,
+            "page5": 9310,
+            "page6": 7773,
+            "page7": 5718,
+            "page8": 6462,
+            "page9": 4083,
+            "page10": 3559,
+            "first0": 4875,
+            "first1": 4878,
+            "first2": 5668,
+            "first3": 5200,
+            "first4": 3045,
+            "first5": 7803,
+            "first6": 6657,
+            "first7": 3730,
+            "first8": 4577,
+            "first9": 3578
+          }
+        },
+        {
+          "worker": 3,
+          "walk": 84,
+          "percentile": 95,
+          "client_us": {
+            "walk": 87627,
+            "count": 10400,
+            "page0": 8418,
+            "page1": 8404,
+            "page2": 6620,
+            "page3": 6514,
+            "page4": 6471,
+            "page5": 6396,
+            "page6": 9087,
+            "page7": 6425,
+            "page8": 5181,
+            "page9": 7085,
+            "page10": 6590,
+            "first0": 8018,
+            "first1": 7075,
+            "first2": 4048,
+            "first3": 5234,
+            "first4": 6059,
+            "first5": 4179,
+            "first6": 4872,
+            "first7": 4502,
+            "first8": 3480,
+            "first9": 3433
+          }
+        },
+        {
+          "worker": 4,
+          "walk": 39,
+          "percentile": 50,
+          "client_us": {
+            "walk": 78860,
+            "count": 5868,
+            "page0": 6560,
+            "page1": 12518,
+            "page2": 5550,
+            "page3": 4657,
+            "page4": 8379,
+            "page5": 6992,
+            "page6": 6065,
+            "page7": 4417,
+            "page8": 7227,
+            "page9": 5847,
+            "page10": 4759,
+            "first0": 6436,
+            "first1": 12392,
+            "first2": 4024,
+            "first3": 3032,
+            "first4": 6496,
+            "first5": 3725,
+            "first6": 4340,
+            "first7": 4289,
+            "first8": 4586,
+            "first9": 5374
+          }
+        },
+        {
+          "worker": 4,
+          "walk": 178,
+          "percentile": 95,
+          "client_us": {
+            "walk": 88075,
+            "count": 8159,
+            "page0": 9548,
+            "page1": 9547,
+            "page2": 5236,
+            "page3": 8239,
+            "page4": 7076,
+            "page5": 5458,
+            "page6": 7840,
+            "page7": 5838,
+            "page8": 8952,
+            "page9": 5680,
+            "page10": 6481,
+            "first0": 7022,
+            "first1": 9424,
+            "first2": 5090,
+            "first3": 4978,
+            "first4": 4716,
+            "first5": 3653,
+            "first6": 6652,
+            "first7": 2279,
+            "first8": 6240,
+            "first9": 4086
+          }
+        },
+        {
+          "worker": 5,
+          "walk": 174,
+          "percentile": 50,
+          "client_us": {
+            "walk": 78256,
+            "count": 5540,
+            "page0": 8826,
+            "page1": 8744,
+            "page2": 7426,
+            "page3": 5652,
+            "page4": 7488,
+            "page5": 6319,
+            "page6": 4020,
+            "page7": 7712,
+            "page8": 5333,
+            "page9": 5946,
+            "page10": 5231,
+            "first0": 5283,
+            "first1": 7031,
+            "first2": 4668,
+            "first3": 4412,
+            "first4": 5817,
+            "first5": 6196,
+            "first6": 3075,
+            "first7": 3380,
+            "first8": 3456,
+            "first9": 4001
+          }
+        },
+        {
+          "worker": 5,
+          "walk": 117,
+          "percentile": 95,
+          "client_us": {
+            "walk": 88742,
+            "count": 8835,
+            "page0": 8158,
+            "page1": 9013,
+            "page2": 6706,
+            "page3": 5296,
+            "page4": 6994,
+            "page5": 9613,
+            "page6": 5681,
+            "page7": 6865,
+            "page8": 8972,
+            "page9": 9171,
+            "page10": 3419,
+            "first0": 4052,
+            "first1": 4571,
+            "first2": 4821,
+            "first3": 3221,
+            "first4": 5828,
+            "first5": 9497,
+            "first6": 5549,
+            "first7": 4972,
+            "first8": 8152,
+            "first9": 6538
+          }
+        },
+        {
+          "worker": 6,
+          "walk": 78,
+          "percentile": 50,
+          "client_us": {
+            "walk": 77754,
+            "count": 5757,
+            "page0": 4936,
+            "page1": 8375,
+            "page2": 8505,
+            "page3": 5304,
+            "page4": 8612,
+            "page5": 6127,
+            "page6": 6428,
+            "page7": 7332,
+            "page8": 6678,
+            "page9": 5715,
+            "page10": 3968,
+            "first0": 4810,
+            "first1": 6845,
+            "first2": 4443,
+            "first3": 3983,
+            "first4": 6740,
+            "first5": 5156,
+            "first6": 4298,
+            "first7": 5116,
+            "first8": 6502,
+            "first9": 4926
+          }
+        },
+        {
+          "worker": 6,
+          "walk": 29,
+          "percentile": 95,
+          "client_us": {
+            "walk": 90993,
+            "count": 8428,
+            "page0": 8653,
+            "page1": 12084,
+            "page2": 5876,
+            "page3": 7009,
+            "page4": 6077,
+            "page5": 7244,
+            "page6": 5803,
+            "page7": 7067,
+            "page8": 8367,
+            "page9": 7436,
+            "page10": 6931,
+            "first0": 5825,
+            "first1": 8839,
+            "first2": 4386,
+            "first3": 5568,
+            "first4": 4787,
+            "first5": 3955,
+            "first6": 4636,
+            "first7": 3552,
+            "first8": 5669,
+            "first9": 4872
+          }
+        },
+        {
+          "worker": 7,
+          "walk": 94,
+          "percentile": 50,
+          "client_us": {
+            "walk": 78865,
+            "count": 5627,
+            "page0": 8927,
+            "page1": 8194,
+            "page2": 4787,
+            "page3": 7264,
+            "page4": 5892,
+            "page5": 5865,
+            "page6": 5915,
+            "page7": 10292,
+            "page8": 6980,
+            "page9": 5146,
+            "page10": 3957,
+            "first0": 8803,
+            "first1": 6634,
+            "first2": 3744,
+            "first3": 5271,
+            "first4": 4917,
+            "first5": 4719,
+            "first6": 4849,
+            "first7": 8382,
+            "first8": 4931,
+            "first9": 4248
+          }
+        },
+        {
+          "worker": 7,
+          "walk": 150,
+          "percentile": 95,
+          "client_us": {
+            "walk": 89325,
+            "count": 9092,
+            "page0": 9807,
+            "page1": 9556,
+            "page2": 4981,
+            "page3": 6797,
+            "page4": 5842,
+            "page5": 6575,
+            "page6": 9992,
+            "page7": 5688,
+            "page8": 8847,
+            "page9": 6899,
+            "page10": 5231,
+            "first0": 6226,
+            "first1": 5083,
+            "first2": 3432,
+            "first3": 4959,
+            "first4": 3616,
+            "first5": 3431,
+            "first6": 4627,
+            "first7": 3921,
+            "first8": 4919,
+            "first9": 6796
+          }
+        },
+        {
+          "worker": 8,
+          "walk": 47,
+          "percentile": 50,
+          "client_us": {
+            "walk": 77580,
+            "count": 7893,
+            "page0": 8483,
+            "page1": 8058,
+            "page2": 7572,
+            "page3": 6491,
+            "page4": 8294,
+            "page5": 5216,
+            "page6": 5306,
+            "page7": 5219,
+            "page8": 7922,
+            "page9": 4048,
+            "page10": 3051,
+            "first0": 4812,
+            "first1": 6645,
+            "first2": 4978,
+            "first3": 5155,
+            "first4": 4666,
+            "first5": 3414,
+            "first6": 3128,
+            "first7": 4754,
+            "first8": 4512,
+            "first9": 3740
+          }
+        },
+        {
+          "worker": 8,
+          "walk": 164,
+          "percentile": 95,
+          "client_us": {
+            "walk": 88379,
+            "count": 7840,
+            "page0": 10531,
+            "page1": 10806,
+            "page2": 6674,
+            "page3": 7024,
+            "page4": 5211,
+            "page5": 6209,
+            "page6": 9547,
+            "page7": 5113,
+            "page8": 7259,
+            "page9": 8107,
+            "page10": 4025,
+            "first0": 6737,
+            "first1": 5654,
+            "first2": 3749,
+            "first3": 5180,
+            "first4": 5075,
+            "first5": 3979,
+            "first6": 6645,
+            "first7": 4385,
+            "first8": 2639,
+            "first9": 5830
+          }
+        },
+        {
+          "worker": 9,
+          "walk": 16,
+          "percentile": 50,
+          "client_us": {
+            "walk": 78915,
+            "count": 7321,
+            "page0": 9528,
+            "page1": 10394,
+            "page2": 5116,
+            "page3": 8311,
+            "page4": 7193,
+            "page5": 6269,
+            "page6": 5188,
+            "page7": 5172,
+            "page8": 5112,
+            "page9": 4919,
+            "page10": 4369,
+            "first0": 7215,
+            "first1": 8142,
+            "first2": 4565,
+            "first3": 6493,
+            "first4": 3826,
+            "first5": 6198,
+            "first6": 4339,
+            "first7": 3542,
+            "first8": 1674,
+            "first9": 3815
+          }
+        },
+        {
+          "worker": 9,
+          "walk": 27,
+          "percentile": 95,
+          "client_us": {
+            "walk": 89081,
+            "count": 9760,
+            "page0": 5786,
+            "page1": 8758,
+            "page2": 5360,
+            "page3": 5699,
+            "page4": 8890,
+            "page5": 8522,
+            "page6": 12599,
+            "page7": 5202,
+            "page8": 6993,
+            "page9": 5632,
+            "page10": 5855,
+            "first0": 4997,
+            "first1": 6374,
+            "first2": 3877,
+            "first3": 4282,
+            "first4": 5998,
+            "first5": 2948,
+            "first6": 9982,
+            "first7": 2905,
+            "first8": 4805,
+            "first9": 5498
+          }
+        },
+        {
+          "worker": 10,
+          "walk": 141,
+          "percentile": 50,
+          "client_us": {
+            "walk": 77997,
+            "count": 6130,
+            "page0": 7669,
+            "page1": 7251,
+            "page2": 5000,
+            "page3": 8463,
+            "page4": 7783,
+            "page5": 4355,
+            "page6": 8682,
+            "page7": 6290,
+            "page8": 4645,
+            "page9": 7847,
+            "page10": 3862,
+            "first0": 7539,
+            "first1": 5794,
+            "first2": 3837,
+            "first3": 6254,
+            "first4": 4469,
+            "first5": 2546,
+            "first6": 5937,
+            "first7": 3605,
+            "first8": 4579,
+            "first9": 6396
+          }
+        },
+        {
+          "worker": 10,
+          "walk": 89,
+          "percentile": 95,
+          "client_us": {
+            "walk": 87384,
+            "count": 6425,
+            "page0": 7489,
+            "page1": 10323,
+            "page2": 7066,
+            "page3": 10041,
+            "page4": 5915,
+            "page5": 4270,
+            "page6": 6498,
+            "page7": 8424,
+            "page8": 6910,
+            "page9": 8732,
+            "page10": 5270,
+            "first0": 5414,
+            "first1": 7228,
+            "first2": 6940,
+            "first3": 6005,
+            "first4": 4107,
+            "first5": 3577,
+            "first6": 3924,
+            "first7": 4158,
+            "first8": 5400,
+            "first9": 8296
+          }
+        }
+      ]
+    },
+    {
+      "gateway": "candidate",
+      "case": "sales",
+      "clients": 10,
+      "rows": 256,
+      "n": 1884,
+      "elapsed_us": 15035798,
+      "cgroup": {
+        "usage_usec": 58664215,
+        "nr_periods": 150,
+        "nr_throttled": 69,
+        "throttled_usec": 266783
+      },
+      "stages": {
+        "compile": {
+          "n": 22608,
+          "compile_us": {
+            "p50": 104,
+            "p95": 508,
+            "p99": 1097
+          },
+          "decode_us": {
+            "p50": 4,
+            "p95": 9,
+            "p99": 90
+          }
+        },
+        "pg_1": {
+          "n": 1884,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 3,
+            "p95": 1468,
+            "p99": 2331
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 1190,
+            "p95": 2434,
+            "p99": 3413
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 1,
+            "p99": 1
+          },
+          "first_row_us": {
+            "p50": 4907,
+            "p95": 7645,
+            "p99": 10735
+          },
+          "lock_us": {
+            "p50": 1168,
+            "p95": 2371,
+            "p99": 3382
+          },
+          "prepare_us": {
+            "p50": 1197,
+            "p95": 2465,
+            "p99": 3643
+          },
+          "read_us": {
+            "p50": 2043,
+            "p95": 3951,
+            "p99": 5446
+          },
+          "stream_wait_us": {
+            "p50": 2040,
+            "p95": 3945,
+            "p99": 5445
+          },
+          "total_us": {
+            "p50": 6154,
+            "p95": 9237,
+            "p99": 12827
+          }
+        },
+        "tds_1": {
+          "n": 1884,
+          "bytes": {
+            "p50": 57,
+            "p95": 57,
+            "p99": 57
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 5005,
+            "p95": 7762,
+            "p99": 10810
+          },
+          "packets": {
+            "p50": 2,
+            "p95": 2,
+            "p99": 2
+          },
+          "row_wait_us": {
+            "p50": 4983,
+            "p95": 7740,
+            "p99": 10799
+          },
+          "total_us": {
+            "p50": 6204,
+            "p95": 9364,
+            "p99": 12931
+          },
+          "write_us": {
+            "p50": 26,
+            "p95": 156,
+            "p99": 763
+          }
+        },
+        "pg_256": {
+          "n": 16956,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 3,
+            "p95": 1451,
+            "p99": 2347
+          },
+          "channel_wait_us": {
+            "p50": 260,
+            "p95": 1020,
+            "p99": 1634
+          },
+          "commit_us": {
+            "p50": 1102,
+            "p95": 2364,
+            "p99": 3462
+          },
+          "decode_us": {
+            "p50": 62,
+            "p95": 189,
+            "p99": 715
+          },
+          "first_row_us": {
+            "p50": 3424,
+            "p95": 6010,
+            "p99": 8251
+          },
+          "lock_us": {
+            "p50": 1179,
+            "p95": 2345,
+            "p99": 3580
+          },
+          "prepare_us": {
+            "p50": 1,
+            "p95": 1673,
+            "p99": 2497
+          },
+          "read_us": {
+            "p50": 2280,
+            "p95": 4087,
+            "p99": 5647
+          },
+          "stream_wait_us": {
+            "p50": 1781,
+            "p95": 3404,
+            "p99": 4914
+          },
+          "total_us": {
+            "p50": 5288,
+            "p95": 8351,
+            "p99": 11076
+          }
+        },
+        "tds_256": {
+          "n": 16956,
+          "bytes": {
+            "p50": 10589,
+            "p95": 11100,
+            "p99": 11100
+          },
+          "encode_us": {
+            "p50": 27,
+            "p95": 66,
+            "p99": 397
+          },
+          "first_us": {
+            "p50": 3511,
+            "p95": 6093,
+            "p99": 8473
+          },
+          "packets": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4
+          },
+          "row_wait_us": {
+            "p50": 3943,
+            "p95": 6626,
+            "p99": 9021
+          },
+          "total_us": {
+            "p50": 5340,
+            "p95": 8408,
+            "p99": 11196
+          },
+          "write_us": {
+            "p50": 58,
+            "p95": 334,
+            "p99": 888
+          }
+        },
+        "pg_197": {
+          "n": 1884,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 3,
+            "p95": 1427,
+            "p99": 2338
+          },
+          "channel_wait_us": {
+            "p50": 198,
+            "p95": 810,
+            "p99": 1275
+          },
+          "commit_us": {
+            "p50": 1099,
+            "p95": 2462,
+            "p99": 3873
+          },
+          "decode_us": {
+            "p50": 48,
+            "p95": 129,
+            "p99": 523
+          },
+          "first_row_us": {
+            "p50": 2989,
+            "p95": 4941,
+            "p99": 6418
+          },
+          "lock_us": {
+            "p50": 1154,
+            "p95": 2335,
+            "p99": 3455
+          },
+          "prepare_us": {
+            "p50": 1,
+            "p95": 1,
+            "p99": 1
+          },
+          "read_us": {
+            "p50": 1932,
+            "p95": 3539,
+            "p99": 4750
+          },
+          "stream_wait_us": {
+            "p50": 1556,
+            "p95": 3015,
+            "p99": 4192
+          },
+          "total_us": {
+            "p50": 4681,
+            "p95": 7225,
+            "p99": 9716
+          }
+        },
+        "tds_197": {
+          "n": 1884,
+          "bytes": {
+            "p50": 8584,
+            "p95": 8584,
+            "p99": 8584
+          },
+          "encode_us": {
+            "p50": 21,
+            "p95": 56,
+            "p99": 259
+          },
+          "first_us": {
+            "p50": 3077,
+            "p95": 5024,
+            "p99": 6512
+          },
+          "packets": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4
+          },
+          "row_wait_us": {
+            "p50": 3409,
+            "p95": 5555,
+            "p99": 7236
+          },
+          "total_us": {
+            "p50": 4737,
+            "p95": 7328,
+            "p99": 9786
+          },
+          "write_us": {
+            "p50": 56,
+            "p95": 291,
+            "p99": 834
+          }
+        },
+        "pg_0": {
+          "n": 1884,
+          "begin_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "catalog_us": {
+            "p50": 3,
+            "p95": 1487,
+            "p99": 2317
+          },
+          "channel_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "commit_us": {
+            "p50": 1034,
+            "p95": 2181,
+            "p99": 3030
+          },
+          "decode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_row_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "lock_us": {
+            "p50": 1166,
+            "p95": 2329,
+            "p99": 3725
+          },
+          "prepare_us": {
+            "p50": 1,
+            "p95": 1,
+            "p99": 2
+          },
+          "read_us": {
+            "p50": 1173,
+            "p95": 2377,
+            "p99": 3675
+          },
+          "stream_wait_us": {
+            "p50": 1170,
+            "p95": 2375,
+            "p99": 3673
+          },
+          "total_us": {
+            "p50": 3837,
+            "p95": 6192,
+            "p99": 8141
+          }
+        },
+        "tds_0": {
+          "n": 1884,
+          "bytes": {
+            "p50": 154,
+            "p95": 154,
+            "p99": 154
+          },
+          "encode_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "first_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "packets": {
+            "p50": 1,
+            "p95": 1,
+            "p99": 1
+          },
+          "row_wait_us": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "total_us": {
+            "p50": 3891,
+            "p95": 6265,
+            "p99": 8422
+          },
+          "write_us": {
+            "p50": 15,
+            "p95": 68,
+            "p99": 437
+          }
+        }
+      },
+      "client": {
+        "walk": {
+          "n": 1884,
+          "p50_ms": 78.377,
+          "p95_ms": 94.976,
+          "p99_ms": 122.241
+        },
+        "count": {
+          "n": 1884,
+          "p50_ms": 7.183,
+          "p95_ms": 10.769,
+          "p99_ms": 13.666
+        },
+        "page0": {
+          "n": 1884,
+          "p50_ms": 7.552,
+          "p95_ms": 11.025,
+          "p99_ms": 15.021
+        },
+        "page1": {
+          "n": 1884,
+          "p50_ms": 7.548,
+          "p95_ms": 10.743,
+          "p99_ms": 14.707
+        },
+        "page2": {
+          "n": 1884,
+          "p50_ms": 6.235,
+          "p95_ms": 9.571,
+          "p99_ms": 12.498
+        },
+        "page3": {
+          "n": 1884,
+          "p50_ms": 6.248,
+          "p95_ms": 9.372,
+          "p99_ms": 12.831
+        },
+        "page4": {
+          "n": 1884,
+          "p50_ms": 6.286,
+          "p95_ms": 9.63,
+          "p99_ms": 13.123
+        },
+        "page5": {
+          "n": 1884,
+          "p50_ms": 6.33,
+          "p95_ms": 9.731,
+          "p99_ms": 13.539
+        },
+        "page6": {
+          "n": 1884,
+          "p50_ms": 6.35,
+          "p95_ms": 9.487,
+          "p99_ms": 12.083
+        },
+        "page7": {
+          "n": 1884,
+          "p50_ms": 6.073,
+          "p95_ms": 9.171,
+          "p99_ms": 11.946
+        },
+        "page8": {
+          "n": 1884,
+          "p50_ms": 6.06,
+          "p95_ms": 9.121,
+          "p99_ms": 12.135
+        },
+        "page9": {
+          "n": 1884,
+          "p50_ms": 5.812,
+          "p95_ms": 8.816,
+          "p99_ms": 12.44
+        },
+        "page10": {
+          "n": 1884,
+          "p50_ms": 5.014,
+          "p95_ms": 7.83,
+          "p99_ms": 10.095
+        },
+        "first0": {
+          "n": 1884,
+          "p50_ms": 5.718,
+          "p95_ms": 8.923,
+          "p99_ms": 11.626
+        },
+        "first1": {
+          "n": 1884,
+          "p50_ms": 5.692,
+          "p95_ms": 8.785,
+          "p99_ms": 12.254
+        },
+        "first2": {
+          "n": 1884,
+          "p50_ms": 4.509,
+          "p95_ms": 7.09,
+          "p99_ms": 9.347
+        },
+        "first3": {
+          "n": 1884,
+          "p50_ms": 4.481,
+          "p95_ms": 7.187,
+          "p99_ms": 9.505
+        },
+        "first4": {
+          "n": 1884,
+          "p50_ms": 4.424,
+          "p95_ms": 7.443,
+          "p99_ms": 10.232
+        },
+        "first5": {
+          "n": 1884,
+          "p50_ms": 4.493,
+          "p95_ms": 7.365,
+          "p99_ms": 10.489
+        },
+        "first6": {
+          "n": 1884,
+          "p50_ms": 4.477,
+          "p95_ms": 7.199,
+          "p99_ms": 10.006
+        },
+        "first7": {
+          "n": 1884,
+          "p50_ms": 4.251,
+          "p95_ms": 6.917,
+          "p99_ms": 9.281
+        },
+        "first8": {
+          "n": 1884,
+          "p50_ms": 4.248,
+          "p95_ms": 6.899,
+          "p99_ms": 9.728
+        },
+        "first9": {
+          "n": 1884,
+          "p50_ms": 4.231,
+          "p95_ms": 6.721,
+          "p99_ms": 9.032
+        }
+      },
+      "sessions_after": 0,
+      "client_cpu_s": 8.23,
+      "gateway_cpu_s": 15.5,
+      "setup_ms": 311.99851899873465,
+      "traces": [
+        {
+          "worker": 1,
+          "walk": 125,
+          "percentile": 50,
+          "client_us": {
+            "walk": 78686,
+            "count": 8365,
+            "page0": 6291,
+            "page1": 10596,
+            "page2": 5931,
+            "page3": 5767,
+            "page4": 9601,
+            "page5": 6443,
+            "page6": 5084,
+            "page7": 4544,
+            "page8": 6099,
+            "page9": 5403,
+            "page10": 4541,
+            "first0": 3747,
+            "first1": 8162,
+            "first2": 5580,
+            "first3": 4968,
+            "first4": 7090,
+            "first5": 5009,
+            "first6": 4965,
+            "first7": 3359,
+            "first8": 4596,
+            "first9": 4023
+          }
+        },
+        {
+          "worker": 1,
+          "walk": 53,
+          "percentile": 95,
+          "client_us": {
+            "walk": 92068,
+            "count": 11891,
+            "page0": 7532,
+            "page1": 8004,
+            "page2": 7707,
+            "page3": 7319,
+            "page4": 14761,
+            "page5": 6236,
+            "page6": 8057,
+            "page7": 5922,
+            "page8": 5462,
+            "page9": 3684,
+            "page10": 5469,
+            "first0": 6358,
+            "first1": 5550,
+            "first2": 5423,
+            "first3": 4798,
+            "first4": 6830,
+            "first5": 5886,
+            "first6": 5436,
+            "first7": 5411,
+            "first8": 3515,
+            "first9": 3217
+          }
+        },
+        {
+          "worker": 2,
+          "walk": 171,
+          "percentile": 50,
+          "client_us": {
+            "walk": 79976,
+            "count": 9792,
+            "page0": 7845,
+            "page1": 6292,
+            "page2": 3781,
+            "page3": 6156,
+            "page4": 5949,
+            "page5": 6137,
+            "page6": 7436,
+            "page7": 5805,
+            "page8": 6265,
+            "page9": 6416,
+            "page10": 8086,
+            "first0": 5144,
+            "first1": 6152,
+            "first2": 2743,
+            "first3": 6029,
+            "first4": 3817,
+            "first5": 3250,
+            "first6": 5071,
+            "first7": 5734,
+            "first8": 3533,
+            "first9": 4721
+          }
+        },
+        {
+          "worker": 2,
+          "walk": 95,
+          "percentile": 95,
+          "client_us": {
+            "walk": 92749,
+            "count": 11319,
+            "page0": 8445,
+            "page1": 8863,
+            "page2": 6990,
+            "page3": 8552,
+            "page4": 9207,
+            "page5": 7120,
+            "page6": 5789,
+            "page7": 7185,
+            "page8": 7060,
+            "page9": 7470,
+            "page10": 4698,
+            "first0": 6591,
+            "first1": 4244,
+            "first2": 4028,
+            "first3": 6802,
+            "first4": 6546,
+            "first5": 2892,
+            "first6": 3399,
+            "first7": 4372,
+            "first8": 4594,
+            "first9": 4507
+          }
+        },
+        {
+          "worker": 3,
+          "walk": 40,
+          "percentile": 50,
+          "client_us": {
+            "walk": 76491,
+            "count": 7128,
+            "page0": 10873,
+            "page1": 5389,
+            "page2": 7902,
+            "page3": 6839,
+            "page4": 9167,
+            "page5": 5012,
+            "page6": 5999,
+            "page7": 3852,
+            "page8": 5070,
+            "page9": 6113,
+            "page10": 3125,
+            "first0": 7164,
+            "first1": 3832,
+            "first2": 5335,
+            "first3": 3019,
+            "first4": 7886,
+            "first5": 3429,
+            "first6": 4929,
+            "first7": 3410,
+            "first8": 3213,
+            "first9": 5506
+          }
+        },
+        {
+          "worker": 3,
+          "walk": 46,
+          "percentile": 95,
+          "client_us": {
+            "walk": 93639,
+            "count": 7453,
+            "page0": 6945,
+            "page1": 10378,
+            "page2": 9679,
+            "page3": 9653,
+            "page4": 4397,
+            "page5": 8809,
+            "page6": 6944,
+            "page7": 6441,
+            "page8": 10921,
+            "page9": 5600,
+            "page10": 6399,
+            "first0": 6793,
+            "first1": 7959,
+            "first2": 6406,
+            "first3": 4122,
+            "first4": 3460,
+            "first5": 7562,
+            "first6": 2995,
+            "first7": 6308,
+            "first8": 7602,
+            "first9": 3324
+          }
+        },
+        {
+          "worker": 4,
+          "walk": 51,
+          "percentile": 50,
+          "client_us": {
+            "walk": 78614,
+            "count": 8305,
+            "page0": 5969,
+            "page1": 10743,
+            "page2": 7211,
+            "page3": 7274,
+            "page4": 7258,
+            "page5": 6732,
+            "page6": 4243,
+            "page7": 5310,
+            "page8": 5434,
+            "page9": 6571,
+            "page10": 3540,
+            "first0": 4639,
+            "first1": 7341,
+            "first2": 4895,
+            "first3": 6380,
+            "first4": 6451,
+            "first5": 6498,
+            "first6": 3687,
+            "first7": 5098,
+            "first8": 5350,
+            "first9": 6481
+          }
+        },
+        {
+          "worker": 4,
+          "walk": 3,
+          "percentile": 95,
+          "client_us": {
+            "walk": 98026,
+            "count": 8459,
+            "page0": 7393,
+            "page1": 11768,
+            "page2": 5276,
+            "page3": 6893,
+            "page4": 6413,
+            "page5": 10833,
+            "page6": 7199,
+            "page7": 15212,
+            "page8": 6146,
+            "page9": 5283,
+            "page10": 7133,
+            "first0": 7318,
+            "first1": 10567,
+            "first2": 3894,
+            "first3": 4555,
+            "first4": 2979,
+            "first5": 7492,
+            "first6": 3645,
+            "first7": 9431,
+            "first8": 3111,
+            "first9": 4329
+          }
+        },
+        {
+          "worker": 5,
+          "walk": 128,
+          "percentile": 50,
+          "client_us": {
+            "walk": 77942,
+            "count": 6603,
+            "page0": 7075,
+            "page1": 7310,
+            "page2": 6181,
+            "page3": 6752,
+            "page4": 5047,
+            "page5": 7779,
+            "page6": 5724,
+            "page7": 8601,
+            "page8": 4920,
+            "page9": 7071,
+            "page10": 4858,
+            "first0": 5737,
+            "first1": 7139,
+            "first2": 5071,
+            "first3": 3373,
+            "first4": 3732,
+            "first5": 6048,
+            "first6": 3975,
+            "first7": 4744,
+            "first8": 2777,
+            "first9": 4146
+          }
+        },
+        {
+          "worker": 5,
+          "walk": 100,
+          "percentile": 95,
+          "client_us": {
+            "walk": 96121,
+            "count": 7050,
+            "page0": 12830,
+            "page1": 18324,
+            "page2": 6501,
+            "page3": 5034,
+            "page4": 8611,
+            "page5": 7645,
+            "page6": 9520,
+            "page7": 5562,
+            "page8": 5799,
+            "page9": 5035,
+            "page10": 4191,
+            "first0": 11727,
+            "first1": 14641,
+            "first2": 2726,
+            "first3": 4897,
+            "first4": 4343,
+            "first5": 6299,
+            "first6": 5599,
+            "first7": 3907,
+            "first8": 4768,
+            "first9": 4106
+          }
+        },
+        {
+          "worker": 6,
+          "walk": 114,
+          "percentile": 50,
+          "client_us": {
+            "walk": 79710,
+            "count": 7426,
+            "page0": 6626,
+            "page1": 6017,
+            "page2": 5595,
+            "page3": 5334,
+            "page4": 9680,
+            "page5": 6623,
+            "page6": 7253,
+            "page7": 7521,
+            "page8": 6573,
+            "page9": 4395,
+            "page10": 6620,
+            "first0": 4915,
+            "first1": 5377,
+            "first2": 5466,
+            "first3": 4375,
+            "first4": 8226,
+            "first5": 5496,
+            "first6": 5323,
+            "first7": 4224,
+            "first8": 3078,
+            "first9": 4293
+          }
+        },
+        {
+          "worker": 6,
+          "walk": 136,
+          "percentile": 95,
+          "client_us": {
+            "walk": 94681,
+            "count": 8625,
+            "page0": 12222,
+            "page1": 7704,
+            "page2": 8755,
+            "page3": 6480,
+            "page4": 10952,
+            "page5": 7517,
+            "page6": 10460,
+            "page7": 4948,
+            "page8": 6512,
+            "page9": 4435,
+            "page10": 6053,
+            "first0": 9467,
+            "first1": 5203,
+            "first2": 5901,
+            "first3": 3992,
+            "first4": 4502,
+            "first5": 3632,
+            "first6": 5155,
+            "first7": 3943,
+            "first8": 4926,
+            "first9": 4239
+          }
+        },
+        {
+          "worker": 7,
+          "walk": 177,
+          "percentile": 50,
+          "client_us": {
+            "walk": 79300,
+            "count": 5963,
+            "page0": 8906,
+            "page1": 8169,
+            "page2": 7423,
+            "page3": 8672,
+            "page4": 3730,
+            "page5": 4834,
+            "page6": 5567,
+            "page7": 6775,
+            "page8": 5425,
+            "page9": 6542,
+            "page10": 7271,
+            "first0": 5517,
+            "first1": 5716,
+            "first2": 5467,
+            "first3": 5279,
+            "first4": 3548,
+            "first5": 4656,
+            "first6": 5428,
+            "first7": 3883,
+            "first8": 3578,
+            "first9": 6418
+          }
+        },
+        {
+          "worker": 7,
+          "walk": 71,
+          "percentile": 95,
+          "client_us": {
+            "walk": 95871,
+            "count": 6255,
+            "page0": 5961,
+            "page1": 7399,
+            "page2": 5565,
+            "page3": 6572,
+            "page4": 4517,
+            "page5": 7803,
+            "page6": 10691,
+            "page7": 7456,
+            "page8": 14117,
+            "page9": 12866,
+            "page10": 6644,
+            "first0": 4347,
+            "first1": 6216,
+            "first2": 3400,
+            "first3": 5615,
+            "first4": 3712,
+            "first5": 4385,
+            "first6": 10621,
+            "first7": 5566,
+            "first8": 13245,
+            "first9": 11896
+          }
+        },
+        {
+          "worker": 8,
+          "walk": 8,
+          "percentile": 50,
+          "client_us": {
+            "walk": 76676,
+            "count": 8019,
+            "page0": 8012,
+            "page1": 5867,
+            "page2": 10184,
+            "page3": 5540,
+            "page4": 4506,
+            "page5": 5531,
+            "page6": 7696,
+            "page7": 5235,
+            "page8": 5715,
+            "page9": 4977,
+            "page10": 5372,
+            "first0": 6886,
+            "first1": 4485,
+            "first2": 7160,
+            "first3": 2611,
+            "first4": 3297,
+            "first5": 3243,
+            "first6": 7167,
+            "first7": 3650,
+            "first8": 4401,
+            "first9": 4863
+          }
+        },
+        {
+          "worker": 8,
+          "walk": 74,
+          "percentile": 95,
+          "client_us": {
+            "walk": 93619,
+            "count": 17145,
+            "page0": 13486,
+            "page1": 8543,
+            "page2": 5416,
+            "page3": 7997,
+            "page4": 6796,
+            "page5": 8869,
+            "page6": 5195,
+            "page7": 4830,
+            "page8": 5448,
+            "page9": 5365,
+            "page10": 4509,
+            "first0": 12453,
+            "first1": 5839,
+            "first2": 3728,
+            "first3": 4042,
+            "first4": 5515,
+            "first5": 2949,
+            "first6": 2755,
+            "first7": 4196,
+            "first8": 3364,
+            "first9": 5287
+          }
+        },
+        {
+          "worker": 9,
+          "walk": 179,
+          "percentile": 50,
+          "client_us": {
+            "walk": 78642,
+            "count": 6135,
+            "page0": 7671,
+            "page1": 7920,
+            "page2": 5820,
+            "page3": 7772,
+            "page4": 7619,
+            "page5": 6594,
+            "page6": 6247,
+            "page7": 5538,
+            "page8": 5911,
+            "page9": 5835,
+            "page10": 5325,
+            "first0": 5488,
+            "first1": 5190,
+            "first2": 5553,
+            "first3": 7602,
+            "first4": 7546,
+            "first5": 6481,
+            "first6": 4409,
+            "first7": 4582,
+            "first8": 5067,
+            "first9": 4687
+          }
+        },
+        {
+          "worker": 9,
+          "walk": 52,
+          "percentile": 95,
+          "client_us": {
+            "walk": 93656,
+            "count": 8877,
+            "page0": 15565,
+            "page1": 6941,
+            "page2": 5724,
+            "page3": 7410,
+            "page4": 6994,
+            "page5": 7940,
+            "page6": 6955,
+            "page7": 8532,
+            "page8": 7506,
+            "page9": 5244,
+            "page10": 5951,
+            "first0": 5290,
+            "first1": 6009,
+            "first2": 4466,
+            "first3": 5033,
+            "first4": 6308,
+            "first5": 6103,
+            "first6": 3853,
+            "first7": 5043,
+            "first8": 5351,
+            "first9": 5187
+          }
+        },
+        {
+          "worker": 10,
+          "walk": 35,
+          "percentile": 50,
+          "client_us": {
+            "walk": 77328,
+            "count": 5515,
+            "page0": 7517,
+            "page1": 9515,
+            "page2": 6019,
+            "page3": 7447,
+            "page4": 6136,
+            "page5": 6346,
+            "page6": 5961,
+            "page7": 4996,
+            "page8": 7046,
+            "page9": 5755,
+            "page10": 5054,
+            "first0": 6241,
+            "first1": 6811,
+            "first2": 5820,
+            "first3": 4468,
+            "first4": 2813,
+            "first5": 5163,
+            "first6": 3662,
+            "first7": 3271,
+            "first8": 3974,
+            "first9": 2547
+          }
+        },
+        {
+          "worker": 10,
+          "walk": 81,
+          "percentile": 95,
+          "client_us": {
+            "walk": 97724,
+            "count": 11920,
+            "page0": 9079,
+            "page1": 5478,
+            "page2": 8558,
+            "page3": 7219,
+            "page4": 8124,
+            "page5": 11816,
+            "page6": 9861,
+            "page7": 7094,
+            "page8": 8343,
+            "page9": 6508,
+            "page10": 3702,
+            "first0": 7245,
+            "first1": 4312,
+            "first2": 7021,
+            "first3": 5571,
+            "first4": 5014,
+            "first5": 7914,
+            "first6": 6654,
+            "first7": 3668,
+            "first8": 5932,
+            "first9": 3600
+          }
+        }
+      ]
+    }
+  ],
+  "verified_pg_tls": true
+}

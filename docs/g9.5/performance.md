@@ -1,8 +1,8 @@
 # BENCH-95 · Đo truy vấn lồng và theo dõi R16, R17 từ S0
 
-[Giới hạn kế hoạch và review](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [Lịch đề xuất](bench.toml) · [Công cụ G9.4](../performance/README.md) · [Số liệu còn mở](../g9.4/results.md#bench-94)
+[Giới hạn kế hoạch và review](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [Lịch đã khóa](bench.toml) · [Công cụ G9.4](../performance/README.md) · [Số liệu còn mở](../g9.4/results.md#bench-94)
 
-**Đã triển khai CLI Rust từ S0.** [Lịch chạy](../../tests/performance/workloads/g95.toml) giữ nguyên từng byte của đề xuất. Trường `status` là metadata của bản thiết kế đã băm. Dùng `posql-bench plan g95:regression 0` để xem lịch, `verify` để đọc lại hồ sơ. Số ca ứng dụng và kết quả đo được đánh giá độc lập. Giữ PERF-08, `screen` và 207 đường ở trạng thái hoãn, staging mở 0/11.
+**[Kết quả S6](results.md#bench-95) · [Các ô so sánh](comparisons.md) · [Chạy lại](runbook.md)**. Đã triển khai CLI Rust từ S0. [Lịch chạy](../../tests/performance/workloads/g95.toml) giữ nguyên từng byte của đề xuất. Trường `status` là metadata của bản thiết kế đã băm. Dùng `posql-bench plan g95:regression 0` để xem lịch, `verify` để đọc lại hồ sơ. Số ca ứng dụng và kết quả đo được đánh giá độc lập. Giữ PERF-08, `screen` và 207 đường ở trạng thái hoãn, staging mở 0/11.
 
 ## Hai phép so độc lập
 
@@ -53,7 +53,7 @@ WHERE i % 5 <> 0 AND i % 4 = 1;
 CREATE INDEX shipments_order_id ON public.shipments(order_id);
 ```
 
-**Tiền kiểm dữ liệu ngày 26-12-2026.** Trên PG 17.12, [check_scales.py](check_scales.py) đã kiểm 39/39 lượt tham chiếu riêng lẻ, 13 mã ở mỗi cỡ S/M/L. Công cụ còn tính lại số lượt từ lịch TOML cho từng bước và kiểm mốc G9.4 từ manifest. Đối chiếu số hàng, nhóm, NULL và phân bố khóa. Lặp lại bằng `python3 -B docs/g9.5/check_scales.py` với Python 3.11+ và Docker như [fixture](fixture.md#tái-hiện-phép-đối-chiếu). Đây là kiểm tra dữ liệu trước triển khai. L94, client TDS và đo tải vẫn để S0–S6.
+**Tiền kiểm dữ liệu ngày 26-12-2026.** Trên PG 17.12, [check_scales.py](check_scales.py) đã kiểm 39/39 lượt tham chiếu riêng lẻ, 13 mã ở mỗi cỡ S/M/L. Công cụ còn tính lại số lượt từ lịch TOML cho từng bước và kiểm mốc G9.4 từ manifest. Đối chiếu số hàng, nhóm, NULL và phân bố khóa. Lặp lại bằng `python3 -B docs/g9.5/check_scales.py` với Python 3.11+ và Docker như [fixture](fixture.md#tái-hiện-phép-đối-chiếu). Đây là kiểm tra dữ liệu trước triển khai. L94, client TDS và đo tải được kiểm riêng trong S0–S6.
 
 Mỗi mã chỉ tham gia sau khi đúng trên dữ liệu chức năng và qua tiền kiểm trên đúng cỡ đo. C chạy SQL PG độc lập dựa trên [phép đối chiếu](fixture.md). D so từng cột, NULL, kiểu, thứ tự và số lần xuất hiện ở mọi lượt. Dùng các giá trị bind trong TOML, riêng R12.04 giữ `smallint = -32768` và `int = 6`. Không giới hạn đầu vào bằng LIMIT.
 

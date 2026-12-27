@@ -24,13 +24,19 @@
 | C92 | Đã kiểm PG 17.12 và bản ghép | Kiểu bind của D, kế hoạch có nguồn của B, vòng đời phiên của A | [G9.2](../g9.2.md) · Bind chuỗi, đếm, nối hai bảng, xác minh trước khi đổi catalog | R04–R06, nạp lại, thu hồi quyền và hủy |
 | C93.1–C93.4 | Đã kiểm adapter, giao D nghiệm thu bản ghép | Kiểu dùng chung của D, catalog và biểu thức của B, quy tắc truyền hàng của A | [G9.3](../g9.3.md) · Kiểm miền, bind, nguồn kết quả, cache và dọn giao dịch | R01–R14, MAP-93, PG-93, CACHE-93, LIVE-93, STREAM-93 |
 | C94.1–C94.5 | Đã kiểm adapter và chẩn đoán riêng, giao D kiểm bản ghép | B giao ánh xạ và plan, A giao chi phí ROW, D giao bộ dữ liệu | [Đồ thị vật lý, khóa, kiểu và đối chứng PG](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
-| C95.1–C95.5 | Đã kiểm adapter, giao D nghiệm thu bản ghép | [CHG-012](../coordination.md#chg-012) | [Kiểm nguồn và thực thi PostgreSQL](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/performance.md) |
+| C95.1–C95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Kiểm nguồn và thực thi PostgreSQL](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.5
 
-[Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95). Nhánh `g95/c-postgres` bắt đầu ở `plan/g9.5@7ad398f`. Dùng core `e4ff764`, fixture D `d7f0b54`, catalog B `81b3856` và compiler B qua `2b2b0ae`. C mở format 5 ở `c9d56e8`, đo metadata ở `b313c4d`, kiểm cây SELECT ở `3f24b87` và bổ sung lab ở `de1b272`.
+**[Chức năng S6 đạt trong lab](../g9.5/results.md) tại `g95/integration@7aa2d04`.** Nhánh `g95/c-postgres@0548f77`. Trên PostgreSQL 17.12 qua TLS, C đã kiểm sáu ca thay đổi cấu trúc hoặc quyền rồi khôi phục. Đổi OID buộc chuẩn bị lại SELECT. Cùng một SELECT được dùng lại ba lần khi thay giá trị bind cùng kiểu, kể cả NULL. Scalar nhiều hàng trả SQLSTATE `21000`, tương ứng 50002 trên TDS. Bộ kiểm PG kết thúc với 0 phiên reader.
+
+**[BENCH-95 chưa nghiệm thu](../g9.5/comparisons.md).** C nhận SQL và kiểu bind từ B, so kế hoạch generic và custom của các mã D đánh dấu. Ghi số vòng SubPlan, bộ đệm và thời gian PG theo đúng cỡ dữ liệu. Cùng A kiểm khóa và giao dịch sau hủy. Tiếp tục hoãn 207 đường PERF-08. Staging mở 0/11.
+
+[Giới hạn](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Chuyển bước](../g9.5.md#trình-tự-ghép) · [Sổ review](../status.md#đồng-bộ-review-g95).
+
+**Kiểm riêng trước khi ghép.** Nhánh `g95/c-postgres` bắt đầu ở `plan/g9.5@7ad398f`. Dùng core `e4ff764`, fixture D `d7f0b54`, catalog B `81b3856` và compiler B qua `2b2b0ae`. C mở format 5 ở `c9d56e8`, đo metadata ở `b313c4d`, kiểm cây SELECT ở `3f24b87` và bổ sung lab ở `de1b272`.
 
 | Phạm vi | Kết quả và điều cần giữ khi ghép |
 |---|---|
@@ -46,9 +52,9 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 - Với một SELECT đã chuẩn bị, ba lần đổi giá trị gồm NULL đều dùng lại cùng statement. Scalar Quantity cho đơn 104 trả NULL, 102 trả 1 và 101 gây SQLSTATE `21000`. Ca tràn COUNT dùng giá trị mô phỏng, PG báo `22003`. Kết quả 1.000 hàng đạt, hàng 1.001 báo lỗi. Ngắt đầu nhận lúc hàng đợi đầy rồi đọc tiếp được qua phiên đã dọn. Không còn phiên reader sau khi thoát.
 - Trên M với 10.000 đơn, cả kế hoạch generic và custom của R32 thực hiện 10.000 vòng SubPlan qua `order_lines_pkey`, R34 thực hiện 1.000 vòng qua `shipments_order_id`. Hai câu lần lượt trả 500 và 1.000 hàng. B chuyển thông tin này vào phân tích chi phí khi có cảnh báo. R16 và R17 lần lượt trả 501 và 900 hàng. Chẩn đoán này chỉ đối chiếu cấu trúc, số vòng và khả năng dùng lại statement. Đánh giá tốc độ dựa trên BENCH-95 của D.
 
-**Review kế hoạch.** Đã đối chiếu `review/plan/g9.5@d7d9263` với `7ad398f`. [Test phân luồng](../../crates/posql-postgres/src/catalog/scoped/tests.rs) bổ sung các trường hợp trộn `scoped` với `relation`, với cả `relation` và `join`, giữ ca trộn riêng `join`. Khi bỏ cây mà vẫn còn ordinal `Scoped`, kế hoạch phải bị chặn dù có `relation` hợp lệ. Với cây hợp lệ, kiểm cả cột thứ hai khi bị thay bằng ordinal trùng hoặc nguồn kiểu cũ. Các nhánh xử lý hiện tại đã có điều kiện từ chối. D kiểm các ca mới cùng bản ghép, ngoài số test ở `de1b272`.
+**Review kế hoạch.** Đã đối chiếu `review/plan/g9.5@d7d9263` với `7ad398f`. [Test phân luồng](../../crates/posql-postgres/src/catalog/scoped/tests.rs) bổ sung các trường hợp trộn `scoped` với `relation`, với cả `relation` và `join`, giữ ca trộn riêng `join`. Khi bỏ cây mà vẫn còn ordinal `Scoped`, kế hoạch phải bị chặn dù có `relation` hợp lệ. Với cây hợp lệ, kiểm cả cột thứ hai khi bị thay bằng ordinal trùng hoặc nguồn kiểu cũ. Các nhánh xử lý hiện tại đã có điều kiện từ chối. D đã kiểm các ca mới trên bản ghép.
 
-**Lặp lại bằng [pg95.py](../../tests/clients/orm/pg95.py).** Từ gốc repo với image lab PG 17.12, Rust 1.95.0 và cache Cargo. Mỗi lần chạy Python dựng PG riêng. Tùy chọn `--plans` dùng 1.000, 10.000 hoặc 100.000 đơn trên format 5. Chạy ngoài các cửa sổ đo. PERF-08 vẫn hoãn, staging mở 0/11.
+**Lặp lại bằng [pg95.py](../../tests/clients/orm/pg95.py).** Từ gốc repo với image lab PG 17.12, Rust 1.95.0 và cache Cargo. Mỗi lần chạy Python dựng PG riêng. Tùy chọn `--plans` dùng 1.000, 10.000 hoặc 100.000 đơn trên format 5. Chạy ngoài các cửa sổ đo.
 
 ```bash
 cargo test --locked --offline -p posql-postgres --all-features

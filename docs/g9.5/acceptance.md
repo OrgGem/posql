@@ -2,7 +2,7 @@
 
 [Giới hạn kế hoạch](../g9.5.md#giới-hạn-kế-hoạch-và-review) · [ADR 0011](../decisions/0011-g95.md) · [Giá trị chuẩn](cases.json) · [Hai CTE](cte.sql) · [BENCH-95](performance.md)
 
-**Mốc chức năng S4.** Đã chạy [ma trận TDS](../../tests/clients/orm/g95.py) cùng [các ca ngoài ma trận](../../tests/clients/orm/guards95.py). Các phép thử trong mục tiền kiểm dưới đây mô tả nền trước triển khai. Đánh giá riêng kết quả chức năng, độ tin cậy của phép đo và tính tương thích với SQL Server.
+**[Bản ghép S6](results.md)** đạt 420/420 ca và 16/16 lần CTE trên TDS. Các phép thử tiền kiểm dưới đây mô tả nền trước triển khai. Đánh giá riêng [hồ sơ chức năng](runbook.md), [hiệu năng](comparisons.md) và tương thích với SQL Server thật.
 
 ## Kiểm tra trước khi viết gateway
 
@@ -93,5 +93,5 @@ D đối chiếu từng dòng [phạm vi đọc](../g9/coverage.md) với ca và
 
 1. Chốt checkout sạch và một SHA ứng viên. Theo [runbook G9.4](../g9.4/runbook.md), chạy fmt, Clippy toàn workspace với `-D warnings`, Rust mặc định và mọi tính năng, doctest, Python, và từng test cần fixture kể cả các ca ignored. Giữ đủ [53 bước](../../tests/g81_checks.py), hai profile tĩnh, năm câu LINQ cũ và raw. Chạy đến `seal`, bỏ `screen`. Ghi các lần thử lại và nguyên nhân.
 2. Kiểm riêng format 1/2/3/4/5 với 30/84/180/324/420 ca. Chạy thêm 16 CTE trên v5, toàn bộ nhóm độc lập, rồi hai image source và offline × năm format theo đúng ID trong manifest. Ghi riêng SHA công cụ quan sát `catalog-lab`, kiểm lại giá trị trên Release. Chạy lịch BENCH-95 tuần tự trên máy đo rảnh.
-3. Lưu `docs/evidence/g9/<sha>/g9.5/` gồm `manifest.json`, `matrix.json`, `cte.json`, `scope.json`, `guards.json`, `pg.json`, `cache.json`, `stream.json`, `reload.json`, `extension.json`, `back.json`, `images.json` và `bench/`. Nối sang `regression/`. Ghi phiên bản driver, toolchain, SHA nguồn, hash binary, lockfile, cấu hình, digest, kỳ vọng và quan sát từng ca. Chỉ dùng dữ liệu lab. Không lưu thông tin đăng nhập, chứng thư riêng hay SQL ứng dụng thật.
+3. Lưu `docs/evidence/g9/<sha>/g9.5/` theo [bảng chỉ mục](results.md#hồ-sơ-chức-năng). `matrix95.json` gồm cả `clients` và `cte`, `guards95.json` gồm phạm vi tên và từ chối, `pg95.json` gồm cả cache. Giữ tên tệp của G9.4 cho các ca cũ. Nối sang `regression/`. Ghi phiên bản driver, toolchain, SHA nguồn, hash binary, lockfile, cấu hình, digest, kỳ vọng và quan sát từng ca. Chỉ dùng dữ liệu lab. Không lưu thông tin đăng nhập, chứng thư riêng hay SQL ứng dụng thật.
 4. Viết trình kiểm ngoại tuyến khi triển khai. Thử bản sao thiếu ca, trùng khóa, sai thứ tự, tráo ID image, đổi giá trị NULL, bỏ một nguồn, sửa mẫu đo rồi tính lại checksum. Xác minh từ clone sạch. Đổi mã ảnh hưởng đường thực thi phải khóa lại SHA và kiểm lại. D phân biệt rõ trạng thái chức năng, review đúng SHA, BENCH-95 và phần chưa được kiểm. Thiếu bằng chứng, lỗi chặn hoặc trượt ca bắt buộc thì chưa nghiệm thu chức năng.

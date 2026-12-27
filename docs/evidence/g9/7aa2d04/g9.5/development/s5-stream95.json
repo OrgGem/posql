@@ -1,0 +1,685 @@
+{
+  "sha256": {
+    "gateway": "33f469cddbcce3fa9c9e24ece900e3b89da334f90e4314ed2550d22a50bd2661",
+    "catalog": "b2388ee20327d9ae74af1f2f77842719193b5a9e99e566bdbfd00beb7a1abe98",
+    "shipments": "8ea746e10405149f13feb7adf678b0d71b5089cbc131856814974671f42680cf",
+    "runner": "c30407e595bd47c9279225d609159e7c8e32384c9a14933e11e6a9582c260728",
+    "products": "87642e324a596b74b61880216d28989d76e9e335fc2cc4b7253037af96880cb2",
+    "orders": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "fixture93": "90ecd49a531e372330d48c161bead852fd692a3750859e0d3cba18497987b755",
+    "fixture94": "29babe07747ce1bf53496c14b9598636085fd0163f16c09ca03fa5affe8fbac9",
+    "client": "d1dea9564a5773bd308946dc90e489ec2c7a2773094bf2ed20b46c3396826f60",
+    "peer": "7db0dc27536b63575b464a12c23687756bb8a49e88c958dd64748fd7d1fc8039",
+    "connection": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "peer_runner": "e3b2f097531688b3376cf3a7e15c93b7464d30ddfb486e8238be34fe52d75f5e"
+  },
+  "format": 5,
+  "clients": {
+    "bytes": {
+      "mode": "bytes",
+      "reports": [
+        {
+          "last": 10215,
+          "rpc": false,
+          "noCount": false,
+          "rows": 215,
+          "rowBytes": 1048575,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              215,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 10216,
+          "rpc": true,
+          "noCount": true,
+          "rows": 215,
+          "rowBytes": 1048576,
+          "slow": true,
+          "done": [
+            [
+              "in",
+              null,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 10216,
+          "rpc": false,
+          "noCount": false,
+          "rows": 215,
+          "rowBytes": 1048576,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              215,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 10217,
+          "rpc": true,
+          "noCount": false,
+          "rows": 214,
+          "rowBytes": 1044962,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "scalar": {
+      "mode": "scalar",
+      "reports": [
+        {
+          "last": null,
+          "rpc": true,
+          "noCount": false,
+          "rows": 0,
+          "rowBytes": 0,
+          "slow": false,
+          "done": [
+            [
+              "in",
+              0,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 1000,
+          "rpc": false,
+          "noCount": false,
+          "rows": 1000,
+          "rowBytes": 10000,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              1000,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 1000,
+          "rpc": true,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 10000,
+          "slow": true,
+          "done": [
+            [
+              "in",
+              null,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 1001,
+          "rpc": true,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 10000,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "cte": {
+      "mode": "cte",
+      "reports": [
+        {
+          "last": null,
+          "rpc": true,
+          "noCount": false,
+          "rows": 0,
+          "rowBytes": 0,
+          "slow": false,
+          "done": [
+            [
+              "in",
+              0,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 1000,
+          "rpc": false,
+          "noCount": false,
+          "rows": 1000,
+          "rowBytes": 8000,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              1000,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 1000,
+          "rpc": true,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 8000,
+          "slow": true,
+          "done": [
+            [
+              "in",
+              null,
+              true
+            ],
+            [
+              "proc",
+              null,
+              false,
+              0
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        },
+        {
+          "last": 1001,
+          "rpc": true,
+          "noCount": true,
+          "rows": 1000,
+          "rowBytes": 8000,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "late95": {
+      "mode": "late95",
+      "reports": [
+        {
+          "last": 1000,
+          "rpc": true,
+          "noCount": false,
+          "rows": 999,
+          "rowBytes": 9990,
+          "slow": false,
+          "done": [
+            [
+              "proc",
+              null,
+              false,
+              null
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "early95": {
+      "mode": "early95",
+      "reports": [
+        {
+          "last": 1,
+          "rpc": false,
+          "noCount": false,
+          "rows": 0,
+          "rowBytes": 0,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              null,
+              false
+            ]
+          ],
+          "error": 50002,
+          "closedAfterError": true
+        }
+      ],
+      "transport": [
+        "ESOCKET"
+      ]
+    },
+    "recover": {
+      "mode": "recover",
+      "reports": [
+        {
+          "last": 10001,
+          "rpc": false,
+          "noCount": false,
+          "rows": 1,
+          "rowBytes": 24,
+          "slow": false,
+          "done": [
+            [
+              "done",
+              1,
+              false
+            ]
+          ],
+          "error": null,
+          "closedAfterError": false
+        }
+      ],
+      "transport": []
+    }
+  },
+  "revision": "616001972c83d9728fd3189f5a12a251cfcc56a0",
+  "dirty": false,
+  "independent_join_reads": 8,
+  "sessions_after": 0,
+  "expected_failures": 5,
+  "successful_reads": 18,
+  "successful_rows": 4670,
+  "setups": [
+    {
+      "session": 1,
+      "setup_us": 30864,
+      "tds_tls_us": 9645
+    },
+    {
+      "session": 2,
+      "setup_us": 34737,
+      "tds_tls_us": 13281
+    },
+    {
+      "session": 3,
+      "setup_us": 35231,
+      "tds_tls_us": 13533
+    },
+    {
+      "session": 4,
+      "setup_us": 33354,
+      "tds_tls_us": 13625
+    },
+    {
+      "session": 5,
+      "setup_us": 34230,
+      "tds_tls_us": 14475
+    },
+    {
+      "session": 6,
+      "setup_us": 32027,
+      "tds_tls_us": 11710
+    },
+    {
+      "session": 7,
+      "setup_us": 29561,
+      "tds_tls_us": 11999
+    },
+    {
+      "session": 8,
+      "setup_us": 31419,
+      "tds_tls_us": 12052
+    }
+  ],
+  "tds_diagnostics": [
+    {
+      "session": 1,
+      "request": 2,
+      "decode_us": 3,
+      "compile_us": 258,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 9951,
+      "total_us": 11769,
+      "encode_us": 1,
+      "write_us": 37,
+      "row_wait_us": 9926
+    },
+    {
+      "session": 2,
+      "request": 2,
+      "decode_us": 4,
+      "compile_us": 218,
+      "rows": 215,
+      "packets": 258,
+      "bytes": 1051293,
+      "first_us": 9040,
+      "total_us": 20603,
+      "encode_us": 1253,
+      "write_us": 3343,
+      "row_wait_us": 14947
+    },
+    {
+      "session": 2,
+      "request": 4,
+      "decode_us": 6,
+      "compile_us": 180,
+      "rows": 215,
+      "packets": 258,
+      "bytes": 1051312,
+      "first_us": 2394,
+      "total_us": 11548,
+      "encode_us": 1350,
+      "write_us": 1355,
+      "row_wait_us": 8290
+    },
+    {
+      "session": 2,
+      "request": 6,
+      "decode_us": 5,
+      "compile_us": 360,
+      "rows": 215,
+      "packets": 258,
+      "bytes": 1051294,
+      "first_us": 2789,
+      "total_us": 14069,
+      "encode_us": 1799,
+      "write_us": 2030,
+      "row_wait_us": 9259
+    },
+    {
+      "session": 1,
+      "request": 3,
+      "decode_us": 2,
+      "compile_us": 120,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 5983,
+      "total_us": 6988,
+      "encode_us": 0,
+      "write_us": 122,
+      "row_wait_us": 5886
+    },
+    {
+      "session": 3,
+      "request": 2,
+      "decode_us": 5,
+      "compile_us": 184,
+      "rows": 0,
+      "packets": 1,
+      "bytes": 95,
+      "first_us": 0,
+      "total_us": 9235,
+      "encode_us": 0,
+      "write_us": 18,
+      "row_wait_us": 0
+    },
+    {
+      "session": 3,
+      "request": 3,
+      "decode_us": 2,
+      "compile_us": 124,
+      "rows": 1000,
+      "packets": 4,
+      "bytes": 10101,
+      "first_us": 3078,
+      "total_us": 5552,
+      "encode_us": 43,
+      "write_us": 64,
+      "row_wait_us": 4936
+    },
+    {
+      "session": 3,
+      "request": 5,
+      "decode_us": 5,
+      "compile_us": 101,
+      "rows": 1000,
+      "packets": 4,
+      "bytes": 10119,
+      "first_us": 3223,
+      "total_us": 5199,
+      "encode_us": 41,
+      "write_us": 111,
+      "row_wait_us": 4458
+    },
+    {
+      "session": 1,
+      "request": 4,
+      "decode_us": 5,
+      "compile_us": 146,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 4987,
+      "total_us": 5230,
+      "encode_us": 0,
+      "write_us": 25,
+      "row_wait_us": 4970
+    },
+    {
+      "session": 4,
+      "request": 2,
+      "decode_us": 8,
+      "compile_us": 247,
+      "rows": 0,
+      "packets": 1,
+      "bytes": 87,
+      "first_us": 0,
+      "total_us": 8379,
+      "encode_us": 0,
+      "write_us": 13,
+      "row_wait_us": 0
+    },
+    {
+      "session": 4,
+      "request": 3,
+      "decode_us": 3,
+      "compile_us": 179,
+      "rows": 1000,
+      "packets": 3,
+      "bytes": 8085,
+      "first_us": 1712,
+      "total_us": 2894,
+      "encode_us": 44,
+      "write_us": 61,
+      "row_wait_us": 2506
+    },
+    {
+      "session": 4,
+      "request": 5,
+      "decode_us": 5,
+      "compile_us": 112,
+      "rows": 1000,
+      "packets": 3,
+      "bytes": 8103,
+      "first_us": 1515,
+      "total_us": 3023,
+      "encode_us": 49,
+      "write_us": 61,
+      "row_wait_us": 2592
+    },
+    {
+      "session": 1,
+      "request": 5,
+      "decode_us": 4,
+      "compile_us": 120,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 2734,
+      "total_us": 3270,
+      "encode_us": 1,
+      "write_us": 36,
+      "row_wait_us": 2704
+    },
+    {
+      "session": 1,
+      "request": 6,
+      "decode_us": 5,
+      "compile_us": 162,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 3329,
+      "total_us": 4483,
+      "encode_us": 1,
+      "write_us": 48,
+      "row_wait_us": 3307
+    },
+    {
+      "session": 1,
+      "request": 7,
+      "decode_us": 2,
+      "compile_us": 135,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 3169,
+      "total_us": 3577,
+      "encode_us": 1,
+      "write_us": 43,
+      "row_wait_us": 3144
+    },
+    {
+      "session": 7,
+      "request": 2,
+      "decode_us": 1,
+      "compile_us": 130,
+      "rows": 1,
+      "packets": 2,
+      "bytes": 119,
+      "first_us": 8152,
+      "total_us": 8442,
+      "encode_us": 1,
+      "write_us": 19,
+      "row_wait_us": 8135
+    },
+    {
+      "session": 1,
+      "request": 8,
+      "decode_us": 3,
+      "compile_us": 149,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 2924,
+      "total_us": 3243,
+      "encode_us": 1,
+      "write_us": 43,
+      "row_wait_us": 2903
+    },
+    {
+      "session": 1,
+      "request": 9,
+      "decode_us": 25,
+      "compile_us": 176,
+      "rows": 3,
+      "packets": 2,
+      "bytes": 108,
+      "first_us": 4526,
+      "total_us": 4593,
+      "encode_us": 2,
+      "write_us": 624,
+      "row_wait_us": 3910
+    }
+  ],
+  "failed_requests": [
+    {
+      "session": 2,
+      "request": 7
+    },
+    {
+      "session": 3,
+      "request": 6
+    },
+    {
+      "session": 4,
+      "request": 6
+    },
+    {
+      "session": 5,
+      "request": 2
+    },
+    {
+      "session": 6,
+      "request": 2
+    }
+  ],
+  "attention": {
+    "session": 8,
+    "request": 2
+  },
+  "cancelled_active_cte": true
+}

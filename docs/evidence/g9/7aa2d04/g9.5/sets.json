@@ -1,0 +1,872 @@
+{
+  "linq": [
+    {
+      "id": "R23.01",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nUNION\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R23.02",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nUNION\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 2,
+      "metadata": true
+    },
+    {
+      "id": "R23.03",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nUNION\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 3,
+      "metadata": true
+    },
+    {
+      "id": "R23.04",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nUNION\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 5,
+      "metadata": true
+    },
+    {
+      "id": "R24.01",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nUNION ALL\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R24.02",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nUNION ALL\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 2,
+      "metadata": true
+    },
+    {
+      "id": "R24.03",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nUNION ALL\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 6,
+      "metadata": true
+    },
+    {
+      "id": "R24.04",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nUNION ALL\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 14,
+      "metadata": true
+    },
+    {
+      "id": "R25.01",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nEXCEPT\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R25.02",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nEXCEPT\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 1,
+      "metadata": true
+    },
+    {
+      "id": "R25.03",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nEXCEPT\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 1,
+      "metadata": true
+    },
+    {
+      "id": "R25.04",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nEXCEPT\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 1,
+      "metadata": true
+    },
+    {
+      "id": "R26.01",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nINTERSECT\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R26.02",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nINTERSECT\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R26.03",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nINTERSECT\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 1,
+      "metadata": true
+    },
+    {
+      "id": "R26.04",
+      "command": {
+        "sql": "SELECT [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] <= @n\nINTERSECT\nSELECT [p].[OrderId] AS [PreviousOrderId]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 3,
+      "metadata": true
+    }
+  ],
+  "dapper": [
+    {
+      "id": "R23.01",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n UNION SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R23.02",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n UNION SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 2,
+      "metadata": true
+    },
+    {
+      "id": "R23.03",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n UNION SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 3,
+      "metadata": true
+    },
+    {
+      "id": "R23.04",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n UNION SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 5,
+      "metadata": true
+    },
+    {
+      "id": "R24.01",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n UNION ALL SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R24.02",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n UNION ALL SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 2,
+      "metadata": true
+    },
+    {
+      "id": "R24.03",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n UNION ALL SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 6,
+      "metadata": true
+    },
+    {
+      "id": "R24.04",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n UNION ALL SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 14,
+      "metadata": true
+    },
+    {
+      "id": "R25.01",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n EXCEPT SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R25.02",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n EXCEPT SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 1,
+      "metadata": true
+    },
+    {
+      "id": "R25.03",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n EXCEPT SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 1,
+      "metadata": true
+    },
+    {
+      "id": "R25.04",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n EXCEPT SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 1,
+      "metadata": true
+    },
+    {
+      "id": "R26.01",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n INTERSECT SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R26.02",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n INTERSECT SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 0,
+      "metadata": true
+    },
+    {
+      "id": "R26.03",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n INTERSECT SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 1,
+      "metadata": true
+    },
+    {
+      "id": "R26.04",
+      "command": {
+        "sql": "SELECT o.PreviousOrderId FROM dbo.Orders o WHERE o.Id<=@n INTERSECT SELECT a.OrderId AS PreviousOrderId FROM dbo.Payments a WHERE a.Id<=@n",
+        "types": [
+          {
+            "name": "@n",
+            "type": "Int",
+            "size": 0,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false
+          }
+        ]
+      },
+      "verifiedRows": 3,
+      "metadata": true
+    }
+  ],
+  "tedious": [
+    {
+      "id": "R23.01",
+      "verifiedRows": 0,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          0,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R23.02",
+      "verifiedRows": 2,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          2,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R23.03",
+      "verifiedRows": 3,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          3,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R23.04",
+      "verifiedRows": 5,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          5,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R24.01",
+      "verifiedRows": 0,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          0,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R24.02",
+      "verifiedRows": 2,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          2,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R24.03",
+      "verifiedRows": 6,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          6,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R24.04",
+      "verifiedRows": 14,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          14,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R25.01",
+      "verifiedRows": 0,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          0,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R25.02",
+      "verifiedRows": 1,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          1,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R25.03",
+      "verifiedRows": 1,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          1,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R25.04",
+      "verifiedRows": 1,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          1,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R26.01",
+      "verifiedRows": 0,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          0,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R26.02",
+      "verifiedRows": 0,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          0,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R26.03",
+      "verifiedRows": 1,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          1,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R26.04",
+      "verifiedRows": 3,
+      "metadata": true,
+      "done": [
+        [
+          "in",
+          3,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ]
+    }
+  ]
+}
