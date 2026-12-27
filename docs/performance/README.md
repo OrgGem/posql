@@ -1,5 +1,7 @@
 # BENCH-94 · Hướng dẫn thực hành
 
+[BENCH-96](../g9.6/performance.md) là lịch đề xuất của G9.6. Chỉ chạy tiền kiểm dữ liệu và đếm lịch trên nhánh kế hoạch. CLI G9.5 chưa nhận `g96:`.
+
 Để chạy BENCH-95 cho G9.5, xem [lịch riêng](../g9.5/performance.md), [quy trình](../g9.5/runbook.md) và [kết quả](../g9.5/results.md#bench-95). Giữ nguyên hồ sơ BENCH-94 khi so sánh.
 
 Bộ đo chạy trong lab Linux với Rust 1.95, OpenSSL, Docker, PostgreSQL 17.12, .NET 10, Node 24 và Python 3.11+. [Phương pháp](../g9.4/performance.md) và [TOML chạy thực tế](../../tests/performance/workloads/g94.toml) tách riêng với 207 đường PERF-08 đang hoãn. Không dùng tài khoản, địa chỉ hoặc dữ liệu staging. Chạy từ gốc checkout và dùng thư mục kết quả riêng ngoài Git.

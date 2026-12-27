@@ -1,0 +1,76 @@
+{
+  "milestone": "G9.6",
+  "status": "planned",
+  "clients": [
+    "linq",
+    "dapper",
+    "tedious"
+  ],
+  "targets": {
+    "combinations": 126,
+    "variants_per_client": 172,
+    "variants": 516
+  },
+  "existing": [
+    {"file":"../../tests/clients/orm/cases.json","sha256":"f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e","cases":10},
+    {"file":"../g9.2/cases.json","sha256":"1cd99b3894df255457fac71b0abcf4e7c2714cf1bda6225a1e68e181cc5b1287","cases":18},
+    {"file":"../g9.3/cases.json","sha256":"d4e34a6deca955e2bcf8a5716c8c8e898c440e2d8636cedfece8edd032688630","cases":32},
+    {"file":"../g9.4/cases.json","sha256":"3fe061421febc4c3bdfc57ac959110c1ed9459e9bb313ff482faef2f5e94cbcd","cases":48},
+    {"file":"../g9.5/cases.json","sha256":"eaf0f7be3fe91a937642fa6d3932ecc61c15cbff1dbeb1f3905d2d9a81e9b598","cases":32}
+  ],
+  "fixture": {
+    "from": {
+      "Customers": {"file":"../g9.2/cases.json","path":"fixture.Customers"},
+      "Regions": {"file":"../g9.2/cases.json","path":"fixture.Regions"},
+      "Products": {"file":"../g9.3/cases.json","path":"fixture"},
+      "Orders": {"file":"../g9.4/cases.json","path":"fixture.Orders"},
+      "OrderLines": {"file":"../g9.4/cases.json","path":"fixture.OrderLines"},
+      "Payments": {"file":"../g9.4/cases.json","path":"fixture.Payments"},
+      "Shipments": {"file":"../g9.5/cases.json","path":"fixture.Shipments"}
+    }
+  },
+  "queries": {
+    "R35": {"params":["n","take"],"columns":["OrderId","LineNo","Quantity"],"comparison":"ordered"},
+    "R36": {"params":["n","skip","take"],"columns":["CustomerId","OrderId"],"comparison":"ordered"},
+    "R37": {"params":["skip","take"],"columns":["OrderId","PriorId"],"comparison":"ordered"},
+    "R38": {"params":["skip","take"],"columns":["OrderId","LineNo","PaymentId"],"comparison":"ordered"},
+    "R39": {"params":["n","skip","take"],"columns":["CustomerId","Orders"],"comparison":"ordered"},
+    "R40": {"params":["skip","take"],"columns":["PreviousOrderId"],"comparison":"ordered"},
+    "R41": {"params":["n","skip","take"],"columns":["OrderId"],"comparison":"ordered"},
+    "R42": {"params":["afterId","afterLine","take"],"columns":["OrderId","LineNo","Quantity"],"comparison":"ordered"}
+  },
+  "cases": [
+    {"id":"R35.01","args":[100,2],"rows":[]},
+    {"id":"R35.02","args":[106,1],"rows":[[103,1,3]]},
+    {"id":"R35.03","args":[106,3],"rows":[[103,1,3],[101,2,2],[106,1,2]]},
+    {"id":"R35.04","args":[106,50],"rows":[[103,1,3],[101,2,2],[106,1,2],[101,1,1],[102,1,1],[103,2,1],[105,1,1]]},
+    {"id":"R36.01","args":[9,0,3],"rows":[[5,null],[6,null],[7,null]]},
+    {"id":"R36.02","args":[9,3,3],"rows":[[8,null],[9,null],[1,101]]},
+    {"id":"R36.03","args":[9,9,3],"rows":[[1,105],[4,106]]},
+    {"id":"R36.04","args":[9,11,3],"rows":[]},
+    {"id":"R37.01","args":[0,2],"rows":[[106,105],[104,102]]},
+    {"id":"R37.02","args":[2,2],"rows":[[102,101],[103,101]]},
+    {"id":"R37.03","args":[5,2],"rows":[[105,null]]},
+    {"id":"R37.04","args":[6,2],"rows":[]},
+    {"id":"R38.01","args":[0,2],"rows":[[101,1,101],[101,1,102]]},
+    {"id":"R38.02","args":[2,2],"rows":[[101,2,101],[101,2,102]]},
+    {"id":"R38.03","args":[4,3],"rows":[[102,1,103],[103,1,null],[103,2,null]]},
+    {"id":"R38.04","args":[99,3],"rows":[]},
+    {"id":"R39.01","args":[1,0,2],"rows":[[1,2],[2,2]]},
+    {"id":"R39.02","args":[1,2,2],"rows":[[3,1],[4,1]]},
+    {"id":"R39.03","args":[2,0,3],"rows":[[1,2],[2,2]]},
+    {"id":"R39.04","args":[3,0,1],"rows":[]},
+    {"id":"R40.01","args":[0,1],"rows":[[null]]},
+    {"id":"R40.02","args":[1,2],"rows":[[101],[102]]},
+    {"id":"R40.03","args":[3,2],"rows":[[105]]},
+    {"id":"R40.04","args":[99,2],"rows":[]},
+    {"id":"R41.01","args":[9,0,1],"rows":[[101]]},
+    {"id":"R41.02","args":[9,1,2],"rows":[[104],[106]]},
+    {"id":"R41.03","args":[5,1,2],"rows":[[106]]},
+    {"id":"R41.04","args":[3,0,2],"rows":[]},
+    {"id":"R42.01","args":[100,0,2],"rows":[[101,1,1],[101,2,2]]},
+    {"id":"R42.02","args":[101,1,2],"rows":[[101,2,2],[102,1,1]]},
+    {"id":"R42.03","args":[101,2,3],"rows":[[102,1,1],[103,1,3],[103,2,1]]},
+    {"id":"R42.04","args":[106,99,2],"rows":[]}
+  ]
+}

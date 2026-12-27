@@ -2,7 +2,7 @@
 
 ## Điều phối G9
 
-**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.5](status.md#đồng-bộ-review-g95) và [kết quả đồng bộ G9.4](status.md#đồng-bộ-review-g94). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
+**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.6](status.md#đồng-bộ-review-g96) và [kết quả đồng bộ G9.5](status.md#đồng-bộ-review-g95). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
 
 [Hướng sản phẩm](roadmap.md) · [Lịch theo chức năng](g9.md) · [Bằng chứng ban đầu](g9/baseline.md) · [Cấu trúc Rust](architecture.md#g9--kiến-trúc-rust)
 
@@ -16,8 +16,17 @@
 | [G9.3](g9.3.md) | D khóa kiểu và dữ liệu, A/B/C giao từng họ kiểu, cây biểu thức và chứng minh miền vật lý | D kiểm R01–R14, điều kiện dừng theo S0–S6 và đường lui về format 2 |
 | [G9.4](g9.4.md) | D phát hành core, A kiểm TDS, B phân giải và C xác minh toàn bộ nguồn dưới khóa | D đối chiếu 324 ca, kiểm riêng giới hạn, hai image và quay lui G9.3. Bàn giao [BENCH-94](g9.4/performance.md) riêng từ S0 |
 | [G9.5](g9.5.md) | A/B/C kiểm phạm vi tên, slot, kiểu, quyền và vòng đời truy vấn lồng. D giao kiểu chung và đối chứng | D kiểm 420 ca, 16 lần CTE, thêm bảng không đổi binary, quay lui và [BENCH-95](g9.5/performance.md) |
+| [G9.6](g9.6.md) | A kiểm RPC, B chứng minh thứ tự, C kiểm khóa và nguồn, D giữ kiểu dùng chung và ứng dụng | 516 ca, 16 CTE, 93 trang duyệt thêm, quay lui và [BENCH-96](g9.6/performance.md) |
 
 Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
+
+### CHG-013
+
+**[G9.6 · Đề xuất](g9.6.md)** · [v0.13](contracts.md#v013--chg-013) · [ADR 0012](decisions/0012-g96.md) · [Sổ nhánh](status.md#đồng-bộ-review-g96).
+
+1. D ghi SHA kế hoạch sau khi đọc review, chốt [fixture](g9.6/fixture.md), phát hành một commit giao diện build được gồm kiểu core và khởi tạo `None` trên đường cũ. B phát hành commit format 6 chưa mở cú pháp mới. A và C nhận đúng hai phụ thuộc này trước khi mở đường typed. Ghi SHA gốc, SHA nhận thực tế nếu cherry-pick, lệnh kiểm và kết quả.
+2. Mỗi bước S0–S6 dùng sổ bàn giao ghi mã việc, nhánh, SHA, đầu vào, thay đổi giao diện, bằng chứng, vướng mắc, chủ sở hữu và điều kiện qua bước. A giao token, B giao SQL PG và thứ tự slot, C giao OID và cache hit, D ghép theo mã ca. Không lưu SQL ngoài fixture tổng hợp.
+3. Khi đổi kiểu hoặc ngữ nghĩa, sửa ADR và ví dụ trước, thêm ca thất bại, chỉ ghép sau khi các bên nhận đã kiểm lại. Giữ trạng thái hiệu năng tách khỏi chức năng. Kiểm nhánh review khi bắt đầu, mỗi 15 phút làm việc, hai phía của push, trước ghép và bàn giao. Không ghi lên nhánh review.
 
 ### CHG-012
 

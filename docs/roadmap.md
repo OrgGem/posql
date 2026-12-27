@@ -2,6 +2,8 @@
 
 **Hướng sản phẩm đã chốt ngày 25-12-2026.** PoSQL là dịch vụ độc lập bằng **Rust** nhận TDS và T‑SQL từ ứng dụng hiện có, dùng PostgreSQL làm nơi lưu trữ. Mục tiêu dài hạn là thay endpoint SQL Server theo phạm vi nghiệp vụ được chứng minh. Cần công bố rõ tính năng đã kiểm, tính năng khác ngữ nghĩa và phần còn thiếu. Chưa có căn cứ công bố tỷ lệ tương thích SQL Server tổng quát.
 
+**27-12-2026 · [Kế hoạch G9.6](g9.6.md).** Ưu tiên đọc danh sách nhiều bảng theo trang và theo khóa tiếp nối. [Điều kiện](g9.6/acceptance.md) giữ riêng bằng chứng ứng dụng, số đo và mức tương thích. Các giới hạn chưa có quyết định tiếp tục để mở trước G10.
+
 **27-12-2026 · [G9.5 trong lab](g9.5/results.md).** Đã kiểm 420 ca và 16 lần CTE trên bảy bảng. Mở EXISTS, IN với SELECT, truy vấn vô hướng và CTE không đệ quy. Kiểm mở rộng bằng TOML trên cùng binary. [Các giới hạn đọc](g9.5/acceptance.md#quyết-định-về-ma-trận-g9) cần được xử lý trước khi đóng G9. Tách bằng chứng chức năng khỏi BENCH-95, đối chứng SQL Server và staging.
 
 **26-12-2026 · [G9.4 trong lab](g9.4/results.md).** Đã kiểm 26 nghiệp vụ bằng ba client, gồm JOIN nhiều bảng, tổng hợp và phép tập hợp. [BENCH-94](performance/README.md) giữ mốc theo từng ca. G9.5 tiếp nhận truy vấn lồng và khả năng mở rộng catalog. [Giới hạn](g9.md#lộ-trình-theo-đầu-ra) còn áp dụng. Các phép đọc trong lab chưa chứng minh khả năng thay thế SQL Server cho ứng dụng bất kỳ.

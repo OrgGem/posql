@@ -25,8 +25,17 @@
 | C93.1–C93.4 | Đã kiểm adapter, giao D nghiệm thu bản ghép | Kiểu dùng chung của D, catalog và biểu thức của B, quy tắc truyền hàng của A | [G9.3](../g9.3.md) · Kiểm miền, bind, nguồn kết quả, cache và dọn giao dịch | R01–R14, MAP-93, PG-93, CACHE-93, LIVE-93, STREAM-93 |
 | C94.1–C94.5 | Đã kiểm adapter và chẩn đoán riêng, giao D kiểm bản ghép | B giao ánh xạ và plan, A giao chi phí ROW, D giao bộ dữ liệu | [Đồ thị vật lý, khóa, kiểu và đối chứng PG](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | C95.1–C95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Kiểm nguồn và thực thi PostgreSQL](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
+| C96.1–C96.5 | Kế hoạch | [CHG-013](../coordination.md#chg-013) | [Nguồn và cache](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.6
+
+**Đề xuất cho `g96/c-postgres`** từ SHA `plan/g9.6` sẽ chốt. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [C96.1–C96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ nhánh](../status.md#đồng-bộ-review-g96).
+
+**Bắt đầu.** Tái hiện [đối chứng PG](../g9.6/fixture.md), chuẩn bị cấu hình sai FK, đổi OID, thu hồi quyền và test sai metadata sau khóa.
+
+**Điểm giao.** Nhận core D và format B. Kiểm khóa composite, occurrence lặp, slot ở SELECT con và gốc, chuyển statement 2 slot ↔ 1 slot. Trả D kế hoạch, bộ đệm và thời gian riêng cho R42/O42, kết quả khôi phục và số phiên sau hủy. Ghi SHA và bằng chứng trên nhánh nguồn. Không sửa `review/**`. Giữ 207 đường hoãn và staging mở 0/11.
 
 ## Bàn giao G9.5
 

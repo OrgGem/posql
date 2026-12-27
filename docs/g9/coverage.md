@@ -4,6 +4,15 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
+**[G9.6 · Phạm vi đề xuất](../g9.6.md)** thêm R35–R42 với 96 lần đọc qua ba client. [32 bộ bind](../g9.6/cases.json) có kết quả PG tham chiếu. Chưa tính đạt qua TDS. Theo dõi riêng từng khoảng trống sau G9.5.
+
+| Nhóm | Đích G9.6 | Vẫn cần triển khai hoặc quyết định phạm vi |
+|---|---|---|
+| Thứ tự và trang | TOP, OFFSET/FETCH, tiếp sau khóa, chiều và NULL với khóa int | Phân trang set, CTE, RIGHT/FULL, khóa sắp xếp ngoài miền và các tổ hợp chưa kiểm |
+| Tên, JOIN, nhóm, tầng lồng | Lớp bọc DISTINCT đồng nhất, nhóm có COUNT, EXISTS gốc và cột bù NULL | Derived table tổng quát, nhóm sau JOIN có trang, biểu thức thứ tự, FK ghép, cửa sổ và tương quan phức tạp |
+| Kiểu, so chuỗi và biểu thức | Hồi quy phạm vi cũ | [Miền số, thời gian, collation, CASE và OPENJSON](../g9.5/acceptance.md#quyết-định-về-ma-trận-g9). A/B/C chốt quy tắc và D chốt ca trước khi mở |
+| Ứng dụng thật | Giữ các kiểm tra tổng hợp ở lab | Q-01/Q-03/Q-04, đối chứng SQL Server và staging. Không suy tỷ lệ hoàn thiện từ số câu đã viết |
+
 **[G9.5 · Format 5 trong lab](../g9.5/results.md)** đã kiểm thêm 96 ca cho R27–R34 trên ba client và 16 lần CTE riêng. [Điều kiện và các ô còn mở](../g9.5/acceptance.md#quyết-định-về-ma-trận-g9) tách phần đề xuất hoãn khỏi phần được chứng minh.
 
 **[G9.4 · Format 4 đã kiểm trong lab](../g9.4/results.md)** chạy R01–R26 qua TDS trên ba client. [12 lệnh mới](../g9.4/linq.md) · [Đối chiếu fixture](../g9.4/fixture.md). RIGHT/FULL, COUNT(cột), AVG số nguyên và biên kiểu có [nhóm kiểm riêng](../g9.4/acceptance.md#nhóm-kiểm-bắt-buộc-ngoài-ma-trận). Chưa mở paging trên JOIN, chuỗi trong khóa loại trùng, nhiều tầng tập hợp, khóa ngoại ghép hoặc truy vấn lồng.

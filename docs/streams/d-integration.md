@@ -25,8 +25,17 @@
 | D93.1–D93.4 | Đã kiểm bản ghép trong lab | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
 | D94.1–D94.5 | [Đã ghép S6](../g9.4/results.md) | Gốc `d29c78c`, chương trình đo Rust và ba client | [Core, ứng dụng, bộ đo Rust và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | D95.1–D95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Core, ứng dụng và bản ghép](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
+| D96.1–D96.5 | Kế hoạch | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.6
+
+**Đề xuất cho `g96/d-integration`** từ SHA `plan/g9.6` sẽ chốt. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [D96.1–D96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ nhánh](../status.md#đồng-bộ-review-g96).
+
+**Bắt đầu.** Kiểm 12 cặp nguồn và review G9.5–G9.6 mỗi 15 phút khi hoạt động và trước các mốc. Ghi SHA kế hoạch, phát hành core dùng chung theo [CHG-013](../coordination.md#chg-013) và giữ CLI nhận lịch từ S0.
+
+**Điểm giao.** Chốt lệnh EF và đáp án trước khi ghép. Giao A/B/C bộ chạy từng bước, test duyệt đủ 31 trang trên mỗi client, rollback và kiểm hồ sơ. Ghép trên `g96/integration`, ghi riêng chức năng, tải, review, lỗi và giới hạn. Ghi SHA và bằng chứng trên nhánh nguồn. Không sửa `review/**`. Giữ 207 đường hoãn và staging mở 0/11.
 
 ## Bàn giao G9.5
 

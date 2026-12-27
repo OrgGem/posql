@@ -1,5 +1,7 @@
 # Bảng điều phối PoSQL
 
+**27-12-2026 · [G9.5 đã push](#đồng-bộ-review-g95) và [kế hoạch G9.6](g9.6.md).** Năm SHA trên GitHub khớp A/B/C/D và bản ghép `0d711ea`. [Tiền kiểm](g9.6/acceptance.md#tiền-kiểm-trên-nền-g95) đã tái hiện 32 lệnh EF, kết quả PG và 31 trang bổ sung. Chưa có code v6, kết quả TDS hoặc tải G9.6. [Sổ nhánh](#đồng-bộ-review-g96).
+
 **27-12-2026 · [G9.5 trong lab](g9.5/results.md).** Bản ghép Rust `7aa2d04` đạt 102 tổ hợp, 420 biến thể, 16 lần CTE, 53 bước hồi quy và hai image × năm format. [BENCH-95](g9.5/comparisons.md) đã chạy 1.489 lượt. Tại S6 có 44/61 ô ổn định, 17 ô A/A nhiễu nên chưa nghiệm thu. [Bàn giao từng luồng](#bàn-giao-g95). Hoãn 207 đường. Staging mở 0/11.
 
 **26-12-2026 · [Kết quả G9.4](g9.4/results.md).** Bốn luồng Rust đã ghép. Chức năng lab đạt 324/324 biến thể trên sáu bảng, 53/53 bước và hai image × bốn format. Xem [BENCH-94](g9.4/results.md#bench-94), [bàn giao](#bàn-giao-g94) và [sổ nhánh](#đồng-bộ-review-g94). Đã push bốn luồng và bản ghép lên GitHub. Cả năm review đúng SHA, không có nhận xét chặn. Hoãn PERF-08, staging mở 0/11.
@@ -53,29 +55,56 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G9.3 · Kiểu và biểu thức | [Kế hoạch bốn luồng](g9.3.md) | [Đã kiểm 42 tổ hợp, 180 biến thể](g9.3/results.md) qua ba client. Chỉ đọc trong lab |
 | G9.4 · Nhiều nguồn, nhóm và tập hợp | [Bốn luồng](g9.4.md) | [Đạt 78/78 và 324/324](g9.4/results.md) · [Đo hiệu năng riêng](g9.4/results.md#bench-94) |
 | G9.5 · Truy vấn lồng và CTE | [Bốn luồng Rust](g9.5.md) | [Đã kiểm TDS 420/420 và 16/16](g9.5/results.md) · [Cách kiểm ngoại tuyến](g9.5/runbook.md) |
+| G9.6 · Phân trang nhiều bảng | [Kế hoạch, chưa triển khai](g9.6.md) | [Đích 516 + 16](g9.6/acceptance.md), [lịch BENCH-96](g9.6/performance.md), hoãn 207 đường và staging mở 0/11 |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
+## Đồng bộ review G9.6
+
+[Giới hạn kế hoạch](g9.6.md#giới-hạn-kế-hoạch-và-review) · [Quy trình chỉ đọc](branch-review.md). Nền [`g95/integration@0d711ea712d346c0d7938a35cc01c695c5eaac91`](https://github.com/OrgGem/posql/commit/0d711ea712d346c0d7938a35cc01c695c5eaac91). `plan/g9.6` đang ở local. Chưa push kế hoạch, chưa tạo năm nhánh code và chưa có review G9.6. D kiểm cả sáu cặp G9.5 khi nhận việc. Chốt SHA kế hoạch sau khi xử lý phản hồi liên quan.
+
+| Chủ trì | Nguồn | Review chỉ đọc | Nền và phụ thuộc |
+|---|---|---|---|
+| D cùng A/B/C | `plan/g9.6` | `review/plan/g9.6` | `0d711ea`, ADR, dữ liệu, ca kiểm và lịch |
+| A | `g96/a-tds` | `review/g96/a-tds` | Kế hoạch chốt + core D + format B, RPC và vòng đời |
+| B | `g96/b-compiler` | `review/g96/b-compiler` | Kế hoạch chốt + core D, catalog và thứ tự |
+| C | `g96/c-postgres` | `review/g96/c-postgres` | Kế hoạch chốt + core D + format B, kiểm khóa và thực thi |
+| D | `g96/d-integration` | `review/g96/d-integration` | Kế hoạch chốt, core, ứng dụng thử và CLI |
+| D | `g96/integration` | `review/g96/integration` | Cùng SHA kế hoạch chốt. Ghép từng bước theo SHA phụ thuộc thực |
+
+## Bàn giao G9.6
+
+[CHG-013](coordination.md#chg-013) · [20 việc và lịch S0–S6](g9.6.md#công-việc-theo-luồng) · [Hồ sơ cần lưu](g9.6/acceptance.md#lab-96-và-bàn-giao).
+
+| Luồng | Làm độc lập trước khi nhận code chung | Kết quả phải giao |
+|---|---|---|
+| [A96](streams/a-tds.md#bàn-giao-g96) | Chốt RPC và metadata từ SQL EF thật | Bind, DONE, lỗi, hủy và thời gian đọc |
+| [B96](streams/b-compiler.md#bàn-giao-g96) | Giữ ca v5 dương và âm, thử sai thứ tự | Khóa theo occurrence, SQL, slot và chặn ngoài phạm vi |
+| [C96](streams/c-postgres.md#bàn-giao-g96) | Đối chiếu PG và lập ca thay đổi quyền | Kiểm độc lập nguồn, cột, cache, kế hoạch và dọn |
+| [D96](streams/d-integration.md#bàn-giao-g96) | Khóa 32 ca, 12 dạng EF, 33 phép tham chiếu theo cỡ | Giao core trước, ghép 516 + 16, hồi quy, image và đo riêng |
+
+**Quyết định hiện tại.** Chưa chốt tương thích G9, không suy ra tỷ lệ thay thế SQL Server. BENCH-95 còn 17 ô nhiễu. BENCH-96 đang lập kế hoạch. PERF-08 và 207 đường tiếp tục hoãn. Staging mở 0/11.
+
 ## Đồng bộ review G9.5
 
-[Giới hạn kế hoạch](g9.5.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g94/integration@d35a2e1bc1f74f4ac5e5a527595983339562c518`. Đã kiểm 12 cặp nguồn và báo cáo G9.4–G9.5. Đã đẩy `plan/g9.5@7ad398f6c5d7ca17002fb31611923258a8e39000` lên GitHub và tạo năm nhánh triển khai cục bộ từ cùng commit. Báo cáo [`review/plan/g9.5@d7d9263`](https://github.com/OrgGem/posql/blob/d7d9263b1ab8037b86ddac8324dda3ff022c714c/REVIEW.md) khớp nhánh và SHA kế hoạch. Chưa có báo cáo riêng trên năm nhánh code cục bộ.
+[Giới hạn kế hoạch](g9.5.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g94/integration@d35a2e1bc1f74f4ac5e5a527595983339562c518`. Đã kiểm 12 cặp nguồn và báo cáo G9.4–G9.5. Đã đẩy `plan/g9.5@7ad398f6c5d7ca17002fb31611923258a8e39000` lên GitHub và đẩy đủ năm nhánh triển khai cùng gốc lên GitHub. Báo cáo [`review/plan/g9.5@d7d9263`](https://github.com/OrgGem/posql/blob/d7d9263b1ab8037b86ddac8324dda3ff022c714c/REVIEW.md) khớp nhánh và SHA kế hoạch. Chưa thấy báo cáo cho năm nhánh code tại lần đối chiếu sau push. Kiểm lại trước khi chốt G9.6.
 
 **Xử lý review kế hoạch.** Reviewer xác nhận parser nhận 10 câu và format 4 từ chối cả 10. Đã kiểm tra rủi ro chọn nhầm kế hoạch. `valid_plan` kiểm phiên bản, đồ thị và loại trừ `join` lẫn `relation` khi có `scoped`. Sau khi khóa nguồn, adapter chỉ chấp nhận đúng một trong hai mô hình có occurrence. C bổ sung [kiểm tra tổ hợp và nguồn gốc cột](../crates/posql-postgres/src/catalog/scoped/tests.rs) tại `0548f77`. D giữ từng mốc S0–S6 và báo cáo số lượt đo thực tế. Ước tính 25 ngày trong kế hoạch dùng để phân việc, không quyết định nghiệm thu.
 
 | Chủ trì | Nguồn | Review chỉ đọc | Nền và nội dung |
 |---|---|---|---|
 | D cùng A/B/C | `plan/g9.5` | `review/plan/g9.5` | Từ `d35a2e1`. Hợp đồng, dữ liệu, việc và điều kiện nghiệm thu |
-| A | `g95/a-tds` | `review/g95/a-tds` | `2510ca1`. RPC, metadata và vòng đời |
-| B | `g95/b-compiler` | `review/g95/b-compiler` | `6b69389`. Format 5, phạm vi tên và SQL |
-| C | `g95/c-postgres` | `review/g95/c-postgres` | `0548f77`. Xác minh từng tầng, cache và giao dịch |
-| D | `g95/d-integration` | `review/g95/d-integration` | `a9f2798`. Core, client, điều phối và BENCH-95 |
-| D | `g95/integration` | `review/g95/integration` | Ứng viên đã kiểm `7aa2d04`. Ghép A–D theo SHA, kiểm từng bước và quay lui |
+| A | [`g95/a-tds`](https://github.com/OrgGem/posql/tree/g95/a-tds) | `review/g95/a-tds` | `2510ca1`. RPC, metadata và vòng đời |
+| B | [`g95/b-compiler`](https://github.com/OrgGem/posql/tree/g95/b-compiler) | `review/g95/b-compiler` | `6b69389`. Format 5, phạm vi tên và SQL |
+| C | [`g95/c-postgres`](https://github.com/OrgGem/posql/tree/g95/c-postgres) | `review/g95/c-postgres` | `0548f77`. Xác minh từng tầng, cache và giao dịch |
+| D | [`g95/d-integration`](https://github.com/OrgGem/posql/tree/g95/d-integration) | `review/g95/d-integration` | `a9f2798`. Core, client, điều phối và BENCH-95 |
+| D | [`g95/integration`](https://github.com/OrgGem/posql/tree/g95/integration) | `review/g95/integration` | `0d711ea`, ứng viên đã kiểm `7aa2d04`. Ghép A–D theo SHA, kiểm từng bước và quay lui |
 
 ## Bàn giao G9.5
 
 **Trước S0.** [Rust](g9.5/preflight.rs) nhận 10/10 câu tại parser, v4 với bảy bảng từ chối đủ 10 ở compiler. [EF Core](g9.5/linq.md) tạo 32 lệnh ngoại tuyến. [PostgreSQL](g9.5/fixture.md) khớp 32/32 ca và 8/8 CTE. [Dữ liệu đo](g9.5/performance.md) đã kiểm 39 phép đọc trên PG. [Kết quả BENCH-95](g9.5/results.md#bench-95) tách khỏi BENCH-94. Cả hai còn mở.
 
-**S6.** [Hồ sơ chức năng](g9.5/results.md#hồ-sơ-chức-năng) và [số đo](g9.5/comparisons.md) dùng mã `7aa2d04`. Năm nhánh code cục bộ chờ công bố. Chưa có kết luận review tự động cho code. Đã kiểm lại sau khi GitHub xác thực thành công. Đối chiếu lại ngay trước và sau khi được phép push.
+**S6.** [Hồ sơ chức năng](g9.5/results.md#hồ-sơ-chức-năng) và [số đo](g9.5/comparisons.md) dùng mã `7aa2d04`. Ngày 27-12-2026 đã push cùng lúc bốn nhánh phát triển và nhánh tích hợp. Bản ghép `0d711ea` kèm hồ sơ đã kiểm từ clone sạch. Đã đối chiếu đủ năm SHA với remote. Mỗi cây mã tương ứng đã qua `cargo check --offline --locked --workspace --all-targets --all-features` riêng cho bảy crate Rust. [Trình kiểm G9.5](g9.5/verify.py) đọc lại được cả 17 hồ sơ BENCH-95. Trạng thái xuất bản và kết luận review được theo dõi riêng.
 
 | Luồng | Kết quả | Việc còn lại |
 |---|---|---|

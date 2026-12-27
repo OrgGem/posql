@@ -1,8 +1,17 @@
-# Hợp đồng tích hợp Rust v0.11
+# Hợp đồng tích hợp Rust
 
 **Mục tiêu của bốn luồng.** A, B và C dùng các ví dụ này để chạy độc lập. D giữ mẫu chuẩn và kiểm tra khi ghép. Bảng mô tả trách nhiệm logic. Các kiểu Rust thực tế và quy tắc phối hợp nằm ngay bên dưới. Hợp đồng v0.4 giữ kênh hàng và trạng thái hoàn thành riêng của v0.3. Bổ sung quy tắc cho hủy lệnh, kết nối an toàn và lọc theo khoảng. Ánh xạ mặc định là `customers-v1`.
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
+
+## v0.13 · CHG-013
+
+**Dự thảo [G9.6](g9.6.md)** · [ADR 0012](decisions/0012-g96.md) · [Điều phối](coordination.md#chg-013). Chỉ áp dụng khi triển khai catalog format 6. Giữ [v0.12](#v012--chg-012) cho format 5.
+
+- A → B giao bind int theo tên, gồm cả NULL để kiểm lỗi. B kiểm từng vai trò của slot, không suy tên khác dựa vào giá trị. `@p` có thể cùng lúc là OFFSET và FETCH. Lỗi biên trả 50001 trước PG.
+- D → B/C giao `CatalogPlan.page: Option<PageSpec>` chứa miền truy vấn, cặp cột theo occurrence, chiều sắp xếp, chỉ số slot TOP hoặc OFFSET/FETCH và thông tin khóa nhóm. Không chứa AST hay fragment T-SQL. Xem [bất biến](decisions/0012-g96.md#hợp-đồng-dữ-liệu-giữa-d-b-và-c).
+- B → C giao đúng một trong relation hoặc scoped trên đường mới. C kiểm chứng cứ về khóa theo loại, quyền nguồn ẩn, schema và nguồn cột. Ví dụ [R38.02](g9.6/linq.md) dùng một int 2, hai vai trò và đuôi `LIMIT $1 OFFSET $1`. Đơn 101 vẫn còn hai cặp dòng và thanh toán sau khi bỏ hai hàng đầu.
+- C → A trả đúng cột chiếu và trạng thái cuối. Đụng giới hạn thực thi vẫn dùng 50002, không thay bằng trang ngắn thành công. D kiểm thứ tự, giá trị, NULL, số hàng và dọn theo [APP-96](g9.6/acceptance.md#ma-trận-cần-đạt).
 
 ## v0.12 · CHG-012
 

@@ -2,6 +2,8 @@
 
 ## G9 · Kiến trúc Rust
 
+**[G9.6 · Đề xuất](g9.6.md#kiến-trúc-và-thư-mục)** thêm mô tả trang ở gốc kế hoạch. B phân giải khóa đến từng lần xuất hiện của bảng. C xác minh lại dựa trên PK/FK và quyền của snapshot hiện hành. PG cắt trang sau các phép toán. A gửi đúng schema dù trang rỗng. [ADR 0012](decisions/0012-g96.md) · [Hợp đồng Rust](contracts.md#v013--chg-013).
+
 **[G9.5 · Đã kiểm trong lab](g9.5.md#kiến-trúc-và-thư-mục)** mở format 5. [ADR 0011](decisions/0011-g95.md) tách phạm vi tên, liên kết tương quan và bảng vật lý. Cùng một cây đã kiểm sinh một câu PostgreSQL có bind và một schema kết quả. CTE không có quyền riêng. C xác minh nguồn tới bảng cơ sở trước metadata. [Giao diện Rust](contracts.md#v012--chg-012).
 
 **[G9.4](g9.4.md#kiến-trúc-và-thư-mục)** giữ sáu crate Rust của dịch vụ. Thêm [`posql-bench`](g9.4/performance.md#công-cụ-và-trách-nhiệm) vào workspace để điều phối lab từ S0. Công cụ chạy ngoài gateway và không đi vào image dịch vụ. [ADR 0010](decisions/0010-g94.md) phân biệt nguồn theo bí danh SQL với bảng vật lý duy nhất cần khóa. Hai nhánh tập hợp có phạm vi tên riêng, dùng chung các slot và một giao dịch chỉ đọc. [Hợp đồng v0.11](contracts.md#v011--chg-011) chỉ áp dụng khi chọn format 4.
@@ -44,7 +46,7 @@ docs/
 
 `posql-core` không phụ thuộc parser, giao thức hay driver. `posql-catalog` phụ thuộc core. B và C cùng dùng catalog, không truy cập module nội bộ của nhau. Server ghép các thành phần và truyền snapshot đã duyệt. TDS không tự tra PG. Dữ liệu điều khiển luồng, mã lỗi và kết quả phải đi qua kiểu Rust đã định nghĩa. Giữ [.dockerignore](../.dockerignore) giới hạn đầu vào image. .NET, Node.js và Python chỉ dùng ở máy kiểm thử.
 
-[So sánh trước thay đổi](g9/baseline.md) · [Các mốc G9.0–G9.5](g9.md) · [Bàn giao A–D](coordination.md#điều-phối-g9)
+[So sánh trước thay đổi](g9/baseline.md) · [Các mốc G9.0–G9.6](g9.md) · [Bàn giao A–D](coordination.md#điều-phối-g9)
 
 ### G9.2 · Từ lệnh của ORM đến hàng TDS
 

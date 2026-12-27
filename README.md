@@ -2,6 +2,8 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
+**[Kế hoạch G9.6 · Phân trang trên nhiều bảng](docs/g9.6.md)** dựa trên [G9.5 đã push](docs/status.md#đồng-bộ-review-g95). Đã kiểm 32 lệnh LINQ trước khi gửi và kết quả tham chiếu PostgreSQL. Chưa triển khai format 6. [Bốn luồng Rust](docs/g9.6.md#công-việc-theo-luồng) · [Cách kiểm](docs/g9.6/acceptance.md) · [Sổ nhánh](docs/status.md#đồng-bộ-review-g96).
+
 **[G9.5 · Đọc qua TDS bằng Rust](docs/g9.5/results.md)**. EF Core LINQ, Dapper và Tedious đạt 420/420 biến thể trên bảy bảng. Dapper và Tedious chạy thêm 16/16 ca CTE. Lab đã kiểm mở rộng catalog bằng TOML và quay lui về G9.4. [BENCH-95 còn mở, 44/61 ô ổn định](docs/g9.5/comparisons.md) · [Cách kiểm lại](docs/g9.5/runbook.md) · [Nhánh và review](docs/status.md#đồng-bộ-review-g95).
 
 **[G9.4 · Đọc hóa đơn qua TDS bằng Rust](docs/g9.4/results.md)** đã kiểm **324/324 biến thể** trên sáu bảng với EF Core LINQ, Dapper và Tedious. Format 4 hỗ trợ JOIN gồm cả tự nối, nhóm, HAVING, DISTINCT và các phép tập hợp có giới hạn. Xem [cách chạy](docs/g9.4/runbook.md), [BENCH-94](docs/performance/README.md), [nhánh và review](docs/status.md#đồng-bộ-review-g94) và [bàn giao](docs/status.md#bàn-giao-g94). Gateway vẫn chỉ đọc trong lab. Hoãn 207 đường PERF-08, staging mở 0/11.

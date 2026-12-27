@@ -25,8 +25,17 @@
 | B93.1–B93.4 | Đã kiểm hai crate Rust | [ADR 0009](../decisions/0009-g93.md), kiểu của D và bind của A | Catalog format 3, cây biểu thức, SQL và nguồn cột | [R01–R14, MAP-93, EXPR-93, LIMIT-93](../g9.3/acceptance.md) |
 | B94.1–B94.5 | Đã kiểm hai crate Rust tại `b97d787` | [ADR 0010](../decisions/0010-g94.md), core của D, bind của A | [Catalog, phân giải và phát SQL](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | B95.1–B95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
+| B96.1–B96.5 | Kế hoạch | [CHG-013](../coordination.md#chg-013) | [Khóa và phân trang](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.6
+
+**Đề xuất cho `g96/b-compiler`** từ SHA `plan/g9.6` sẽ chốt. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [B96.1–B96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ nhánh](../status.md#đồng-bộ-review-g96).
+
+**Bắt đầu.** Chạy [preflight](../g9.6/preflight.sh) ở SHA kế hoạch. Giao commit format 6 chưa mở trang để A và C kiểm gốc. Khóa giới hạn từng dạng theo [ADR 0012](../decisions/0012-g96.md).
+
+**Điểm giao.** Nhận core D. Mở từng miền theo S1–S4. Giao C bảng occurrence, lớp tương đương khóa INNER, nguồn nullable từ LEFT, scope và chữ ký slot. Giao D SQL chuẩn cùng ca từ chối lớp bọc sai, cột ẩn, trang con và khóa chưa đủ. Ghi SHA và bằng chứng trên nhánh nguồn. Không sửa `review/**`. Giữ 207 đường hoãn và staging mở 0/11.
 
 ## Bàn giao G9.5
 

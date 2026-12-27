@@ -28,8 +28,17 @@
 | A93.1–A93.4 | Đã kiểm Rust và STREAM-93 trong lab | D giao kiểu và mẫu RPC, B giao schema, C giao hàng và lỗi | [Bind, byte TDS và vòng đời phiên](#bàn-giao-g93) | R01–R14 và các nhóm kiểm riêng |
 | A94.1–A94.5 | Đã kiểm Rust, RPC và TLS trong lab | D giao core, B giao cột, C giao dạng lỗi | [TDS, RPC, metadata và phiên](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | A95.1–A95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
+| A96.1–A96.5 | Kế hoạch | [CHG-013](../coordination.md#chg-013) | [Bind và vòng đời](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.6
+
+**Đề xuất cho `g96/a-tds`** từ SHA `plan/g9.6` sẽ chốt. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [A96.1–A96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ nhánh](../status.md#đồng-bộ-review-g96).
+
+**Bắt đầu.** Dùng [SQL của EF](../g9.6/linq.md) lập vector `INTN`, gồm bốn lệnh .02 chia sẻ tham số. Kiểm riêng R36.03 và R42. Biên NULL và FETCH 0 phải đi qua đường từ chối.
+
+**Điểm giao.** Nhận commit core từ D và format từ B. Mở cấu hình, đường typed và reload. Giao B bộ tên, giá trị và thứ tự RPC. Giao D 236 tham số mới theo client, metadata cả khi rỗng, ảnh token DONE, lỗi và bằng chứng hủy lúc chờ khóa hoặc ghi TLS. Ghi SHA và bằng chứng trên nhánh nguồn. Không sửa `review/**`. Giữ 207 đường hoãn và staging mở 0/11.
 
 ## Bàn giao G9.5
 
