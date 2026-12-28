@@ -1,6 +1,7 @@
 //! Validate catalog-v1 under the caller's real login, not an administrative role.
 //! Only LOCK needs identifiers in the SQL text. All metadata inputs are binds.
 
+mod paging;
 mod relational;
 mod scoped;
 
@@ -251,7 +252,6 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
         (Some(snapshot), Some(spec)) => {
             let typed = matches!(snapshot.format(), 3..=6);
             matches!(snapshot.format(), 2..=6)
-                && spec.page.is_none()
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
                 && match &spec.scoped {
@@ -282,6 +282,9 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                     .all(|p| (typed || !matches!(p, BindValue::Typed(_))) && p.valid())
                 && (1..=posql_core::MAX_COLUMNS).contains(&plan.columns.len())
                 && spec.outputs.len() == plan.columns.len()
+                && spec.page.as_ref().is_none_or(|page| {
+                    snapshot.format() == 6 && paging::valid_shape(page, spec)
+                })
         }
         (None, Some(_)) => false,
         (snapshot, None) => snapshot.is_none_or(|s| s.format() == 1),
@@ -581,6 +584,11 @@ pub(super) async fn begin_locked(
             }
             _ => return Err(MISMATCH),
         };
+        if let Some(spec) = spec
+            && let Some(page) = &spec.page
+        {
+            paging::verify_keys(page, spec, &sources)?;
+        }
         profile.catalog = profile.elapsed() - profile.lock;
         return Ok(checked);
     }
