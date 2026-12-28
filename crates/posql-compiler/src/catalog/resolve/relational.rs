@@ -1,5 +1,6 @@
 //! Format 4 relational planning. Resolve every client identifier to a field
 //! and every literal to a typed position before the PostgreSQL emission pass.
+pub(in crate::catalog) mod derived;
 mod group;
 mod having;
 mod page;
@@ -54,7 +55,7 @@ pub(in crate::catalog) fn compile(
             let plan = BoundSelect::resolve(catalog, select, order, &mut binds)?;
             let bounds = paging::bounds(query, top, &mut binds)?;
             let params = binds.finish()?;
-            let page = bounds.map(|b| plan.page(b, &params)).transpose()?;
+            let page = bounds.map(|b| plan.page(b, &params, false)).transpose()?;
             timer.emit(|| plan.emit(catalog, params, page))
         }
         expr => {

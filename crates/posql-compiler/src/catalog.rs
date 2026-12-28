@@ -73,6 +73,11 @@ fn compile(
         return Err(UNSUPPORTED);
     };
     let timer = profile::Profile::parsed(start);
+    // A single derived DISTINCT source has its own closed grammar. It is
+    // selected from the AST before the general scoped path, with no fallback.
+    if catalog.format() == 6 && resolve::relational::derived::applies(query) {
+        return resolve::relational::derived::compile(catalog, query, params, timer);
+    }
     if nested || (matches!(catalog.format(), 5 | 6) && query.with.is_some()) {
         return resolve::scoped::compile(catalog, query, params, timer);
     }

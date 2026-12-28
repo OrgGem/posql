@@ -1,17 +1,22 @@
 //! Resolve a deterministic order on the actual output domain. Equality
 //! proofs come only from declared, mandatory FK edges in Sources::bind.
-use super::{BoundSelect, SortBy, Value};
+use super::{BoundSelect, Having, SortBy, Value, having::Operand};
 use crate::catalog::expr::{Condition, Scalar, Term};
 use crate::{Result, UNSUPPORTED};
 use posql_core::{BindValue, JoinKind, Kind, PageBounds, PageDomain, PageOrder, PageSpec};
 
 impl BoundSelect<'_> {
-    pub(super) fn page(&self, bounds: PageBounds, params: &[BindValue]) -> Result<PageSpec> {
-        if self
-            .items
-            .iter()
-            .any(|item| item.column.kind != Kind::Int || !matches!(item.value, Value::Field(_)))
-            || self.filter.as_ref().is_some_and(|f| !int_predicate(f))
+    pub(super) fn page(
+        &self,
+        bounds: PageBounds,
+        params: &[BindValue],
+        wrapper: bool,
+    ) -> Result<PageSpec> {
+        if self.items.iter().any(|item| match &item.value {
+            Value::Field(field) => field.column.kind != Kind::Int,
+            Value::Aggregate(agg) => self.keys.is_empty() || !agg.count_star(),
+            Value::Scalar(_) => true,
+        }) || self.filter.as_ref().is_some_and(|f| !int_predicate(f))
             || params.iter().any(|v| !matches!(v, BindValue::Int(_)))
         {
             return Err(UNSUPPORTED);
@@ -29,10 +34,35 @@ impl BoundSelect<'_> {
                 descending: sort.descending,
             });
         }
-        self.prove_join(&order)?;
+        let domain = if !self.joins.is_empty() {
+            self.prove_join(&order)?;
+            PageDomain::Join
+        } else if self.distinct {
+            // Every key is projected (resolve_order), and conversely every
+            // projected source must appear exactly once.
+            if self.items.len() != order.len() || !self.items.iter().all(|item| {
+                matches!(item.value, Value::Field(f) if order.iter().any(|k| k.field == f.id()))
+            }) {
+                return Err(UNSUPPORTED);
+            }
+            PageDomain::Distinct { wrapper }
+        } else {
+            if self.keys.is_empty()
+                || self
+                    .keys
+                    .iter()
+                    .any(|field| !order.iter().any(|k| k.field == field.id()))
+                || self.having.as_ref().is_some_and(|h| !count_comparison(h))
+            {
+                return Err(UNSUPPORTED);
+            }
+            PageDomain::Group {
+                keys: self.keys.iter().map(|k| k.id()).collect(),
+            }
+        };
         let page = PageSpec {
             bounds,
-            domain: PageDomain::Join,
+            domain,
             order,
         };
         page.valid_shape(params).then_some(page).ok_or(UNSUPPORTED)
@@ -83,6 +113,13 @@ impl BoundSelect<'_> {
         }
         Ok(())
     }
+}
+
+fn count_comparison(having: &Having<'_>) -> bool {
+    matches!(having,
+        Having::Compare(Operand::Aggregate(agg), _, Operand::Bind(_, Kind::Int), Kind::Int)
+        | Having::Compare(Operand::Bind(_, Kind::Int), _, Operand::Aggregate(agg), Kind::Int)
+        if agg.count_star())
 }
 
 // Preserve the existing WHERE and ON grammar, including arithmetic, only
