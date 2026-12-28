@@ -71,6 +71,14 @@ impl Read<'_> {
                     occurrence,
                     column_id,
                 },
+                ReadOp::CountStar => OutputOrigin::CountStar,
+                ReadOp::CountIf(..) => OutputOrigin::Computed {
+                    op: ComputeOp::Count,
+                    kind: node.kind,
+                    nullable: node.nullable,
+                    columns: inputs.columns,
+                    slots: inputs.slots,
+                },
                 ReadOp::Case { .. } => OutputOrigin::Computed {
                     op: ComputeOp::Case,
                     kind: node.kind,
@@ -103,6 +111,15 @@ impl Read<'_> {
         }
         if let Some(root) = self.proof.filter {
             out.sql.push_str(" WHERE ");
+            self.expression(root, out, 1)?;
+        }
+        for (i, &field) in self.proof.groups.iter().enumerate() {
+            out.budget.charge(1)?;
+            out.sql.push_str(if i == 0 { " GROUP BY " } else { ", " });
+            self.field(field)?.emit(&mut out.sql, &mut out.inputs);
+        }
+        if let Some(root) = self.proof.having {
+            out.sql.push_str(" HAVING ");
             self.expression(root, out, 1)?;
         }
         let order = self.page.as_ref().map_or(&self.proof.order, |p| &p.order);
@@ -188,6 +205,14 @@ impl Read<'_> {
                 self.field(*key)?.emit(&mut out.sql, &mut out.inputs);
                 write!(out.sql, r#" COLLATE pg_catalog."C", ${slot}::text)"#).unwrap();
             }
+            ReadOp::CountStar => out.sql.push_str("count(*)::integer"),
+            ReadOp::CountIf(field, slot) => {
+                super::aggregate::charge(&mut out.budget, next)?;
+                out.inputs.slot(Slot(*slot));
+                out.sql.push_str("count(CASE WHEN ");
+                self.field(*field)?.emit(&mut out.sql, &mut out.inputs);
+                write!(out.sql, " IS NOT NULL THEN ${slot}::integer END)::integer").unwrap();
+            }
             ReadOp::Case { arms, otherwise } => {
                 out.sql.push_str("CASE");
                 for (test, value) in arms {
@@ -200,7 +225,7 @@ impl Read<'_> {
                 self.expression(*otherwise, out, next)?;
                 out.sql.push_str(" END");
             }
-            _ => return Err(UNSUPPORTED),
+            ReadOp::Exists { .. } => return Err(UNSUPPORTED),
         }
         Ok(())
     }
