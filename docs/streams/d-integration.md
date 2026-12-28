@@ -25,17 +25,19 @@
 | D93.1–D93.4 | Đã kiểm bản ghép trong lab | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
 | D94.1–D94.5 | [Đã ghép S6](../g9.4/results.md) | Gốc `d29c78c`, chương trình đo Rust và ba client | [Core, ứng dụng, bộ đo Rust và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | D95.1–D95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Core, ứng dụng và bản ghép](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
-| D96.1–D96.5 | Kế hoạch | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
+| D96.1–D96.5 | Đã giao mã để review, chưa nghiệm thu lab | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.6
 
-**Đề xuất cho `g96/d-integration`** từ SHA `plan/g9.6` sẽ chốt. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [D96.1–D96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ nhánh](../status.md#đồng-bộ-review-g96).
+**Mã phục hồi trên `g96/d-integration` từ `plan/g9.6@1d0960a`.** [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [D96.1–D96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ nhánh](../status.md#đồng-bộ-review-g96). D giao các kiểu [PageSpec và PageBounds](../../crates/posql-core/src/paging.rs) ở `a509cda3` cho cả ba luồng. D nhận catalog B `775532c7` và worker PG của C qua `e13095a8`. Dùng nhánh ghép `g96/integration` khi kiểm TDS.
 
-**Bắt đầu.** Kiểm 12 cặp nguồn và review G9.5–G9.6 mỗi 15 phút khi hoạt động và trước các mốc. Ghi SHA kế hoạch, phát hành core dùng chung theo [CHG-013](../coordination.md#chg-013) và giữ CLI nhận lịch từ S0.
+- [CLI Rust](../../crates/posql-bench/src/workload.rs) nhận lịch `g96:` từ S0 tại `a55bc691`. Kiểm nhanh bằng `cargo run --locked -p posql-bench -- plan g96:quick 0`. Hồ sơ dùng schema 4, ghim đối chứng G9.5, kiểm tham số theo cỡ và tách phép so A/B theo mốc. Test lịch đếm 937 lượt dự kiến, gồm 601 ở S6.
+- [Ma trận](../../tests/clients/orm/g96.py) có đường từ chối qua `--format5`, mở dần bằng `--stage 0` đến `--stage 6` và kiểm đổi tên vật lý qua `--remap`. [Bộ duyệt](../../tests/clients/orm/walk96.py) so các trang với kết quả đủ, kiểm riêng R40 bọc, R37 khi dữ liệu đổi và cặp R42/O42 trên ba cỡ. [Quay lui](../../tests/clients/orm/back96.py) cần đúng binary G9.5 đã ghim.
+- [EF Core và Dapper](../../tests/clients/orm/efcore/PageReads.cs) là client thử bên ngoài. Bản dựng Release đã thành công. Đã chặn lệnh trước khi gửi mạng để đối chiếu 32 lệnh LINQ, 12 mẫu và 76 tham số với [SQL chốt](../g9.6/linq.md). [Tedious](../../tests/clients/orm/tedious/g94.mjs) kiểm độc lập kiểu, hàng và DONE.
 
-**Điểm giao.** Chốt lệnh EF và đáp án trước khi ghép. Giao A/B/C bộ chạy từng bước, test duyệt đủ 31 trang trên mỗi client, rollback và kiểm hồ sơ. Ghép trên `g96/integration`, ghi riêng chức năng, tải, review, lỗi và giới hạn. Ghi SHA và bằng chứng trên nhánh nguồn. Không sửa `review/**`. Giữ 207 đường hoãn và staging mở 0/11.
+**Còn mở.** Workspace kết nối lại thiếu kho đối tượng, các binary và hồ sơ đo cũ. Chưa chứng minh được bản phục hồi trùng từng byte với `150bd79`. Cần ghim lại mốc chức năng, kiểm hồi quy, image, 516 lượt đọc + 16 CTE, phép dừng và tiếp tục đo theo [quy tắc](../g9.6/performance.md). Không nối mẫu từ phiên trước. Kiểm lại cảnh báo R39 trên Dapper một phiên, 10.000 đơn hàng. Hoãn 207 đường PERF-08 và giữ staging mở 0/11.
 
 ## Bàn giao G9.5
 
