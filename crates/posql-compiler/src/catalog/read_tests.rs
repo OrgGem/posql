@@ -244,3 +244,101 @@ fn typed_join_pages_keep_hidden_dependencies_and_all_keys() {
         }
     }
 }
+
+#[test]
+fn scalar_exists_is_the_only_new_tableless_form() {
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    let sql = "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerId=@cid) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END";
+    let args = [("@cid".into(), Some(4))];
+    let plan = compile_catalog(&lab, sql, &args).unwrap();
+    assert_eq!(plan.columns.len(), 1);
+    let column = &plan.columns[0];
+    assert_eq!(
+        (&*column.name, column.kind, column.nullable),
+        ("", Kind::Bit, false)
+    );
+    let spec = plan.catalog.unwrap();
+    assert_eq!(spec.params, [1, 4, 1, 0].map(|n| BindValue::Int(Some(n))));
+    assert_eq!(spec.dependencies, [(0, 402)]);
+    assert_eq!(
+        spec.outputs,
+        [OutputOrigin::Computed {
+            op: ComputeOp::Case,
+            kind: Kind::Bit,
+            nullable: false,
+            columns: Vec::new(),
+            slots: vec![1, 3, 4]
+        }]
+    );
+    assert_eq!(spec.relation.unwrap().tables, [40]);
+    assert!(plan.sql.contains(r#"EXISTS (SELECT $1::integer FROM ONLY "public"."orders" AS t0 WHERE (t0."customer_id" = $2::integer))"#));
+    assert!(compile_catalog(&CatalogSnapshot::parse(V6).unwrap(), sql, &args).is_err());
+    for bad in [
+        sql.replace("SELECT 1", "SELECT 2"),
+        sql.replace("SELECT 1", "SELECT DISTINCT 1"),
+        sql.replace("SELECT 1", "SELECT TOP(1) 1"),
+        sql.replace("EXISTS", "NOT EXISTS"),
+        sql.replace("dbo.Orders", "dbo.Other"),
+        sql.replace("@cid)", "@cid ORDER BY o.Id)"),
+        sql.replace("CAST(1 AS bit)", "CAST(0 AS bit)"),
+        sql.replace("CAST(0 AS bit)", "CAST(0 AS int)"),
+        sql.replace("CAST(0 AS bit)", "CAST(@cid AS bit)"),
+        format!("{sql} FROM dbo.Customers"),
+        format!("{sql} WHERE 1=1"),
+        format!("{sql} ORDER BY 1"),
+        format!("{sql},1"),
+        sql.replace("SELECT CASE", "SELECT DISTINCT CASE"),
+        sql.replace("SELECT CASE", "SELECT TOP(1) CASE"),
+    ] {
+        assert!(compile_catalog(&lab, &bad, &args).is_err(), "{bad}");
+    }
+    assert!(compile_catalog(&lab, "SELECT CAST(1 AS bit)", &[]).is_err());
+}
+
+#[test]
+fn unordered_single_requires_the_entire_primary_key_as_mandatory_equalities() {
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    let sql = "SELECT TOP(2) l.OrderId,l.LineNo FROM dbo.OrderLines l WHERE @line=l.LineNo AND (l.OrderId=@id)";
+    let args = [("@id".into(), Some(101)), ("@line".into(), Some(1))];
+    let plan = compile_catalog(&lab, sql, &args).unwrap();
+    assert!(!plan.sql.contains("ORDER BY"));
+    assert!(plan.sql.ends_with("LIMIT $1"));
+    let spec = plan.catalog.unwrap();
+    assert_eq!(spec.params, [2, 1, 101].map(|n| BindValue::Int(Some(n))));
+    assert_eq!(
+        spec.page.unwrap().domain,
+        posql_core::PageDomain::UniqueLookup
+    );
+    for bad in [
+        sql.replace(" AND ", " OR "),
+        sql.replace(" AND ", " AND NOT "),
+        sql.replace("@line=l.LineNo", "l.LineNo>=@line"),
+        sql.replace("l.OrderId=@id", "l.OrderId IN (@id)"),
+        sql.replace("l.OrderId=@id", "l.OrderId+0=@id"),
+        sql.replace("TOP(2)", "TOP(1)"),
+        sql.replace("TOP(2)", "TOP(3)"),
+        sql.replace("TOP(2)", "TOP(@line)"),
+        sql.replace("TOP(2)", "TOP(2) WITH TIES"),
+        format!("{sql} AND l.LineNo=@line"),
+    ] {
+        assert!(compile_catalog(&lab, &bad, &args).is_err(), "{bad}");
+    }
+    assert!(
+        compile_catalog(
+            &lab,
+            sql,
+            &[("@id".into(), None), ("@line".into(), Some(1))]
+        )
+        .is_err()
+    );
+    for bad in [
+        "SELECT TOP(2) OrderId FROM dbo.OrderLines WHERE OrderId=101",
+        "SELECT TOP(2) Id FROM dbo.Orders WHERE CustomerId=1",
+        "SELECT TOP(2) c.Id FROM dbo.Customers c JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id=1",
+        "SELECT TOP(2) Id FROM dbo.Customers",
+        "SELECT TOP(2) Id FROM dbo.Customers WHERE Id=1 OR Id=1",
+        "SELECT TOP(2) Id FROM dbo.Customers WHERE Id=1 ORDER BY RegionId",
+    ] {
+        assert!(compile_catalog(&lab, bad, &[]).is_err(), "{bad}");
+    }
+}
