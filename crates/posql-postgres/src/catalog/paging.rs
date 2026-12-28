@@ -116,6 +116,16 @@ pub(super) fn verify_keys(
             return Err(MISMATCH);
         }
     }
+    verify_order(page, spec, sources)
+}
+
+/// v7 also admits typed, hidden WHERE dependencies. Its verifier separately
+/// checks each order key is an int before entering the same join proof.
+pub(super) fn verify_order(
+    page: &PageSpec,
+    spec: &CatalogPlan,
+    sources: &[&Verified<'_>],
+) -> Result<(), &'static str> {
     let mut covered: Vec<_> = page.order.iter().map(|k| k.field).collect();
     let required = match &page.domain {
         PageDomain::Group { .. } | PageDomain::Distinct { .. } => return Ok(()),

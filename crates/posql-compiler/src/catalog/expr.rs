@@ -69,7 +69,7 @@ impl Budget {
 #[derive(Default)]
 pub(super) struct Inputs {
     pub columns: Vec<(u8, u32)>,
-    slots: Vec<usize>,
+    pub(super) slots: Vec<usize>,
 }
 
 impl Inputs {
@@ -85,7 +85,7 @@ impl Inputs {
         }
     }
 
-    fn slot(&mut self, slot: Slot) {
+    pub(super) fn slot(&mut self, slot: Slot) {
         if !self.slots.contains(&slot.0) {
             self.slots.push(slot.0);
         }

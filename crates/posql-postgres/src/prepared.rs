@@ -3,7 +3,7 @@
 use super::codec::bind_type;
 use posql_core::{
     BindValue, CatalogJoin, CatalogPlan, Column, Kind, OutputOrigin, PageSpec, QueryPlan,
-    RelationPlan, ScopedPlan, Source,
+    ReadProof, RelationPlan, ScopedPlan, Source,
 };
 use tokio_postgres::{GenericClient, Statement, types::Type};
 
@@ -55,6 +55,7 @@ struct TypedKey {
     relation: Option<RelationPlan>,
     scoped: Option<ScopedPlan>,
     page: Option<PageSpec>,
+    read: Option<ReadProof>,
     columns: Box<[Column]>,
     binds: Box<[Kind]>,
     outputs: Box<[OutputOrigin]>,
@@ -69,6 +70,7 @@ impl TypedKey {
             relation: spec.relation.clone(),
             scoped: spec.scoped.clone(),
             page: spec.page.clone(),
+            read: spec.read.clone(),
             columns: columns.into(),
             binds: spec.params.iter().map(BindValue::kind).collect(),
             outputs: spec.outputs.clone().into(),
@@ -82,6 +84,7 @@ impl TypedKey {
             && self.relation == spec.relation
             && self.scoped == spec.scoped
             && self.page == spec.page
+            && self.read == spec.read
             && self.outputs.as_ref() == spec.outputs
             && self.dependencies.as_ref() == spec.dependencies
             && self
@@ -498,3 +501,43 @@ mod tests {
 
 #[cfg(test)]
 mod scoped_tests;
+
+#[cfg(test)]
+mod read_cache_tests {
+    use super::*;
+    use posql_core::{ReadCmp, ReadOp};
+
+    #[test]
+    fn proof_including_hidden_roles_is_part_of_the_key_but_data_is_not() {
+        let catalog = posql_catalog::CatalogSnapshot::parse(include_str!(
+            "../../posql-catalog/src/lab-v7.toml"
+        ))
+        .unwrap();
+        let plan = posql_compiler::compile_catalog_typed(
+            &catalog,
+            "SELECT Id FROM dbo.Customers WHERE 0=1 ORDER BY RegionId",
+            &[],
+        )
+        .unwrap();
+        let ids = Relations::legacy(42, None);
+        let key = Key::new(ids, &plan).unwrap();
+        let hit = |plan: &QueryPlan| key.matches(ids, plan, &[Type::INT4, Type::INT4]);
+        assert!(hit(&plan));
+        let mut changed = plan.clone();
+        changed.catalog.as_mut().unwrap().params.swap(0, 1);
+        assert!(hit(&changed));
+        let miss = |mutate: fn(&mut ReadProof)| {
+            let mut changed = plan.clone();
+            mutate(changed.catalog.as_mut().unwrap().read.as_mut().unwrap());
+            assert!(!hit(&changed));
+        };
+        miss(|proof| proof.order[0].descending = true);
+        miss(|proof| proof.nodes[1].op = ReadOp::Slot(2));
+        miss(|proof| proof.nodes[3].op = ReadOp::Compare(ReadCmp::Ne, 1, 2));
+        miss(|proof| proof.nodes[2].nullable = true);
+        miss(|proof| proof.filter = None);
+        miss(|proof| proof.groups.push((0, 103)));
+        changed.catalog.as_mut().unwrap().read = None;
+        assert!(!hit(&changed));
+    }
+}

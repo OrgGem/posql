@@ -35,12 +35,15 @@ pub(super) async fn verify_sources(
         verify_fk(client, from, to, edge.from.1, edge.to.1).await?;
     }
     let ids = Relations::ordered(sources.iter().map(|t| t.oid)).ok_or(MISMATCH)?;
-    let origins = spec
-        .outputs
-        .iter()
-        .zip(&plan.columns)
-        .map(|(output, column)| scope.origin(output, column))
-        .collect::<Result<_>>()?;
+    let origins = if let Some(proof) = &spec.read {
+        super::read::verify(proof, spec, rel, sources, &plan.columns)?
+    } else {
+        spec.outputs
+            .iter()
+            .zip(&plan.columns)
+            .map(|(output, column)| scope.origin(output, column))
+            .collect::<Result<_>>()?
+    };
     Ok(Checked {
         ids,
         typed_rows: true,

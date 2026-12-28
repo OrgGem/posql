@@ -2,6 +2,7 @@
 //! Only LOCK needs identifiers in the SQL text. All metadata inputs are binds.
 
 mod paging;
+mod read;
 mod relational;
 mod scoped;
 
@@ -250,12 +251,12 @@ pub(super) async fn probe(
 pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -> bool {
     match (snapshot, plan.catalog.as_deref()) {
         (Some(snapshot), Some(spec)) => {
-            let typed = matches!(snapshot.format(), 3..=6);
-            matches!(snapshot.format(), 2..=6)
+            let typed = matches!(snapshot.format(), 3..=7);
+            matches!(snapshot.format(), 2..=7)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
                 && match &spec.scoped {
-                    Some(graph) => matches!(snapshot.format(), 5 | 6)
+                    Some(graph) => matches!(snapshot.format(), 5..=7)
                         && spec.relation.is_none()
                         && spec.join.is_none()
                         && graph.valid_shape()
@@ -265,9 +266,9 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                 }
                 // v4 and newer joins always carry occurrence dependencies, including
                 // R06. Never downgrade an occurrence join to the older two-source path.
-                && (!matches!(snapshot.format(), 4..=6) || spec.join.is_none())
+                && (!matches!(snapshot.format(), 4..=7) || spec.join.is_none())
                 && spec.relation.as_ref().is_none_or(|r| {
-                    matches!(snapshot.format(), 4..=6)
+                    matches!(snapshot.format(), 4..=7)
                         && r.valid_shape()
                         && matches!(plan.source, Source::Catalog { table_id, .. }
                             if r.tables.first() == Some(&table_id))
@@ -282,9 +283,12 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                     .all(|p| (typed || !matches!(p, BindValue::Typed(_))) && p.valid())
                 && (1..=posql_core::MAX_COLUMNS).contains(&plan.columns.len())
                 && spec.outputs.len() == plan.columns.len()
-                && spec.page.as_ref().is_none_or(|page| {
-                    snapshot.format() == 6 && paging::valid_shape(page, spec)
-                })
+                && match &spec.read {
+                    Some(proof) => snapshot.format() == 7 && read::valid_shape(spec, proof),
+                    None => spec.page.as_ref().is_none_or(|page| {
+                        matches!(snapshot.format(), 6 | 7) && paging::valid_shape(page, spec)
+                    }),
+                }
         }
         (None, Some(_)) => false,
         (snapshot, None) => snapshot.is_none_or(|s| s.format() == 1),
@@ -298,7 +302,7 @@ pub(super) struct Checked {
     pub typed_rows: bool,
     // Scalar and CTE counts are not global aggregates of the outer SELECT.
     pub scoped_counts: Vec<usize>,
-    // Formats 2–6 declare a logical origin per column.
+    // Formats 2–7 declare a logical origin per column.
     origins: Option<Vec<Origin>>,
 }
 
@@ -548,7 +552,7 @@ pub(super) async fn begin_locked(
     // These expressions may also occur inside WHERE or another expression,
     // so inspecting just the projection is insufficient. The compiler binds
     // all literals. Retain them as Params until the executor selects an arm.
-    if (matches!(snapshot.format(), 4..=6) || (snapshot.format() == 3 && joined.is_none()))
+    if (matches!(snapshot.format(), 4..=7) || (snapshot.format() == 3 && joined.is_none()))
         && plan.catalog.as_ref().is_some_and(|s| !s.params.is_empty())
     {
         batch.push_str("; SET LOCAL plan_cache_mode = force_generic_plan");
@@ -585,6 +589,7 @@ pub(super) async fn begin_locked(
             _ => return Err(MISMATCH),
         };
         if let Some(spec) = spec
+            && spec.read.is_none()
             && let Some(page) = &spec.page
         {
             paging::verify_keys(page, spec, &sources)?;
@@ -602,7 +607,7 @@ pub(super) async fn begin_locked(
     };
     profile.catalog = profile.elapsed() - profile.lock;
     outputs(
-        matches!(snapshot.format(), 3..=6),
+        matches!(snapshot.format(), 3..=7),
         plan,
         &first,
         second.as_ref(),
@@ -683,6 +688,26 @@ mod tests {
             let plan = posql_compiler::compile_catalog_typed(&snapshot, sql, &[]).unwrap();
             assert!(valid_plan(Some(&snapshot), &plan));
             assert!(plan.catalog.as_ref().unwrap().page.is_none());
+        }
+    }
+
+    #[test]
+    fn format_seven_keeps_legacy_proofs_without_reusing_the_snapshot() {
+        let v6 =
+            CatalogSnapshot::parse(include_str!("../../posql-catalog/src/lab-v6.toml")).unwrap();
+        let v7 =
+            CatalogSnapshot::parse(include_str!("../../posql-catalog/src/lab-v7.toml")).unwrap();
+        for sql in [
+            "SELECT TOP (1) Id FROM dbo.Customers ORDER BY Id",
+            "SELECT TOP (2) o.Id,l.LineNo FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId ORDER BY o.Id,l.LineNo",
+            "SELECT o.Id FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id)",
+        ] {
+            let compile =
+                |catalog| posql_compiler::compile_catalog_typed(catalog, sql, &[]).unwrap();
+            let plan = compile(&v7);
+            assert!(valid_plan(Some(&v7), &plan));
+            assert_ne!(plan.source, compile(&v6).source);
+            assert!(plan.catalog.as_ref().unwrap().read.is_none());
         }
     }
 

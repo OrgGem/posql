@@ -78,6 +78,11 @@ fn compile(
     if catalog.format() >= 6 && resolve::relational::derived::applies(query) {
         return resolve::relational::derived::compile(catalog, query, params, timer);
     }
+    // Format seven extends only a closed subset of SELECT. The AST picks a
+    // single planner, never a sequence of attempts after a rejection.
+    if catalog.format() == 7 && resolve::relational::read::applies(catalog, query) {
+        return resolve::relational::read::compile(catalog, query, params, timer);
+    }
     if nested || (matches!(catalog.format(), 5..=7) && query.with.is_some()) {
         return resolve::scoped::compile(catalog, query, params, timer);
     }
@@ -452,3 +457,6 @@ mod scoped_tests;
 
 #[cfg(test)]
 mod paging_tests;
+
+#[cfg(test)]
+mod read_tests;
