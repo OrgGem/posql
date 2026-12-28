@@ -1,0 +1,41 @@
+{
+  "flows": [
+    {
+      "id": "F01",
+      "goal": "Tìm khách theo tên và mở các trang đơn của nhóm khách đó",
+      "steps": ["R44.01", "R54.02", "R51.01", "R51.02"],
+      "links": [
+        {"read": "R44.01", "row": 0, "column": 0, "call": "R54.02", "arg": 0},
+        {"read": "R54.02", "row": 0, "column": 1, "call": "R51.01", "arg": 0},
+        {"read": "R54.02", "row": 0, "column": 1, "call": "R51.02", "arg": 0}
+      ]
+    },
+    {
+      "id": "F02",
+      "goal": "Kiểm có đơn, đếm dòng, lấy đơn cuối và phân loại lịch sử đến mốc đó",
+      "steps": ["R46.01", "R47.01", "R53.01", "R48.03"],
+      "links": [
+        {"read": "R53.01", "row": 0, "column": 0, "call": "R48.03", "arg": 0}
+      ]
+    },
+    {
+      "id": "F03",
+      "goal": "Duyệt báo cáo theo khách, kiểm giá ở đơn cuối và mở trang tiếp",
+      "steps": ["R49.01", "R53.02", "R52.03", "R49.02"],
+      "links": [
+        {"read": "R49.01", "row": 1, "column": 0, "call": "R53.02", "arg": 0},
+        {"read": "R53.02", "row": 0, "column": 0, "call": "R52.03", "arg": 0}
+      ]
+    },
+    {
+      "id": "F04",
+      "goal": "Đối chiếu danh sách khách và vùng với thống kê, xác nhận khách chưa đặt hàng",
+      "steps": ["R43.04", "R45.01", "R50.04", "R46.03", "R54.03"],
+      "links": [
+        {"read": "R43.04", "row": 8, "column": 0, "call": "R50.04", "arg": 0},
+        {"read": "R50.04", "row": 4, "column": 0, "call": "R46.03", "arg": 0},
+        {"read": "R45.01", "row": 3, "column": 0, "call": "R54.03", "arg": 0}
+      ]
+    }
+  ]
+}

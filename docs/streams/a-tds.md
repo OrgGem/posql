@@ -29,8 +29,15 @@
 | A94.1–A94.5 | Đã kiểm Rust, RPC và TLS trong lab | D giao core, B giao cột, C giao dạng lỗi | [TDS, RPC, metadata và phiên](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | A95.1–A95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | A96.1–A96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Bind và vòng đời](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
+| A97.1–A97.5 | [Kế hoạch](../g9.7.md#công-việc-theo-luồng) | D97.1 và [48 DbCommand](../g9.7/commands.jsonl) | Lệnh trên dây, metadata, hủy và kết thúc phiên | RPC-97, META-97, LIFE-97 |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.7
+
+**Chưa triển khai.** Dự kiến `g97/a-tds` từ SHA kế hoạch do D ghi tại [sổ nhánh](../status.md#đồng-bộ-review-g97). [CHG-014](../coordination.md#chg-014) · [Điều kiện đạt](../g9.7/acceptance.md).
+
+Kiểm SQLBatch và RPC sau giải mã trước compile bằng build lab, giữ Release sạch. Giao B mẫu từng kiểu, kể cả câu không bind và bị từ chối. So bit false, COUNT 0, TOP rỗng và NULL với đối tượng client. Phối hợp C kiểm hủy khi chờ khóa và khi đang gửi. Ghi SHA phụ thuộc, lệnh kiểm, kết quả và vấn đề còn mở trên nhánh nguồn. Theo dõi `review/g97/a-tds` ở chế độ chỉ đọc.
 
 ## Bàn giao G9.6
 

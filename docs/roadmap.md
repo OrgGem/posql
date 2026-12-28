@@ -2,6 +2,8 @@
 
 **Hướng sản phẩm đã chốt ngày 25-12-2026.** PoSQL là dịch vụ độc lập bằng **Rust** nhận TDS và T‑SQL từ ứng dụng hiện có, dùng PostgreSQL làm nơi lưu trữ. Mục tiêu dài hạn là thay endpoint SQL Server theo phạm vi nghiệp vụ được chứng minh. Cần công bố rõ tính năng đã kiểm, tính năng khác ngữ nghĩa và phần còn thiếu. Chưa có căn cứ công bố tỷ lệ tương thích SQL Server tổng quát.
 
+**28-12-2026 · [Kế hoạch G9.7](g9.7.md).** Ưu tiên chức năng đọc ORM từ đầu đến cuối. [Bốn quy trình](g9.7/acceptance.md#flow-97--bốn-quy-trình) cần dùng kết quả thật giữa các lệnh và chạy với cả EF Core, Dapper và Tedious. [ADR 0013](decisions/0013-g97.md) đề xuất cách kết hợp các phép T-SQL trong Rust. Giữ G9 mở, chưa mở đường ghi, chưa chấm tiếp hiệu năng hay staging.
+
 **28-12-2026 · [G9.6 trong lab](g9.6/results.md).** Đạt 42 nghiệp vụ đọc, 516 biến thể và 16 CTE. G9 còn mở [các khoảng trống chức năng](g9/coverage.md). Ưu tiên kiểm độ phủ ứng dụng theo luồng đọc và gỡ các truy vấn bị chặn. Chưa mở ghi hoặc staging. [BENCH-96](g9.6/comparisons.md) đã chạy đủ lịch, chưa đạt.
 
 **27-12-2026 · [Kế hoạch G9.6](g9.6.md).** Ưu tiên đọc danh sách nhiều bảng theo trang và theo khóa tiếp nối. [Điều kiện](g9.6/acceptance.md) giữ riêng bằng chứng ứng dụng, số đo và mức tương thích. Các giới hạn chưa có quyết định tiếp tục để mở trước G10.

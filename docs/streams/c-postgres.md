@@ -26,8 +26,15 @@
 | C94.1–C94.5 | Đã kiểm adapter và chẩn đoán riêng, giao D kiểm bản ghép | B giao ánh xạ và plan, A giao chi phí ROW, D giao bộ dữ liệu | [Đồ thị vật lý, khóa, kiểu và đối chứng PG](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | C95.1–C95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Kiểm nguồn và thực thi PostgreSQL](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | C96.1–C96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Nguồn và cache](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
+| C97.1–C97.5 | [Kế hoạch](../g9.7.md#công-việc-theo-luồng) | D97.1, [đối chứng PG](../g9.7/recheck.py), kế hoạch mẫu B97.1 | Xác minh lại dưới khóa, cache và vòng đời PG | PG-97, CACHE-97, LIFE-97 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Bàn giao G9.7
+
+**Chưa triển khai.** Dự kiến `g97/c-postgres` từ SHA kế hoạch do D ghi tại [sổ nhánh](../status.md#đồng-bộ-review-g97). [CHG-014](../coordination.md#chg-014) · [Điều kiện đạt](../g9.7/acceptance.md).
+
+Dựng fixture bảy bảng trong PG tạm. Dùng kế hoạch lỗi để kiểm từng bất biến khi B còn triển khai. So typmod, OID, attnum, PK/FK, NULL, khóa sau nhóm và tràn số. Thu quyền trên cache nóng, xác nhận rollback và trả D bằng chứng dọn phiên. Ghi SHA phụ thuộc, lệnh kiểm, kết quả và vấn đề còn mở trên nhánh nguồn. Theo dõi `review/g97/c-postgres` ở chế độ chỉ đọc.
 
 ## Bàn giao G9.6
 

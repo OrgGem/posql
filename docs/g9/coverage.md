@@ -4,6 +4,8 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
+**[G9.7 · Mục tiêu, chưa triển khai](../g9.7.md)**. Trên v6, [12 nghiệp vụ bổ sung](../g9.7/acceptance.md#lệnh-orm-và-kết-quả-phải-giữ) có 4 nhóm qua trọn bộ EF (R45, R47, R52, R53), R43 qua 2/4, bảy nhóm còn lại bị từ chối. Chưa tính chúng vào 42 nghiệp vụ đã đạt trên cả ba client. V7 dự kiến thêm IN int tới 20 mục, tiền tố theo cột, CASE, Any, Single có chứng minh khóa, nhóm có trang và đếm sau JOIN. Giữ mở các dạng LIKE khác, nhóm và subquery ngoài ADR, collation SQL Server, OPENJSON, các kiểu chưa hỗ trợ và dữ liệu ứng dụng thật.
+
 **[G9.6 · Đã kiểm qua TDS](../g9.6/results.md)** thêm 96 lượt R35–R42 trên ba client. [Tra 42 nghiệp vụ và hai nhóm CTE](../g9.6/results.md#kết-quả-từng-nghiệp-vụ). Đạt 126/126 tổ hợp trong lab. Chưa có tập nghiệp vụ thật để tính tỷ lệ thay thế.
 
 | Nhóm | Đã kiểm ở G9.6 | Vẫn cần triển khai hoặc quyết định phạm vi |

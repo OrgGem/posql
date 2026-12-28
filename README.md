@@ -2,6 +2,8 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
+**[G9.7 · Kế hoạch chức năng ORM và T-SQL](docs/g9.7.md)**. Trong [48 lần đọc EF mới](docs/g9.7/acceptance.md), G9.6 trả đúng 18 và từ chối 30. Bốn luồng Rust sẽ mở rộng cách kết hợp điều kiện, JOIN, nhóm và phân trang, rồi kiểm bốn quy trình trên ba client. [Sổ nhánh G9.7](docs/status.md#đồng-bộ-review-g97) · [Bản giao G9.6 trên GitHub](docs/status.md#đồng-bộ-review-g96).
+
 **[G9.6 · Đọc dữ liệu qua TDS bằng Rust](docs/g9.6/results.md)**. Đã kiểm 42 nghiệp vụ trên bảy bảng bằng EF Core LINQ, Dapper và Tedious. Đạt 516/516 lượt đọc và 16/16 CTE riêng. [Tra chức năng theo nghiệp vụ](docs/g9.6/results.md#kết-quả-từng-nghiệp-vụ) · [Giới hạn khi dùng với ứng dụng](docs/g9.6/results.md#khi-nào-dùng-được) · [Kiểm từ clone sạch](docs/g9.6/runbook.md) · [Bàn giao](docs/status.md#bàn-giao-g96).
 
 Để thử v6, chọn `POSQL_SQL_PROFILE=catalog-v1` và `POSQL_CATALOG_FILE` trỏ đến [catalog format 6](crates/posql-catalog/src/lab-v6.toml) trên PostgreSQL đã chuẩn bị. Gateway hỗ trợ tập SELECT có giới hạn. Chưa đáp ứng ghi, transaction của client, thủ tục nghiệp vụ hoặc migration. [BENCH-96](docs/g9.6/results.md#bench-96) đã chạy đủ 937 lượt, chưa đạt hiệu năng. Staging mở 0/11.
