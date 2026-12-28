@@ -14,13 +14,15 @@ const set = op => 'SELECT o.PreviousOrderId FROM dbo.Orders AS o WHERE o.Id <= @
 const lines = ' FROM dbo.Orders AS o INNER JOIN dbo.Customers AS c ON c.Id=o.CustomerId' +
   ' INNER JOIN dbo.OrderLines AS l ON o.Id=l.OrderId INNER JOIN dbo.Products AS p ON p.Id=l.ProductId';
 const pageArgs = {
-  R35: ['n','take'], R36: ['n','skip','take'], R37: ['skip','take'],
+  W40: ['p','p1'], R35: ['n','take'], R36: ['n','skip','take'], R37: ['skip','take'],
   R38: ['skip','take'], R39: ['n','skip','take'], R40: ['skip','take'],
   R41: ['n','skip','take'], R42: ['afterId','afterLine','take'], O42: ['skip','take']
 };
 const page = ' OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY';
 const orderLines = ' FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId';
 const sql = {
+  W40: 'SELECT [o0].[PreviousOrderId] FROM (SELECT DISTINCT [o].[PreviousOrderId] FROM [dbo].[Orders] AS [o]) AS [o0]' +
+    ' ORDER BY [o0].[PreviousOrderId] OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY',
   R35: 'SELECT TOP (@take) o.Id AS OrderId,l.LineNo,l.Quantity' + orderLines +
     ' WHERE o.Id<=@n ORDER BY l.Quantity DESC,o.Id,l.LineNo',
   R36: 'SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY o.Id,c.Id' + page,
@@ -59,7 +61,7 @@ const sql = {
   R23: set('UNION'), R24: set('UNION ALL'), R25: set('EXCEPT'), R26: set('INTERSECT')
 };
 const shapes = {
-  R35: 'OrderId LineNo Quantity', R36: 'CustomerId OrderId?', R37: 'OrderId PriorId?',
+  W40: 'PreviousOrderId?', R35: 'OrderId LineNo Quantity', R36: 'CustomerId OrderId?', R37: 'OrderId PriorId?',
   R38: 'OrderId LineNo PaymentId?', R39: 'CustomerId Orders?', R40: 'PreviousOrderId?',
   R41: 'OrderId', R42: 'OrderId LineNo Quantity', O42: 'OrderId LineNo Quantity',
   R27: 'CustomerId',
