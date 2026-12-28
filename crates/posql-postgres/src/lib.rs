@@ -427,11 +427,24 @@ async fn read_rows(
             .as_ref()
             .and_then(|spec| spec.relation.as_ref())
             .is_some_and(|r| r.grouped);
-    let require_count = global_count
-        && plan
-            .catalog
-            .as_ref()
-            .is_some_and(|spec| spec.relation.is_none());
+    // On the v7 read path EXISTS is a non-null scalar, even when its
+    // verified child is empty. A PK lookup may legitimately yield zero.
+    let spec = plan.catalog.as_deref();
+    let scalar_exists = spec.and_then(|s| s.read.as_ref()).is_some_and(|r| {
+        matches!(
+            r.outputs
+                .first()
+                .and_then(|id| r.nodes.get(*id))
+                .map(|n| &n.op),
+            Some(posql_core::ReadOp::Exists { .. })
+        )
+    });
+    let unique_lookup = spec
+        .and_then(|s| s.page.as_ref())
+        .is_some_and(|p| p.domain == posql_core::PageDomain::UniqueLookup);
+    let at_most_one = global_count || scalar_exists || unique_lookup;
+    let require_one = scalar_exists
+        || (global_count && spec.is_some_and(|s| s.relation.is_none() || s.read.is_some()));
     let mut seen = false;
     let count = forward_rows(rows, output, profile, |row| {
         let values = if typed_rows {
@@ -439,7 +452,7 @@ async fn read_rows(
         } else {
             decode_row(&row, &plan.columns, &mut budget)?
         };
-        if (global_count && seen)
+        if (at_most_one && seen)
             || counts
                 .iter()
                 .chain(scoped_counts)
@@ -451,7 +464,7 @@ async fn read_rows(
         Ok(values)
     })
     .await?;
-    if require_count && !seen {
+    if require_one && !seen {
         return Err(MISMATCH);
     }
     profile.read = profile.elapsed() - read_start;

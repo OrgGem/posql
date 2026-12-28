@@ -2,6 +2,7 @@
 //! Only LOCK needs identifiers in the SQL text. All metadata inputs are binds.
 
 mod paging;
+mod read;
 mod relational;
 mod scoped;
 
@@ -254,7 +255,6 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
             matches!(snapshot.format(), 2..=7)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
-                && spec.read.is_none()
                 && match &spec.scoped {
                     Some(graph) => matches!(snapshot.format(), 5..=7)
                         && spec.relation.is_none()
@@ -283,9 +283,12 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                     .all(|p| (typed || !matches!(p, BindValue::Typed(_))) && p.valid())
                 && (1..=posql_core::MAX_COLUMNS).contains(&plan.columns.len())
                 && spec.outputs.len() == plan.columns.len()
-                && spec.page.as_ref().is_none_or(|page| {
-                    matches!(snapshot.format(), 6 | 7) && paging::valid_shape(page, spec)
-                })
+                && match &spec.read {
+                    Some(proof) => snapshot.format() == 7 && read::valid_shape(spec, proof),
+                    None => spec.page.as_ref().is_none_or(|page| {
+                        matches!(snapshot.format(), 6 | 7) && paging::valid_shape(page, spec)
+                    }),
+                }
         }
         (None, Some(_)) => false,
         (snapshot, None) => snapshot.is_none_or(|s| s.format() == 1),
@@ -586,6 +589,7 @@ pub(super) async fn begin_locked(
             _ => return Err(MISMATCH),
         };
         if let Some(spec) = spec
+            && spec.read.is_none()
             && let Some(page) = &spec.page
         {
             paging::verify_keys(page, spec, &sources)?;
