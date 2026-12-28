@@ -148,3 +148,105 @@ fn only_mandatory_inner_equalities_can_cover_a_missing_key_component() {
     }
     reject(&format!("SELECT TOP 1 {INNER}"));
 }
+
+const R36: &str = "SELECT [c].[Id] AS [CustomerId], [o].[Id] AS [OrderId]
+FROM [dbo].[Customers] AS [c]
+LEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]
+WHERE [c].[Id] <= @n
+ORDER BY [o].[Id], [c].[Id]
+OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY";
+
+const R37: &str = "SELECT [o].[Id] AS [OrderId], [o0].[Id] AS [PriorId]
+FROM [dbo].[Orders] AS [o]
+LEFT JOIN [dbo].[Orders] AS [o0] ON [o].[PreviousOrderId] = [o0].[Id]
+ORDER BY [o0].[Id] DESC, [o].[Id]
+OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY";
+
+const R38: &str = "SELECT [o].[Id] AS [OrderId], [o0].[LineNo], [p].[Id] AS [PaymentId]
+FROM [dbo].[Orders] AS [o]
+INNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]
+LEFT JOIN [dbo].[Payments] AS [p] ON [o].[Id] = [p].[OrderId]
+ORDER BY [o].[Id], [o0].[LineNo], [p].[Id]
+OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY";
+
+#[test]
+fn left_and_self_joins_keep_null_extension_and_occurrence_in_the_order() {
+    let customers = check(
+        R36,
+        &[("@p2", 2), ("@n", 9), ("@p", 9)],
+        &[9, 9, 2],
+        r#" ORDER BY t1."order_id" ASC NULLS FIRST, t0."customer_id" ASC LIMIT $3 OFFSET $2"#,
+    );
+    let prior = check(
+        R37,
+        &[("@p", 0), ("@p1", 2)],
+        &[0, 2],
+        r#" ORDER BY t1."order_id" DESC NULLS LAST, t0."order_id" ASC LIMIT $2 OFFSET $1"#,
+    );
+    let payments = check(
+        R38,
+        &[("@p1", 2), ("@p", 2)],
+        &[2, 2],
+        r#" ORDER BY t0."order_id" ASC, t1."line_no" ASC, t2."payment_id" ASC NULLS FIRST LIMIT $2 OFFSET $1"#,
+    );
+    for plan in [&customers, &prior, &payments] {
+        let (last, left) = plan.columns.split_last().unwrap();
+        assert!(last.nullable);
+        assert!(left.iter().all(|c| !c.nullable));
+        assert_eq!(page(plan).domain, PageDomain::Join);
+    }
+    assert_eq!(page(&prior).order[0].field, (1, 401));
+    assert_eq!(page(&prior).order[1].field, (0, 401));
+    assert_eq!(prior.catalog.unwrap().relation.unwrap().tables, [40, 40]);
+    check(
+        &R36.replace("@p2", "@p"),
+        &[("@n", 5), ("@p", 3)],
+        &[5, 3],
+        " LIMIT $2 OFFSET $2",
+    );
+    for sql in [R37, R38] {
+        check(
+            &sql.replace("@p1", "@p"),
+            &[("@p", 2)],
+            &[2],
+            " LIMIT $1 OFFSET $1",
+        );
+    }
+}
+
+#[test]
+fn left_keys_are_required_even_when_their_foreign_keys_are_sorted() {
+    let sources = [
+        (
+            "dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId",
+            "c.Id,o.Id",
+            ["o.Id", "o.Id,o.CustomerId", "c.Id"],
+        ),
+        (
+            "dbo.Orders o LEFT JOIN dbo.Orders prior ON prior.Id=o.PreviousOrderId",
+            "o.Id,prior.Id",
+            ["prior.Id", "o.Id,o.PreviousOrderId", "o.Id"],
+        ),
+        (
+            "dbo.Orders o JOIN dbo.OrderLines l ON l.OrderId=o.Id LEFT JOIN dbo.Payments p ON p.OrderId=o.Id",
+            "o.Id,l.LineNo,p.Id",
+            ["o.Id,l.LineNo", "p.OrderId,l.LineNo,p.Id", "o.Id,p.Id"],
+        ),
+    ];
+    for (from, good, failed) in sources {
+        let sql = format!("SELECT TOP 0 o.Id FROM {from} ORDER BY ");
+        let result = check(&format!("{sql}{good}"), &[], &[0], " LIMIT $1");
+        assert_eq!(result.columns.len(), 1);
+        assert_eq!(page(&result).order.len(), good.split(',').count());
+        for bad in failed {
+            reject(&format!("{sql}{bad}"));
+        }
+    }
+    for unsupported in ["RIGHT", "FULL OUTER", "CROSS"] {
+        let from = sources[0].0.replace("LEFT", unsupported);
+        reject(&format!("SELECT TOP 1 o.Id FROM {from} ORDER BY o.Id,c.Id"));
+    }
+    reject(
+        "SELECT TOP 1 o.Id FROM dbo.Orders o, dbo.Payments p WHERE p.OrderId=o.Id ORDER BY o.Id,p.Id",
+    );
+}

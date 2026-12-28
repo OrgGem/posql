@@ -43,10 +43,9 @@ impl BoundSelect<'_> {
             || self.distinct
             || !self.keys.is_empty()
             || self.having.is_some()
-            || self
-                .joins
-                .iter()
-                .any(|(edge, on)| edge.kind != JoinKind::Inner || !int_predicate(on))
+            || self.joins.iter().any(|(edge, on)| {
+                !matches!(edge.kind, JoinKind::Inner | JoinKind::Left) || !int_predicate(on)
+            })
         {
             return Err(UNSUPPORTED);
         }
@@ -56,6 +55,12 @@ impl BoundSelect<'_> {
         for _ in 0..self.joins.len() {
             let start = covered.len();
             for (edge, _) in &self.joins {
+                // A LEFT equality fails on the null-extended row. The
+                // unmatched row is unique per left row, whose PK is still
+                // mandatory, even with several aliases of the same table.
+                if edge.kind != JoinKind::Inner {
+                    continue;
+                }
                 match (covered.contains(&edge.from), covered.contains(&edge.to)) {
                     (true, false) => covered.push(edge.to),
                     (false, true) => covered.push(edge.from),
