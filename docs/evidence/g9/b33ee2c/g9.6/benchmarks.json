@@ -1,0 +1,166 @@
+{
+  "profiles": {
+    "quick0": {
+      "runs": 3,
+      "queries": 577,
+      "attempts": 1,
+      "elapsed_wall_s": 37,
+      "budget_s": 9,
+      "status": {
+        "diagnostic": 3
+      },
+      "comparisons": {}
+    },
+    "control0": {
+      "runs": 13,
+      "queries": 248465,
+      "attempts": 1,
+      "elapsed_wall_s": 491,
+      "budget_s": 455,
+      "status": {
+        "inconclusive": 2
+      },
+      "comparisons": {
+        "inconclusive": 1
+      }
+    },
+    "quick1": {
+      "runs": 12,
+      "queries": 3563,
+      "attempts": 1,
+      "elapsed_wall_s": 64,
+      "budget_s": 36,
+      "status": {
+        "diagnostic": 12
+      },
+      "comparisons": {}
+    },
+    "quick2": {
+      "runs": 21,
+      "queries": 5905,
+      "attempts": 1,
+      "elapsed_wall_s": 100,
+      "budget_s": 63,
+      "status": {
+        "diagnostic": 21
+      },
+      "comparisons": {}
+    },
+    "quick3": {
+      "runs": 27,
+      "queries": 8926,
+      "attempts": 1,
+      "elapsed_wall_s": 125,
+      "budget_s": 81,
+      "status": {
+        "diagnostic": 27
+      },
+      "comparisons": {}
+    },
+    "quick4": {
+      "runs": 30,
+      "queries": 9215,
+      "attempts": 1,
+      "elapsed_wall_s": 138,
+      "budget_s": 90,
+      "status": {
+        "diagnostic": 30
+      },
+      "comparisons": {}
+    },
+    "quick5": {
+      "runs": 30,
+      "queries": 10018,
+      "attempts": 1,
+      "elapsed_wall_s": 139,
+      "budget_s": 90,
+      "status": {
+        "diagnostic": 30
+      },
+      "comparisons": {}
+    },
+    "regression5": {
+      "runs": 200,
+      "queries": 601314,
+      "attempts": 2,
+      "elapsed_wall_s": 2325,
+      "budget_s": 2000,
+      "status": {
+        "inconclusive": 28,
+        "initial": 2
+      },
+      "comparisons": {
+        "inconclusive": 18,
+        "initial": 2
+      }
+    },
+    "quick6": {
+      "runs": 30,
+      "queries": 7857,
+      "attempts": 1,
+      "elapsed_wall_s": 147,
+      "budget_s": 90,
+      "status": {
+        "diagnostic": 30
+      },
+      "comparisons": {}
+    },
+    "control6": {
+      "runs": 13,
+      "queries": 199494,
+      "attempts": 1,
+      "elapsed_wall_s": 491,
+      "budget_s": 455,
+      "status": {
+        "inconclusive": 2
+      },
+      "comparisons": {
+        "inconclusive": 1
+      }
+    },
+    "regression6": {
+      "runs": 200,
+      "queries": 469847,
+      "attempts": 1,
+      "elapsed_wall_s": 2214,
+      "budget_s": 2000,
+      "status": {
+        "inconclusive": 28,
+        "initial": 2
+      },
+      "comparisons": {
+        "inconclusive": 18,
+        "initial": 2
+      }
+    },
+    "full6": {
+      "runs": 358,
+      "queries": 583734,
+      "attempts": 1,
+      "elapsed_wall_s": 7780,
+      "budget_s": 7160,
+      "status": {
+        "inconclusive": 47,
+        "initial": 4,
+        "calibrated": 1,
+        "warning": 1,
+        "stable": 1
+      },
+      "comparisons": {
+        "inconclusive": 28,
+        "initial": 4,
+        "warning": 1,
+        "stable": 1
+      }
+    }
+  },
+  "runs": 937,
+  "queries": 2148915,
+  "final": {
+    "inconclusive": 47,
+    "initial": 6,
+    "warning": 1,
+    "stable": 1
+  },
+  "accepted": false
+}

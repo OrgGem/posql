@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**28-12-2026 · [G9.6 đang review](#đồng-bộ-review-g96).** Đã đẩy bốn nhánh triển khai và [bản ghép phục hồi](https://github.com/OrgGem/posql/commit/596c0c8e30535b3326eb851c9648482ea93c4ae0). Đối chiếu từ `plan/g9.6@1d0960a`. [Bàn giao từng luồng](#bàn-giao-g96). Chưa nghiệm thu chức năng hoặc hiệu năng.
+**28-12-2026 · [G9.6 đạt chức năng đọc trong lab](g9.6/results.md).** `b33ee2c` đạt 42 nghiệp vụ qua ba client, 516 + 16 CTE, 53/53 bước và hai image × sáu format. [Phạm vi còn thiếu](g9/coverage.md) · [Kiểm từ clone sạch](g9.6/runbook.md) · [Review theo SHA](#đồng-bộ-review-g96) · [Bàn giao bốn luồng](#bàn-giao-g96). [BENCH-96](g9.6/comparisons.md) đủ 937 lượt, S6 có 1/55 ô ổn định. PERF-08 và 207 đường hoãn. Staging mở 0/11.
 
 **27-12-2026 · [G9.5 đã push](#đồng-bộ-review-g95) và [kế hoạch G9.6](g9.6.md).** Năm SHA trên GitHub khớp A/B/C/D và bản ghép `0d711ea`. [Tiền kiểm](g9.6/acceptance.md#tiền-kiểm-trên-nền-g95) đã tái hiện 32 lệnh EF, kết quả PG và 31 trang bổ sung. Chưa có code v6, kết quả TDS hoặc tải G9.6. [Sổ nhánh](#đồng-bộ-review-g96).
 
@@ -57,37 +57,37 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G9.3 · Kiểu và biểu thức | [Kế hoạch bốn luồng](g9.3.md) | [Đã kiểm 42 tổ hợp, 180 biến thể](g9.3/results.md) qua ba client. Chỉ đọc trong lab |
 | G9.4 · Nhiều nguồn, nhóm và tập hợp | [Bốn luồng](g9.4.md) | [Đạt 78/78 và 324/324](g9.4/results.md) · [Đo hiệu năng riêng](g9.4/results.md#bench-94) |
 | G9.5 · Truy vấn lồng và CTE | [Bốn luồng Rust](g9.5.md) | [Đã kiểm TDS 420/420 và 16/16](g9.5/results.md) · [Cách kiểm ngoại tuyến](g9.5/runbook.md) |
-| G9.6 · Phân trang nhiều bảng | [Bản ghép để review](#đồng-bộ-review-g96) | [Đích 516 + 16](g9.6/acceptance.md), [lịch BENCH-96](g9.6/performance.md), hoãn 207 đường và staging mở 0/11 |
+| G9.6 · Phân trang nhiều bảng | [Kết quả đọc qua TDS](g9.6/results.md) | [516 + 16 đã đạt](g9.6/results.md#kết-quả-từng-nghiệp-vụ), [BENCH-96 mở](g9.6/comparisons.md), hoãn 207 đường và staging mở 0/11 |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Đồng bộ review G9.6
 
-[Giới hạn kế hoạch](g9.6.md#giới-hạn-kế-hoạch-và-review) · [Quy trình chỉ đọc](branch-review.md). Nền [`g95/integration@0d711ea712d346c0d7938a35cc01c695c5eaac91`](https://github.com/OrgGem/posql/commit/0d711ea712d346c0d7938a35cc01c695c5eaac91). Đã push [kế hoạch](https://github.com/OrgGem/posql/tree/plan/g9.6) tại `1d0960a`. [Báo cáo `d1343dd`](https://github.com/OrgGem/posql/blob/d1343ddfa544ddf52cc9d99deff4a440c08aef57/REVIEW.md) khớp SHA kế hoạch. B bổ sung [test phân luồng DISTINCT, CTE và EXISTS](../crates/posql-compiler/src/catalog/paging_tests/dispatch.rs). C kiểm lại cấu trúc EXISTS lồng. D bổ sung [ca đổi ID và thử sau lỗi](../tests/clients/orm/map96.py) cùng [bốn RPC bọc DISTINCT](../tests/clients/orm/walk96.py). Khi bàn giao chưa thấy báo cáo riêng cho năm nhánh code G9.6. Đối chiếu lại cả SHA nguồn và SHA review trước khi nghiệm thu.
+[Giới hạn kế hoạch](g9.6.md#giới-hạn-kế-hoạch-và-review) · [Quy trình chỉ đọc](branch-review.md). Nền [`g95/integration@0d711ea712d346c0d7938a35cc01c695c5eaac91`](https://github.com/OrgGem/posql/commit/0d711ea712d346c0d7938a35cc01c695c5eaac91). Đã push [kế hoạch](https://github.com/OrgGem/posql/tree/plan/g9.6) tại `1d0960a`. [Báo cáo `d1343dd`](https://github.com/OrgGem/posql/blob/d1343ddfa544ddf52cc9d99deff4a440c08aef57/REVIEW.md) khớp SHA kế hoạch. B bổ sung [test phân luồng DISTINCT, CTE và EXISTS](../crates/posql-compiler/src/catalog/paging_tests/dispatch.rs). C kiểm lại cấu trúc EXISTS lồng. D bổ sung [ca đổi ID và thử sau lỗi](../tests/clients/orm/map96.py) cùng [bốn RPC bọc DISTINCT](../tests/clients/orm/walk96.py). Đã kiểm đồng thời các nhánh nguồn và review định kỳ trong phiên, trước ghép và trước bàn giao. [Manifest](evidence/g9/b33ee2c/g9.6/manifest.json) ghi SHA đầy đủ. Các review hiện có không chặn SHA được review. Các commit xử lý tiếp ở máy này chưa có review đúng SHA mới. Không ghi nhánh `review/**`.
 
-| Chủ trì | Nguồn | Review chỉ đọc | Nền và phụ thuộc |
+| Nhánh nguồn | SHA GitHub đã review | Review chỉ đọc | Xử lý ở bản ghép |
 |---|---|---|---|
-| D cùng A/B/C | `plan/g9.6` | `review/plan/g9.6` | `0d711ea`, ADR, dữ liệu, ca kiểm và lịch |
-| A | [`g96/a-tds`](https://github.com/OrgGem/posql/tree/g96/a-tds) | `review/g96/a-tds` | `dbffbc6d` · Kế hoạch chốt + core D + format B, RPC và vòng đời |
-| B | [`g96/b-compiler`](https://github.com/OrgGem/posql/tree/g96/b-compiler) | `review/g96/b-compiler` | `82e2762d` · Kế hoạch chốt + core D, catalog và thứ tự |
-| C | [`g96/c-postgres`](https://github.com/OrgGem/posql/tree/g96/c-postgres) | `review/g96/c-postgres` | `f3aee9e1` · Kế hoạch chốt + core D + format B, kiểm khóa và thực thi |
-| D | [`g96/d-integration`](https://github.com/OrgGem/posql/tree/g96/d-integration) | `review/g96/d-integration` | `948cfef4` · Kế hoạch chốt, core, ứng dụng thử và CLI |
-| D | [`g96/integration`](https://github.com/OrgGem/posql/tree/g96/integration) | `review/g96/integration` | `596c0c8e` · Mốc kiểm mã sau khi ghép A, B, C, D |
+| `plan/g9.6` | `1d0960a` | [d1343dd](https://github.com/OrgGem/posql/blob/d1343ddfa544ddf52cc9d99deff4a440c08aef57/REVIEW.md) | Chốt thứ tự, giới hạn lớp bọc, ca âm và kiểm ID |
+| `g96/a-tds` | `dbffbc6` | [ddfa011](https://github.com/OrgGem/posql/blob/ddfa01113b20d5294a368089225e3c9d0df1d4f4/REVIEW.md) | `ce9d7a5` xác nhận tách quan sát lab, thử hủy khi reload và dừng |
+| `g96/b-compiler` | `82e2762` | [4d653a8](https://github.com/OrgGem/posql/blob/4d653a82657e41eb0d630b99244757548792fe0c/REVIEW.md) | `bfc4999`, `88b0e7e` kiểm khóa thứ chín và đối chiếu quy tắc ở C |
+| `g96/c-postgres` | `f3aee9e` | [44a2f88](https://github.com/OrgGem/posql/blob/44a2f888a5094205d659d7b1e0bdf5a3b7d63b34/REVIEW.md) | `e515155` tách thay đổi kiểu, OID và vị trí cột trên cache nóng |
+| `g96/d-integration` | `948cfef` | [0d1c4fb](https://github.com/OrgGem/posql/blob/0d1c4fb8042e4ca26d4b1272389deef02b9914bc/REVIEW.md) | `d21bbad` ghim đối số theo cỡ, tách SEEK và băm rõ từng phần khi quay lui |
+| `g96/integration` | `6fd1c0b` | [de55e35](https://github.com/OrgGem/posql/blob/de55e354a1b185945a48a086ace4266cf5f4fe50/REVIEW.md) | Đo lại từ S0 trên mã khôi phục. SHA chức năng S6 là `b33ee2c` |
 
 ## Bàn giao G9.6
 
-[CHG-013](coordination.md#chg-013) · [20 việc và lịch S0–S6](g9.6.md#công-việc-theo-luồng) · [Hồ sơ cần lưu](g9.6/acceptance.md#lab-96-và-bàn-giao).
+[CHG-013](coordination.md#chg-013) · [20 việc](g9.6.md#công-việc-theo-luồng) · [Ma trận ứng dụng](g9.6/results.md#kết-quả-từng-nghiệp-vụ) · [Kết luận theo ô](g9.6/comparisons.md)
 
-| Luồng | Làm độc lập trước khi nhận code chung | Kết quả phải giao |
+| Luồng | Kết quả tại `b33ee2c` | Việc tiếp theo |
 |---|---|---|
-| [A96](streams/a-tds.md#bàn-giao-g96) | Chốt RPC và metadata từ SQL EF thật | Bind, DONE, lỗi, hủy và thời gian đọc |
-| [B96](streams/b-compiler.md#bàn-giao-g96) | Giữ ca v5 dương và âm, thử sai thứ tự | Khóa theo occurrence, SQL, slot và chặn ngoài phạm vi |
-| [C96](streams/c-postgres.md#bàn-giao-g96) | Đối chiếu PG và lập ca thay đổi quyền | Kiểm độc lập nguồn, cột, cache, kế hoạch và dọn |
-| [D96](streams/d-integration.md#bàn-giao-g96) | Khóa 32 ca, 12 dạng EF, 33 phép tham chiếu theo cỡ | Giao core trước, ghép 516 + 16, hồi quy, image và đo riêng |
+| [A96](streams/a-tds.md#bàn-giao-g96) | 236 bind, 528 ca biên và vòng đời TLS qua TDS | Giữ metadata và lỗi khi mở thêm kiểu. Đo phía client ở R36 |
+| [B96](streams/b-compiler.md#bàn-giao-g96) | 129 test compiler, 15 catalog, R35–R42 qua ba client | Phân loại truy vấn ORM chưa hỗ trợ. Đối chiếu SQL và slot R36 với C |
+| [C96](streams/c-postgres.md#bàn-giao-g96) | 23 điểm đồng bộ, 16 cây kế hoạch, không còn phiên PG | Kiểm kế hoạch LEFT JOIN và thời gian chờ PG riêng R36 |
+| [D96](streams/d-integration.md#bàn-giao-g96) | 516 + 16, WALK, BACK, 53 bước, 12 ma trận image và 937 lượt | Thu luồng đọc đã ẩn danh để đánh giá theo nghiệp vụ. Giữ 47 ô nhiễu, 6 ô trùng hash và cảnh báo R36 mở |
 
-**Kiểm lại trên mã phục hồi.** Sau khi Cloud kết nối lại, Git cục bộ thiếu các đối tượng của `150bd79` và GitHub không có SHA này. Nhóm dựng lại mã từ kế hoạch, nội dung tệp và các thay đổi còn lưu trong phiên. Các commit mới có SHA riêng, chưa thể xác nhận bản sao trùng từng byte. Trên bản ghép `596c0c8e`, Rust với mọi feature đạt 324 test, 13 test được đánh dấu bỏ qua. Fmt, Clippy với cảnh báo là lỗi và build Release của client .NET đều đạt. Việc đối chiếu ngoại tuyến lệnh LINQ chưa kiểm đường TDS.
+**Khôi phục.** Sau khi Cloud kết nối lại, kho cục bộ thiếu đối tượng `150bd79` và GitHub không có SHA đó. Chưa đủ dữ liệu xác định nguyên nhân hay khẳng định trùng byte. Không nối mẫu cũ. [Dữ liệu của sáu commit tạm](evidence/g9/b33ee2c/g9.6/development/merges.json) cho phép dựng lại S0–S4 từ lịch sử đầy đủ. [Cách kiểm](g9.6/runbook.md).
 
-**Còn phải kiểm.** Chạy lại [LAB-96](g9.6/acceptance.md#lab-96-và-bàn-giao) trên cùng ứng viên và tạo hồ sơ [BENCH-96](g9.6/performance.md) mới từ các mốc chức năng đã xác minh. Không nối số đo cũ. BENCH-95 còn 17 ô nhiễu. Chưa chốt tương thích G9 hoặc tỷ lệ thay thế SQL Server. PERF-08 và 207 đường tiếp tục hoãn. Staging mở 0/11.
+G9 tiếp tục mở. BENCH-95 vẫn còn 17 ô chưa kết luận. Chưa có phần trăm tương thích SQL Server hay ứng dụng thật. Hoãn 207 đường và giữ staging mở 0/11.
 
 ## Đồng bộ review G9.5
 

@@ -1,0 +1,40 @@
+{
+  "completed_group": "c9f945f4b72331cafd5935c08d45824489ab600d0487066b2e9e7a5da2d0ec54",
+  "progress": {
+    "done": 21,
+    "phase": "paused",
+    "step": {
+      "args": [
+        1000,
+        100
+      ],
+      "baseline": "S1",
+      "calibration": false,
+      "client": "dapper",
+      "code": "R35",
+      "duration": 7,
+      "format": 6,
+      "group": 2,
+      "n": null,
+      "orders": 10000,
+      "pair": 1,
+      "rows": 100,
+      "sessions": 1,
+      "side": "A",
+      "warm": 3
+    },
+    "total": 200,
+    "utc": 1798426643
+  },
+  "rejected": {
+    "args": "completed or mismatched run",
+    "binary_hash": "completed or mismatched run",
+    "dataset": "different lab data",
+    "machine": "completed or mismatched run",
+    "operation": "completed or mismatched run",
+    "path": "completed or mismatched run",
+    "profile": "completed or mismatched run",
+    "revision": "completed or mismatched run",
+    "samples": "group checksum mismatch"
+  }
+}

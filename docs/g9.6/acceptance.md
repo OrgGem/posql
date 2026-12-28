@@ -4,7 +4,7 @@
 
 ## Tiền kiểm trên nền G9.5
 
-Kết quả ngày 27-12-2026 tại nền `0d711ea`. Chỉ lệnh trong phần này đã chạy. Các mục phía dưới là tiêu chí cho bản triển khai tương lai. Từ gốc repo ở nhánh kế hoạch, dùng Linux, Rust 1.95.0, jq, .NET 10.0.405, cache Cargo và NuGet theo lockfile, Python 3.11+, Docker có `postgres:17-bookworm` 17.12. Chạy từng bước riêng, không trỏ đến PostgreSQL người dùng.
+Kết quả ngày 27-12-2026 tại nền `0d711ea`. Ngày 28-12 đã kiểm lại cùng [bộ chức năng đầy đủ](results.md) và [bộ đo riêng](comparisons.md). Từ gốc repo ở nhánh kế hoạch, dùng Linux, Rust 1.95.0, jq, .NET 10.0.405, cache Cargo và NuGet theo lockfile, Python 3.11+, Docker có `postgres:17-bookworm` 17.12. Chạy từng bước riêng, không trỏ đến PostgreSQL người dùng.
 
 ```bash
 bash docs/g9.6/preflight.sh

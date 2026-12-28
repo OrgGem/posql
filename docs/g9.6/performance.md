@@ -1,8 +1,8 @@
 # BENCH-96 · Chi phí đọc từng trang
 
-[Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [Lịch dự kiến](bench.toml) · [Kiểm dữ liệu](check_scales.py) · [Chức năng](acceptance.md) · [Hồ sơ G9.5](../g9.5/results.md#bench-95)
+[Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [Lịch đã chạy](bench.toml) · [Kiểm dữ liệu](check_scales.py) · [Chức năng](acceptance.md) · [Hồ sơ G9.5](../g9.5/results.md#bench-95)
 
-**Đề xuất từ S0. Chưa chạy tải.** Tái dùng trình đo Rust và quy tắc của BENCH-95. Tách hai câu hỏi. Bản mới có làm chậm cùng một nghiệp vụ so với bản đối chứng không? Khi ứng dụng đã biết khóa cuối, chi phí đọc tiếp khác bao nhiêu so với bỏ qua cùng số dòng? Không dùng số đo thay chứng cứ đúng dữ liệu. Không chạy PERF-08, `screen` hay 207 đường. Staging mở 0/11.
+**[Đã chạy từ S0 đến S6](results.md#bench-96).** [937 lượt và kết luận từng ô](comparisons.md). Chưa đủ 55 ô ổn định. Tái dùng trình đo Rust và quy tắc của BENCH-95. Tách hai câu hỏi. Bản mới có làm chậm cùng một nghiệp vụ so với bản đối chứng không? Khi ứng dụng đã biết khóa cuối, chi phí đọc tiếp khác bao nhiêu so với bỏ qua cùng số dòng? Không dùng số đo thay chứng cứ đúng dữ liệu. Không chạy PERF-08, `screen` hay 207 đường. Staging mở 0/11.
 
 ## Dữ liệu và mốc
 

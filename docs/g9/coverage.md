@@ -4,9 +4,9 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
-**[G9.6 · Phạm vi đề xuất](../g9.6.md)** thêm R35–R42 với 96 lần đọc qua ba client. [32 bộ bind](../g9.6/cases.json) có kết quả PG tham chiếu. Chưa tính đạt qua TDS. Theo dõi riêng từng khoảng trống sau G9.5.
+**[G9.6 · Đã kiểm qua TDS](../g9.6/results.md)** thêm 96 lượt R35–R42 trên ba client. [Tra 42 nghiệp vụ và hai nhóm CTE](../g9.6/results.md#kết-quả-từng-nghiệp-vụ). Đạt 126/126 tổ hợp trong lab. Chưa có tập nghiệp vụ thật để tính tỷ lệ thay thế.
 
-| Nhóm | Đích G9.6 | Vẫn cần triển khai hoặc quyết định phạm vi |
+| Nhóm | Đã kiểm ở G9.6 | Vẫn cần triển khai hoặc quyết định phạm vi |
 |---|---|---|
 | Thứ tự và trang | TOP, OFFSET/FETCH, tiếp sau khóa, chiều và NULL với khóa int | Phân trang set, CTE, RIGHT/FULL, khóa sắp xếp ngoài miền và các tổ hợp chưa kiểm |
 | Tên, JOIN, nhóm, tầng lồng | Lớp bọc DISTINCT đồng nhất, nhóm có COUNT, EXISTS gốc và cột bù NULL | Derived table tổng quát, nhóm sau JOIN có trang, biểu thức thứ tự, FK ghép, cửa sổ và tương quan phức tạp |

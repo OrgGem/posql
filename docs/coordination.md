@@ -22,7 +22,7 @@ Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, m�
 
 ### CHG-013
 
-**[G9.6 · Đề xuất](g9.6.md)** · [v0.13](contracts.md#v013--chg-013) · [ADR 0012](decisions/0012-g96.md) · [Sổ nhánh](status.md#đồng-bộ-review-g96).
+**[G9.6 · Đã kiểm chức năng trong lab](g9.6/results.md)** · [v0.13](contracts.md#v013--chg-013) · [ADR 0012](decisions/0012-g96.md) · [Sổ nhánh](status.md#đồng-bộ-review-g96).
 
 1. D ghi SHA kế hoạch sau khi đọc review, chốt [fixture](g9.6/fixture.md), phát hành một commit giao diện build được gồm kiểu core và khởi tạo `None` trên đường cũ. B phát hành commit format 6 chưa mở cú pháp mới. A và C nhận đúng hai phụ thuộc này trước khi mở đường typed. Ghi SHA gốc, SHA nhận thực tế nếu cherry-pick, lệnh kiểm và kết quả.
 2. Mỗi bước S0–S6 dùng sổ bàn giao ghi mã việc, nhánh, SHA, đầu vào, thay đổi giao diện, bằng chứng, vướng mắc, chủ sở hữu và điều kiện qua bước. A giao token, B giao SQL PG và thứ tự slot, C giao OID và cache hit, D ghép theo mã ca. Không lưu SQL ngoài fixture tổng hợp.
