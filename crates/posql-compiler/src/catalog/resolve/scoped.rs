@@ -1,17 +1,18 @@
-//! Format 5. Assign physical occurrences and bind slots in source order.
+//! Scoped planning. Assign physical occurrences and bind slots in source order.
 //! Only the current source and (for explicit FK equality) its direct parent
 //! are visible during resolution. No AST or source aliases reach emission.
 mod condition;
 mod cte;
 mod emit;
+mod page;
 
-use super::{Bindings, Comparison, Relation, identifier, relational, typed};
+use super::{Bindings, Comparison, Relation, identifier, paging, relational, typed};
 use crate::catalog::{Budget, Slot, profile::Profile};
 use crate::{Result, UNSUPPORTED};
 use posql_catalog::CatalogSnapshot;
 use posql_core::{
-    BindValue, Column, Kind, QueryPlan, ScopeEdge, ScopeField, ScopeOutput, ScopeSource, ScopeUse,
-    ScopeValue, ScopedPlan, SelectScope, SubqueryOp,
+    BindValue, Column, Kind, PageSpec, QueryPlan, ScopeEdge, ScopeField, ScopeOutput, ScopeSource,
+    ScopeUse, ScopeValue, ScopedPlan, SelectScope, SubqueryOp,
 };
 use sqlparser::{
     ast::{Expr, FunctionArg, FunctionArgExpr, Query, SelectItem, TableWithJoins},
@@ -47,6 +48,7 @@ pub(in crate::catalog) fn compile(
             },
             filters: vec![],
             order: vec![],
+            page: None,
         },
     };
     let previous = query
@@ -67,6 +69,7 @@ struct BoundQuery {
     graph: ScopedPlan,
     filters: Vec<Option<Condition>>,
     order: Vec<Sort>,
+    page: Option<PageSpec>,
 }
 
 struct Sort {
@@ -140,10 +143,10 @@ impl Resolver<'_, '_> {
 
     fn select<'q>(&mut self, query: &'q Query, entry: Entry<'q>) -> Result<u8> {
         let id = self.plan.graph.scopes.len();
+        let page_root = self.catalog.format() == 6 && matches!(entry, Entry::Root(None));
         if id >= ScopedPlan::MAX_SCOPES
             || (!matches!(entry, Entry::Root(_)) && query.order_by.is_some())
-            || query.limit_clause.is_some()
-            || query.fetch.is_some()
+            || (!page_root && (query.limit_clause.is_some() || query.fetch.is_some()))
         {
             return Err(UNSUPPORTED);
         }
@@ -177,7 +180,7 @@ impl Resolver<'_, '_> {
             return Err(UNSUPPORTED);
         };
         if !joins.is_empty()
-            || select.top.is_some()
+            || (!page_root && select.top.is_some())
             || select.distinct.is_some()
             || select.having.is_some()
             || (parent.is_some() && select.projection.len() != 1)
@@ -185,6 +188,7 @@ impl Resolver<'_, '_> {
         {
             return Err(UNSUPPORTED);
         }
+        let top = paging::begin(self.catalog, query, select, &mut self.binds)?;
         let id = id as u8;
         let (alias, source) = if let Some(name) = previous {
             (cte::reference(relation, name)?, ScopeSource::Cte(id - 1))
@@ -204,7 +208,7 @@ impl Resolver<'_, '_> {
             source,
             outputs: vec![],
             inputs: vec![],
-            slots: vec![],
+            slots: top.into_iter().map(|slot| slot.0).collect(),
             group: None,
         });
         self.plan.filters.push(None);
@@ -243,6 +247,9 @@ impl Resolver<'_, '_> {
                 descending,
                 nullable,
             });
+        }
+        if page_root && let Some(bounds) = paging::bounds(query, top, &mut self.binds)? {
+            self.page(bounds)?;
         }
         Ok(id)
     }

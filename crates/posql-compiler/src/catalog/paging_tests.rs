@@ -250,3 +250,236 @@ fn left_keys_are_required_even_when_their_foreign_keys_are_sorted() {
         "SELECT TOP 1 o.Id FROM dbo.Orders o, dbo.Payments p WHERE p.OrderId=o.Id ORDER BY o.Id,p.Id",
     );
 }
+
+const R39: &str = "SELECT [o].[CustomerId], COUNT(*) AS [Orders]
+FROM [dbo].[Orders] AS [o]
+GROUP BY [o].[CustomerId]
+HAVING COUNT(*) >= @n
+ORDER BY [o].[CustomerId]
+OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY";
+
+const R40: &str = "SELECT [o0].[PreviousOrderId]
+FROM (
+    SELECT DISTINCT [o].[PreviousOrderId]
+    FROM [dbo].[Orders] AS [o]
+) AS [o0]
+ORDER BY [o0].[PreviousOrderId]
+OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY";
+
+#[test]
+fn page_follows_having_and_covers_every_group_key_including_hidden_columns() {
+    let plan = check(
+        R39,
+        &[("@p2", 2), ("@p", 1), ("@n", 3)],
+        &[3, 1, 2],
+        r#" GROUP BY t0."customer_id" HAVING count(*)::integer >= $1::integer ORDER BY t0."customer_id" ASC LIMIT $3 OFFSET $2"#,
+    );
+    assert!(plan.columns[1].nullable);
+    assert_eq!(plan.catalog.unwrap().outputs[1], OutputOrigin::CountStar);
+    check(
+        &R39.replace("@p2", "@p"),
+        &[("@p", 2), ("@n", 1)],
+        &[1, 2],
+        " LIMIT $2 OFFSET $2",
+    );
+
+    let multi = "SELECT TOP (3) CustomerId AS customer,COUNT(*) AS n FROM dbo.Orders GROUP BY CustomerId,PreviousOrderId";
+    let good = format!("{multi} HAVING 1 <= COUNT(*) ORDER BY PreviousOrderId DESC, customer");
+    let plan = check(
+        &good,
+        &[],
+        &[3, 1],
+        r#" ORDER BY t0."previous_order_id" DESC NULLS LAST, t0."customer_id" ASC LIMIT $1"#,
+    );
+    assert_eq!(
+        page(&plan).domain,
+        PageDomain::Group {
+            keys: vec![(0, 402), (0, 403)]
+        }
+    );
+    assert!(plan.catalog.unwrap().dependencies.contains(&(0, 403)));
+    for bad in [
+        format!("{multi} ORDER BY customer"),
+        format!("{multi} ORDER BY PreviousOrderId"),
+        format!("{multi} ORDER BY PreviousOrderId,customer,COUNT(*)"),
+        format!("{multi} ORDER BY n,PreviousOrderId,customer"),
+        format!("{multi} ORDER BY PreviousOrderId,customer,Id"),
+        good.replace("<= COUNT(*)","<= CustomerId"),
+        good.replace("<= COUNT(*)","<= SUM(CustomerId)"),
+        good.replace("1 <= COUNT(*)","COUNT(*)=1 AND COUNT(*)=2"),
+        good.replace("COUNT(*) AS n","COUNT(CustomerId) AS n"),
+        good.replace("COUNT(*) AS n","MAX(Id) AS n"),
+        good.replace("COUNT(*) AS n","CustomerId+1 AS n"),
+        "SELECT TOP 2 COUNT(*) AS n FROM dbo.Orders ORDER BY n".into(),
+        "SELECT TOP 2 o.Id FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId GROUP BY o.Id ORDER BY o.Id".into(),
+    ] {
+        reject(&bad);
+    }
+}
+
+#[test]
+fn distinct_wrapper_lowers_to_the_direct_statement_and_only_exports_identity_columns() {
+    let direct = "SELECT DISTINCT PreviousOrderId FROM dbo.Orders ORDER BY PreviousOrderId OFFSET @p ROWS FETCH FIRST @p1 ROW ONLY";
+    let args = [("@p1", 1), ("@p", 0)];
+    let tail = r#" ORDER BY t0."previous_order_id" ASC NULLS FIRST LIMIT $2 OFFSET $1"#;
+    let flat = check(direct, &args, &[0, 1], tail);
+    let wrapper = check(R40, &args, &[0, 1], tail);
+    assert_eq!(flat.sql, wrapper.sql);
+    assert_eq!(flat.columns, wrapper.columns);
+    assert!(wrapper.columns[0].nullable);
+    assert_eq!(page(&flat).domain, PageDomain::Distinct { wrapper: false });
+    assert_eq!(
+        page(&wrapper).domain,
+        PageDomain::Distinct { wrapper: true }
+    );
+    let cat = wrapper.catalog.unwrap();
+    assert!(cat.scoped.is_none());
+    assert_eq!(cat.relation.unwrap().tables, [40]);
+    assert_eq!(
+        cat.outputs,
+        [OutputOrigin::Mapped {
+            occurrence: 0,
+            column_id: 403
+        }]
+    );
+
+    let two = "SELECT TOP 2 z.CustomerId,z.PreviousOrderId FROM (SELECT DISTINCT q.CustomerId,q.PreviousOrderId FROM dbo.Orders q) z ORDER BY z.PreviousOrderId,z.CustomerId";
+    let result = check(two, &[], &[2], " LIMIT $1");
+    assert_eq!(result.columns.len(), 2);
+    let direct = "SELECT DISTINCT TOP (2) CustomerId,PreviousOrderId FROM dbo.Orders ORDER BY PreviousOrderId,CustomerId";
+    assert_eq!(check(direct, &[], &[2], " LIMIT $1").sql, result.sql);
+    for bad in [
+        direct.replace("DISTINCT TOP (2)", "TOP (2) DISTINCT"),
+        direct.replace("PreviousOrderId,CustomerId", "PreviousOrderId"),
+        direct.replace("PreviousOrderId,CustomerId", "PreviousOrderId,Id"),
+        direct.replace(
+            "CustomerId,PreviousOrderId",
+            "CustomerId,CustomerId AS dup,PreviousOrderId",
+        ),
+        two.replace("TOP 2 ", ""),
+        two.replace("z.CustomerId,z.PreviousOrderId", "z.PreviousOrderId"),
+        two.replace(
+            "z.CustomerId,z.PreviousOrderId",
+            "z.PreviousOrderId,z.CustomerId",
+        ),
+        two.replace(
+            "z.CustomerId,z.PreviousOrderId",
+            "z.CustomerId,z.CustomerId",
+        ),
+        two.replace("z.CustomerId,z.PreviousOrderId", "z.Id,z.PreviousOrderId"),
+        two.replace(
+            "z.CustomerId,z.PreviousOrderId",
+            "q.CustomerId,z.PreviousOrderId",
+        ),
+        two.replace(
+            "z.CustomerId,z.PreviousOrderId",
+            "z.CustomerId AS changed,z.PreviousOrderId",
+        ),
+        two.replace(
+            "z.CustomerId,z.PreviousOrderId",
+            "ABS(z.CustomerId),z.PreviousOrderId",
+        ),
+        two.replace(
+            "z.PreviousOrderId,z.CustomerId",
+            "z.PreviousOrderId,z.PreviousOrderId",
+        ),
+        two.replace("z.PreviousOrderId,z.CustomerId", "z.PreviousOrderId"),
+        two.replace("z.PreviousOrderId,z.CustomerId", "z.PreviousOrderId,z.Id"),
+        two.replace(") z", ") z(x,y)"),
+        two.replace(") z", ") z WHERE z.CustomerId=1"),
+        two.replace("q) z", "q WHERE q.Id=1) z"),
+        two.replace("q) z", "q WITH (NOLOCK)) z"),
+        two.replace("q) z", "q ORDER BY q.Id) z"),
+        two.replace("DISTINCT", "DISTINCT TOP 3"),
+        two.replace("DISTINCT", ""),
+        two.replace("q.CustomerId", "q.Id AS CustomerId"),
+        two.replace("q.CustomerId", "z.CustomerId"),
+        two.replace("FROM (", "FROM LATERAL ("),
+        two.replace(
+            "dbo.Orders q",
+            "(SELECT DISTINCT CustomerId,PreviousOrderId FROM dbo.Orders) q",
+        ),
+    ] {
+        reject(&bad);
+    }
+}
+
+const R41: &str = "SELECT [o].[Id] AS [OrderId]
+FROM [dbo].[Orders] AS [o]
+WHERE EXISTS (
+    SELECT 1
+    FROM [dbo].[Shipments] AS [s]
+    WHERE [s].[OrderId] = [o].[Id] AND [s].[DeliveredDay] <= @n)
+ORDER BY [o].[Id]
+OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY";
+
+const EXISTS: &str = "o.CustomerId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE o.Id=s.OrderId) ORDER BY o.Id";
+
+#[test]
+fn exists_bounds_belong_only_to_the_outer_scope_and_share_parameters_by_name() {
+    use posql_core::{ScopeUse, ScopeValue, SubqueryOp};
+    let result = check(
+        R41,
+        &[("@p2", 2), ("@n", 5), ("@p", 3)],
+        &[1, 5, 3, 2],
+        r#"t1."delivered_day" <= $2::int4) ORDER BY t0."order_id" ASC LIMIT $4 OFFSET $3"#,
+    );
+    assert_eq!(page(&result).domain, PageDomain::Exists);
+    assert_eq!(
+        page(&result).bounds,
+        PageBounds::OffsetFetch { skip: 3, take: 4 }
+    );
+    let cat = result.catalog.unwrap();
+    assert!(cat.relation.is_none() && cat.join.is_none());
+    assert!(cat.dependencies.contains(&(1, 703)));
+    let graph = cat.scoped.unwrap();
+    assert_eq!(graph.tables, [40, 70]);
+    assert_eq!(graph.scopes[0].slots, [3, 4]);
+    assert_eq!(graph.scopes[1].slots, [1, 2]);
+    assert_eq!(graph.scopes[1].outputs[0].value, ScopeValue::One(1));
+
+    let shared = R41
+        .replace("@p2", "@n")
+        .replace("@p ", "@n ")
+        .replace("WHERE EXISTS", "WHERE NOT EXISTS");
+    let result = check(&shared, &[("@n", 1)], &[1, 1], " LIMIT $2 OFFSET $2");
+    let graph = result.catalog.unwrap().scoped.unwrap();
+    assert_eq!(graph.scopes[0].slots, [2]);
+    assert_eq!(graph.scopes[1].slots, [1, 2]);
+    assert!(matches!(
+        graph.scopes[1].usage,
+        ScopeUse::Child {
+            op: SubqueryOp::NotExists,
+            ..
+        }
+    ));
+
+    let top = "SELECT TOP (@n) o.Id AS OrderKey FROM dbo.Orders o WHERE o.Id>@m AND EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY OrderKey";
+    let result = check(top, &[("@n", 2), ("@m", 5)], &[2, 5, 1], " LIMIT $1");
+    let graph = result.catalog.unwrap().scoped.unwrap();
+    assert_eq!(graph.scopes[0].slots, [1, 2]);
+    assert_eq!(graph.scopes[1].slots, [3, 1]);
+}
+
+#[test]
+fn scoped_paging_rejects_inner_bounds_and_every_other_subquery_domain() {
+    let top = format!("SELECT TOP 2 {EXISTS}");
+    let hidden = check(&top, &[], &[2, 1], " LIMIT $1");
+    assert!(hidden.catalog.unwrap().dependencies.contains(&(0, 401)));
+    for bad in [
+        top.replace("ORDER BY o.Id", "ORDER BY o.CustomerId"),
+        top.replace("o.Id=s.OrderId","s.Id=o.Id"),
+        top.replace("SELECT 1", "SELECT TOP 1 1"),
+        top.replace("s.OrderId)", "s.OrderId ORDER BY s.Id)"),
+        top.replace("s.OrderId)", "s.OrderId ORDER BY s.Id OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY)"),
+        top.replace("s.OrderId)", "s.OrderId AND EXISTS (SELECT 1 FROM dbo.Orders x WHERE x.Id=s.OrderId))"),
+        top.replace("ORDER BY", "AND EXISTS (SELECT 1 FROM dbo.Payments p WHERE o.Id=p.OrderId) ORDER BY"),
+        "SELECT TOP 1 o.Id FROM dbo.Orders o WHERE o.Id IN (SELECT s.OrderId FROM dbo.Shipments s) ORDER BY o.Id".into(),
+        "SELECT TOP 1 o.Id,(SELECT COUNT(*) FROM dbo.Shipments s WHERE s.OrderId=o.Id) AS n FROM dbo.Orders o ORDER BY o.Id".into(),
+        "SELECT TOP 1 o.Id FROM dbo.Orders o WHERE (SELECT COUNT(*) FROM dbo.Shipments s WHERE s.OrderId=o.Id)>0 ORDER BY o.Id".into(),
+        "WITH t AS (SELECT o.Id FROM dbo.Orders o) SELECT TOP 1 x.Id FROM t x ORDER BY x.Id".into(),
+        "SELECT Id FROM dbo.Orders UNION SELECT Id FROM dbo.Payments ORDER BY Id OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY".into(),
+    ] {
+        reject(&bad);
+    }
+}

@@ -1,4 +1,5 @@
 //! Typed RPC fixtures drive TDS, compiler and response encoding with a recording PG stub.
+mod paging;
 mod relational;
 mod scoped;
 use crate::{Metrics, QuerySurface, reload, requests, stream::Backend};
