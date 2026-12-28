@@ -179,3 +179,69 @@ fn typed_pages_separate_prefix_from_order_and_validate_every_bound() {
     rejected(&p, |s| s.dependencies.retain(|&field| field != (1, 306)));
     rejected(&p, |s| s.page.as_mut().unwrap().order[2].field = (1, 306));
 }
+
+#[test]
+fn exists_uses_its_child_source_and_distinct_fixed_integer_slots() {
+    let sql = "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerId=@n)
+        THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END";
+    let p = plan(sql, &[("@n", BindValue::Int(Some(1)))]);
+    rejected(&p, |s| s.dependencies.clear());
+    rejected(&p, |s| s.params[0] = BindValue::Int(Some(0)));
+    rejected(&p, |s| s.params[2] = BindValue::Int(Some(0)));
+    rejected(&p, |s| s.params[3] = BindValue::Int(Some(1)));
+    rejected(&p, |s| {
+        let proof = s.read.as_mut().unwrap();
+        proof.nodes[proof.outputs[0]].op = Op::Exists {
+            one: 1,
+            yes: 2,
+            no: 4,
+        };
+        let OutputOrigin::Computed { slots, .. } = &mut s.outputs[0] else {
+            panic!()
+        };
+        slots[1] = 2; // even if both values are 1, the filter cannot supply THEN
+    });
+    rejected(&p, |s| {
+        let proof = s.read.as_mut().unwrap();
+        proof.nodes[proof.outputs[0]].nullable = true;
+    });
+}
+
+#[test]
+fn unique_lookup_requires_every_non_nullable_pk_under_and() {
+    let sql = "SELECT TOP (2) Quantity FROM dbo.OrderLines WHERE OrderId=@n AND 1=LineNo";
+    let p = plan(sql, &[("@n", BindValue::Int(Some(101)))]);
+    rejected(&p, |s| s.params[0] = BindValue::Int(Some(1)));
+    rejected(&p, |s| s.params[1] = BindValue::Int(None));
+    rejected(&p, |s| s.page.as_mut().unwrap().domain = PageDomain::Join);
+    rejected(&p, |s| {
+        let proof = s.read.as_mut().unwrap();
+        let root = &mut proof.nodes[proof.filter.unwrap()];
+        let Op::And(a, b) = root.op else { panic!() };
+        root.op = Op::Or(a, b);
+    });
+    for field in [(0, 501), (0, 503)] {
+        rejected(&p, |s| {
+            let proof = s.read.as_mut().unwrap();
+            let key = proof
+                .nodes
+                .iter_mut()
+                .find(|n| n.op == Op::Field((0, 502)))
+                .unwrap();
+            key.op = Op::Field(field);
+            s.dependencies.retain(|&f| f != (0, 502));
+            if !s.dependencies.contains(&field) {
+                s.dependencies.push(field);
+            }
+        });
+    }
+    rejected(&p, |s| {
+        let proof = s.read.as_mut().unwrap();
+        let term = proof
+            .nodes
+            .iter_mut()
+            .find(|n| n.op == Op::Slot(2))
+            .unwrap();
+        term.op = Op::Slot(1);
+    });
+}
