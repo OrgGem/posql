@@ -1,7 +1,7 @@
 use super::*;
 use crate::catalog::valid_plan;
 use posql_catalog::CatalogSnapshot;
-use posql_core::QueryPlan;
+use posql_core::{QueryPlan, Value};
 
 const LAB: &str = include_str!("../../../../posql-catalog/src/lab-v7.toml");
 
@@ -64,7 +64,15 @@ fn expressions_form_a_bounded_tree_with_no_dangling_links() {
     rejected(&p, |s| s.read.as_mut().unwrap().filter = None);
     rejected(&p, |s| s.read.as_mut().unwrap().nodes[1].op = Op::Slot(0));
     rejected(&p, |s| {
-        s.read.as_mut().unwrap().nodes[1].op = Op::Slot(usize::MAX)
+        s.read.as_mut().unwrap().nodes[1].op = Op::Literal(usize::MAX)
+    });
+    rejected(&p, |s| {
+        // Even a type-consistent named slot cannot replace one operand
+        // of an equality between two integer literals.
+        let proof = s.read.as_mut().unwrap();
+        proof.nodes[1].op = Op::Slot(1);
+        proof.nodes[1].nullable = true;
+        proof.nodes[3].nullable = true;
     });
     rejected(&p, |s| s.read.as_mut().unwrap().nodes[3].op = Op::Not(3));
     rejected(&p, |s| s.read.as_mut().unwrap().nodes[3].op = Op::And(1, 1));
@@ -88,6 +96,35 @@ fn expressions_form_a_bounded_tree_with_no_dangling_links() {
             });
             rd.filter = Some(id);
         }
+    });
+}
+
+#[test]
+fn case_named_result_can_be_null_on_rebind_but_literals_cannot() {
+    let sql = "SELECT CASE WHEN Id=1 THEN @v WHEN Id=2 THEN 2 ELSE 0 END AS Band FROM dbo.Orders";
+    let bind = |value| plan(sql, &[("@v", BindValue::Int(value))]);
+    let first = bind(Some(7));
+    let second = bind(None);
+    assert!(first.columns[0].nullable);
+    assert_eq!(first.columns, second.columns);
+    let proof = |p: QueryPlan| p.catalog.unwrap().read.unwrap();
+    assert_eq!(proof(first.clone()), proof(second));
+    rejected(&first, |s| s.params[0] = BindValue::Int(None));
+    rejected(&first, |s| {
+        let nodes = &mut s.read.as_mut().unwrap().nodes;
+        nodes
+            .iter_mut()
+            .find(|n| n.op == Op::Slot(2))
+            .unwrap()
+            .nullable = false;
+    });
+    rejected(&first, |s| {
+        let nodes = &mut s.read.as_mut().unwrap().nodes;
+        nodes
+            .iter_mut()
+            .find(|n| n.op == Op::Literal(1))
+            .unwrap()
+            .op = Op::Slot(1);
     });
 }
 

@@ -5,7 +5,7 @@ use super::{MISMATCH, Origin, Verified, distinct, paging};
 use posql_core::{
     BindValue, CatalogPlan, Column, ComputeOp, JoinKind, Kind, OutputOrigin, PageBounds,
     PageDomain, ReadCmp, ReadField as Field, ReadId as Id, ReadNode, ReadOp as Op, ReadProof,
-    RelationPlan, Value,
+    RelationPlan,
 };
 use std::collections::HashSet;
 
@@ -84,6 +84,7 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
             }
             Op::Field(_)
             | Op::Slot(_)
+            | Op::Literal(_)
             | Op::CountStar
             | Op::CountIf(..)
             | Op::Prefix(..)
@@ -174,14 +175,15 @@ impl<'a> Check<'a> {
         let node = self.node(id)?;
         let ty = match node.op {
             Op::Field(field) => self.field_type(field)?,
-            Op::Slot(slot) => {
-                let param = self.slot(slot, Role::Plain)?;
-                let null = match param {
-                    BindValue::Int(n) => n.is_none(),
-                    BindValue::Typed(v) => matches!(v.value(), Value::Null),
-                    _ => return Err(MISMATCH),
-                };
-                (param.kind(), null)
+            // Nullability belongs to the declaration. A named parameter can
+            // become NULL on a later execution using this statement.
+            Op::Slot(slot) => (self.slot(slot, Role::Plain)?.kind(), true),
+            Op::Literal(slot) => {
+                ensure(matches!(
+                    self.slot(slot, Role::Literal)?,
+                    BindValue::Int(Some(_))
+                ))?;
+                (Kind::Int, false)
             }
             _ => return Err(MISMATCH),
         };
@@ -230,10 +232,10 @@ impl<'a> Check<'a> {
                                 }
                         ),
                 )?;
-                if matches!(self.node(*a)?.op, Op::Slot(_))
-                    && matches!(self.node(*b)?.op, Op::Slot(_))
-                {
-                    ensure(*op == ReadCmp::Eq && kind == Kind::Int)?;
+                match (&self.node(*a)?.op, &self.node(*b)?.op) {
+                    (Op::Field(_), _) | (_, Op::Field(_)) => (),
+                    (Op::Literal(_), Op::Literal(_)) => ensure(*op == ReadCmp::Eq)?,
+                    _ => return Err(MISMATCH),
                 }
                 left || right
             }
@@ -258,7 +260,7 @@ impl<'a> Check<'a> {
                 let (kind, mut null) = self.term(*a)?;
                 ensure(kind == Kind::Int)?;
                 for &id in list {
-                    ensure(matches!(self.node(id)?.op, Op::Slot(_)))?;
+                    ensure(matches!(self.node(id)?.op, Op::Slot(_) | Op::Literal(_)))?;
                     let (kind, n) = self.term(id)?;
                     ensure(kind == Kind::Int)?;
                     null |= n;
@@ -282,7 +284,7 @@ impl<'a> Check<'a> {
             count.op == Op::CountStar
                 && count.kind == Kind::Int
                 && count.nullable
-                && matches!(self.node(right)?.op, Op::Slot(_))
+                && matches!(self.node(right)?.op, Op::Slot(_) | Op::Literal(_))
                 && self.term(right)?.0 == Kind::Int
                 && node.kind == Kind::Bit
                 && node.nullable,
@@ -373,8 +375,8 @@ impl<'a> Check<'a> {
             match self.node(id)?.op {
                 Op::And(a, b) => todo.extend([a, b]),
                 Op::Compare(ReadCmp::Eq, a, b) => {
-                    let ((Op::Field((0, key)), Op::Slot(slot))
-                    | (Op::Slot(slot), Op::Field((0, key)))) =
+                    let ((Op::Field((0, key)), Op::Slot(slot) | Op::Literal(slot))
+                    | (Op::Slot(slot) | Op::Literal(slot), Op::Field((0, key)))) =
                         (&self.node(a)?.op, &self.node(b)?.op)
                     else {
                         return Err(MISMATCH);

@@ -508,6 +508,29 @@ mod read_cache_tests {
     use posql_core::{ReadCmp, ReadOp};
 
     #[test]
+    fn case_cache_hit_survives_null_rebind_but_not_a_literal_for_a_named_slot() {
+        let catalog = posql_catalog::CatalogSnapshot::parse(include_str!(
+            "../../posql-catalog/src/lab-v7.toml"
+        ))
+        .unwrap();
+        let sql =
+            "SELECT CASE WHEN Id=1 THEN @v WHEN Id=2 THEN 2 ELSE 0 END AS Band FROM dbo.Orders";
+        let bind = |value| {
+            posql_compiler::compile_catalog(&catalog, sql, &[("@v".into(), value)]).unwrap()
+        };
+        let ids = Relations::legacy(42, None);
+        let first = bind(Some(7));
+        let key = Key::new(ids, &first).unwrap();
+        let types = vec![Type::INT4; 5];
+        assert!(key.matches(ids, &bind(None), &types));
+        assert!(key.matches(ids, &bind(Some(0)), &types));
+        let literal =
+            posql_compiler::compile_catalog(&catalog, &sql.replace("@v", "7"), &[]).unwrap();
+        assert_eq!(first.sql, literal.sql);
+        assert!(!key.matches(ids, &literal, &types));
+    }
+
+    #[test]
     fn proof_including_hidden_roles_is_part_of_the_key_but_data_is_not() {
         let catalog = posql_catalog::CatalogSnapshot::parse(include_str!(
             "../../posql-catalog/src/lab-v7.toml"
