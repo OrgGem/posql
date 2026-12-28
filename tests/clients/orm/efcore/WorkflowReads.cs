@@ -164,7 +164,7 @@ sealed class WorkflowReads : DbCommandInterceptor
         }
     }
 
-    async Task<List<object?[]>> DapperRead(SqlConnection connection, int code, JsonElement input)
+    async Task<List<object?[]>> DapperRead(SqlConnection connection, int code, JsonElement input, bool countCase)
     {
         int Number(int i = 0) => input[i].GetInt32();
         const string Page = " OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY";
@@ -213,6 +213,11 @@ sealed class WorkflowReads : DbCommandInterceptor
             54 => "SELECT TOP(2) Id,Name,RegionId FROM dbo.Customers WHERE Id=@cid",
             _ => throw new ArgumentException(nameof(code))
         };
+        if (countCase)
+        {
+            if (code != 50) throw new ArgumentException(nameof(countCase));
+            text = text.Replace("COUNT(o.Id)", "COUNT(CASE WHEN o.Id IS NOT NULL THEN 1 END)");
+        }
         await using var r = await connection.ExecuteReaderAsync(text, new Parameters(p, this));
         Schema(r);
         List<object?[]> result = [];
@@ -239,7 +244,8 @@ sealed class WorkflowReads : DbCommandInterceptor
             {
                 object? result = client switch {
                     "linq" => await Linq(db, code, input),
-                    "dapper" => await DapperRead(connection, code, input),
+                    "dapper" => await DapperRead(connection, code, input,
+                        json.RootElement.TryGetProperty("countCase", out var replay) && replay.GetBoolean()),
                     _ => throw new ArgumentException(nameof(client))
                 };
                 if (command == null || metadata == null) throw new InvalidOperationException("Missing command");
