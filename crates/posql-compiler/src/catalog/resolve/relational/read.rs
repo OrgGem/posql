@@ -1,5 +1,6 @@
 //! Format 7 composable reads. AST enters the resolver only. PostgreSQL text
 //! and typed output provenance are both derived from the same bounded arena.
+mod aggregate;
 mod emit;
 mod expressions;
 mod prefix;
@@ -36,6 +37,8 @@ pub(in crate::catalog) fn applies(catalog: &CatalogSnapshot, query: &Query) -> b
     let scope = sources.as_ref().map(Sources::scope);
     select.from.is_empty()
         || (select.top.is_some() && query.order_by.is_none())
+        || (paged_join
+            && matches!(&select.group_by,sqlparser::ast::GroupByExpr::Expressions(keys,_) if !keys.is_empty()))
         || select
             .selection
             .as_ref()
@@ -46,7 +49,7 @@ pub(in crate::catalog) fn applies(catalog: &CatalogSnapshot, query: &Query) -> b
                     conditions.len() > 1
                         || conditions.iter().any(|arm| extended(&arm.condition, None))
                 }
-                _ => false,
+                _ => aggregate::conditional(expr),
             })
         })
 }
@@ -117,10 +120,7 @@ pub(in crate::catalog) fn compile(
         let read = singleton::exists(catalog, query, params)?;
         return timer.emit(|| read.emit(catalog));
     }
-    if select.distinct.is_some()
-        || select.having.is_some()
-        || !crate::validate_select(select)?.is_empty()
-    {
+    if select.distinct.is_some() {
         return Err(UNSUPPORTED);
     }
     let sources = Sources::parse(catalog, &select.from, 0)?;
@@ -169,10 +169,13 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
         query: &Query,
     ) -> Result<Read<'a>> {
         let top = paging::begin(catalog, query, select, &mut self.binds)?;
+        self.groups(select)?;
         for item in &select.projection {
             let (expr, alias) = projection(item)?;
             let (output, name) = if matches!(expr, Expr::Case { .. }) {
                 (self.case(expr)?, alias.unwrap_or(""))
+            } else if matches!(expr, Expr::Function(_)) {
+                (self.count(expr, 1)?, alias.unwrap_or(""))
             } else {
                 let field = self.scope.field(expr)?;
                 (self.field(expr, 1)?, alias.unwrap_or(&field.column.name))
@@ -207,13 +210,17 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
         if let Some(expr) = &select.selection {
             self.proof.filter = Some(self.condition(expr, 1, true)?);
         }
+        if let Some(expr) = &select.having {
+            self.having(expr)?;
+        }
         self.order(query.order_by.as_ref())?;
+        self.validate_groups()?;
         let tables: Vec<_> = sources.list.iter().map(|r| r.table).collect();
         let relation = RelationPlan {
             tables: tables.iter().map(|t| t.id).collect(),
             joins,
             set: None,
-            grouped: false,
+            grouped: !self.proof.groups.is_empty(),
             distinct: false,
         };
         if !relation.valid_shape() {
@@ -223,7 +230,14 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
         let params = self.binds.finish()?;
         let page = if let Some(bounds) = bounds {
             let order = std::mem::take(&mut self.proof.order);
-            let domain = if order.is_empty() {
+            let domain = if relation.grouped {
+                // Ordering is already restricted to distinct group keys.
+                // Require every key, including keys absent from projection.
+                if relation.joins.is_empty() || self.proof.groups.len() != order.len() {
+                    return Err(UNSUPPORTED);
+                }
+                PageDomain::JoinedGroup
+            } else if order.is_empty() {
                 singleton::verify(&self.proof, select, &params, &tables)?;
                 PageDomain::UniqueLookup
             } else {
