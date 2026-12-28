@@ -77,6 +77,9 @@ def expected(mode, case, command):
     result = dict(rpc=bool(wire) or mode == "tedious", wire=wire, pg=pg, roles=roles)
     if ef:
         result["sql"] = command["sql"]
+    else:
+        from g97 import independent_sql
+        result["sql"] = independent_sql(mode, case["id"])
     return result
 
 
@@ -178,7 +181,7 @@ def run(args):
     version = 6 if args.format6 else 7
     catalog = fx.CATALOG.with_name(f"lab-v{version}.toml")
     files = g92.FILES | dict(gateway=args.binary.resolve(), cases97=CASES, commands97=COMMANDS,
-                            observer=Path(__file__), catalog97=catalog, runner97=HERE / "g97.py",
+                            observer=Path(__file__), independent=HERE / "commands97.json", catalog97=catalog, runner97=HERE / "g97.py",
                             fixture95=Path(fx.__file__), shipments=fx.DDL, tedious97=HERE / "tedious/g97.mjs")
     report = dict(revision=sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                   format=version, build_feature="posql-server/catalog-lab", sha256=hashes(files), clients={})
