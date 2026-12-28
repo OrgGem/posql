@@ -25,11 +25,15 @@
 | D93.1–D93.4 | Đã kiểm bản ghép trong lab | SHA kế hoạch, kiểu và bàn giao A/B/C | [Core, ứng dụng và kiểm bản ghép](#bàn-giao-g93) | [R01–R14 và các nhóm kiểm riêng](../g9.3/acceptance.md) |
 | D94.1–D94.5 | [Đã ghép S6](../g9.4/results.md) | Gốc `d29c78c`, chương trình đo Rust và ba client | [Core, ứng dụng, bộ đo Rust và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | D95.1–D95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Core, ứng dụng và bản ghép](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
-| D96.1–D96.5 | Đã giao mã để review, chưa nghiệm thu lab | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
+| D96.1–D96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.6
+
+**Kết quả D trên bản ghép `b33ee2c` ngày 28-12-2026.** Đạt 42 nghiệp vụ × 3 client, 516 lượt chính, 16 CTE riêng, 53 bước, 12 ma trận image. [Review D](https://github.com/OrgGem/posql/blob/0d1c4fb8042e4ca26d4b1272389deef02b9914bc/REVIEW.md) đúng `948cfef`. Tại `d21bbad`, Rust kiểm cả giá trị và số đối số từng cỡ. Tách đường kiểm S1. WALK đã đối chiếu thêm 18 lượt chèn/xóa giữa hai lần đọc. BACK băm mảng JSON có ranh giới rõ giữa các phần và đã quay lại G9.5 trên hai database.
+
+D lưu `docs/evidence/g9/b33ee2c/g9.6/` trên nhánh tích hợp. BENCH-96 đủ 937 lượt, giữ 13 lượt khi dừng ở 21/200 và từ chối 9 bản sai. S6 có 1 ô ổn định, 1 cảnh báo R36, 47 ô nhiễu và 6 ô trùng hash. R39 cỡ M trên Dapper một phiên cũng nhiễu ở cả S5 và S6. D giữ hồ sơ này, chỉ lặp cả profile trong thư mục mới. Ưu tiên thu tập truy vấn ứng dụng đã ẩn danh và thống kê nghiệp vụ đạt, lỗi, bị chặn, chưa thử trước khi mở rộng phạm vi.
 
 **Mã phục hồi trên `g96/d-integration` từ `plan/g9.6@1d0960a`.** [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [D96.1–D96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ nhánh](../status.md#đồng-bộ-review-g96). D giao các kiểu [PageSpec và PageBounds](../../crates/posql-core/src/paging.rs) ở `a509cda3` cho cả ba luồng. D nhận catalog B `775532c7` và worker PG của C qua `e13095a8`. Dùng nhánh ghép `g96/integration` khi kiểm TDS.
 
@@ -37,7 +41,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 - [Ma trận](../../tests/clients/orm/g96.py) có đường từ chối qua `--format5`, mở dần bằng `--stage 0` đến `--stage 6` và kiểm đổi tên vật lý qua `--remap`. [Bộ duyệt](../../tests/clients/orm/walk96.py) so các trang với kết quả đủ, kiểm riêng R40 bọc, R37 khi dữ liệu đổi và cặp R42/O42 trên ba cỡ. [Quay lui](../../tests/clients/orm/back96.py) cần đúng binary G9.5 đã ghim.
 - [EF Core và Dapper](../../tests/clients/orm/efcore/PageReads.cs) là client thử bên ngoài. Bản dựng Release đã thành công. Đã chặn lệnh trước khi gửi mạng để đối chiếu 32 lệnh LINQ, 12 mẫu và 76 tham số với [SQL chốt](../g9.6/linq.md). [Tedious](../../tests/clients/orm/tedious/g94.mjs) kiểm độc lập kiểu, hàng và DONE.
 
-**Còn mở.** Workspace kết nối lại thiếu kho đối tượng, các binary và hồ sơ đo cũ. Chưa chứng minh được bản phục hồi trùng từng byte với `150bd79`. Cần ghim lại mốc chức năng, kiểm hồi quy, image, 516 lượt đọc + 16 CTE, phép dừng và tiếp tục đo theo [quy tắc](../g9.6/performance.md). Không nối mẫu từ phiên trước. Kiểm lại cảnh báo R39 trên Dapper một phiên, 10.000 đơn hàng. Hoãn 207 đường PERF-08 và giữ staging mở 0/11.
+**Khôi phục.** Chưa đủ chứng cứ xác định nguyên nhân mất đối tượng `150bd79` hoặc xác nhận trùng byte. Đã dựng và kiểm lại toàn bộ từ S0. Không dùng mẫu cũ. Hoãn 207 đường, staging mở 0/11.
 
 ## Bàn giao G9.5
 
