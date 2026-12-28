@@ -165,6 +165,10 @@ fn decode_rpc<T>(
     // Tedious omits @params entirely for execSql without data parameters.
     // The compiler still rejects any undeclared variable in the SQL.
     if tedious && input.0.is_empty() {
+        #[cfg(feature = "catalog-lab")]
+        if orm_observed(profile) {
+            trace_declaration(opts == RPC_NOMETADATA, true);
+        }
         return Ok((sql, Vec::new()));
     }
     let name = input.parameter_name()?;
@@ -178,6 +182,10 @@ fn decode_rpc<T>(
     }
     let decl = input.text()?;
     let mut pending = declarations(&decl, profile)?;
+    // Preserve the original order solely for the sequential ORM lab.
+    // The wire may legitimately reorder named arguments.
+    #[cfg(feature = "catalog-lab")]
+    let original = orm_observed(profile).then(|| pending.clone());
     let mut parameters = Vec::with_capacity(pending.len());
     while !pending.is_empty() {
         let name = input.parameter_name()?;
@@ -198,7 +206,33 @@ fn decode_rpc<T>(
     if !input.0.is_empty() {
         return Err("Unexpected arguments or multiple RPC requests");
     }
+    #[cfg(feature = "catalog-lab")]
+    if let Some(original) = original {
+        // Each declaration type was checked by the decoder above. The server
+        // compares the resulting typed bindings with the client fixture.
+        let ordered = original
+            .iter()
+            .map(|(name, _)| *name)
+            .eq(parameters.iter().map(|(name, _)| name.as_str()));
+        trace_declaration(opts == RPC_NOMETADATA, ordered);
+    }
     Ok((sql, parameters))
+}
+
+#[cfg(feature = "catalog-lab")]
+fn orm_observed(profile: Profile) -> bool {
+    static ENABLED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+        std::env::var("POSQL_PROFILE").as_deref() == Ok("1")
+            && std::env::var_os("POSQL_LAB_ORM").is_some()
+    });
+    profile == Profile::Catalog3 && *ENABLED
+}
+
+#[cfg(feature = "catalog-lab")]
+fn trace_declaration(no_metadata: bool, ordered: bool) {
+    posql_core::emit_event(format_args!(
+        "profile=rpc_decl nometadata={no_metadata} ordered={ordered}"
+    ));
 }
 
 /// Synthetic lab only. Emit the verified type, never SQL, names, values,
