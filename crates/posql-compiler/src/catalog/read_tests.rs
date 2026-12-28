@@ -244,3 +244,191 @@ fn typed_join_pages_keep_hidden_dependencies_and_all_keys() {
         }
     }
 }
+
+#[test]
+fn scalar_exists_is_the_only_new_tableless_form() {
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    let sql = "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.CustomerId=@cid) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END";
+    let args = [("@cid".into(), Some(4))];
+    let plan = compile_catalog(&lab, sql, &args).unwrap();
+    assert_eq!(plan.columns.len(), 1);
+    let column = &plan.columns[0];
+    assert_eq!(
+        (&*column.name, column.kind, column.nullable),
+        ("", Kind::Bit, false)
+    );
+    let spec = plan.catalog.unwrap();
+    assert_eq!(spec.params, [1, 4, 1, 0].map(|n| BindValue::Int(Some(n))));
+    assert_eq!(spec.dependencies, [(0, 402)]);
+    assert_eq!(
+        spec.outputs,
+        [OutputOrigin::Computed {
+            op: ComputeOp::Case,
+            kind: Kind::Bit,
+            nullable: false,
+            columns: Vec::new(),
+            slots: vec![1, 3, 4]
+        }]
+    );
+    assert_eq!(spec.relation.unwrap().tables, [40]);
+    assert!(plan.sql.contains(r#"EXISTS (SELECT $1::integer FROM ONLY "public"."orders" AS t0 WHERE (t0."customer_id" = $2::integer))"#));
+    assert!(compile_catalog(&CatalogSnapshot::parse(V6).unwrap(), sql, &args).is_err());
+    for bad in [
+        sql.replace("SELECT 1", "SELECT 2"),
+        sql.replace("SELECT 1", "SELECT DISTINCT 1"),
+        sql.replace("SELECT 1", "SELECT TOP(1) 1"),
+        sql.replace("EXISTS", "NOT EXISTS"),
+        sql.replace("dbo.Orders", "dbo.Other"),
+        sql.replace("@cid)", "@cid ORDER BY o.Id)"),
+        sql.replace("CAST(1 AS bit)", "CAST(0 AS bit)"),
+        sql.replace("CAST(0 AS bit)", "CAST(0 AS int)"),
+        sql.replace("CAST(0 AS bit)", "CAST(@cid AS bit)"),
+        format!("{sql} FROM dbo.Customers"),
+        format!("{sql} WHERE 1=1"),
+        format!("{sql} ORDER BY 1"),
+        format!("{sql},1"),
+        sql.replace("SELECT CASE", "SELECT DISTINCT CASE"),
+        sql.replace("SELECT CASE", "SELECT TOP(1) CASE"),
+    ] {
+        assert!(compile_catalog(&lab, &bad, &args).is_err(), "{bad}");
+    }
+    assert!(compile_catalog(&lab, "SELECT CAST(1 AS bit)", &[]).is_err());
+}
+
+#[test]
+fn unordered_single_requires_the_entire_primary_key_as_mandatory_equalities() {
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    let sql = "SELECT TOP(2) l.OrderId,l.LineNo FROM dbo.OrderLines l WHERE @line=l.LineNo AND (l.OrderId=@id)";
+    let args = [("@id".into(), Some(101)), ("@line".into(), Some(1))];
+    let plan = compile_catalog(&lab, sql, &args).unwrap();
+    assert!(!plan.sql.contains("ORDER BY"));
+    assert!(plan.sql.ends_with("LIMIT $1"));
+    let spec = plan.catalog.unwrap();
+    assert_eq!(spec.params, [2, 1, 101].map(|n| BindValue::Int(Some(n))));
+    assert_eq!(
+        spec.page.unwrap().domain,
+        posql_core::PageDomain::UniqueLookup
+    );
+    for bad in [
+        sql.replace(" AND ", " OR "),
+        sql.replace(" AND ", " AND NOT "),
+        sql.replace("@line=l.LineNo", "l.LineNo>=@line"),
+        sql.replace("l.OrderId=@id", "l.OrderId IN (@id)"),
+        sql.replace("l.OrderId=@id", "l.OrderId+0=@id"),
+        sql.replace("TOP(2)", "TOP(1)"),
+        sql.replace("TOP(2)", "TOP(3)"),
+        sql.replace("TOP(2)", "TOP(@line)"),
+        sql.replace("TOP(2)", "TOP(2) WITH TIES"),
+        format!("{sql} AND l.LineNo=@line"),
+    ] {
+        assert!(compile_catalog(&lab, &bad, &args).is_err(), "{bad}");
+    }
+    assert!(
+        compile_catalog(
+            &lab,
+            sql,
+            &[("@id".into(), None), ("@line".into(), Some(1))]
+        )
+        .is_err()
+    );
+    for bad in [
+        "SELECT TOP(2) OrderId FROM dbo.OrderLines WHERE OrderId=101",
+        "SELECT TOP(2) Id FROM dbo.Orders WHERE CustomerId=1",
+        "SELECT TOP(2) c.Id FROM dbo.Customers c JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id=1",
+        "SELECT TOP(2) Id FROM dbo.Customers",
+        "SELECT TOP(2) Id FROM dbo.Customers WHERE Id=1 OR Id=1",
+        "SELECT TOP(2) Id FROM dbo.Customers WHERE Id=1 ORDER BY RegionId",
+    ] {
+        assert!(compile_catalog(&lab, bad, &[]).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn grouped_join_pages_only_after_having_and_all_group_keys() {
+    use posql_core::{PageBounds, PageDomain};
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    let sql = "SELECT o.CustomerId,COUNT(*) AS Lines FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON l.OrderId=o.Id GROUP BY o.CustomerId HAVING COUNT(*)>=@n ORDER BY o.CustomerId OFFSET @p ROWS FETCH NEXT @p ROWS ONLY";
+    let args = [("@p".into(), Some(2)), ("@n".into(), Some(1))];
+    let plan = compile_catalog(&lab, sql, &args).unwrap();
+    let spec = plan.catalog.unwrap();
+    assert_eq!(
+        spec.params,
+        [BindValue::Int(Some(1)), BindValue::Int(Some(2))]
+    );
+    let read = spec.read.unwrap();
+    assert_eq!(read.groups, [(0, 402)]);
+    assert!(read.having.is_some());
+    let page = spec.page.unwrap();
+    assert_eq!(page.domain, PageDomain::JoinedGroup);
+    assert_eq!(page.bounds, PageBounds::OffsetFetch { skip: 2, take: 2 });
+    assert!(plan.sql.ends_with(r#" GROUP BY t0."customer_id" HAVING (count(*)::integer >= $1::integer) ORDER BY t0."customer_id" ASC LIMIT $2 OFFSET $2"#));
+    assert_eq!(plan.sql.matches(" LIMIT ").count(), 1);
+    assert!(compile_catalog(&CatalogSnapshot::parse(V6).unwrap(), sql, &args).is_err());
+    let extra = sql.replace("GROUP BY o.CustomerId", "GROUP BY o.CustomerId, l.LineNo");
+    let full = extra.replace("ORDER BY o.CustomerId", "ORDER BY l.LineNo,o.CustomerId");
+    let plan = compile_catalog(&lab, &full, &args).unwrap();
+    let spec = plan.catalog.unwrap();
+    assert_eq!(spec.read.unwrap().groups, [(0, 402), (1, 502)]);
+    assert!(spec.dependencies.contains(&(1, 502)));
+    for bad in [
+        extra,
+        sql.replace("ORDER BY o.CustomerId", "ORDER BY Lines"),
+        sql.replace("ORDER BY o.CustomerId", "ORDER BY o.Id"),
+        sql.replace(" ORDER BY o.CustomerId", ""),
+        sql.replace("GROUP BY o.CustomerId", "GROUP BY o.Id"),
+        sql.replace(
+            "GROUP BY o.CustomerId",
+            "GROUP BY o.CustomerId,o.CustomerId",
+        ),
+        sql.replace("COUNT(*)>=", "SUM(l.LineNo)>="),
+        sql.replace("COUNT(*) AS", "SUM(l.LineNo) AS"),
+        sql.replace(" INNER ", " FULL "),
+        sql.replace("FETCH NEXT @p", "FETCH NEXT 0"),
+        sql.replace("OFFSET @p", "OFFSET -1"),
+    ] {
+        assert!(compile_catalog(&lab, &bad, &args).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn count_conditional_ignores_the_null_extension_and_keeps_a_typed_slot() {
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    let sql = "SELECT c.Id AS CustomerId,COUNT(CASE WHEN o.Id IS NOT NULL THEN 1 END) AS Orders FROM dbo.Customers c LEFT JOIN dbo.Orders o ON o.CustomerId=c.Id WHERE c.Id<=@n GROUP BY c.Id ORDER BY c.Id";
+    let args = [("@n".into(), Some(9))];
+    let plan = compile_catalog(&lab, sql, &args).unwrap();
+    let spec = plan.catalog.unwrap();
+    assert!(
+        plan.sql.contains(
+            r#"count(CASE WHEN t1."order_id" IS NOT NULL THEN $1::integer END)::integer"#
+        )
+    );
+    assert!(plan.columns[1].nullable);
+    assert_eq!(
+        spec.outputs[1],
+        OutputOrigin::Computed {
+            op: ComputeOp::Count,
+            kind: Kind::Int,
+            nullable: true,
+            columns: vec![(1, 401)],
+            slots: vec![1]
+        }
+    );
+    assert_eq!(
+        spec.params,
+        [BindValue::Int(Some(1)), BindValue::Int(Some(9))]
+    );
+    assert!(spec.dependencies.contains(&(1, 401)));
+    assert!(compile_catalog(&CatalogSnapshot::parse(V6).unwrap(), sql, &args).is_err());
+    for bad in [
+        sql.replace("1 END", "1 ELSE 0 END"),
+        sql.replace("THEN 1", "THEN 2"),
+        sql.replace("THEN 1", "THEN @n"),
+        sql.replace("IS NOT NULL", "IS NULL"),
+        sql.replace("IS NOT NULL", "IS NOT NULL AND c.Id=1"),
+        sql.replace("WHEN o.Id", "WHEN c.Name"),
+        sql.replace("COUNT(", "COUNT(DISTINCT "),
+        sql.replace(" GROUP BY c.Id ORDER BY c.Id", ""),
+    ] {
+        assert!(compile_catalog(&lab, &bad, &args).is_err(), "{bad}");
+    }
+}
