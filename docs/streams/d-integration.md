@@ -27,8 +27,17 @@
 | D95.1–D95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Core, ứng dụng và bản ghép](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | D96.1–D96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | D97.1–D97.5 | [Ghép tại `226528c`](#bàn-giao-g97) | [ADR 0013](../decisions/0013-g97.md) và [fixture](../g9.7/cases.json) | Hợp đồng core, ma trận ứng dụng và bốn quy trình | BASE-97, APP-97, FLOW-97, REG-97 |
+| D98.1–D98.5 | [Đề xuất](#kế-hoạch-g98) | [Kế hoạch](../g9.8.md) và [đáp án](../g9.8/cases.json) | Core, ba client, ứng viên và hồ sơ độc lập | BASE-98, APP-98, GRAPH-98, FLOW-98, REG-98 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.8
+
+`g98/d-integration` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [D98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Chưa tách nhánh triển khai.
+
+Ghi SHA sau review rồi tách năm nhánh từ cùng kế hoạch. Phát hành commit chung có core và cập nhật cơ học xuyên crate, mặc định chặn đường mới. Đo nền v7 riêng trên cả ba client. So hàng trước khi gộp với PG, sau đó so đồ thị quan hệ và trạng thái EF. Không chia sẻ mã dịch SQL với bộ đối chứng.
+
+Ghép ở `g98/integration`. Lưu S0–S6 theo SHA. Giao ma trận, [F05–F06](../g9.8/flows.json), T98, phản ví dụ, mapping thứ hai, hai image, quyền và quay lui. Giữ lịch sử LOAD-01, không thay ngưỡng. Không chạy 207 đường hay staging.
 
 ## Bàn giao G9.7
 

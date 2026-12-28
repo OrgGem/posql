@@ -27,8 +27,17 @@
 | C95.1–C95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Kiểm nguồn và thực thi PostgreSQL](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | C96.1–C96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Nguồn và cache](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | C97.1–C97.5 | Đã kiểm adapter `58e49ca` ghép với B `ffeaa4d` | D97.1, B97.1–5 và [đối chứng PG](../g9.7/recheck.py) | [Xác minh dưới khóa, cache và vòng đời PG](#bàn-giao-g97) | PG-97, CACHE-97, LIFE-97 |
+| C98.1–C98.5 | [Đề xuất](#kế-hoạch-g98) | D98.1, B98.1 và [đối chứng](../g9.8/origins.rs) | Kiểm chứng, cache, khóa, quyền và rollback | PG-98, CACHE-98, LIFE-98 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.8
+
+`g98/c-postgres` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [C98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Chưa tách nhánh triển khai.
+
+Chạy lại phép thử nguồn qua tokio-postgres, sau đó xác minh trên SQL do B phát. Kiểm từ đầu trên cache nóng và lạnh khi thiếu mô tả khối, sai ordinal, lệch FK/PK hoặc bị thu quyền trên nguồn ẩn. Dựng lại phụ thuộc vật lý từ catalog kể cả khi trang rỗng. Không coi COUNT con là đếm toàn bộ truy vấn.
+
+Phối hợp A khi hủy hoặc chạm trần hàng và byte. Giao D mô tả cột, lỗi, số lần prepare, trạng thái transaction, khóa và phiên sau từng thay đổi và sau quay lui.
 
 ## Bàn giao G9.7
 

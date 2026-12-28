@@ -30,8 +30,17 @@
 | A95.1–A95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | A96.1–A96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Bind và vòng đời](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | A97.1–A97.5 | [Đã kiểm trên nhánh A](#bàn-giao-g97) | D97.1 và [48 DbCommand](../g9.7/commands.jsonl) | Lệnh trên dây, metadata, hủy và kết thúc phiên | RPC-97, META-97, LIFE-97 |
+| A98.1–A98.5 | [Đề xuất](#kế-hoạch-g98) | D98.1 và [lệnh EF](../g9.8/commands.jsonl) | Cột theo vị trí, bind, trạng thái cuối | RPC-98, META-98, LIFE-98 |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.8
+
+`g98/a-tds` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [A98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Chưa tách nhánh triển khai.
+
+Trước khi bật v8, so lệnh giải mã với DbCommand và ghi nhận RPC thực tế cho từng driver. Giao B tên, vị trí, kiểu và miền giá trị từng slot, đặc biệt R58/59/62. Kiểm byte COLMETADATA, ROW, DONE khi tên trùng, trang rỗng và phía phải thiếu bản ghi. Quan sát số hàng trước ORM trong bản lab. Không ghi giá trị ứng dụng vào log Release.
+
+Đối chiếu với C khi hủy giữa nhóm hoặc mất kết nối. Giao D trạng thái phiên, số hàng, lỗi, tiến độ từng client và kiểm quay lui v7.
 
 ## Bàn giao G9.7
 

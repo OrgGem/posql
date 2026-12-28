@@ -4,6 +4,18 @@
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
+## v0.15 · CHG-015
+
+**Đề xuất [G9.8](g9.8.md) cho format 8** · [ADR 0014](decisions/0014-g98.md) · [Điều phối](coordination.md#chg-015). Không đổi hai profile tĩnh hoặc hành vi format 1–7.
+
+| Biên | Điều cần xác minh |
+|---|---|
+| A → B | Một SELECT, tên, kiểu và giá trị tham số gốc. R59 khai báo floor trước n. R62 có một tham số RPC và một hằng TOP |
+| D → A/B/C | `BlockPlan` với tham chiếu nguồn theo khối, slot theo câu, ordinal theo đầu ra. Mọi origin mới phải đi kèm mô tả khối và ngược lại. Không trộn chứng cứ cũ với mới |
+| B → C | Một SQL tham số hóa, phụ thuộc kể cả cột ẩn, hướng FK, PK đủ xác định thứ tự, vị trí lọc, ranh giới từng trang và kiểu đầu ra sau bù NULL. Từ chối 50001 trước PG nếu không phân giải được |
+| C → A | Kiểm nguồn dưới khóa dù rỗng hay cache nóng. Schema và hàng theo vị trí, giữ nhãn lặp. Đếm con theo cha, trần áp dụng trên hàng cuối. Lỗi muộn 50002 phải hủy toàn kết quả và đóng phiên |
+| A/C → D | Đối chiếu [hàng và đối tượng](g9.8/acceptance.md#hàng-đối-tượng-và-metadata) ở hai ranh giới riêng. Hàng bù NULL không tạo entity con. Một tập kết quả, không truy vấn bổ sung |
+
 ## v0.14 · CHG-014
 
 **[G9.7 đã ghép trong lab](g9.7/results.md).** [ADR 0013](decisions/0013-g97.md) · [Điều phối](coordination.md#chg-014). Chỉ áp dụng khi chọn format 7. Hai profile tĩnh và các format 1–6 giữ hợp đồng cũ.

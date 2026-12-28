@@ -27,8 +27,17 @@
 | B95.1–B95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | B96.1–B96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Khóa và phân trang](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | B97.1–B97.5 | [Đã kiểm tại `ffeaa4d`](#bàn-giao-g97) | D97.1, [lỗi v6](../g9.7/compiler-v6.jsonl) và bind A97.1 | Biểu thức, nguồn, vai trò slot và khóa trang | R43–R54, COMPOSE-97, REJ-97 |
+| B98.1–B98.5 | [Đề xuất](#kế-hoạch-g98) | D98.1 và [mốc v7](../g9.8/compiler-v7.jsonl) | Nguồn, khối, thứ tự, SQL có bind | R55–R62, SQL-98, REJ-98 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.8
+
+`g98/b-compiler` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [B98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Chưa tách nhánh triển khai.
+
+Giữ riêng đường DISTINCT, CTE, scalar cũ, EXISTS và trang ở gốc. Thêm format 8 và kiểm FETCH ở đúng độ sâu. Giao C bảng nguồn theo occurrence, cột xuất và slot cục bộ, kèm truy vấn sai có chủ đích. Chứng minh thứ tự trước và sau khi mở rộng collection. Phân biệt nhãn lặp theo vị trí với tên mơ hồ khi phân giải.
+
+Giao A/D từng nhóm R55–R62 và [T98](../g9.8/tsql.json) kèm lệnh, kiểu, trật tự tham số, SQL PG, giới hạn và phản ví dụ. Kiểm mapping độc lập trước ghép cuối.
 
 ## Bàn giao G9.7
 

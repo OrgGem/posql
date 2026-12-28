@@ -1,0 +1,32 @@
+[
+  {
+    "id": "T98.01",
+    "sql": "SELECT p.K, d.LineNo, d.Quantity FROM (SELECT a.Id AS K FROM dbo.Orders a ORDER BY a.Id OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY) p LEFT JOIN dbo.OrderLines d ON d.OrderId = p.K ORDER BY p.K, d.LineNo",
+    "rows": [[103,1,3],[103,2,1],[104,null,null]]
+  },
+  {
+    "id": "T98.02",
+    "sql": "SELECT a.Id, (SELECT COUNT(*) FROM dbo.Shipments b WHERE b.OrderId = a.Id) AS N, (SELECT TOP(1) b.DeliveredDay FROM dbo.Shipments b WHERE a.Id = b.OrderId ORDER BY b.Id DESC) AS LatestDay FROM dbo.Orders a ORDER BY a.Id",
+    "rows": [[101,2,null],[102,1,null],[103,0,null],[104,1,9],[105,0,null],[106,1,4]]
+  },
+  {
+    "id": "T98.03",
+    "sql": "SELECT cur.Id, prev.Id, prev.PreviousOrderId FROM dbo.Orders cur LEFT JOIN dbo.Orders prev ON prev.Id = cur.PreviousOrderId ORDER BY cur.Id",
+    "rows": [[101,null,null],[102,101,null],[103,101,null],[104,102,101],[105,null,null],[106,105,null]]
+  },
+  {
+    "id": "T98.04",
+    "sql": "SELECT p.K, s.Parcel, s.DayValue FROM (SELECT x.Id AS K FROM dbo.Orders x ORDER BY x.Id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY) p LEFT JOIN (SELECT x.OrderId AS OwnerId, x.Id AS Parcel, x.DeliveredDay AS DayValue FROM dbo.Shipments x WHERE x.DeliveredDay >= 9) s ON p.K = s.OwnerId ORDER BY p.K, s.Parcel DESC",
+    "rows": [[102,null,null],[103,null,null],[104,204,9]]
+  },
+  {
+    "id": "T98.05",
+    "sql": "SELECT a.Id, (SELECT TOP(1) d.Quantity FROM dbo.OrderLines d WHERE d.OrderId = a.Id ORDER BY d.LineNo) AS FirstQty FROM dbo.Orders a ORDER BY a.Id",
+    "rows": [[101,1],[102,1],[103,3],[104,null],[105,1],[106,2]]
+  },
+  {
+    "id": "T98.06",
+    "sql": "SELECT x.Id, x.Name, y.Id, y.Active FROM dbo.Customers x LEFT JOIN dbo.Regions y ON y.Id = x.RegionId WHERE x.Id <= 4 ORDER BY x.Id",
+    "rows": [[1,null,null,null],[2,"Huế",10,true],[3,"Đà Nẵng",20,false],[4,"Huế ",10,true]]
+  }
+]

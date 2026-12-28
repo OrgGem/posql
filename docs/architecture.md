@@ -2,6 +2,8 @@
 
 ## G9 · Kiến trúc Rust
 
+**[G9.8 · Đề xuất cho Rust](g9.8.md#kiến-trúc-và-thư-mục)**. [ADR 0014](decisions/0014-g98.md) tách trang cha, nguồn con có lọc và scalar theo từng hàng thành các khối SELECT đã phân giải. Chỉ một lệnh PG, cột đầu ra theo vị trí, một tập kết quả TDS. EF và Dapper dựng quan hệ ở client. [v0.15](contracts.md#v015--chg-015) chỉ là hợp đồng dự kiến.
+
 **[G9.7 · Kiến trúc Rust](g9.7.md#kiến-trúc-và-thư-mục)**. Với format 7, B phân giải biểu thức theo kiểu và vị trí trong truy vấn. [ReadProof](../crates/posql-core/src/read.rs) ghi các nút theo thứ tự phụ thuộc, nguồn cột, vai trò của tham số và giới hạn kết quả. C kiểm lại trên catalog đã khóa. A giữ metadata ổn định khi thay đổi giá trị bind. [ADR 0013](decisions/0013-g97.md) · [v0.14](contracts.md#v014--chg-014) · [Kết quả](g9.7/results.md).
 
 **[G9.6 · Đã kiểm trong lab](g9.6.md#kiến-trúc-và-thư-mục)** thêm mô tả trang ở gốc kế hoạch. B phân giải khóa đến từng lần xuất hiện của bảng. C xác minh lại dựa trên PK/FK và quyền của snapshot hiện hành. PG cắt trang sau các phép toán. A gửi đúng schema dù trang rỗng. [ADR 0012](decisions/0012-g96.md) · [Hợp đồng Rust](contracts.md#v013--chg-013).
@@ -48,7 +50,7 @@ docs/
 
 `posql-core` không phụ thuộc parser, giao thức hay driver. `posql-catalog` phụ thuộc core. B và C cùng dùng catalog, không truy cập module nội bộ của nhau. Server ghép các thành phần và truyền snapshot đã duyệt. TDS không tự tra PG. Dữ liệu điều khiển luồng, mã lỗi và kết quả phải đi qua kiểu Rust đã định nghĩa. Giữ [.dockerignore](../.dockerignore) giới hạn đầu vào image. .NET, Node.js và Python chỉ dùng ở máy kiểm thử.
 
-[So sánh trước thay đổi](g9/baseline.md) · [Các mốc G9.0–G9.7](g9.md) · [Bàn giao A–D](coordination.md#điều-phối-g9)
+[So sánh trước thay đổi](g9/baseline.md) · [Các mốc G9.0–G9.8](g9.md) · [Bàn giao A–D](coordination.md#điều-phối-g9)
 
 ### G9.2 · Từ lệnh của ORM đến hàng TDS
 

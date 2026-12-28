@@ -4,6 +4,8 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
+**[G9.8 · Đang lập kế hoạch](../g9.8.md)**. [Tiền kiểm trên G9.7](../g9.8/acceptance.md) bổ sung 32 lệnh LINQ. Hiện chỉ R61 chạy đúng. Các mục tiêu R55–R60 và R62 gồm nhãn trùng ở JOIN, bảng dẫn xuất có trang, lọc trước khi nối và lấy một giá trị theo thứ tự. [T98](../g9.8/tsql.json) thêm trường hợp tự nối, PK ghép và hai scalar cạnh nhau. Chưa tính vào ma trận đã đạt. Tiếp tục để mở nhiều collection, truy vấn tách, hàm cửa sổ, danh sách lớn, số học decimal, thời gian và collation.
+
 **[G9.7 · Đã kiểm qua ba client](../g9.7/results.md)**. 54 nghiệp vụ trên bảy bảng, 220 biến thể mỗi client, 12 quy trình và 16 CTE ngoài mẫu chính. [R43–R54](../g9.7/acceptance.md#lệnh-orm-và-kết-quả-phải-giữ) bổ sung 144 lượt, trong đó 80 lượt trước đây bị từ chối ở format 6. EF Core và Dapper dùng chung SqlClient. Tedious kiểm độc lập trên TDS. Chỉ tính số ca chạy thực với bộ dữ liệu tổng hợp.
 
 **[G9.6 · Đã kiểm qua TDS](../g9.6/results.md)** thêm 96 lượt R35–R42 trên ba client. [Tra 42 nghiệp vụ và hai nhóm CTE](../g9.6/results.md#kết-quả-từng-nghiệp-vụ). Đạt 126/126 tổ hợp trong lab. Chưa có tập nghiệp vụ thật để tính tỷ lệ thay thế.
