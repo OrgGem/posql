@@ -4,6 +4,10 @@ import { Request } from 'tedious';
 import { session } from './connection92.mjs';
 
 const reads = {
+  page: 'SELECT c.Id AS CustomerId FROM dbo.Customers AS c WHERE NOT EXISTS ' +
+        '(SELECT 1 FROM dbo.Orders AS o WHERE o.CustomerId = c.Id) ORDER BY c.Id OFFSET 1 ROW FETCH NEXT 2 ROWS ONLY',
+  pageGroup: 'SELECT s.OrderId, COUNT(*) AS Shipments FROM dbo.Shipments AS s ' +
+             'GROUP BY s.OrderId ORDER BY s.OrderId OFFSET 1 ROW FETCH NEXT 1000 ROWS ONLY',
   unmatched: 'SELECT c.Id AS CustomerId FROM dbo.Customers AS c WHERE NOT EXISTS ' +
              '(SELECT 1 FROM dbo.Orders AS o WHERE o.CustomerId = c.Id) ORDER BY c.Id',
   shipped: 'SELECT o.Id AS OrderId FROM dbo.Orders AS o WHERE EXISTS ' +

@@ -18,7 +18,8 @@ session.on('end', () => {
   setImmediate(() => emit({closed: true, metadata, rows, done, callback, errors, events}));
 });
 const key = process.argv[2];
-const scoped = process.argv[3] === 'scoped';
+const paged = process.argv[3] === 'paged';
+const scoped = paged || process.argv[3] === 'scoped';
 assert.ok([scoped ? 'Id' : 'Name', 'SortKey', 'RankKey'].includes(key));
 // Scoped SELECT allows int projections. Keep enough PG data to cross the
 // relay's 64 KiB pause while the old epoch still holds both relation locks.
@@ -26,7 +27,8 @@ const labels = Array.from({length: scoped ? 15 : 7}, (_,i) => 'V' + i);
 const sql = scoped
   ? 'SELECT ' + [...labels.map(label => 'c.Id AS ' + label), 'c.' + key].join(', ') +
     ' FROM dbo.Customers AS c WHERE NOT EXISTS ' +
-    '(SELECT 1 FROM dbo.Orders AS o WHERE o.CustomerId = c.Id) ORDER BY c.Id'
+    '(SELECT 1 FROM dbo.Orders AS o WHERE o.CustomerId = c.Id) ORDER BY c.Id' +
+    (paged ? ' OFFSET 0 ROWS FETCH NEXT 1000 ROWS ONLY' : '')
   : 'SELECT TOP (1000) ' + [...labels.map(label => 'Name AS ' + label), key].join(', ') +
     ' FROM dbo.Customers ORDER BY Id';
 const request = new Request(sql, err => {
