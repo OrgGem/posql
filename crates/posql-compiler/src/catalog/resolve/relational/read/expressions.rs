@@ -57,7 +57,16 @@ impl Resolver<'_, '_, '_, '_> {
                 op: UnaryOperator::Not,
                 expr,
             } => {
+                let start = self.proof.nodes.len();
                 let child = self.condition(expr, next, filter)?;
+                // IN expansion beyond 16 is for positive membership only.
+                // Reconstructing NOT IN with parentheses must keep its cap.
+                if self.proof.nodes[start..]
+                    .iter()
+                    .any(|n| matches!(&n.op,ReadOp::In(_,items) if items.len()>16))
+                {
+                    return Err(UNSUPPORTED);
+                }
                 (ReadOp::Not(child), self.node(child).nullable)
             }
             Expr::BinaryOp {
