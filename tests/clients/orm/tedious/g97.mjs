@@ -26,9 +26,13 @@ const roles = {
   R52:['orderId','price'], R53:['cid'], R54:['cid']
 };
 
-async function execute({id,args}) {
+async function execute({id,args,countCase}) {
   const code = id.slice(0,3), binds = [], rows = [], done = [], meta = [];
   let text = sql[code], names = roles[code];
+  if (countCase) {
+    assert.equal(code,'R50');
+    text = text.replace('COUNT(o.Id)','COUNT(CASE WHEN o.Id IS NOT NULL THEN 1 END)');
+  }
   if (code === 'R43') {
     args = args[0];
     names = args.map((_,i) => 'ids'+(i+1));
