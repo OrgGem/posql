@@ -262,7 +262,25 @@ async fn drift(backend: &Backend, pg: &mut Session, catalog: &CatalogSnapshot) {
         vec![Int(101), Int(1), Int(1)],
         vec![Int(101), Int(2), Int(2)],
     ];
+    // Isolate three changes on the same O42 page: storage type, relation
+    // identity, then attribute number. Warm the statement before each DDL.
+    let warm = read(pg, &plan, &rows).await;
+    assert_eq!(warm, read(pg, &plan, &rows).await);
+    assert_eq!(plans::uses(pg, &warm).await, (2, 0));
+    step("quantity_bigint").await;
+    // An error returned later by PostgreSQL when replanning the cached SELECT
+    // would also leave the caller with no rows. Require the catalog failure.
+    let mismatch = backend.probe().await.unwrap_err();
+    assert_eq!(mismatch, "PostgreSQL schema or permissions mismatch");
+    assert_eq!(reject(pg, &plan).await, mismatch);
+    assert_eq!(reject(pg, &plan).await, mismatch);
+    step("quantity_int").await;
+    backend.probe().await.unwrap();
     let name = read(pg, &plan, &rows).await;
+    assert_ne!(warm, name);
+    assert_eq!(name, read(pg, &plan, &rows).await);
+    assert_eq!(plans::uses(pg, &name).await, (2, 0));
+
     step("replace").await;
     backend.probe().await.unwrap();
     let next = read(pg, &plan, &rows).await;

@@ -121,8 +121,8 @@ pub(super) fn verify_keys(
         PageDomain::Group { .. } | PageDomain::Distinct { .. } => return Ok(()),
         PageDomain::Exists => sources.get(..1).ok_or(MISMATCH)?,
         PageDomain::Join => {
-            // At most five edges. Propagate equality in both directions.
-            // An unmatched LEFT row has NULLs, never infer equality there.
+            // ADR 0012: mirror posql-compiler's relational/page.rs::prove_join
+            // independently under PG locks. Only INNER implies equality.
             let edges = &spec.relation.as_ref().ok_or(MISMATCH)?.joins;
             for _ in edges {
                 let before = covered.len();
