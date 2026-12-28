@@ -6,6 +6,8 @@ mod logging;
 mod login;
 mod metrics;
 #[cfg(feature = "catalog-lab")]
+mod orm_lab;
+#[cfg(feature = "catalog-lab")]
 mod paging_lab;
 mod reload;
 mod stream;
@@ -184,7 +186,14 @@ async fn requests(
                     {
                         return Ok(Command::Session(command));
                     }
-                    let plan = posql_compiler::compile_catalog_typed(catalog, &q.sql, &q.params)?;
+                    #[cfg(feature = "catalog-lab")]
+                    let observation = orm_lab::before_compile(id, request, no_count, &q);
+                    let result = posql_compiler::compile_catalog_typed(catalog, &q.sql, &q.params);
+                    #[cfg(feature = "catalog-lab")]
+                    if let Some(check) = observation {
+                        check.after_compile(result.as_ref().ok());
+                    }
+                    let plan = result?;
                     #[cfg(feature = "catalog-lab")]
                     if *PROFILE && q.rpc {
                         paging_lab::observe(id, request, no_count, &q.params, &plan);
