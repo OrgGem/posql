@@ -166,8 +166,8 @@ async fn requests(
                 posql_compiler::classify(*profile, q.rpc, &q.sql, &q.params)
             }),
             QuerySurface::Catalog(catalog) if surface.uses_typed_binds() => {
-                // Formats 4 through 6 extend SQL, keeping the format 3 TDS scalar contract.
-                let scalar = matches!(catalog.format(), 3..=6);
+                // Formats 4 through 7 extend SQL, keeping the format 3 TDS scalar contract.
+                let scalar = matches!(catalog.format(), 3..=7);
                 let decode = if scalar {
                     tds::decode_catalog_v3
                 } else {

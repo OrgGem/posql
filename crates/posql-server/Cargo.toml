@@ -6,9 +6,10 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-catalog-lab = ["posql-tds/catalog-lab"]
+catalog-lab = ["posql-tds/catalog-lab", "dep:serde_json"]
 
 [dependencies]
+serde_json = { version = "1", optional = true }
 posql-core.workspace = true
 posql-catalog.workspace = true
 posql-tds.workspace = true
@@ -18,6 +19,7 @@ tokio.workspace = true
 tokio-postgres.workspace = true
 
 [dev-dependencies]
+serde_json = "1"
 openssl.workspace = true
 tokio-native-tls.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
