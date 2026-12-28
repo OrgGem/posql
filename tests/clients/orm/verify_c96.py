@@ -60,8 +60,11 @@ def functional(data):
     checkpoints = [item for name in CHANGES for item in (name, "restore")]
     exact(data, {
         "PG-96": dict(invalid_then_restored=CHANGES, attempts_per_change=2,
-                      before=dict(oid=before, attnum=4), after=dict(oid=after, attnum=1),
-                      moved=dict(oid=after, attnum=6), inherited_row_excluded=True,
+                      before=dict(oid=before, attnum=4, storage="integer"),
+                      widened=dict(oid=before, attnum=4, storage="bigint"),
+                      restored=dict(oid=before, attnum=4, storage="integer"),
+                      after=dict(oid=after, attnum=4, storage="integer"),
+                      moved=dict(oid=after, attnum=6, storage="integer"), inherited_row_excluded=True,
                       origin_rejections=True, simulated_count_overflow="22003",
                       empty=["top_zero", "offset_int_max"]),
         "STREAM-96": dict(page_sizes=[1000, 1, 0], unpaged_overflow=1001,
@@ -69,7 +72,8 @@ def functional(data):
         "CACHE-96": dict(bind_hits=2, generic_plans=3, custom_plans=0, slot_sequence=[2, 1, 2],
                          distinct_forms_separate=True, changed_oid=True,
                          stale_epoch_rejected=True, insert_and_delete_visible=True),
-        "idle_without_locks": checkpoints + ["replace", "insert", "delete", "attnum", "add", "many", "done"],
+        "idle_without_locks": checkpoints + ["quantity_bigint", "quantity_int", "replace", "insert",
+                                             "delete", "attnum", "add", "many", "done"],
     }, "missing or altered checks")
 
 

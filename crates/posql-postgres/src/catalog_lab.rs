@@ -57,9 +57,9 @@ async fn read(pg: &mut Session, plan: &QueryPlan, expected: &[Vec<Value>]) -> St
         .get(0)
 }
 
-async fn reject(pg: &mut Session, plan: &QueryPlan) {
+async fn reject(pg: &mut Session, plan: &QueryPlan) -> &'static str {
     let (result, rows) = execute(pg, plan).await;
-    assert!(result.is_err() && rows.is_empty());
+    assert!(rows.is_empty());
     // This also fails if the transaction remains aborted.
     assert!(
         pg.client
@@ -71,6 +71,7 @@ async fn reject(pg: &mut Session, plan: &QueryPlan) {
             .unwrap()
             .get::<_, bool>(0)
     );
+    result.unwrap_err()
 }
 
 async fn text(pg: &mut Session, catalog: &CatalogSnapshot) {

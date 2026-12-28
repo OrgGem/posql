@@ -34,15 +34,15 @@ CHANGES = {
 REPLACE = """
     ALTER TABLE public.order_lines RENAME TO old_lines;
     CREATE TABLE public.order_lines (
-        quantity int4 NOT NULL, order_id int4 REFERENCES public.orders, line_no int4,
-        product_id int4 NOT NULL REFERENCES public.products,
+        order_id int4 REFERENCES public.orders, line_no int4,
+        product_id int4 NOT NULL REFERENCES public.products, quantity int4 NOT NULL,
         line_total numeric(12,2) NOT NULL CHECK (line_total > '-Infinity'::numeric AND line_total < 'Infinity'::numeric),
         PRIMARY KEY (order_id,line_no)
     );
-    INSERT INTO public.order_lines SELECT quantity,order_id,line_no,product_id,line_total FROM public.old_lines;
+    INSERT INTO public.order_lines SELECT order_id,line_no,product_id,quantity,line_total FROM public.old_lines;
     GRANT SELECT ON public.order_lines TO posql_reader;
     CREATE TABLE public.extra_lines () INHERITS (public.order_lines);
-    INSERT INTO public.extra_lines VALUES (1,101,-1,1,1)
+    INSERT INTO public.extra_lines VALUES (101,-1,1,1,1)
 """
 
 
@@ -109,21 +109,28 @@ def exercise(cid, pg, orders):
             return data
 
         def identity():
-            value = owner("SELECT attrelid::text || ',' || attnum FROM pg_attribute "
+            value = owner("SELECT attrelid, attnum, atttypid::regtype::text FROM pg_attribute "
                           "WHERE attrelid='public.order_lines'::regclass AND attname='quantity';")
-            oid, attnum = map(int, value.split(","))
-            return dict(oid=oid, attnum=attnum)
+            oid, attnum, storage = value.split("|")
+            return dict(oid=int(oid), attnum=int(attnum), storage=storage)
 
         if not orders:
             for name, (broken, repaired) in CHANGES.items():
                 change(name, broken)
                 change("restore", repaired)
             before = identity()
+            require(before["attnum"] == 4 and before["storage"] == "integer", "unexpected initial column")
+            change("quantity_bigint", "ALTER TABLE public.order_lines ALTER COLUMN quantity TYPE int8")
+            widened = identity()
+            require(widened == dict(before, storage="bigint"), "expected type-only drift")
+            change("quantity_int", "ALTER TABLE public.order_lines ALTER COLUMN quantity TYPE int4")
+            restored = identity()
+            require(restored == before, "type restoration changed attribute identity")
             change("replace", REPLACE)
             after = identity()
-            require(before["oid"] != after["oid"] and (before["attnum"], after["attnum"]) == (4, 1),
-                    "replacement must change OrderLines OID and Quantity attnum")
-            change("insert", "INSERT INTO public.order_lines VALUES (1,101,0,1,1)")
+            require(before["oid"] != after["oid"] and after == dict(before, oid=after["oid"]),
+                    "replacement must change only relation identity")
+            change("insert", "INSERT INTO public.order_lines VALUES (101,0,1,1,1)")
             change("delete", "DELETE FROM ONLY public.order_lines WHERE order_id=101 AND line_no=0")
             change("attnum", """
                 ALTER TABLE public.order_lines RENAME COLUMN quantity TO kept_quantity;
@@ -133,13 +140,14 @@ def exercise(cid, pg, orders):
                 ALTER TABLE public.order_lines DROP COLUMN kept_quantity
             """)
             moved = identity()
-            require(moved["oid"] == after["oid"] and moved["attnum"] == 6,
+            require(moved == dict(after, attnum=6),
                     "changed Quantity attribute under the same OID expected")
             change("add", "ALTER TABLE public.order_lines ADD COLUMN extra int4")
             change("many", "INSERT INTO public.shipments (shipment_id,order_id) "
                            "SELECT i,101 FROM generate_series(1001,2001) i")
             observations = {
-                "PG-96": dict(invalid_then_restored=list(CHANGES), before=before, after=after, moved=moved,
+                "PG-96": dict(invalid_then_restored=list(CHANGES), before=before, widened=widened,
+                              restored=restored, after=after, moved=moved,
                               inherited_row_excluded=True, origin_rejections=True, attempts_per_change=2,
                               simulated_count_overflow="22003", empty=["top_zero", "offset_int_max"]),
                 "STREAM-96": dict(page_sizes=[1000, 1, 0], unpaged_overflow=1001,
