@@ -1,4 +1,4 @@
-<!-- posql-review: source-branch=g96/d-integration reviewed-commit=948cfef43998a68d1ae0230a3152df3355901c04 updated=2026-12-28T01:17:11Z -->
+<!-- posql-review: source-branch=g96/d-integration reviewed-commit=708978fb6a198d34ff10e6dd745d7d921db43ccd updated=2026-12-28T12:14:23Z -->
 # Review: `g96/d-integration`
 
 **Commit đã review:** `948cfef` · **So với:** `plan/g9.6` (`1d0960a`, nền kế hoạch đã chốt)
@@ -30,3 +30,17 @@ Từ worktree sạch tại `948cfef`: `cargo test --locked --workspace` → tấ
 ## Kết luận
 
 Không có vấn đề chặn. Phần D xây đúng hạ tầng đo lường và đối chiếu theo thiết kế ADR, tái dùng framework cũ nhất quán thay vì viết lại, và WALK-96/R42 có phép thử tính lại mốc độc lập — không chỉ khẳng định bằng lời. Ba điểm ở "Rủi ro" là ghi chú nhỏ, không chặn tiến độ.
+
+## Cập nhật 28-12-2026 · tới commit `708978f`
+
+Một commit code (`d21bbad`) và bàn giao tiếp theo (`docs/streams/d-integration.md` dẫn đúng `https://github.com/OrgGem/posql/blob/0d1c4fb8.../REVIEW.md`, khớp SHA `0d1c4fb8` — chính là commit review tôi đã push cho `g96/d-integration`). Hai trong ba góp ý được xử lý trực tiếp:
+
+1. **Góp ý 1 (f-string nối giá trị vào SQL trong `walk96.py::whole()`)**: dù tôi đánh giá rủi ro thực tế thấp, D vẫn siết chặt — thêm `require(values == fixed and ..., "unexpected walk prefix")` buộc `values` phải khớp **chính xác** một trong hai hằng số cố định (`recheck.CURSORS[0]` cho R42, `recheck.WALKS[code][0]` cho các mã khác) trước khi nối chuỗi, thay vì chỉ kiểm tra kiểu `int`. Thêm chú thích "Only closed fixture prefixes are allowed. No CLI strings reach EXECUTE."
+2. **Góp ý 3 (nối chuỗi `base + descriptor` trong `back96.py::snapshot` không có ranh giới rõ)**: thay bằng `json.dumps([base, descriptor], separators=(",", ":"))` trước khi băm — đóng đúng khe hở lý thuyết tôi nêu về khả năng hai cặp khác nhau nối thành cùng chuỗi.
+3. **Góp ý 2 (chưa thấy ca "dữ liệu đổi giữa hai lần đọc" trong các commit tôi đọc)**: bàn giao mới xác nhận đã có — "WALK đã đối chiếu thêm 18 lượt chèn/xóa giữa hai lần đọc" — nằm ở `tests/clients/orm/g96.py` như tôi đoán, không phải thiếu.
+
+`workload.rs` thêm `valid_page()` — một allow-list tường minh ánh xạ (mã, đối số, số đơn theo cỡ) hợp lệ, từ chối sớm một thao tác/đối số không nhận ra trước khi spawn worker lab — một lớp phòng thủ bổ sung không nằm trong các góp ý trước nhưng cùng tinh thần.
+
+Từ worktree sạch tại `708978f`: `cargo test --locked --workspace --all-features` khớp tổng toàn milestone; clippy/fmt sạch.
+
+Không có vấn đề chặn. Cả ba góp ý trước đã được xử lý hoặc xác nhận đã có sẵn.
