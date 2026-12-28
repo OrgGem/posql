@@ -79,40 +79,49 @@ impl BoundSelect<'_> {
         {
             return Err(UNSUPPORTED);
         }
-        // At most five edges. Keep ADR 0012 in sync with the independent
-        // proof in posql-postgres/src/catalog/paging.rs::verify_keys.
-        let mut covered: Vec<_> = order.iter().map(|key| key.field).collect();
-        for _ in 0..self.joins.len() {
-            let start = covered.len();
-            for (edge, _) in &self.joins {
-                // A LEFT equality fails on the null-extended row. The
-                // unmatched row is unique per left row, whose PK is still
-                // mandatory, even with several aliases of the same table.
-                if edge.kind != JoinKind::Inner {
-                    continue;
-                }
-                match (covered.contains(&edge.from), covered.contains(&edge.to)) {
-                    (true, false) => covered.push(edge.to),
-                    (false, true) => covered.push(edge.from),
-                    _ => (),
-                }
-            }
-            if start == covered.len() {
-                break;
-            }
-        }
-        for (i, table) in self.tables.iter().enumerate() {
-            if table.primary_key.is_empty()
-                || table
-                    .primary_key
-                    .iter()
-                    .any(|&id| !covered.contains(&(i as u8, id)))
-            {
-                return Err(UNSUPPORTED);
-            }
-        }
-        Ok(())
+        let edges: Vec<_> = self.joins.iter().map(|(edge, _)| *edge).collect();
+        cover_keys(&self.tables, &edges, order)
     }
+}
+
+pub(super) fn cover_keys(
+    tables: &[&posql_catalog::Table],
+    edges: &[posql_core::RelationJoin],
+    order: &[PageOrder],
+) -> Result<()> {
+    // At most five edges. Keep ADR 0012 in sync with the independent
+    // proof in posql-postgres/src/catalog/paging.rs::verify_keys.
+    let mut covered: Vec<_> = order.iter().map(|key| key.field).collect();
+    for _ in 0..edges.len() {
+        let start = covered.len();
+        for edge in edges {
+            // A LEFT equality fails on the null-extended row. The
+            // unmatched row is unique per left row, whose PK is still
+            // mandatory, even with several aliases of the same table.
+            if edge.kind != JoinKind::Inner {
+                continue;
+            }
+            match (covered.contains(&edge.from), covered.contains(&edge.to)) {
+                (true, false) => covered.push(edge.to),
+                (false, true) => covered.push(edge.from),
+                _ => (),
+            }
+        }
+        if start == covered.len() {
+            break;
+        }
+    }
+    for (i, table) in tables.iter().enumerate() {
+        if table.primary_key.is_empty()
+            || table
+                .primary_key
+                .iter()
+                .any(|&id| !covered.contains(&(i as u8, id)))
+        {
+            return Err(UNSUPPORTED);
+        }
+    }
+    Ok(())
 }
 
 fn count_comparison(having: &Having<'_>) -> bool {
