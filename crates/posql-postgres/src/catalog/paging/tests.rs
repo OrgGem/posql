@@ -85,6 +85,10 @@ fn inner_key_can_substitute_for_one_component_but_left_cannot() {
     reject(|s| s.outputs[0] = OutputOrigin::CountStar);
     reject(|s| s.page.as_mut().unwrap().bounds = PageBounds::Top { take: 0 });
     reject(|s| s.page.as_mut().unwrap().bounds = PageBounds::Top { take: 2 });
+    reject(|s| {
+        s.params.push(BindValue::Int(Some(105)));
+        s.page.as_mut().unwrap().bounds = PageBounds::Top { take: 2 };
+    });
     reject(|s| s.params[0] = BindValue::Int(None));
     reject(|s| s.params[0] = BindValue::Int(Some(1001)));
     let mut changed = p;

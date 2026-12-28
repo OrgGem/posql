@@ -20,7 +20,10 @@ fn mapped(output: &OutputOrigin) -> Option<Field> {
 
 /// Called after checking the relation / scope topology and parameter budget.
 pub(super) fn valid_shape(page: &PageSpec, spec: &CatalogPlan) -> bool {
+    // TOP precedes every other bind in all supported root SELECTs.
+    // OFFSET/FETCH may instead reuse a name already bound in a predicate.
     if !page.valid_shape(&spec.params)
+        || matches!(page.bounds, PageBounds::Top { take } if take != 1)
         || !spec.params.iter().all(|p| matches!(p, BindValue::Int(_)))
         || !page
             .order
