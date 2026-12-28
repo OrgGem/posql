@@ -57,7 +57,7 @@ def invalid(source):
         ("missing_pk", "primary_key = [501, 502]", "primary_key = []", "Invalid catalog"),
         ("wrong_fk", "from = [70, 702]", "from = [70, 703]", "Catalog verification failed"),
         ("wrong_role", '"posql_reader"', '"reader_not_mapped"', "Catalog verification failed"),
-        ("format_7", "format = 6", "format = 7", "Invalid catalog"),
+        ("format_8", "format = 6", "format = 8", "Invalid catalog"),
     ]:
         require(source.count(old) == 1, "cannot apply " + name)
         yield name, source.replace(old, new), phase
