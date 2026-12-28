@@ -1,5 +1,7 @@
 # Bảng điều phối PoSQL
 
+**28-12-2026 · [G9.6 đang review](#đồng-bộ-review-g96).** Đã đẩy bốn nhánh triển khai và [bản ghép phục hồi](https://github.com/OrgGem/posql/commit/596c0c8e30535b3326eb851c9648482ea93c4ae0). Đối chiếu từ `plan/g9.6@1d0960a`. [Bàn giao từng luồng](#bàn-giao-g96). Chưa nghiệm thu chức năng hoặc hiệu năng.
+
 **27-12-2026 · [G9.5 đã push](#đồng-bộ-review-g95) và [kế hoạch G9.6](g9.6.md).** Năm SHA trên GitHub khớp A/B/C/D và bản ghép `0d711ea`. [Tiền kiểm](g9.6/acceptance.md#tiền-kiểm-trên-nền-g95) đã tái hiện 32 lệnh EF, kết quả PG và 31 trang bổ sung. Chưa có code v6, kết quả TDS hoặc tải G9.6. [Sổ nhánh](#đồng-bộ-review-g96).
 
 **27-12-2026 · [G9.5 trong lab](g9.5/results.md).** Bản ghép Rust `7aa2d04` đạt 102 tổ hợp, 420 biến thể, 16 lần CTE, 53 bước hồi quy và hai image × năm format. [BENCH-95](g9.5/comparisons.md) đã chạy 1.489 lượt. Tại S6 có 44/61 ô ổn định, 17 ô A/A nhiễu nên chưa nghiệm thu. [Bàn giao từng luồng](#bàn-giao-g95). Hoãn 207 đường. Staging mở 0/11.
@@ -55,22 +57,22 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G9.3 · Kiểu và biểu thức | [Kế hoạch bốn luồng](g9.3.md) | [Đã kiểm 42 tổ hợp, 180 biến thể](g9.3/results.md) qua ba client. Chỉ đọc trong lab |
 | G9.4 · Nhiều nguồn, nhóm và tập hợp | [Bốn luồng](g9.4.md) | [Đạt 78/78 và 324/324](g9.4/results.md) · [Đo hiệu năng riêng](g9.4/results.md#bench-94) |
 | G9.5 · Truy vấn lồng và CTE | [Bốn luồng Rust](g9.5.md) | [Đã kiểm TDS 420/420 và 16/16](g9.5/results.md) · [Cách kiểm ngoại tuyến](g9.5/runbook.md) |
-| G9.6 · Phân trang nhiều bảng | [Kế hoạch, chưa triển khai](g9.6.md) | [Đích 516 + 16](g9.6/acceptance.md), [lịch BENCH-96](g9.6/performance.md), hoãn 207 đường và staging mở 0/11 |
+| G9.6 · Phân trang nhiều bảng | [Bản ghép để review](#đồng-bộ-review-g96) | [Đích 516 + 16](g9.6/acceptance.md), [lịch BENCH-96](g9.6/performance.md), hoãn 207 đường và staging mở 0/11 |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Đồng bộ review G9.6
 
-[Giới hạn kế hoạch](g9.6.md#giới-hạn-kế-hoạch-và-review) · [Quy trình chỉ đọc](branch-review.md). Nền [`g95/integration@0d711ea712d346c0d7938a35cc01c695c5eaac91`](https://github.com/OrgGem/posql/commit/0d711ea712d346c0d7938a35cc01c695c5eaac91). `plan/g9.6` đang ở local. Chưa push kế hoạch, chưa tạo năm nhánh code và chưa có review G9.6. D kiểm cả sáu cặp G9.5 khi nhận việc. Chốt SHA kế hoạch sau khi xử lý phản hồi liên quan.
+[Giới hạn kế hoạch](g9.6.md#giới-hạn-kế-hoạch-và-review) · [Quy trình chỉ đọc](branch-review.md). Nền [`g95/integration@0d711ea712d346c0d7938a35cc01c695c5eaac91`](https://github.com/OrgGem/posql/commit/0d711ea712d346c0d7938a35cc01c695c5eaac91). Đã push [kế hoạch](https://github.com/OrgGem/posql/tree/plan/g9.6) tại `1d0960a`. [Báo cáo `d1343dd`](https://github.com/OrgGem/posql/blob/d1343ddfa544ddf52cc9d99deff4a440c08aef57/REVIEW.md) khớp SHA kế hoạch. B bổ sung [test phân luồng DISTINCT, CTE và EXISTS](../crates/posql-compiler/src/catalog/paging_tests/dispatch.rs). C kiểm lại cấu trúc EXISTS lồng. D bổ sung [ca đổi ID và thử sau lỗi](../tests/clients/orm/map96.py) cùng [bốn RPC bọc DISTINCT](../tests/clients/orm/walk96.py). Khi bàn giao chưa thấy báo cáo riêng cho năm nhánh code G9.6. Đối chiếu lại cả SHA nguồn và SHA review trước khi nghiệm thu.
 
 | Chủ trì | Nguồn | Review chỉ đọc | Nền và phụ thuộc |
 |---|---|---|---|
 | D cùng A/B/C | `plan/g9.6` | `review/plan/g9.6` | `0d711ea`, ADR, dữ liệu, ca kiểm và lịch |
-| A | `g96/a-tds` | `review/g96/a-tds` | Kế hoạch chốt + core D + format B, RPC và vòng đời |
-| B | `g96/b-compiler` | `review/g96/b-compiler` | Kế hoạch chốt + core D, catalog và thứ tự |
-| C | `g96/c-postgres` | `review/g96/c-postgres` | Kế hoạch chốt + core D + format B, kiểm khóa và thực thi |
-| D | `g96/d-integration` | `review/g96/d-integration` | Kế hoạch chốt, core, ứng dụng thử và CLI |
-| D | `g96/integration` | `review/g96/integration` | Cùng SHA kế hoạch chốt. Ghép từng bước theo SHA phụ thuộc thực |
+| A | [`g96/a-tds`](https://github.com/OrgGem/posql/tree/g96/a-tds) | `review/g96/a-tds` | `dbffbc6d` · Kế hoạch chốt + core D + format B, RPC và vòng đời |
+| B | [`g96/b-compiler`](https://github.com/OrgGem/posql/tree/g96/b-compiler) | `review/g96/b-compiler` | `82e2762d` · Kế hoạch chốt + core D, catalog và thứ tự |
+| C | [`g96/c-postgres`](https://github.com/OrgGem/posql/tree/g96/c-postgres) | `review/g96/c-postgres` | `f3aee9e1` · Kế hoạch chốt + core D + format B, kiểm khóa và thực thi |
+| D | [`g96/d-integration`](https://github.com/OrgGem/posql/tree/g96/d-integration) | `review/g96/d-integration` | `948cfef4` · Kế hoạch chốt, core, ứng dụng thử và CLI |
+| D | [`g96/integration`](https://github.com/OrgGem/posql/tree/g96/integration) | `review/g96/integration` | `596c0c8e` · Mốc kiểm mã sau khi ghép A, B, C, D |
 
 ## Bàn giao G9.6
 
@@ -83,11 +85,13 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | [C96](streams/c-postgres.md#bàn-giao-g96) | Đối chiếu PG và lập ca thay đổi quyền | Kiểm độc lập nguồn, cột, cache, kế hoạch và dọn |
 | [D96](streams/d-integration.md#bàn-giao-g96) | Khóa 32 ca, 12 dạng EF, 33 phép tham chiếu theo cỡ | Giao core trước, ghép 516 + 16, hồi quy, image và đo riêng |
 
-**Quyết định hiện tại.** Chưa chốt tương thích G9, không suy ra tỷ lệ thay thế SQL Server. BENCH-95 còn 17 ô nhiễu. BENCH-96 đang lập kế hoạch. PERF-08 và 207 đường tiếp tục hoãn. Staging mở 0/11.
+**Kiểm lại trên mã phục hồi.** Sau khi Cloud kết nối lại, Git cục bộ thiếu các đối tượng của `150bd79` và GitHub không có SHA này. Nhóm dựng lại mã từ kế hoạch, nội dung tệp và các thay đổi còn lưu trong phiên. Các commit mới có SHA riêng, chưa thể xác nhận bản sao trùng từng byte. Trên bản ghép `596c0c8e`, Rust với mọi feature đạt 324 test, 13 test được đánh dấu bỏ qua. Fmt, Clippy với cảnh báo là lỗi và build Release của client .NET đều đạt. Việc đối chiếu ngoại tuyến lệnh LINQ chưa kiểm đường TDS.
+
+**Còn phải kiểm.** Chạy lại [LAB-96](g9.6/acceptance.md#lab-96-và-bàn-giao) trên cùng ứng viên và tạo hồ sơ [BENCH-96](g9.6/performance.md) mới từ các mốc chức năng đã xác minh. Không nối số đo cũ. BENCH-95 còn 17 ô nhiễu. Chưa chốt tương thích G9 hoặc tỷ lệ thay thế SQL Server. PERF-08 và 207 đường tiếp tục hoãn. Staging mở 0/11.
 
 ## Đồng bộ review G9.5
 
-[Giới hạn kế hoạch](g9.5.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g94/integration@d35a2e1bc1f74f4ac5e5a527595983339562c518`. Đã kiểm 12 cặp nguồn và báo cáo G9.4–G9.5. Đã đẩy `plan/g9.5@7ad398f6c5d7ca17002fb31611923258a8e39000` lên GitHub và đẩy đủ năm nhánh triển khai cùng gốc lên GitHub. Báo cáo [`review/plan/g9.5@d7d9263`](https://github.com/OrgGem/posql/blob/d7d9263b1ab8037b86ddac8324dda3ff022c714c/REVIEW.md) khớp nhánh và SHA kế hoạch. Chưa thấy báo cáo cho năm nhánh code tại lần đối chiếu sau push. Kiểm lại trước khi chốt G9.6.
+[Giới hạn kế hoạch](g9.5.md#giới-hạn-kế-hoạch-và-review) · [Quy trình](branch-review.md). Nền `g94/integration@d35a2e1bc1f74f4ac5e5a527595983339562c518`. Đã kiểm 12 cặp nguồn và báo cáo G9.4–G9.5. Đã đẩy `plan/g9.5@7ad398f6c5d7ca17002fb31611923258a8e39000` lên GitHub và đẩy đủ năm nhánh triển khai cùng gốc lên GitHub. Báo cáo [`review/plan/g9.5@d7d9263`](https://github.com/OrgGem/posql/blob/d7d9263b1ab8037b86ddac8324dda3ff022c714c/REVIEW.md) khớp nhánh và SHA kế hoạch. Đã đối chiếu báo cáo A `97ee7e0`, B `e4f7545`, C `63dd520`, D `4d99754` và bản ghép `7731bc3` với đúng năm SHA nguồn G9.5 trong bảng dưới.
 
 **Xử lý review kế hoạch.** Reviewer xác nhận parser nhận 10 câu và format 4 từ chối cả 10. Đã kiểm tra rủi ro chọn nhầm kế hoạch. `valid_plan` kiểm phiên bản, đồ thị và loại trừ `join` lẫn `relation` khi có `scoped`. Sau khi khóa nguồn, adapter chỉ chấp nhận đúng một trong hai mô hình có occurrence. C bổ sung [kiểm tra tổ hợp và nguồn gốc cột](../crates/posql-postgres/src/catalog/scoped/tests.rs) tại `0548f77`. D giữ từng mốc S0–S6 và báo cáo số lượt đo thực tế. Ước tính 25 ngày trong kế hoạch dùng để phân việc, không quyết định nghiệm thu.
 
