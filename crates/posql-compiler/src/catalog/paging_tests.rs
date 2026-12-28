@@ -1,4 +1,5 @@
 //! Frozen SQL Server provider commands and independent negative cases.
+mod dispatch;
 mod limits;
 mod mapping;
 use super::*;
