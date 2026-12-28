@@ -119,3 +119,128 @@ fn bounded_read_case_budget_and_kind_checks() {
         assert_eq!(compile_catalog(&lab, &sql, &[]).is_ok(), n == 20);
     }
 }
+
+fn prefix_bind(units: u16, value: Option<&str>) -> BindValue {
+    BindValue::NVarChar {
+        units,
+        value: value.map(str::to_owned),
+    }
+}
+
+#[test]
+fn prefix_policy_preserves_whitespace_and_unicode_and_decodes_once_per_request() {
+    let catalog = CatalogSnapshot::parse(V7).unwrap();
+    let old = CatalogSnapshot::parse(V6).unwrap();
+    let disabled = CatalogSnapshot::parse(&V7.replace(r#", prefix = "ordinal""#, "")).unwrap();
+    let sql = r"SELECT Id,Name FROM dbo.Customers WHERE Name LIKE @p ESCAPE N'\' OR Name LIKE @p ESCAPE N'\' ORDER BY Id";
+    for (pat, prefix) in [
+        ("%", ""),
+        ("Huế %", "Huế "),
+        ("Hue\u{302}\u{301}%", "Hue\u{302}\u{301}"),
+        (r"\%\_\[\\%", r"%_[\"),
+        ("😀%", "😀"),
+        ("' OR 1=1%", "' OR 1=1"),
+    ] {
+        let args = [("@p".to_owned(), prefix_bind(50, Some(pat)))];
+        let plan = compile_catalog_typed(&catalog, sql, &args).unwrap();
+        assert_eq!(plan.sql.matches("pg_catalog.starts_with(").count(), 2);
+        assert!(!plan.sql.contains(pat));
+        assert_eq!(
+            plan.catalog.unwrap().params,
+            [prefix_bind(50, Some(prefix))]
+        );
+        for db in [&old, &disabled] {
+            assert!(compile_catalog_typed(db, sql, &args).is_err());
+        }
+    }
+    let valid = format!("{}a%", "😀".repeat(24));
+    let invalid = format!("{}%", "😀".repeat(25));
+    assert!(
+        compile_catalog_typed(
+            &catalog,
+            sql,
+            &[("@p".into(), prefix_bind(50, Some(&valid)))]
+        )
+        .is_ok()
+    );
+    for pat in [
+        "", "abc", "_abc%", "A%B%", "[a]%", "%%", r"\%", r"abc\", r"\a%", &invalid,
+    ] {
+        assert!(
+            compile_catalog_typed(&catalog, sql, &[("@p".into(), prefix_bind(50, Some(pat)))])
+                .is_err(),
+            "{pat}"
+        );
+    }
+    for bind in [
+        prefix_bind(50, None),
+        prefix_bind(51, Some("a%")),
+        BindValue::Int(Some(1)),
+    ] {
+        assert!(compile_catalog_typed(&catalog, sql, &[("@p".into(), bind)]).is_err());
+    }
+    for bad in [
+        sql.replace(r" ESCAPE N'\'", ""),
+        sql.replace(r"N'\'", "N'/'"),
+        sql.replace("LIKE", "NOT LIKE"),
+        sql.replace("OR Name LIKE", "OR Name ="),
+        sql.replace("OR Name LIKE @p ESCAPE N'\\'", "AND Name = @p"),
+        sql.replace("LIKE @p", "LIKE 'abc%'"),
+    ] {
+        assert!(
+            compile_catalog_typed(
+                &catalog,
+                &bad,
+                &[("@p".into(), prefix_bind(50, Some("a%")))]
+            )
+            .is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn typed_join_pages_keep_hidden_dependencies_and_all_keys() {
+    use posql_core::{PageDomain, Value};
+    let catalog = CatalogSnapshot::parse(V7).unwrap();
+    let sql = r"SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON o.CustomerId=c.Id WHERE c.Name IS NOT NULL AND c.Name LIKE @p ESCAPE N'\' ORDER BY c.Id,o.Id OFFSET @k ROWS FETCH NEXT @k ROWS ONLY";
+    let args = [
+        ("@k".into(), BindValue::Int(Some(2))),
+        ("@p".into(), prefix_bind(50, Some(r"\%%"))),
+    ];
+    let plan = compile_catalog_typed(&catalog, sql, &args).unwrap();
+    assert!(plan.sql.ends_with("ASC NULLS FIRST LIMIT $2 OFFSET $2"));
+    let spec = plan.catalog.unwrap();
+    assert!(spec.dependencies.contains(&(0, 102)));
+    assert!(spec.read.unwrap().order.is_empty());
+    assert_eq!(spec.page.unwrap().domain, PageDomain::Join);
+    assert_eq!(
+        spec.params,
+        [prefix_bind(50, Some("%")), BindValue::Int(Some(2))]
+    );
+    for bad in [
+        sql.replace("c.Id,o.Id", "c.Id"),
+        sql.replace("c.Id,o.Id", "o.Id"),
+        sql.replace("LEFT", "FULL"),
+        sql.replace("c.Id,o.Id", "c.Id,c.Name,o.Id"),
+    ] {
+        assert!(compile_catalog_typed(&catalog, &bad, &args).is_err());
+    }
+    let sql = "SELECT l.OrderId,l.LineNo,l.ProductId FROM dbo.OrderLines l JOIN dbo.Products p ON p.Id=l.ProductId WHERE p.Price>=@price ORDER BY l.OrderId,l.LineNo,p.Id OFFSET 0 ROWS FETCH NEXT 9 ROWS ONLY";
+    for scale in [2, 3] {
+        let price = BindValue::new(
+            Kind::Decimal {
+                precision: 12,
+                scale,
+            },
+            Value::Decimal(10),
+        )
+        .unwrap();
+        let result = compile_catalog_typed(&catalog, sql, &[("@price".into(), price)]);
+        assert_eq!(result.is_ok(), scale == 2);
+        if let Ok(plan) = result {
+            assert!(plan.sql.contains("$1::numeric(12,2)"));
+            assert!(plan.catalog.unwrap().dependencies.contains(&(1, 306)));
+        }
+    }
+}

@@ -48,16 +48,16 @@ impl Resolver<'_, '_, '_, '_> {
             .ok_or(UNSUPPORTED)
     }
 
-    pub(super) fn condition(&mut self, expr: &Expr, depth: usize) -> Result<ReadId> {
+    pub(super) fn condition(&mut self, expr: &Expr, depth: usize, filter: bool) -> Result<ReadId> {
         self.binds.budget.charge(depth)?;
         let next = depth + 1;
         let (term, nullable) = match expr {
-            Expr::Nested(arg) => return self.condition(arg, next),
+            Expr::Nested(arg) => return self.condition(arg, next, filter),
             Expr::UnaryOp {
                 op: UnaryOperator::Not,
                 expr,
             } => {
-                let child = self.condition(expr, next)?;
+                let child = self.condition(expr, next, filter)?;
                 (ReadOp::Not(child), self.node(child).nullable)
             }
             Expr::BinaryOp {
@@ -65,8 +65,8 @@ impl Resolver<'_, '_, '_, '_> {
                 op: op @ (Op::And | Op::Or),
                 right,
             } => {
-                let a = self.condition(left, next)?;
-                let b = self.condition(right, next)?;
+                let a = self.condition(left, next, filter)?;
+                let b = self.condition(right, next, filter)?;
                 let node = if matches!(op, Op::And) {
                     ReadOp::And(a, b)
                 } else {
@@ -101,6 +101,15 @@ impl Resolver<'_, '_, '_, '_> {
                     },
                     false,
                 )
+            }
+            Expr::Like {
+                negated: false,
+                any: false,
+                expr,
+                pattern,
+                escape_char: Some(escape),
+            } if filter => {
+                return self.prefix(expr, pattern, escape, next);
             }
             Expr::In {
                 expr,
@@ -176,7 +185,7 @@ impl Resolver<'_, '_, '_, '_> {
         let mut arms = Vec::with_capacity(conditions.len());
         let mut nullable = false;
         for arm in conditions {
-            let test = self.condition(&arm.condition, 2)?;
+            let test = self.condition(&arm.condition, 2, false)?;
             let value = self.integer(&arm.result, 2)?;
             nullable |= self.node(value).nullable;
             arms.push((test, value));
