@@ -213,7 +213,7 @@ impl<'a> Check<'a> {
         Ok(col.nullable || self.rel.null_extended(f.0))
     }
 
-    fn predicate(&mut self, id: Id, where_clause: bool) -> Result<bool> {
+    fn predicate(&mut self, id: Id, where_clause: bool, under_not: bool) -> Result<bool> {
         let node = self.node(id)?;
         let nullable = match &node.op {
             Op::Compare(op, a, b) => {
@@ -247,10 +247,13 @@ impl<'a> Check<'a> {
             }
             Op::And(a, b) | Op::Or(a, b) => {
                 // Visit both sides even when the first operand permits NULL.
-                self.predicate(*a, where_clause)? | self.predicate(*b, where_clause)?
+                self.predicate(*a, where_clause, under_not)?
+                    | self.predicate(*b, where_clause, under_not)?
             }
-            Op::Not(a) => self.predicate(*a, where_clause)?,
+            Op::Not(a) => self.predicate(*a, where_clause, true)?,
             Op::In(a, list) => {
+                // Expansion beyond the v6 budget only applies to positive IN.
+                ensure(!under_not || list.len() <= 16)?;
                 ensure(matches!(self.node(*a)?.op, Op::Field(_)))?;
                 let (kind, mut null) = self.term(*a)?;
                 ensure(kind == Kind::Int)?;
@@ -327,7 +330,7 @@ impl<'a> Check<'a> {
             Op::Case { arms, otherwise } if !self.rel.grouped => {
                 let mut null = false;
                 for &(when, then) in arms {
-                    self.predicate(when, false)?;
+                    self.predicate(when, false, false)?;
                     null |= self.case_value(then)?;
                 }
                 null |= self.case_value(*otherwise)?;
@@ -480,7 +483,7 @@ pub(super) fn verify(
         ensure(count == origins.len() && proof.order.is_empty() && spec.page.is_none())?;
     }
     if let Some(id) = proof.filter {
-        check.predicate(id, true)?;
+        check.predicate(id, true, false)?;
     }
     if let Some(id) = proof.having {
         check.having(id)?;

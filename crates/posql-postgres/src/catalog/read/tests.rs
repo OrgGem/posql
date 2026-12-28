@@ -124,6 +124,16 @@ fn case_checks_arm_sources_nullability_and_projection_inputs() {
     let p = plan(&sql, &[]);
     rejected(&p, |s| s.dependencies.retain(|&f| f != (0, 103)));
     rejected(&p, |s| {
+        let proof = s.read.as_mut().unwrap();
+        let inner = proof.filter.unwrap();
+        proof.filter = Some(proof.nodes.len());
+        proof.nodes.push(ReadNode {
+            op: Op::Not(inner),
+            kind: Kind::Bit,
+            nullable: false,
+        });
+    });
+    rejected(&p, |s| {
         let Op::In(_, args) = &mut s.read.as_mut().unwrap().nodes.last_mut().unwrap().op else {
             panic!()
         };
