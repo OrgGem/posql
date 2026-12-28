@@ -70,6 +70,29 @@ pub struct Step {
     pub calibration: bool,
 }
 
+// Reject a changed operation or parameter layout before spawning a lab worker.
+// The page anchor falls beyond the 100 orders without lines in M and L.
+fn valid_page(code: &str, args: &[i32], orders: usize) -> bool {
+    let anchor = match orders {
+        1_000 => 800,
+        10_000 => 8_000,
+        100_000 => 80_000,
+        _ => return false,
+    };
+    match (code, args) {
+        ("R16v5" | "R16v6", [9]) => true,
+        ("R35", [1000, 100]) => true,
+        ("R36", [9, 0, 100]) => true,
+        ("R37" | "R40", [0, 100]) => true,
+        ("R38", [500, 100]) => true,
+        ("R39", [1, 0, 8]) => true,
+        ("R41", [1000, 0, 100]) => true,
+        ("R42", [id, 2, 100]) => *id == anchor,
+        ("O42", [skip, 100]) => *skip == 2 * (anchor - if anchor > 900 { 100 } else { 0 }),
+        _ => false,
+    }
+}
+
 pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
     let cfg: Config = toml::from_str(spec(profile))?;
     let paging = profile.starts_with("g96:");
@@ -92,7 +115,7 @@ pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
                 for bucket in 0..=if scoped { stage.min(4) } else { 0 } {
                     let mut first = true;
                     for code in codes {
-                        let case = &cfg.cases[code];
+                        let case = cfg.cases.get(code).ok_or("unknown case")?;
                         if case.format != format
                             || case.stage > stage
                             || (scoped && case.stage != bucket)
@@ -107,6 +130,11 @@ pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
                             }
                             _ => return Err("invalid case arguments".into()),
                         };
+                        if let Some(values) = args
+                            && (case.n.is_some() || !valid_page(code, values, cfg.orders[&p.scale]))
+                        {
+                            return Err("unexpected paging operation or argument layout".into());
+                        }
                         if first {
                             group += 1;
                         }
@@ -170,6 +198,21 @@ pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reject_unlisted_page_bindings() {
+        for (code, args) in [
+            ("R42", &[800, 2][..]),
+            ("O42", &[1600, 100]),
+            ("O42", &[15800, 0]),
+            ("R35", &[1000, 1001]),
+            ("R39", &[-1, 0, 8]),
+            ("R99", &[0, 100]),
+        ] {
+            assert!(!valid_page(code, args, 10_000));
+        }
+        assert!(!valid_page("R42", &[800, 2, 100], 2_000));
+    }
+
     #[test]
     fn paging_schedule_and_anchors() {
         assert_eq!(SPEC96, include_str!("../../../docs/g9.6/bench.toml"));

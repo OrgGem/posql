@@ -12,8 +12,10 @@ from check_scales import SCALES, arguments, expected, execute
 
 
 def whole(cid, code, values):
+    # Only closed fixture prefixes are allowed. No CLI strings reach EXECUTE.
+    fixed = recheck.CURSORS[0] if code == "R42" else recheck.WALKS[code][0]
+    require(values == fixed and all(type(n) is int for n in values), "unexpected walk prefix")
     query = recheck.READS[code][2]
-    require(all(type(n) is int for n in values), "integer reference values")
     types = "(" + ",".join("int" for _ in values) + ")" if values else ""
     binds = "(" + ",".join(map(str, values)) + ")" if values else ""
     raw = admin(cid, f"""
@@ -95,7 +97,8 @@ def run(args):
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   sha256=hashes(dict(binary=args.binary, gateway_catalog=g96.CATALOG, client=g96.CLIENT,
                                       tedious=g96.TEDIOUS, harness=Path(__file__))))
-    for name, scale in {"walk": None, **SCALES}.items():
+    scales = SCALES if args.seek_only else {"walk": None, **SCALES}
+    for name, scale in scales.items():
         with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
             folder = Path(tmp)
             pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
@@ -110,6 +113,9 @@ def run(args):
                 service.get("/ready")
             g4.connections(cid, 0)
     save(args.out, report)
+    if args.seek_only:
+        print("PASS SEEK-96 18 seek/offset")
+        return
     print("PASS WALK-96 93 fixed, 4 wrapped, 18 changing, 18 seek/offset")
 
 
@@ -117,4 +123,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--binary", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--seek-only", action="store_true", help="S1 checks without S2–S4 operations")
     run(p.parse_args())
