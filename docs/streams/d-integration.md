@@ -26,15 +26,23 @@
 | D94.1–D94.5 | [Đã ghép S6](../g9.4/results.md) | Gốc `d29c78c`, chương trình đo Rust và ba client | [Core, ứng dụng, bộ đo Rust và quyết định ghép](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | D95.1–D95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Core, ứng dụng và bản ghép](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | D96.1–D96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
-| D97.1–D97.5 | [Kế hoạch](../g9.7.md#công-việc-theo-luồng) | [ADR 0013](../decisions/0013-g97.md) và [fixture](../g9.7/cases.json) | Hợp đồng core, ma trận ứng dụng và bốn quy trình | BASE-97, APP-97, FLOW-97, REG-97 |
+| D97.1–D97.5 | [Ghép tại `226528c`](#bàn-giao-g97) | [ADR 0013](../decisions/0013-g97.md) và [fixture](../g9.7/cases.json) | Hợp đồng core, ma trận ứng dụng và bốn quy trình | BASE-97, APP-97, FLOW-97, REG-97 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.7
 
-**Chưa triển khai.** Dự kiến `g97/d-integration` từ SHA kế hoạch do D ghi tại [sổ nhánh](../status.md#đồng-bộ-review-g97). [CHG-014](../coordination.md#chg-014) · [Điều kiện đạt](../g9.7/acceptance.md).
+**`g97/d-integration` từ [`5c7e8be`](https://github.com/OrgGem/posql/commit/5c7e8befebb7f5c84fac0aeda1c601156a644f39).** [CHG-014](../coordination.md#chg-014) · [Mục tiêu](../g9.7/acceptance.md) · [Bản ghép](../status.md#bàn-giao-g97) · [Lệnh chạy](../g9.7/runbook.md).
 
-Chốt SHA kế hoạch, phát hành commit core độc lập để ba luồng cùng nhận. Ghim đối chứng Dapper và Tedious riêng. Kiểm mỗi ca, 51 bước ứng dụng và 27 liên kết sau khi ghép. Quản lý g97/integration riêng, chạy hồi quy và công bố sai lệch theo client. Ghi SHA phụ thuộc, lệnh kiểm, kết quả và vấn đề còn mở trên nhánh nguồn. Theo dõi `review/g97/d-integration` ở chế độ chỉ đọc.
+| Việc | Thực hiện và đầu ra |
+|---|---|
+| D97.1 | `b66ad4a` giao `ReadProof` và miền trang cho A/B/C. B bổ sung `ReadOp::Literal` ở `ffeaa4d`. Đối chứng G9.6 Release `b33ee2c` qua 18/48 ca mới của EF, 23/48 Dapper, 23/48 Tedious. Giữ nguyên 516 lần đọc và 16 CTE |
+| D97.2 | `b9623a8`, `7a2e815`. Gọi LINQ thật, lấy lệnh EF qua interceptor, dùng SQL riêng trên Dapper và Tedious. `d82cc2a` ghim lệnh hai client này, `9744059` kiểm ánh xạ record và scalar bằng Dapper `GetRowParser<T>` |
+| D97.3 | `c6eb713`, `be3d3b0`. Kiểm kiểu, nhãn, thứ tự và tập rỗng. Ghi bước lỗi và bước bị chặn vào tệp riêng, tiếp tục quy trình độc lập. Bảy unit test kiểm cả trường hợp sửa SQL, thiếu bước và đổi ô nguồn |
+| D97.4 | `562846a`, `be3d3b0`. Kiểm catalog đổi tên và ID, dữ liệu phụ, thứ tự bind và cờ NULL của CASE. 12 quy trình, 51 bước, 27 liên kết, 8 lần chạy lại COUNT có điều kiện và 16 ca trên mapping thứ hai. Tất cả tách khỏi 660 lần đọc |
+| D97.5 | Tại `g97/integration@226528c`, A `f92fdbb`, B `ffeaa4d`, C `58e49ca`, D `be3d3b0`. Kiểm lại đủ 660 + 16 trên bảy bảng, cùng 58 lệnh biên và 30 điểm kiểm PG. D giữ hồ sơ hồi quy và công cụ kiểm ngoại tuyến trên nhánh ghép |
+
+**Khi tiếp tục.** Mở [sổ review](../status.md#đồng-bộ-review-g97), kiểm đúng nguồn và SHA. Dùng bản ghép để thử lab, vì D chỉ sở hữu core và client. Ứng dụng thật, đối chứng SQL Server, PERF-08 và staging chưa nghiệm thu. Không suy mức tương thích chung từ số ca lab. Công cụ thử Tedious dùng số JavaScript cho Decimal, có kiểm khứ hồi hai chữ số lẻ và số cent thực trên TDS cho R52. Chưa bảo đảm độ chính xác với mọi decimal.
 
 ## Bàn giao G9.6
 
