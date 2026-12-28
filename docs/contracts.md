@@ -6,7 +6,7 @@
 
 ## v0.13 · CHG-013
 
-**Dự thảo [G9.6](g9.6.md)** · [ADR 0012](decisions/0012-g96.md) · [Điều phối](coordination.md#chg-013). Chỉ áp dụng khi triển khai catalog format 6. Giữ [v0.12](#v012--chg-012) cho format 5.
+**[Đã kiểm G9.6 trong lab](g9.6/results.md)** · [ADR 0012](decisions/0012-g96.md) · [Điều phối](coordination.md#chg-013). Chỉ áp dụng khi triển khai catalog format 6. Giữ [v0.12](#v012--chg-012) cho format 5.
 
 - A → B giao bind int theo tên, gồm cả NULL để kiểm lỗi. B kiểm từng vai trò của slot, không suy tên khác dựa vào giá trị. `@p` có thể cùng lúc là OFFSET và FETCH. Lỗi biên trả 50001 trước PG.
 - D → B/C giao `CatalogPlan.page: Option<PageSpec>` chứa miền truy vấn, cặp cột theo occurrence, chiều sắp xếp, chỉ số slot TOP hoặc OFFSET/FETCH và thông tin khóa nhóm. Không chứa AST hay fragment T-SQL. Xem [bất biến](decisions/0012-g96.md#hợp-đồng-dữ-liệu-giữa-d-b-và-c).

@@ -1,0 +1,26 @@
+[
+  {
+    "revision": "565a08f089acb9862f505ee34372591e6e438c64",
+    "raw": "tree 5fe76ff8040b6dadb5f30940416cec9d2899823c\nparent d21bbad0d8c65b9edfe57679f06f0abd8f73fbd7\nparent 42cf7e17790798bc3a8ce6a389ecae669596392d\nauthor Codex <codex@openai.com> 1798423888 +0000\ncommitter Codex <codex@openai.com> 1798423888 +0000\n\nS0: pair format 6 without paging with the G9.6 clients, oracle and schedule\n"
+  },
+  {
+    "revision": "ddd94c6c8b650bcb5173a0342f5601131f316b8a",
+    "raw": "tree 1295048f679074f6d8e869f5023d5d3fbce1f69c\nparent 565a08f089acb9862f505ee34372591e6e438c64\nparent f18e2bbcf8119540470256780fc43d8ffe4e8d72\nauthor Codex <codex@openai.com> 1798424760 +0000\ncommitter Codex <codex@openai.com> 1798424760 +0000\n\nS1: add PG root page validation and TOP slot check\n"
+  },
+  {
+    "revision": "1618d9c8d7685a043949469da7a0b653be17c9e4",
+    "raw": "tree 9a4efdb6480af16495d6b38862486ed3339851e6\nparent ddd94c6c8b650bcb5173a0342f5601131f316b8a\nparent fb1119a4cf079c185702bf646d04021a5a575309\nauthor Codex <codex@openai.com> 1798424760 +0000\ncommitter Codex <codex@openai.com> 1798424760 +0000\n\nS1: combine compiler stage with the verified previous gateway\n"
+  },
+  {
+    "revision": "20ae57176261ee25ca0df8d1e88aa79a3e6a93f4",
+    "raw": "tree b2776df058ecc6e42959ae5ebb7adf3655f93a39\nparent 1618d9c8d7685a043949469da7a0b653be17c9e4\nparent 380cb755d447a0c6ef99a3e8f49b34c3152e8183\nauthor Codex <codex@openai.com> 1798424991 +0000\ncommitter Codex <codex@openai.com> 1798424991 +0000\n\nS2: combine compiler stage with the verified previous gateway\n"
+  },
+  {
+    "revision": "90880c93d89684ca8e734d0eea395aaaec46e6f8",
+    "raw": "tree d7c6f919d0536efdee19f47746944a3eb27ddd8d\nparent 20ae57176261ee25ca0df8d1e88aa79a3e6a93f4\nparent cc33c199e81971cb8bc2ab1a6d0609e179540c1d\nauthor Codex <codex@openai.com> 1798425184 +0000\ncommitter Codex <codex@openai.com> 1798425184 +0000\n\nS3: combine compiler stage with the verified previous gateway\n"
+  },
+  {
+    "revision": "1a07119365b620dd6ad763fdc4e3fd8af23b2c0c",
+    "raw": "tree d754c06904d6bd3a190d9bae8280f266192da6d1\nparent 90880c93d89684ca8e734d0eea395aaaec46e6f8\nparent 3710ec4a20ab7367adf964b6aee9b725a354face\nauthor Codex <codex@openai.com> 1798425401 +0000\ncommitter Codex <codex@openai.com> 1798425401 +0000\n\nS4: combine compiler stage with the verified previous gateway\n"
+  }
+]

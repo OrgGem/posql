@@ -1,0 +1,918 @@
+{
+  "revision": "b33ee2cbcd3522b16ab60392056aafdc135633d8",
+  "format": 4,
+  "build_feature": "posql-server/catalog-lab",
+  "sha256": {
+    "gateway": "b1e44471d710b263991fc1de83b722147ad15b3242810ba49e6073699e614dc7",
+    "catalog": "a65aa221a114759e2ed0d02280179c5a98bc8aa12751a14a5580d06299a2e5bb",
+    "cases": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+    "client": "e5829c0f0a6741e964293b3d4efc84ecae4f5d03790e9ef0c9a1e51790162f27",
+    "tedious": "834d00d05d50ed2b83486eab1353bf61d14b917f89b02f5fd0c93e04439faf05",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "harness": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+    "cases92": "1cd99b3894df255457fac71b0abcf4e7c2714cf1bda6225a1e68e181cc5b1287",
+    "catalog92": "41d9a2d786a29d2f06f7efc4394bc5bb44d16f7ca8247346d1a626b9c3943268",
+    "tedious92": "f52d10e993056d3c6eda45e4b09caa496fe3ad56b29dfd502e1eca6913ef08c3",
+    "connection92": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "harness92": "7ce7ab5bcb7a33cb052df4519edd26b918049f0b2eb8a1e47bc8f867ff83ca6f",
+    "image_runner": "6bd1ac985fba9bacae3f2bb36023f5714fc246e0f815d7699f91d14c46102ea2",
+    "observer": "848dbf4d37b29217a298c4fa9b3d03bd7bc55ca53f8eeb2a4fa490431e176963",
+    "catalog94": "8b010d32d2be812dbcaf85570db080c7da3ca762b6414a0a8d9bc6d14cc06e8a",
+    "fixture94": "8bf8ad242840c4378fe887b67bc8c70915bf83347b1fbf1ea2dd7512cf171021",
+    "runner94": "e77df9ce5853eab1bc78d5d9344d25511bad026592e1476f169081d277f85627",
+    "orders94": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "cases94": "3fe061421febc4c3bdfc57ac959110c1ed9459e9bb313ff482faef2f5e94cbcd",
+    "products": "87642e324a596b74b61880216d28989d76e9e335fc2cc4b7253037af96880cb2",
+    "cases93": "d4e34a6deca955e2bcf8a5716c8c8e898c440e2d8636cedfece8edd032688630",
+    "tedious94": "fbf63b17bc1f8238ee45d8d9a6e7e8fb96dcd3a749d410f3ef28065859d35b27"
+  },
+  "clients": {
+    "linq": {
+      "R15.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R15.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R15.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R15.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      }
+    },
+    "dapper": {
+      "R15.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R15.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R15.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R15.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      }
+    },
+    "tedious": {
+      "R15.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R15.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R15.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R15.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R16.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R17.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R18.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R19.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R20.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R21.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R22.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R23.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R24.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R25.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.01": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.02": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.03": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      },
+      "R26.04": {
+        "ordinal": 1,
+        "kind": "Int",
+        "token": "0x26",
+        "max_bytes": 4
+      }
+    }
+  },
+  "additional_sku_bounds": {
+    "linq": {
+      "metadata": true,
+      "verifiedRows": 2
+    },
+    "dapper": {
+      "metadata": true,
+      "verifiedRows": 2
+    },
+    "tedious": {
+      "metadata": true,
+      "verifiedRows": 2
+    }
+  },
+  "sessions_after": 0,
+  "arguments": 144
+}

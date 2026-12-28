@@ -1,0 +1,912 @@
+{
+  "sha256": {
+    "binary": "886f10f4a4607d20cae90280d54db5448d52c3dea535b8f1ea8964a0b67469d6",
+    "observer": "419078dfb012d11a9dbe98dd73f536742a3fd9338b93c4bd18db80c97629c206",
+    "probe": "df0679c60f4bdfe5c0aef6cbad139674c93c027a2926edff15a05f73b4e4b65f",
+    "bridge": "96856228485ec258073c00f795c03d6b6495b760bf0eab7ca5d81d3eb7eae060",
+    "oracle": "4cd87c1abd761363053a802263e412e68e789cc5bec77d17e237dbf180af98ab",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "scale": "7ae1d78b1bfc3acf0a609803821f37675d9d8159a2c3467beefad1de684230ce",
+    "client": "7d1435212f6f8bb13a4d28e930d73470d3a035524636181e991848d69f54ba4f",
+    "worker": "fbf63b17bc1f8238ee45d8d9a6e7e8fb96dcd3a749d410f3ef28065859d35b27",
+    "connection": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "bench": "4f6171a27aab2fb27f0c376e289f7649434b4d410996f078c04bd5f76f28cf17",
+    "workload": "4f6171a27aab2fb27f0c376e289f7649434b4d410996f078c04bd5f76f28cf17",
+    "catalog6": "741de4c6802e215f5f97550ce5980218d4a7f420e16f306fb3f355729635c48c",
+    "R16v5": "5fc28a65ed3b925a17192a68d2d25c110a58fec21c1bbaa7d4cb29cdf9a65726",
+    "R16v6": "5fc28a65ed3b925a17192a68d2d25c110a58fec21c1bbaa7d4cb29cdf9a65726",
+    "R35": "aefb288cebfc5f8d6cb560fcf0ce42078fcdb0f93883e1f1923b57a291c68ff9",
+    "R42": "a5b4165474b5847165752d3e1c382af4b52e8da65aeec9ec0047275d561215f3",
+    "O42": "5837f080de4f202664b231e09b8879f201018a51c8877b3e515ef8367d7ca45a",
+    "R36": "6936db0214670c7e657fb67f5fa5c368964b393a401c06c3bf3172c581e7815a",
+    "R37": "b4c3477b3c7befb353bc5bb80bb9daf8f6a3aa212f58dddffcdf1bd679d1567d",
+    "R38": "af0e0238458be66e55c7dbdc89ff535e7a866a53b03f09bf712b9ec2b0ed7ccc",
+    "R39": "07359c23a8dc60831c96f878b28493769e93c6ac3023e8245c04924f2cd6d714",
+    "R40": "b29aabdc0b62e8da8e4a59806614f353cb4eec34dc67afa89b6eb9882c328024",
+    "R41": "84045230b06ccb9ee4cddb97b75410e4e5370bf4392c73c40885c34d9bd5ce2d"
+  },
+  "diagnostic_only": true,
+  "profile": true,
+  "client": "tedious",
+  "tls": true,
+  "stage": 6,
+  "sessions_per_format": 1,
+  "scales": {
+    "L": {
+      "orders": 100000,
+      "gateway": {
+        "6": {
+          "setup": {
+            "setup_us": 77403,
+            "tds_tls_us": 37861
+          },
+          "requests": [
+            {
+              "code": "R16v6",
+              "compile": {
+                "decode_us": 12,
+                "compile_us": 814
+              },
+              "compiler": {
+                "parse_us": 713,
+                "resolve_us": 27,
+                "emit_us": 17,
+                "nodes": 10,
+                "sources": 2,
+                "slots": 1
+              },
+              "pg": {
+                "rows": 501,
+                "total_us": 132343,
+                "begin_us": 0,
+                "lock_us": 1758,
+                "catalog_us": 15366,
+                "prepare_us": 1580,
+                "first_row_us": 101518,
+                "stream_wait_us": 111122,
+                "decode_us": 55,
+                "channel_wait_us": 353,
+                "read_us": 111563,
+                "commit_us": 2071,
+                "catalog_hit": 0,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 501,
+                "packets": 3,
+                "bytes": 5115,
+                "first_us": 101571,
+                "total_us": 132455,
+                "encode_us": 22,
+                "write_us": 106,
+                "row_wait_us": 130213
+              },
+              "done_inproc_rows": 501,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R16v6",
+              "compile": {
+                "decode_us": 16,
+                "compile_us": 502
+              },
+              "compiler": {
+                "parse_us": 404,
+                "resolve_us": 14,
+                "emit_us": 12,
+                "nodes": 10,
+                "sources": 2,
+                "slots": 1
+              },
+              "pg": {
+                "rows": 501,
+                "total_us": 102413,
+                "begin_us": 0,
+                "lock_us": 851,
+                "catalog_us": 8368,
+                "prepare_us": 3,
+                "first_row_us": 79629,
+                "stream_wait_us": 90140,
+                "decode_us": 59,
+                "channel_wait_us": 416,
+                "read_us": 90673,
+                "commit_us": 2513,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 501,
+                "packets": 3,
+                "bytes": 5115,
+                "first_us": 79687,
+                "total_us": 102473,
+                "encode_us": 22,
+                "write_us": 90,
+                "row_wait_us": 99846
+              },
+              "done_inproc_rows": 501,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R35",
+              "compile": {
+                "decode_us": 12,
+                "compile_us": 247
+              },
+              "compiler": {
+                "parse_us": 151,
+                "resolve_us": 51,
+                "emit_us": 15,
+                "nodes": 13,
+                "sources": 2,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 37468,
+                "begin_us": 0,
+                "lock_us": 1931,
+                "catalog_us": 5474,
+                "prepare_us": 710,
+                "first_row_us": 36880,
+                "stream_wait_us": 28773,
+                "decode_us": 15,
+                "channel_wait_us": 123,
+                "read_us": 28922,
+                "commit_us": 426,
+                "catalog_hit": 1,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1416,
+                "first_us": 36936,
+                "total_us": 37538,
+                "encode_us": 5,
+                "write_us": 59,
+                "row_wait_us": 37057
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R35",
+              "compile": {
+                "decode_us": 13,
+                "compile_us": 304
+              },
+              "compiler": {
+                "parse_us": 241,
+                "resolve_us": 19,
+                "emit_us": 15,
+                "nodes": 13,
+                "sources": 2,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 36349,
+                "begin_us": 0,
+                "lock_us": 2279,
+                "catalog_us": 4282,
+                "prepare_us": 4,
+                "first_row_us": 34692,
+                "stream_wait_us": 28134,
+                "decode_us": 16,
+                "channel_wait_us": 85,
+                "read_us": 28247,
+                "commit_us": 1533,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1416,
+                "first_us": 34756,
+                "total_us": 36412,
+                "encode_us": 4,
+                "write_us": 56,
+                "row_wait_us": 34798
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R42",
+              "compile": {
+                "decode_us": 15,
+                "compile_us": 626
+              },
+              "compiler": {
+                "parse_us": 562,
+                "resolve_us": 18,
+                "emit_us": 12,
+                "nodes": 20,
+                "sources": 2,
+                "slots": 3
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 193562,
+                "begin_us": 0,
+                "lock_us": 806,
+                "catalog_us": 3851,
+                "prepare_us": 1712,
+                "first_row_us": 187067,
+                "stream_wait_us": 180269,
+                "decode_us": 449,
+                "channel_wait_us": 1432,
+                "read_us": 182611,
+                "commit_us": 4577,
+                "catalog_hit": 1,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1416,
+                "first_us": 188615,
+                "total_us": 193685,
+                "encode_us": 8,
+                "write_us": 306,
+                "row_wait_us": 189042
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R42",
+              "compile": {
+                "decode_us": 72,
+                "compile_us": 1864
+              },
+              "compiler": {
+                "parse_us": 1321,
+                "resolve_us": 147,
+                "emit_us": 96,
+                "nodes": 20,
+                "sources": 2,
+                "slots": 3
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 58695,
+                "begin_us": 0,
+                "lock_us": 935,
+                "catalog_us": 18638,
+                "prepare_us": 6,
+                "first_row_us": 57590,
+                "stream_wait_us": 38029,
+                "decode_us": 16,
+                "channel_wait_us": 97,
+                "read_us": 38153,
+                "commit_us": 958,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1416,
+                "first_us": 57671,
+                "total_us": 58754,
+                "encode_us": 5,
+                "write_us": 58,
+                "row_wait_us": 57734
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "O42",
+              "compile": {
+                "decode_us": 12,
+                "compile_us": 295
+              },
+              "compiler": {
+                "parse_us": 240,
+                "resolve_us": 16,
+                "emit_us": 10,
+                "nodes": 10,
+                "sources": 2,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 61664,
+                "begin_us": 0,
+                "lock_us": 1635,
+                "catalog_us": 3211,
+                "prepare_us": 669,
+                "first_row_us": 60874,
+                "stream_wait_us": 55364,
+                "decode_us": 19,
+                "channel_wait_us": 86,
+                "read_us": 55515,
+                "commit_us": 629,
+                "catalog_hit": 1,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1416,
+                "first_us": 60949,
+                "total_us": 61782,
+                "encode_us": 4,
+                "write_us": 122,
+                "row_wait_us": 61023
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "O42",
+              "compile": {
+                "decode_us": 13,
+                "compile_us": 613
+              },
+              "compiler": {
+                "parse_us": 554,
+                "resolve_us": 16,
+                "emit_us": 11,
+                "nodes": 10,
+                "sources": 2,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 50823,
+                "begin_us": 0,
+                "lock_us": 1102,
+                "catalog_us": 3055,
+                "prepare_us": 4,
+                "first_row_us": 50141,
+                "stream_wait_us": 45990,
+                "decode_us": 15,
+                "channel_wait_us": 106,
+                "read_us": 46122,
+                "commit_us": 535,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1416,
+                "first_us": 50235,
+                "total_us": 50866,
+                "encode_us": 4,
+                "write_us": 59,
+                "row_wait_us": 50253
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R36",
+              "compile": {
+                "decode_us": 13,
+                "compile_us": 377
+              },
+              "compiler": {
+                "parse_us": 320,
+                "resolve_us": 17,
+                "emit_us": 12,
+                "nodes": 12,
+                "sources": 2,
+                "slots": 3
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 18395,
+                "begin_us": 0,
+                "lock_us": 1066,
+                "catalog_us": 3192,
+                "prepare_us": 906,
+                "first_row_us": 16754,
+                "stream_wait_us": 11598,
+                "decode_us": 190,
+                "channel_wait_us": 350,
+                "read_us": 12153,
+                "commit_us": 1073,
+                "catalog_hit": 1,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1097,
+                "first_us": 16817,
+                "total_us": 18453,
+                "encode_us": 5,
+                "write_us": 56,
+                "row_wait_us": 17314
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R36",
+              "compile": {
+                "decode_us": 14,
+                "compile_us": 208
+              },
+              "compiler": {
+                "parse_us": 146,
+                "resolve_us": 18,
+                "emit_us": 13,
+                "nodes": 12,
+                "sources": 2,
+                "slots": 3
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 22811,
+                "begin_us": 0,
+                "lock_us": 1608,
+                "catalog_us": 4082,
+                "prepare_us": 5,
+                "first_row_us": 21911,
+                "stream_wait_us": 16221,
+                "decode_us": 14,
+                "channel_wait_us": 81,
+                "read_us": 16328,
+                "commit_us": 782,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1097,
+                "first_us": 21984,
+                "total_us": 22912,
+                "encode_us": 5,
+                "write_us": 55,
+                "row_wait_us": 22014
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R37",
+              "compile": {
+                "decode_us": 14,
+                "compile_us": 393
+              },
+              "compiler": {
+                "parse_us": 229,
+                "resolve_us": 16,
+                "emit_us": 116,
+                "nodes": 9,
+                "sources": 2,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 124269,
+                "begin_us": 0,
+                "lock_us": 996,
+                "catalog_us": 2126,
+                "prepare_us": 825,
+                "first_row_us": 121848,
+                "stream_wait_us": 117910,
+                "decode_us": 16,
+                "channel_wait_us": 337,
+                "read_us": 118276,
+                "commit_us": 2041,
+                "catalog_hit": 1,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1095,
+                "first_us": 122075,
+                "total_us": 124326,
+                "encode_us": 5,
+                "write_us": 66,
+                "row_wait_us": 122207
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R37",
+              "compile": {
+                "decode_us": 10,
+                "compile_us": 181
+              },
+              "compiler": {
+                "parse_us": 124,
+                "resolve_us": 15,
+                "emit_us": 11,
+                "nodes": 9,
+                "sources": 2,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 79042,
+                "begin_us": 0,
+                "lock_us": 2166,
+                "catalog_us": 1882,
+                "prepare_us": 4,
+                "first_row_us": 77935,
+                "stream_wait_us": 73817,
+                "decode_us": 18,
+                "channel_wait_us": 219,
+                "read_us": 74069,
+                "commit_us": 915,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1095,
+                "first_us": 78018,
+                "total_us": 79089,
+                "encode_us": 8,
+                "write_us": 58,
+                "row_wait_us": 78103
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R38",
+              "compile": {
+                "decode_us": 14,
+                "compile_us": 798
+              },
+              "compiler": {
+                "parse_us": 735,
+                "resolve_us": 18,
+                "emit_us": 13,
+                "nodes": 14,
+                "sources": 3,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 118977,
+                "begin_us": 0,
+                "lock_us": 1859,
+                "catalog_us": 7918,
+                "prepare_us": 395,
+                "first_row_us": 117970,
+                "stream_wait_us": 107803,
+                "decode_us": 15,
+                "channel_wait_us": 117,
+                "read_us": 107946,
+                "commit_us": 854,
+                "catalog_hit": 1,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1471,
+                "first_us": 118077,
+                "total_us": 119063,
+                "encode_us": 4,
+                "write_us": 86,
+                "row_wait_us": 118099
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R38",
+              "compile": {
+                "decode_us": 11,
+                "compile_us": 218
+              },
+              "compiler": {
+                "parse_us": 153,
+                "resolve_us": 27,
+                "emit_us": 12,
+                "nodes": 14,
+                "sources": 3,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 82664,
+                "begin_us": 0,
+                "lock_us": 2833,
+                "catalog_us": 4918,
+                "prepare_us": 5,
+                "first_row_us": 81390,
+                "stream_wait_us": 73642,
+                "decode_us": 19,
+                "channel_wait_us": 295,
+                "read_us": 73968,
+                "commit_us": 935,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 1471,
+                "first_us": 81616,
+                "total_us": 82708,
+                "encode_us": 7,
+                "write_us": 109,
+                "row_wait_us": 81724
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R39",
+              "compile": {
+                "decode_us": 13,
+                "compile_us": 1734
+              },
+              "compiler": {
+                "parse_us": 1577,
+                "resolve_us": 14,
+                "emit_us": 8,
+                "nodes": 9,
+                "sources": 1,
+                "slots": 3
+              },
+              "pg": {
+                "rows": 8,
+                "total_us": 21760,
+                "begin_us": 0,
+                "lock_us": 1346,
+                "catalog_us": 2318,
+                "prepare_us": 1555,
+                "first_row_us": 21334,
+                "stream_wait_us": 16110,
+                "decode_us": 7,
+                "channel_wait_us": 47,
+                "read_us": 16169,
+                "commit_us": 367,
+                "catalog_hit": 1,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 8,
+                "packets": 2,
+                "bytes": 179,
+                "first_us": 21391,
+                "total_us": 21809,
+                "encode_us": 1,
+                "write_us": 36,
+                "row_wait_us": 21363
+              },
+              "done_inproc_rows": 8,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R39",
+              "compile": {
+                "decode_us": 14,
+                "compile_us": 384
+              },
+              "compiler": {
+                "parse_us": 334,
+                "resolve_us": 14,
+                "emit_us": 8,
+                "nodes": 9,
+                "sources": 1,
+                "slots": 3
+              },
+              "pg": {
+                "rows": 8,
+                "total_us": 21221,
+                "begin_us": 0,
+                "lock_us": 771,
+                "catalog_us": 1549,
+                "prepare_us": 4,
+                "first_row_us": 19822,
+                "stream_wait_us": 17491,
+                "decode_us": 7,
+                "channel_wait_us": 58,
+                "read_us": 17565,
+                "commit_us": 1327,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 8,
+                "packets": 2,
+                "bytes": 179,
+                "first_us": 19887,
+                "total_us": 21271,
+                "encode_us": 1,
+                "write_us": 54,
+                "row_wait_us": 19851
+              },
+              "done_inproc_rows": 8,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R40",
+              "compile": {
+                "decode_us": 9,
+                "compile_us": 363
+              },
+              "compiler": {
+                "parse_us": 98,
+                "resolve_us": 11,
+                "emit_us": 9,
+                "nodes": 4,
+                "sources": 1,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 14341,
+                "begin_us": 0,
+                "lock_us": 544,
+                "catalog_us": 1839,
+                "prepare_us": 356,
+                "first_row_us": 13266,
+                "stream_wait_us": 10535,
+                "decode_us": 14,
+                "channel_wait_us": 106,
+                "read_us": 10668,
+                "commit_us": 928,
+                "catalog_hit": 1,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 685,
+                "first_us": 13359,
+                "total_us": 14409,
+                "encode_us": 5,
+                "write_us": 69,
+                "row_wait_us": 13402
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R40",
+              "compile": {
+                "decode_us": 9,
+                "compile_us": 195
+              },
+              "compiler": {
+                "parse_us": 97,
+                "resolve_us": 15,
+                "emit_us": 63,
+                "nodes": 4,
+                "sources": 1,
+                "slots": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 12953,
+                "begin_us": 0,
+                "lock_us": 496,
+                "catalog_us": 2420,
+                "prepare_us": 4,
+                "first_row_us": 11984,
+                "stream_wait_us": 9071,
+                "decode_us": 10,
+                "channel_wait_us": 88,
+                "read_us": 9181,
+                "commit_us": 847,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 685,
+                "first_us": 12037,
+                "total_us": 12992,
+                "encode_us": 21,
+                "write_us": 45,
+                "row_wait_us": 12070
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R41",
+              "compile": {
+                "decode_us": 13,
+                "compile_us": 381
+              },
+              "compiler": {
+                "parse_us": 264,
+                "resolve_us": 75,
+                "emit_us": 10,
+                "nodes": 13,
+                "sources": 2,
+                "slots": 4,
+                "scopes": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 6350,
+                "begin_us": 0,
+                "lock_us": 1164,
+                "catalog_us": 2263,
+                "prepare_us": 391,
+                "first_row_us": 4720,
+                "stream_wait_us": 909,
+                "decode_us": 12,
+                "channel_wait_us": 76,
+                "read_us": 1007,
+                "commit_us": 1520,
+                "catalog_hit": 1,
+                "select_hit": 0
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 572,
+                "first_us": 4781,
+                "total_us": 6407,
+                "encode_us": 4,
+                "write_us": 50,
+                "row_wait_us": 4818
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            },
+            {
+              "code": "R41",
+              "compile": {
+                "decode_us": 9,
+                "compile_us": 275
+              },
+              "compiler": {
+                "parse_us": 162,
+                "resolve_us": 18,
+                "emit_us": 65,
+                "nodes": 13,
+                "sources": 2,
+                "slots": 4,
+                "scopes": 2
+              },
+              "pg": {
+                "rows": 100,
+                "total_us": 4476,
+                "begin_us": 0,
+                "lock_us": 535,
+                "catalog_us": 2871,
+                "prepare_us": 5,
+                "first_row_us": 3826,
+                "stream_wait_us": 422,
+                "decode_us": 30,
+                "channel_wait_us": 184,
+                "read_us": 646,
+                "commit_us": 414,
+                "catalog_hit": 1,
+                "select_hit": 1
+              },
+              "tds": {
+                "rows": 100,
+                "packets": 2,
+                "bytes": 572,
+                "first_us": 3884,
+                "total_us": 4525,
+                "encode_us": 4,
+                "write_us": 42,
+                "row_wait_us": 4094
+              },
+              "done_inproc_rows": 100,
+              "doneproc_status": 0
+            }
+          ],
+          "sessions_after": 0
+        }
+      }
+    }
+  }
+}

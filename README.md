@@ -2,7 +2,9 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
-**[Kế hoạch G9.6 · Phân trang trên nhiều bảng](docs/g9.6.md)** dựa trên [G9.5 đã push](docs/status.md#đồng-bộ-review-g95). Đã kiểm 32 lệnh LINQ trước khi gửi và kết quả tham chiếu PostgreSQL. Chưa triển khai format 6. [Bốn luồng Rust](docs/g9.6.md#công-việc-theo-luồng) · [Cách kiểm](docs/g9.6/acceptance.md) · [Sổ nhánh](docs/status.md#đồng-bộ-review-g96).
+**[G9.6 · Đọc dữ liệu qua TDS bằng Rust](docs/g9.6/results.md)**. Đã kiểm 42 nghiệp vụ trên bảy bảng bằng EF Core LINQ, Dapper và Tedious. Đạt 516/516 lượt đọc và 16/16 CTE riêng. [Tra chức năng theo nghiệp vụ](docs/g9.6/results.md#kết-quả-từng-nghiệp-vụ) · [Giới hạn khi dùng với ứng dụng](docs/g9.6/results.md#khi-nào-dùng-được) · [Kiểm từ clone sạch](docs/g9.6/runbook.md) · [Bàn giao](docs/status.md#bàn-giao-g96).
+
+Để thử v6, chọn `POSQL_SQL_PROFILE=catalog-v1` và `POSQL_CATALOG_FILE` trỏ đến [catalog format 6](crates/posql-catalog/src/lab-v6.toml) trên PostgreSQL đã chuẩn bị. Gateway hỗ trợ tập SELECT có giới hạn. Chưa đáp ứng ghi, transaction của client, thủ tục nghiệp vụ hoặc migration. [BENCH-96](docs/g9.6/results.md#bench-96) đã chạy đủ 937 lượt, chưa đạt hiệu năng. Staging mở 0/11.
 
 **[G9.5 · Đọc qua TDS bằng Rust](docs/g9.5/results.md)**. EF Core LINQ, Dapper và Tedious đạt 420/420 biến thể trên bảy bảng. Dapper và Tedious chạy thêm 16/16 ca CTE. Lab đã kiểm mở rộng catalog bằng TOML và quay lui về G9.4. [BENCH-95 còn mở, 44/61 ô ổn định](docs/g9.5/comparisons.md) · [Cách kiểm lại](docs/g9.5/runbook.md) · [Nhánh và review](docs/status.md#đồng-bộ-review-g95).
 

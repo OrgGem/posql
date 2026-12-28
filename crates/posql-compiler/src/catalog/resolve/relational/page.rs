@@ -38,8 +38,8 @@ impl BoundSelect<'_> {
             self.prove_join(&order)?;
             PageDomain::Join
         } else if self.distinct {
-            // Every key is projected (resolve_order), and conversely every
-            // projected source must appear exactly once.
+            // derived::compile proves the identity projection before lowering.
+            // Verify tuple coverage whether or not a wrapper was present.
             if self.items.len() != order.len() || !self.items.iter().all(|item| {
                 matches!(item.value, Value::Field(f) if order.iter().any(|k| k.field == f.id()))
             }) {
@@ -79,8 +79,8 @@ impl BoundSelect<'_> {
         {
             return Err(UNSUPPORTED);
         }
-        // Propagate coverage in both directions. At most five edges, so a
-        // bounded fixed point is cheaper than maintaining a disjoint set.
+        // At most five edges. Keep ADR 0012 in sync with the independent
+        // proof in posql-postgres/src/catalog/paging.rs::verify_keys.
         let mut covered: Vec<_> = order.iter().map(|key| key.field).collect();
         for _ in 0..self.joins.len() {
             let start = covered.len();
@@ -122,8 +122,8 @@ fn count_comparison(having: &Having<'_>) -> bool {
         if agg.count_star())
 }
 
-// Preserve the existing WHERE and ON grammar, including arithmetic, only
-// when the entire resolved expression is int (no implicit widening).
+// Both recursive checks are for resolved WHERE and ON trees only. They rely
+// on ExprScope::condition and ::scalar charging Budget before descending.
 fn int_scalar(value: &Scalar<'_>) -> bool {
     value.kind == Kind::Int
         && match &value.term {

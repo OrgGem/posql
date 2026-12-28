@@ -1,0 +1,213 @@
+{
+  "sha256": {
+    "gateway": "886f10f4a4607d20cae90280d54db5448d52c3dea535b8f1ea8964a0b67469d6",
+    "script": "e225e069d243fcb1cd1d14836e85d09528902b0e5eb49914cb2de8da6cd42f88",
+    "catalog": "8b010d32d2be812dbcaf85570db080c7da3ca762b6414a0a8d9bc6d14cc06e8a"
+  },
+  "standard": {
+    "mode": "standard",
+    "observed": [
+      {
+        "name": "right-prefix",
+        "rows": 8,
+        "columns": [
+          "C?",
+          "O?",
+          "P"
+        ]
+      },
+      {
+        "name": "full",
+        "rows": 11,
+        "columns": [
+          "O?",
+          "P?"
+        ]
+      },
+      {
+        "name": "on",
+        "rows": 7,
+        "columns": [
+          "O",
+          "P?"
+        ]
+      },
+      {
+        "name": "where",
+        "rows": 2,
+        "columns": [
+          "O",
+          "P?"
+        ]
+      },
+      {
+        "name": "recovered",
+        "rows": 1,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "join-count",
+        "rows": 2,
+        "columns": [
+          "CustomerId",
+          "K?",
+          "Q?"
+        ]
+      },
+      {
+        "name": "empty-reduce",
+        "rows": 1,
+        "columns": [
+          "K?",
+          "S?",
+          "Low?",
+          "High?"
+        ]
+      },
+      {
+        "name": "count-null",
+        "rows": 1,
+        "columns": [
+          "K?",
+          "V?"
+        ]
+      },
+      {
+        "name": "empty-group",
+        "rows": 0,
+        "columns": [
+          "CustomerId",
+          "K?"
+        ]
+      },
+      {
+        "name": "left-name",
+        "rows": 3,
+        "columns": [
+          "X?"
+        ]
+      },
+      {
+        "name": "both-empty",
+        "rows": 0,
+        "columns": [
+          "X?"
+        ]
+      },
+      {
+        "name": "reverse",
+        "rows": 1,
+        "columns": [
+          "X?"
+        ]
+      },
+      {
+        "name": "widen",
+        "rows": 2,
+        "columns": [
+          "X"
+        ]
+      },
+      {
+        "name": "after-rejection",
+        "rows": 1,
+        "columns": [
+          "X?"
+        ]
+      }
+    ],
+    "rejected": [
+      "missing-fk",
+      "optional-fk",
+      "ambiguous",
+      "seventh",
+      "missing-bind",
+      "duplicate-bind",
+      "non-group-column",
+      "hidden-in-case",
+      "hidden-order",
+      "literal-overflow",
+      "right-alias",
+      "local-order",
+      "mixed",
+      "two-widths",
+      "cross-scope",
+      "slot-conflict"
+    ],
+    "counters": [
+      14.0,
+      16.0,
+      0.0
+    ]
+  },
+  "edges": {
+    "mode": "edges",
+    "observed": [
+      {
+        "name": "negative-int",
+        "rows": 1,
+        "columns": [
+          "A?"
+        ]
+      },
+      {
+        "name": "half-away",
+        "rows": 2,
+        "columns": [
+          "OrderId?",
+          "A?"
+        ]
+      },
+      {
+        "name": "uncapped-group",
+        "rows": 1,
+        "columns": [
+          "K?"
+        ]
+      },
+      {
+        "name": "uncapped-set",
+        "rows": 2,
+        "columns": [
+          "K?"
+        ]
+      },
+      {
+        "name": "same-label",
+        "rows": 2,
+        "columns": [
+          "P",
+          "OrderId"
+        ]
+      }
+    ],
+    "rejected": [],
+    "counters": [
+      5.0,
+      0.0,
+      0.0
+    ]
+  },
+  "SUM": {
+    "mode": "SUM",
+    "observed": [],
+    "rejected": [],
+    "counters": [
+      1.0,
+      0.0,
+      1.0
+    ]
+  },
+  "AVG": {
+    "mode": "AVG",
+    "observed": [],
+    "rejected": [],
+    "counters": [
+      1.0,
+      0.0,
+      1.0
+    ]
+  }
+}

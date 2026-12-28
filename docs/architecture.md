@@ -2,7 +2,7 @@
 
 ## G9 · Kiến trúc Rust
 
-**[G9.6 · Đề xuất](g9.6.md#kiến-trúc-và-thư-mục)** thêm mô tả trang ở gốc kế hoạch. B phân giải khóa đến từng lần xuất hiện của bảng. C xác minh lại dựa trên PK/FK và quyền của snapshot hiện hành. PG cắt trang sau các phép toán. A gửi đúng schema dù trang rỗng. [ADR 0012](decisions/0012-g96.md) · [Hợp đồng Rust](contracts.md#v013--chg-013).
+**[G9.6 · Đã kiểm trong lab](g9.6.md#kiến-trúc-và-thư-mục)** thêm mô tả trang ở gốc kế hoạch. B phân giải khóa đến từng lần xuất hiện của bảng. C xác minh lại dựa trên PK/FK và quyền của snapshot hiện hành. PG cắt trang sau các phép toán. A gửi đúng schema dù trang rỗng. [ADR 0012](decisions/0012-g96.md) · [Hợp đồng Rust](contracts.md#v013--chg-013).
 
 **[G9.5 · Đã kiểm trong lab](g9.5.md#kiến-trúc-và-thư-mục)** mở format 5. [ADR 0011](decisions/0011-g95.md) tách phạm vi tên, liên kết tương quan và bảng vật lý. Cùng một cây đã kiểm sinh một câu PostgreSQL có bind và một schema kết quả. CTE không có quyền riêng. C xác minh nguồn tới bảng cơ sở trước metadata. [Giao diện Rust](contracts.md#v012--chg-012).
 
