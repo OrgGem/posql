@@ -88,7 +88,8 @@ def proxy(port):
 @contextmanager
 def stream(cid, service, relay, key):
     hold = relay.designate()
-    with sp.Popen(["node", JS, key, "scoped" if relay.scoped else "flat"], env=lab_env() | service.client, bufsize=0,
+    mode = "paged" if relay.paged else "scoped" if relay.scoped else "flat"
+    with sp.Popen(["node", JS, key, mode], env=lab_env() | service.client, bufsize=0,
                   stdin=sp.PIPE, stdout=sp.PIPE) as process:
         try:
             client = lab.Session(process)
@@ -131,6 +132,15 @@ def complete(cid, service, relay, path, epoch, old, document, new):
     with stream(cid, service, relay, old) as (client, hold), \
             lab.session(service) as idle, lab.session(service, pause=True) as pending:
         require(service.metric("catalog_epoch") == epoch - 1, "old epoch")
+        if relay.paged and epoch == 2:
+            # Pause after ROW 1 while the old PG transaction still owns both locks.
+            original = path.read_text()
+            for text, status in [(original, "unchanged"), ("format = [", "rejected"),
+                                 (original.replace("[[joins]]\nfrom = [70, 702]\nto = [40, 401]", ""), "rejected")]:
+                lab.hup(service, path, text, status, epoch - 1)
+                in_flight(cid, relay.scoped)
+                service.get("/live")
+                service.get("/ready", 503)  # Both session slots belong to old readers.
         lab.hup(service, path, document, "published", epoch, times=4)
         idle.expect("closed")
         g4.eventually(lambda: service.metric("sessions_active") == 1, "idle slot not released")
@@ -190,7 +200,8 @@ def run(out, version, binary):
     import fixture93 as fx
     import fixture94 as orders
     import fixture95 as shipments
-    catalog = {2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG, 5: shipments.CATALOG}[version]
+    catalog = {2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG, 5: shipments.CATALOG,
+               6: CATALOG.with_name("lab-v6.toml")}[version]
     docs = lab.Documents.read(catalog)
     new = docs.renamed.replace(', rename_from = "SortKey"', "")
     reuse = new.replace('\n]\n', ',\n' + EXTRA + '\n]\n', 1)
@@ -202,15 +213,18 @@ def run(out, version, binary):
                  node_lock=JS.with_name("package-lock.json"), gateway=binary)
     if version >= 4:
         files.update(orders=orders.DDL, products=fx.DDL)
-    if version == 5:
+    if version >= 5:
         files.update(shipments=shipments.DDL)
     rev = sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     report = dict(format=version, revision=rev, sha256=hashes(files), started_utc=datetime.now(timezone.utc).isoformat(),
                   node=sp.check_output(["node","--version"], text=True).strip(),
                   method="TLS both hops, one PG response paused after 65536 ciphertext bytes, first TDS row observed",
-                  columns=16 if version == 5 else 8, fixture_rows=1000, replay=[], interruptions=[])
+                  columns=16 if version >= 5 else 8, fixture_rows=1000, replay=[], interruptions=[])
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg), proxy(pg["PGPORT"]) as relay:
-        relay.scoped = version == 5
+        relay.scoped = version >= 5
+        relay.paged = version == 6
+        if relay.paged:
+            report.update(page_size=1000, old_reader_checks=["same", "malformed", "graph", "add", "rename"])
         folder = Path(tmp)
         pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
         g91.declare_schema(cid)

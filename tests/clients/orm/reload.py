@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Controlled TLS sessions and PostgreSQL barriers for catalog formats 2–5."""
+"""Controlled TLS sessions and PostgreSQL barriers for catalog formats 2–6."""
 import argparse
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -9,6 +9,7 @@ import select
 import signal
 import subprocess as sp
 import tempfile
+import tomllib
 
 from g92 import CATALOG, FILES, ROOT, TEDIOUS, execute, g4, g7_lab, g91, hashes, require, save
 from smoke import admin, lab_env, monitor, postgres
@@ -23,18 +24,20 @@ class Documents:
     base: str
     added: str
     renamed: str
+    version: int
 
     @classmethod
     def read(cls, catalog):
         base = catalog.read_text()
         added = base.replace('\n]\n', ',\n' + EXTRA + '\n]\n', 1)
         renamed = added.replace('name = "SortKey"', 'name = "RankKey", rename_from = "SortKey"')
-        return cls(base, added, renamed)
+        return cls(base, added, renamed, tomllib.loads(base)["format"])
 
 
 WAITING = """SELECT count(*) FROM pg_stat_activity
              WHERE usename='posql_reader' AND wait_event_type='Lock'"""
 RESPONSES = {
+    "page": dict(labels=["CustomerId"], rows=[[2], [3]]),
     "shipped": dict(labels=["OrderId"], rows=[]),
     "unmatched": dict(labels=["CustomerId"], rows=[[1], [2], [3]]),
     "old": dict(labels=["Id"], rows=[[1], [2], [3]]),
@@ -135,7 +138,7 @@ permissions = ["select"]
 columns = [{ id = 801, name = "Id", column = "id", pg = "int4", tds = "int", nullable = false }]
 """
     }
-    if "format = 2" not in docs.base:
+    if docs.version > 2:
         wrong.update(version=CATALOG.read_text(),
                      price=docs.base.replace("(12,2)", "(12,3)"),
                      scale=docs.base.replace("timestamp(3)", "timestamp(2)").replace("datetime2(3)", "datetime2(2)"),
@@ -143,14 +146,16 @@ columns = [{ id = 801, name = "Id", column = "id", pg = "int4", tds = "int", nul
     else:
         from fixture93 import CATALOG as next_version
         wrong.update(version=next_version.read_text())
-    if "format = 4" in docs.base or "format = 5" in docs.base:
+    if docs.version >= 4:
         from fixture93 import CATALOG as previous
         wrong.update(version=previous.read_text(),
                      composite_pk=docs.base.replace("primary_key = [501, 502]", "primary_key = [502, 501]"),
                      remove_edge=docs.base.replace("[[joins]]\nfrom = [40, 403]\nto = [40, 401]", ""))
-    if "format = 5" in docs.base:
-        wrong.update(version=docs.base.replace("format = 5", "format = 4"),
+    if docs.version >= 5:
+        wrong.update(version=docs.base.replace(f"format = {docs.version}", f"format = {docs.version-1}"),
                      nested_edge=docs.base.replace("[[joins]]\nfrom = [70, 702]\nto = [40, 401]", ""))
+    if docs.version == 6:
+        wrong.update(future=docs.base.replace("format = 6", "format = 7"))
     for label, candidate in wrong.items():
         require(candidate != docs.base, f"ineffective negative case {label}")
     with session(service) as idle:
@@ -173,7 +178,7 @@ columns = [{ id = 801, name = "Id", column = "id", pg = "int4", tds = "int", nul
 
 
 def publish(cid, service, path, docs):
-    query = "unmatched" if "format = 5" in docs.base else "join"
+    query = {5: "unmatched", 6: "page"}.get(docs.version, "join")
     with session(service, pause=True) as pending, session(service) as active, session(service) as idle:
         active.read(query)
         idle.read("old")
@@ -233,7 +238,7 @@ def drift(cid, service, path, docs):
         "write": ("CREATE ROLE writer; GRANT UPDATE(sort_key) ON public.customers TO writer;"
                   "GRANT writer TO posql_reader", "REVOKE writer FROM posql_reader")
     }
-    if "format = 5" in docs.base:
+    if docs.version >= 5:
         checks.update(
             shipments_fk=("ALTER TABLE public.shipments DROP CONSTRAINT shipments_order_id_fkey",
                           "ALTER TABLE public.shipments ADD FOREIGN KEY(order_id) REFERENCES public.orders"),
@@ -262,7 +267,7 @@ def interrupt(cid, service, path, docs):
     for action in ["cancel", "stop"]:
         before = service.metric("cancellations_total")
         with session(service) as reader, barrier(cid) as wait:
-            reader.send("unmatched" if "format = 5" in docs.base else "old")
+            reader.send({5: "unmatched", 6: "page"}.get(docs.version, "old"))
             wait(1)
             reader.send(action)
             if action == "cancel":
@@ -312,6 +317,7 @@ def arguments(description):
     fmt.add_argument("--format3", dest="version", action="store_const", const=3)
     fmt.add_argument("--format4", dest="version", action="store_const", const=4)
     fmt.add_argument("--format5", dest="version", action="store_const", const=5)
+    fmt.add_argument("--format6", dest="version", action="store_const", const=6)
     parser.set_defaults(version=2)
     return parser.parse_args()
 
@@ -325,9 +331,12 @@ def run(out, version, binary):
                          catalog93=fx.CATALOG, products=fx.DDL)
     if version >= 4:
         files.update(catalog94=orders.CATALOG, orders=orders.DDL)
-    if version == 5:
+    if version >= 5:
         files.update(catalog95=shipments.CATALOG, shipments=shipments.DDL)
-    docs = Documents.read({2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG, 5: shipments.CATALOG}[version])
+    if version == 6:
+        files.update(catalog96=CATALOG.with_name("lab-v6.toml"))
+    docs = Documents.read({2: CATALOG, 3: fx.CATALOG, 4: orders.CATALOG,
+                           5: shipments.CATALOG, 6: CATALOG.with_name("lab-v6.toml")}[version])
     report = dict(format=version, sha256=hashes(files), revision=sp.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
     with tempfile.TemporaryDirectory() as tmp, postgres() as (cid, pg):
@@ -337,7 +346,7 @@ def run(out, version, binary):
         fx.products(cid)
         if version >= 4:
             admin(cid, orders.DDL.read_text())
-        if version == 5:
+        if version >= 5:
             admin(cid, shipments.DDL.read_text())
         path = folder / "catalog.toml"
         replace(path, docs.base)

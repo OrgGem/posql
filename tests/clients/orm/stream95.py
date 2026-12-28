@@ -40,7 +40,7 @@ def fixture(cid):
     """)
 
 
-def cancel_aggregate(cid, gateway):
+def cancel_aggregate(cid, gateway, *, paged=False):
     # Observe real PG execution, avoiding injected delays and lock waits.
     admin(cid, """
         INSERT INTO public.shipments SELECT i,1,i FROM generate_series(10000,509999) g(i);
@@ -52,23 +52,23 @@ def cancel_aggregate(cid, gateway):
                      AND query ILIKE '%shipments%' AND query ILIKE '%GROUP BY%'
                      AND wait_event_type IS DISTINCT FROM 'Lock';"""
         require(observe(active) == "0", "unexpected aggregate before test")
-        client.send("latest")
+        client.send("pageGroup" if paged else "latest")
         deadline = time.monotonic() + 3
         while observe(active) != "1":
-            require(time.monotonic() < deadline, "CTE did not reach PG execution")
+            require(time.monotonic() < deadline, "aggregate did not reach PG execution")
         client.send("cancel")
         response = client.receive()
         require(response.get("error") in {"ECANCEL", "ECONNRESET"} and not response["rows"],
-                "CTE completed or sent partial results before cancellation")
+                "aggregate completed or sent partial results before cancellation")
         client.expect("closed")
     g4.connections(cid, 1, seconds=7)
     require(gateway.metric("cancellations_total") == 1, "missing ATTENTION")
     g4.eventually(lambda: "pg_cancel_sent=true cause=attention" in gateway.log.read_text(),
                   "missing PG cancellation")
-    print("PASS LIVE-95 ATTENTION while PG executes CTE GROUP BY")
+    print("PASS ATTENTION while PG executes GROUP BY", "page" if paged else "CTE")
 
 
-def stream(cid, gateway, report):
+def stream(cid, gateway, report, *, checks=CHECKS, page_client=None):
     with reload.session(gateway) as peer:
         def independent():
             # The same session must survive every other session's failure.
@@ -82,11 +82,12 @@ def stream(cid, gateway, report):
             gateway.get("/ready")
 
         independent()
-        for mode, expected in CHECKS.items():
+        for mode, expected in checks.items():
             if mode in ("late95", "early95"):
                 order = 1000 if mode == "late95" else 1
                 admin(cid, f"INSERT INTO public.order_lines VALUES ({order},2,10001,5,12.34)")
-            raw = sp.check_output(["node", stream93.CLIENT, mode], env=lab_env() | gateway.client,
+            client = page_client if mode == "page" else stream93.CLIENT
+            raw = sp.check_output(["node", client, mode], env=lab_env() | gateway.client,
                                   text=True, timeout=35)
             result = json.loads(raw)
             items = result["reports"]
@@ -98,13 +99,13 @@ def stream(cid, gateway, report):
             require([r["error"] for r in items] == errors, "wrong error sequence")
             report["clients"][mode] = result
             independent()
-            print("PASS STREAM-95", mode, expected)
-        cancel_aggregate(cid, gateway)
+            print("PASS STREAM", mode, expected)
+        cancel_aggregate(cid, gateway, paged=page_client is not None)
         independent()
         peer.send("stop")
         peer.expect("closed")
     g4.connections(cid, 0, seconds=5)
-    report["independent_join_reads"] = len(CHECKS) + 2
+    report["independent_join_reads"] = len(checks) + 2
 
 
 def diagnostics(gateway, report):
@@ -125,7 +126,7 @@ def diagnostics(gateway, report):
 
     setups = list(records(r"^session=\d+ setup_us=\d+ tds_tls_us=\d+$"))
     sessions = {s["session"] for s in setups}
-    require(len(sessions) == len(setups) == len(CHECKS) + 2 and
+    require(len(sessions) == len(setups) == len(report["clients"]) + 2 and
             all(0 < s["tds_tls_us"] <= s["setup_us"] for s in setups), "missing setup diagnostics")
     prefix = r"^session=\d+ request=\d+ "
     compile_times = {}
@@ -152,7 +153,8 @@ def diagnostics(gateway, report):
             "incomplete TDS diagnostics")
     report.update(sessions_after=0, expected_failures=failed, successful_reads=len(outputs), successful_rows=rows,
                   setups=setups, tds_diagnostics=outputs, failed_requests=failures,
-                  attention=cancelled[0], cancelled_active_cte=True)
+                  attention=cancelled[0])
+    report["cancelled_active_page" if report["format"] == 6 else "cancelled_active_cte"] = True
 
 
 def run(args):
