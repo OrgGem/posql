@@ -2,6 +2,7 @@
 """BACK-96. Drain v6 and replay 420 reads + 16 CTE on the pinned v5 gateway and the unchanged seven-table PG."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import subprocess as sp
 import tempfile
@@ -34,7 +35,8 @@ def snapshot(cid, small):
                        WHERE connamespace='public'::regnamespace ORDER BY conrelid, conname;
                        SELECT rolname, rolsuper, rolinherit, rolcreatedb, rolcreaterole FROM pg_roles
                        WHERE rolname='posql_reader';""")
-    return hashlib.sha256((base + descriptor).encode()).hexdigest()
+    framed = json.dumps([base, descriptor], separators=(",", ":")).encode()
+    return hashlib.sha256(framed).hexdigest()
 
 
 def run(args):
