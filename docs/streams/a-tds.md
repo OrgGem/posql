@@ -29,15 +29,36 @@
 | A94.1–A94.5 | Đã kiểm Rust, RPC và TLS trong lab | D giao core, B giao cột, C giao dạng lỗi | [TDS, RPC, metadata và phiên](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | A95.1–A95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | A96.1–A96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Bind và vòng đời](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
-| A97.1–A97.5 | [Kế hoạch](../g9.7.md#công-việc-theo-luồng) | D97.1 và [48 DbCommand](../g9.7/commands.jsonl) | Lệnh trên dây, metadata, hủy và kết thúc phiên | RPC-97, META-97, LIFE-97 |
+| A97.1–A97.5 | [Đã kiểm trên nhánh A](#bàn-giao-g97) | D97.1 và [48 DbCommand](../g9.7/commands.jsonl) | Lệnh trên dây, metadata, hủy và kết thúc phiên | RPC-97, META-97, LIFE-97 |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.7
 
-**Chưa triển khai.** Dự kiến `g97/a-tds` từ SHA kế hoạch do D ghi tại [sổ nhánh](../status.md#đồng-bộ-review-g97). [CHG-014](../coordination.md#chg-014) · [Điều kiện đạt](../g9.7/acceptance.md).
+**Đã triển khai ở nhánh `g97/a-tds` từ `plan/g9.7@5c7e8be`.** [Giới hạn](../g9.7.md#giới-hạn-kế-hoạch-và-review) · [CHG-014](../coordination.md#chg-014) · [ADR 0013](../decisions/0013-g97.md) · [Tiêu chí](../g9.7/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g97). Nhận core D `b66ad4a`, snapshot B `db55bc7`, ứng dụng D `b9623a8`, PostgreSQL C đến `b66666f` và compiler B đến `58f04c8`. D kiểm lại trên SHA bản ghép và lưu hồ sơ chung. Ba lượt dưới đây là kết quả riêng từng bước của A.
 
-Kiểm SQLBatch và RPC sau giải mã trước compile bằng build lab, giữ Release sạch. Giao B mẫu từng kiểu, kể cả câu không bind và bị từ chối. So bit false, COUNT 0, TOP rỗng và NULL với đối tượng client. Phối hợp C kiểm hủy khi chờ khóa và khi đang gửi. Ghi SHA phụ thuộc, lệnh kiểm, kết quả và vấn đề còn mở trên nhánh nguồn. Theo dõi `review/g97/a-tds` ở chế độ chỉ đọc.
+| Việc | Bàn giao và bằng chứng ở nhánh A |
+|---|---|
+| A97.1 | `ab5cb1e` đưa format 7 vào nhánh bind có kiểu và reload. Giữ SQLBatch, RPC và NOCOUNT theo kết nối. Hai profile tĩnh và format 1–6 giữ đường cũ |
+| A97.2 | `9b300ab` và `dbe5694`. [So trước và sau compile](../../crates/posql-server/src/orm_lab.rs) bằng [ba client qua TLS](../../tests/clients/orm/observe97.py), kể cả 50001. Ở S0 trên v6, EF qua 18/48, Dapper 23/48, Tedious 23/48. Xác nhận 64 lần vào executor PG và 80 lần từ chối |
+| A97.3 | `ff24cdb`. [Bộ kiểm byte](../../crates/posql-server/src/typed_rpc/orm.rs) phát lại 48 DbCommand × hai lượt NOCOUNT ON/OFF trong một phiên. Đổi cờ RPC_NOMETADATA và đảo thứ tự trên dây. So COLMETADATA, ROW và chuỗi DONE của 222 hàng từ đáp án ghim với executor giả, phân biệt bit false, số đếm 0, tên rỗng, ô NULL và không hàng. Thử bind lỗi rồi lệnh tốt cùng phiên |
+| A97.4 | `798082a`. [LIFE-97 và TEXT-97](../../tests/clients/orm/life97.py) dùng [Tedious thật](../../tests/clients/orm/tedious/life97.mjs), TLS hai chặng và PG 17.12. Ở bước S2, thử 19 ca tiền tố gồm sát 50/51 đơn vị UTF-16, mẫu lặp và dùng lẫn phép bằng. Chờ khóa rồi hủy, ngắt TCP hoặc hết hạn. Giữ luồng trả trang JOIN sau khi đọc hàng đầu, kiểm khóa hai bảng trong PG và thử tiếp tục, hủy khi reload và ngắt khi tắt dịch vụ. Biên 1.000/1.001 hàng và 1 MiB ROW, không có DONE thành công cho tập thiếu |
+| A97.5 | Xác minh ba lần từ chối reload (đổi format, chính sách sai hoặc bị gỡ), hai lần công bố hợp lệ rồi khởi động lại với v6. Lệnh tiền tố bị từ chối ở v6, phép bằng trả đúng hai khách, hết phiên PG |
+
+**Kết quả ở `ff24cdb`.** Qua TLS trên format 7, cả ba client trả đúng 144/144 lần đọc mới với 371 slot PG (EF 131, Dapper 120 và Tedious 120). Hai crate server và TDS đạt 115 test thường và 118 khi bật mọi feature, fmt và Clippy đều đạt. Ba test cần đồng bộ PostgreSQL thuộc bộ `g4.py` và `g7_stall.py` do D gọi riêng. Trình kiểm ngoại tuyến phát hiện 18 thay đổi giả lập trong ba hồ sơ v6, v7 và LIFE-97 gồm sai thứ tự, kiểu, mã ca, phiên, số lần reload và kết thúc sai sau lỗi.
+
+**Phạm vi quan sát.** Mỗi catalog được kiểm bằng 144 lệnh gồm 142 RPC và 2 SQLBatch. Hai client SqlClient dùng SQLBatch cho danh sách rỗng. Tedious dùng RPC cả khi không có tham số. Đã đối chiếu 265 tham số, gồm EF 93, Dapper 86 và Tedious 86. Theo dõi riêng tên, thứ tự, kiểu khai báo, giá trị, TYPE_INFO, vị trí slot PG và vai trò biến đổi tiền tố, EXISTS, đếm, phân trang. Mỗi client dùng một phiên. Bộ so sánh tuần tự `POSQL_LAB_ORM` chỉ có trong build `catalog-lab` và cần `POSQL_PROFILE=1`. Không bật quan sát này trên dịch vụ thật. Log gateway không ghi tên tham số, SQL hoặc dữ liệu.
+
+**Tái lập.** Từ gốc checkout sạch, sau khi dựng hai binary và ba client, dùng lệnh sau với thư mục kết quả mới. `labgw` là binary bật `catalog-lab`, `gw` là Release thông thường.
+
+```bash
+cargo test --locked -p posql-server -p posql-tds --all-features
+python3 -B tests/clients/orm/observe97.py --binary "$labgw" --format6 --out "$out/rpc97-v6.json"
+python3 -B tests/clients/orm/observe97.py --binary "$labgw" --out "$out/rpc97.json"
+python3 -B tests/clients/orm/life97.py --binary "$gw" --out "$out/life97.json"
+```
+
+**Review.** [Phản hồi G9.6](https://github.com/OrgGem/posql/blob/9b1a219beaf4422329770101793f1e2dd2299d63/REVIEW.md) đúng `b8dbf0a` đã xác nhận cách tách quan sát lab và thử hủy thật qua TLS. Không có mục chặn. Tiếp tục theo dõi `review/g97/a-tds` chỉ đọc. Chưa kiểm ứng dụng thật hay đối chiếu SQL Server. Hoãn 207 đường và giữ staging 0/11.
 
 ## Bàn giao G9.6
 
