@@ -19,6 +19,7 @@ SPEC = ROOT / "docs/g9.7"
 CATALOG = g96.CATALOG.with_name("lab-v7.toml")
 TEDIOUS = g91.TEDIOUS.with_name("g97.mjs")
 MODES = g92.CLIENTS
+INDEPENDENT = Path(__file__).with_name("commands97.json")
 COLUMNS = {
     "R43": "Id RegionId?", "R44": "Id Name?", "R45": "Id RegionId?",
     "R46": "_", "R47": "_?", "R48": "Id Band", "R49": "CustomerId Lines?",
@@ -52,6 +53,11 @@ def command_map():
             for x in map(json.loads, (SPEC / "commands.jsonl").read_text().splitlines())}
 
 
+def independent_sql(mode, key):
+    shapes = json.loads(INDEPENDENT.read_text())[mode]
+    return shapes[key if key.startswith("R43") else key[:3]]
+
+
 def check_result(mode, item, expected):
     key = expected["id"]
     code = key[:3]
@@ -72,13 +78,15 @@ def check_result(mode, item, expected):
     item.update(rows=rows, verifiedRows=len(rows))
 
 
-def run_client(cid, client, mode, folder, *, flow=None, service=None):
+def run_client(cid, client, mode, folder, *, flow=None, service=None, partial=None, replay=False):
     """Send no oracle rows to the worker. During FLOW, use actual upstream cells."""
     cases, commands = inventory(), command_map()
     cmd = (["node", TEDIOUS] if mode == "tedious" else ["dotnet", CLIENT, "g97", mode])
-    reads = {}
+    reads = {} if partial is None else partial
     links = [] if flow is None else flow["links"]
     steps = list(cases) if flow is None else flow["steps"]
+    if replay:
+        steps = [k for k in steps if k.startswith("R50")]
     require(len(set(steps)) == len(steps), "duplicate step")
     with sp.Popen(cmd, env=lab_env() | client | {"TZ": "UTC"}, text=True, stdin=sp.PIPE,
                   stdout=sp.PIPE, cwd=folder) as worker:
@@ -91,7 +99,7 @@ def run_client(cid, client, mode, folder, *, flow=None, service=None):
                         require(value is not None, "null link")
                         args[link["arg"]] = value
                 start = service.metric("queries_started_total") if service else None
-                print(json.dumps(dict(id=key, args=args)), file=worker.stdin, flush=True)
+                print(json.dumps(dict(id=key, args=args, countCase=replay)), file=worker.stdin, flush=True)
                 require(select.select([worker.stdout], [], [], 30)[0], f"timeout {mode} {key}")
                 line = worker.stdout.readline()
                 require(line, f"no response {mode} {key}")
@@ -167,6 +175,8 @@ def verify_reads(data, stage):
             require(item["command"]["binds"] == expected_binds(case, mode), f"{mode} bind drift {key}")
             if mode == "linq":
                 require(item["command"] == command_map()[key], f"wrong LINQ {key}")
+            else:
+                require(item["command"]["sql"] == independent_sql(mode, key), f"wrong SQL {mode} {key}")
             need = previous_ok(key, mode) or STAGE[key[:3]] <= stage
             if "error" in item:
                 require(not need and item["error"] == 50001 and set(item) == {"id", "command", "error"},
@@ -204,13 +214,44 @@ def verify_flows(observed, matrix):
                 previous[key] = step
 
 
+def verify_replay(replay, matrix):
+    require(set(replay) == {"dapper", "tedious"}, "COUNT CASE missing client")
+    for mode, rows in replay.items():
+        expected = [r for r in matrix[mode] if r["id"].startswith("R50")]
+        for item, original in zip(rows, expected, strict=True):
+            sql = original["command"]["sql"].replace("COUNT(o.Id)", "COUNT(CASE WHEN o.Id IS NOT NULL THEN 1 END)")
+            require(sql != original["command"]["sql"] and item == {
+                **original, "command": {**original["command"], "sql": sql}
+            }, f"COUNT CASE drift {mode} {original['id']}")
+
+
+def workflows(execute):
+    """Stop only the failed session. Keep blocked and unattempted steps visible."""
+    specs = json.loads((SPEC / "flows.json").read_text())["flows"]
+    results = {mode: {} for mode in MODES}
+    failures = []
+    for mode in MODES:
+        for flow in specs:
+            partial = {}
+            try:
+                steps = execute(mode, flow, partial)
+            except (RuntimeError, OSError, sp.SubprocessError, ValueError, LookupError, TypeError) as error:
+                remaining = flow["steps"][len(partial):]
+                failures.append([mode, flow["id"], type(error).__name__])
+                steps = list(partial.values()) + [
+                    dict(id=key, status="blocked" if i else "failed") for i, key in enumerate(remaining)
+                ]
+            results[mode][flow["id"]] = steps
+    return results, failures
+
+
 def run(args):
     require(not args.out.exists(), "use a fresh report path")
     catalog = g96.CATALOG if args.format6 else CATALOG
     stage = 0 if args.format6 else args.stage
     image = docker("image", "inspect", "--format", "{{.Id}}", args.image) if args.image else None
     binary = args.binary or g91.GATEWAY
-    files = dict(catalog=catalog, client=CLIENT, tedious=TEDIOUS, harness=__file__,
+    files = dict(independent=INDEPENDENT, catalog=catalog, client=CLIENT, tedious=TEDIOUS, harness=__file__,
                  cases=SPEC/"cases.json", flows=SPEC/"flows.json", commands=SPEC/"commands.jsonl",
                  dotnet_lock=g91.FILES["dotnet_lock"], node_lock=g91.FILES["node_lock"])
     if not image:
@@ -249,12 +290,18 @@ def run(args):
                     report["matrix"] = data = measure(cid, client, folder, service)
                     verify_reads(data, stage)
                     if stage >= 5:
-                        specs = json.loads((SPEC/"flows.json").read_text())["flows"]
-                        for mode in MODES:
-                            report["flows"][mode] = {
-                                flow["id"]: run_client(cid, client, mode, folder, flow=flow, service=service)
-                                for flow in specs
-                            }
+                        report["replay"] = {
+                            mode: run_client(cid, client, mode, folder, service=service, replay=True)
+                            for mode in ("dapper", "tedious")
+                        }
+                        verify_replay(report["replay"], data)
+                        def execute(mode, flow, partial):
+                            return run_client(cid, client, mode, folder, flow=flow, service=service, partial=partial)
+                        report["flows"], failed = workflows(execute)
+                        if failed:
+                            report["failed"] = failed
+                            save(args.out.with_suffix(".failed.json"), report)
+                            raise RuntimeError(f"failed workflows {failed}")
                         verify_flows(report["flows"], data)
                 g4.connections(cid, 0, seconds=5)
                 if service:

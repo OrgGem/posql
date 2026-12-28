@@ -14,7 +14,8 @@ def matrix():
     commands = g97.command_map()
     return {mode: [
         dict(id=key, rows=deepcopy(case["rows"]), verifiedRows=len(case["rows"]), metadata=g97.schema(key[:3]),
-             command=commands[key] if mode == "linq" else dict(binds=g97.expected_binds(case, mode)))
+             command=commands[key] if mode == "linq" else dict(
+                 binds=g97.expected_binds(case, mode), sql=g97.independent_sql(mode, key)))
         for key, case in cases.items()
     ] for mode in g97.MODES}
 
@@ -45,6 +46,28 @@ class Workflows(unittest.TestCase):
         self.data["tedious"][4]["rows"][0][0] = 123
         with self.assertRaisesRegex(RuntimeError, "bad link"):
             g97.verify_flows(self.observed, self.data)
+
+    def test_independent_sql_drift(self):
+        self.data["tedious"][2]["command"]["sql"] = "SELECT 1"
+        with self.assertRaisesRegex(RuntimeError, "wrong SQL"):
+            g97.verify_reads(self.data, 6)
+
+    def test_failure_stops_one_session_and_records_blocked_steps(self):
+        def execute(mode, flow, partial):
+            steps = self.observed[mode][flow["id"]]
+            if mode == "dapper" and flow["id"] == "F02":
+                partial[steps[0]["id"]] = steps[0]
+                raise RuntimeError("rejected")
+            return steps
+
+        runs, failures = g97.workflows(execute)
+        self.assertEqual(failures, [["dapper", "F02", "RuntimeError"]])
+        observed = runs["dapper"]["F02"]
+        self.assertEqual([s.get("status") for s in observed], [None, "failed", "blocked", "blocked"])
+        self.assertEqual(runs["dapper"]["F03"], self.observed["dapper"]["F03"])
+        self.assertEqual(runs["tedious"], self.observed["tedious"])
+        with self.assertRaises(RuntimeError):
+            g97.verify_flows(runs, self.data)
 
     def test_scalar_types_and_wire_metadata(self):
         self.data["linq"][12]["rows"][0][0] = 1  # int is distinct from true

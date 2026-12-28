@@ -1,0 +1,36 @@
+{
+  "dapper": {
+    "R43.01": "SELECT Id,RegionId FROM dbo.Customers WHERE 0=1 ORDER BY Id",
+    "R43.02": "SELECT Id,RegionId FROM dbo.Customers WHERE Id IN (@ids1) ORDER BY Id",
+    "R43.03": "SELECT Id,RegionId FROM dbo.Customers WHERE Id IN (@ids1,@ids2,@ids3,@ids4,@ids5) ORDER BY Id",
+    "R43.04": "SELECT Id,RegionId FROM dbo.Customers WHERE Id IN (@ids1,@ids2,@ids3,@ids4,@ids5,@ids6,@ids7,@ids8,@ids9,@ids10,@ids11,@ids12) ORDER BY Id",
+    "R44": "SELECT c.Id,c.Name FROM dbo.Customers c WHERE c.Name IS NOT NULL AND c.Name LIKE @prefix ESCAPE N'\\' ORDER BY c.Id",
+    "R45": "SELECT Id,RegionId FROM dbo.Customers WHERE RegionId<>@region OR RegionId IS NULL ORDER BY Id",
+    "R46": "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.Orders WHERE CustomerId=@cid) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END",
+    "R47": "SELECT COUNT(*) FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.CustomerId=@cid",
+    "R48": "SELECT Id,CASE WHEN PreviousOrderId IS NULL THEN 0 WHEN PreviousOrderId<@pivot THEN 1 ELSE 2 END AS Band FROM dbo.Orders WHERE Id<=@n ORDER BY Id",
+    "R49": "SELECT o.CustomerId,COUNT(*) AS Lines FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId GROUP BY o.CustomerId HAVING COUNT(*)>=@minimum ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+    "R50": "SELECT c.Id AS CustomerId,COUNT(o.Id) AS Orders FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n GROUP BY c.Id ORDER BY c.Id",
+    "R51": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Name IS NOT NULL AND c.Name LIKE @prefix ESCAPE N'\\' ORDER BY c.Id,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+    "R52": "SELECT l.OrderId,l.LineNo,l.ProductId FROM dbo.OrderLines l JOIN dbo.Products p ON l.ProductId=p.Id WHERE l.OrderId=@orderId AND p.Price>=@price ORDER BY l.LineNo",
+    "R53": "SELECT TOP(1) Id AS OrderId,PreviousOrderId FROM dbo.Orders WHERE CustomerId=@cid ORDER BY Id DESC",
+    "R54": "SELECT TOP(2) Id,Name,RegionId FROM dbo.Customers WHERE Id=@cid"
+  },
+  "tedious": {
+    "R43.01": "SELECT c.Id,c.RegionId FROM dbo.Customers AS c WHERE 0=1 ORDER BY c.Id",
+    "R43.02": "SELECT c.Id,c.RegionId FROM dbo.Customers AS c WHERE c.Id IN (@ids1) ORDER BY c.Id",
+    "R43.03": "SELECT c.Id,c.RegionId FROM dbo.Customers AS c WHERE c.Id IN (@ids1,@ids2,@ids3,@ids4,@ids5) ORDER BY c.Id",
+    "R43.04": "SELECT c.Id,c.RegionId FROM dbo.Customers AS c WHERE c.Id IN (@ids1,@ids2,@ids3,@ids4,@ids5,@ids6,@ids7,@ids8,@ids9,@ids10,@ids11,@ids12) ORDER BY c.Id",
+    "R44": "SELECT c.Id,c.Name FROM dbo.Customers AS c WHERE c.Name IS NOT NULL AND c.Name LIKE @prefix ESCAPE N'\\' ORDER BY c.Id",
+    "R45": "SELECT c.Id,c.RegionId FROM dbo.Customers AS c WHERE (c.RegionId<>@region OR c.RegionId IS NULL) ORDER BY c.Id",
+    "R46": "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.Orders AS o WHERE o.CustomerId=@cid) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END",
+    "R47": "SELECT COUNT(*) FROM dbo.Orders AS o JOIN dbo.OrderLines AS l ON l.OrderId=o.Id WHERE o.CustomerId=@cid",
+    "R48": "SELECT o.Id, CASE WHEN o.PreviousOrderId IS NULL THEN 0 WHEN o.PreviousOrderId<@pivot THEN 1 ELSE 2 END AS Band FROM dbo.Orders AS o WHERE o.Id<=@n ORDER BY o.Id",
+    "R49": "SELECT o.CustomerId,COUNT(*) AS Lines FROM dbo.Orders AS o JOIN dbo.OrderLines AS l ON l.OrderId=o.Id GROUP BY o.CustomerId HAVING COUNT(*)>=@minimum ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+    "R50": "SELECT c.Id AS CustomerId, COUNT(o.Id) AS Orders FROM dbo.Customers c LEFT JOIN dbo.Orders o ON o.CustomerId=c.Id WHERE c.Id<=@n GROUP BY c.Id ORDER BY c.Id",
+    "R51": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c INNER JOIN dbo.Orders o ON o.CustomerId=c.Id WHERE c.Name IS NOT NULL AND c.Name LIKE @prefix ESCAPE N'\\' ORDER BY c.Id,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+    "R52": "SELECT l.OrderId,l.LineNo,l.ProductId FROM dbo.OrderLines AS l JOIN dbo.Products AS p ON p.Id=l.ProductId WHERE l.OrderId=@orderId AND p.Price>=@price ORDER BY l.LineNo",
+    "R53": "SELECT TOP (1) o.Id AS OrderId,o.PreviousOrderId FROM dbo.Orders o WHERE o.CustomerId=@cid ORDER BY o.Id DESC",
+    "R54": "SELECT TOP (2) c.Id,c.Name,c.RegionId FROM dbo.Customers AS c WHERE c.Id=@cid"
+  }
+}

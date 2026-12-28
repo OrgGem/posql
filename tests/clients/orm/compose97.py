@@ -100,6 +100,15 @@ def probes(observe, client, service):
           "SELECT json_agg(json_build_array(order_id,line_no,CASE WHEN previous_order_id IS NULL "
           "THEN 7 ELSE 8+(quantity>=2)::int END) ORDER BY order_id,line_no) "
           "FROM tickets_pg JOIN details_pg USING(order_id) WHERE customer_id IN (1,4);")
+    # The declaration, result schema and SQL stay identical even when the
+    # selected arm of CASE switches from an integer to a typed NULL and back.
+    case = ("SELECT CASE WHEN Id=1 THEN @v WHEN Id=2 THEN 2 ELSE 0 END AS Band "
+            "FROM dbo.Buyers WHERE Id<=3 ORDER BY Id")
+    for label, value in (("value", 7), ("null", None), ("again", 0)):
+        bound = "NULL" if value is None else str(value)
+        check("case-" + label, case, [["v", value]], "Band?",
+              f"SELECT json_agg(json_build_array(CASE customer_id WHEN 1 THEN {bound}::int "
+              "WHEN 2 THEN 2 ELSE 0 END) ORDER BY customer_id) FROM buyers_pg WHERE customer_id<=3;")
     return log
 
 
