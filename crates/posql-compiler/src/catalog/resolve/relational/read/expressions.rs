@@ -41,7 +41,7 @@ impl Resolver<'_, '_, '_, '_> {
         Ok(self.push(ReadOp::Slot(slot.0), param.kind(), nullable))
     }
 
-    fn integer(&mut self, expr: &Expr, depth: usize) -> Result<ReadId> {
+    pub(super) fn integer(&mut self, expr: &Expr, depth: usize) -> Result<ReadId> {
         let id = self.scalar(expr, depth)?;
         (self.node(id).kind == Kind::Int)
             .then_some(id)
@@ -138,7 +138,7 @@ impl Resolver<'_, '_, '_, '_> {
         Ok(self.push(term, Kind::Bit, nullable))
     }
 
-    fn compare(&mut self, a: ReadId, op: &Op, b: ReadId) -> Result<ReadId> {
+    pub(super) fn compare(&mut self, a: ReadId, op: &Op, b: ReadId) -> Result<ReadId> {
         let cmp = match op {
             Op::Eq => ReadCmp::Eq,
             Op::NotEq => ReadCmp::Ne,
