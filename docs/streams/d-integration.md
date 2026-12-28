@@ -42,6 +42,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 | D97.4 | `562846a`, `be3d3b0`. Kiểm catalog đổi tên và ID, dữ liệu phụ, thứ tự bind và cờ NULL của CASE. 12 quy trình, 51 bước, 27 liên kết, 8 lần chạy lại COUNT có điều kiện và 16 ca trên mapping thứ hai. Tất cả tách khỏi 660 lần đọc |
 | D97.5 | Tại `g97/integration@226528c`, A `f92fdbb`, B `ffeaa4d`, C `58e49ca`, D `be3d3b0`. Kiểm lại đủ 660 + 16 trên bảy bảng, cùng 58 lệnh biên và 30 điểm kiểm PG. D giữ hồ sơ hồi quy và công cụ kiểm ngoại tuyến trên nhánh ghép |
 
+**REG-97 còn mở.** Đã gọi đủ 53 bước trên cùng SHA. 51 đạt, hai bước LOAD-01 cũ có mẫu vượt ngưỡng. Lưu đầy đủ các lần thử và kết quả image độc lập. Không niêm phong hồi quy hoặc ghi nhận đã đạt hiệu năng. [Kiểm hồ sơ](../g9.7/runbook.md#kiểm-ngoại-tuyến).
+
 **Khi tiếp tục.** Mở [sổ review](../status.md#đồng-bộ-review-g97), kiểm đúng nguồn và SHA. Dùng bản ghép để thử lab, vì D chỉ sở hữu core và client. Ứng dụng thật, đối chứng SQL Server, PERF-08 và staging chưa nghiệm thu. Không suy mức tương thích chung từ số ca lab. Công cụ thử Tedious dùng số JavaScript cho Decimal, có kiểm khứ hồi hai chữ số lẻ và số cent thực trên TDS cho R52. Chưa bảo đảm độ chính xác với mọi decimal.
 
 ## Bàn giao G9.6

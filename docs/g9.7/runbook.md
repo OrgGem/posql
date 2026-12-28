@@ -9,8 +9,11 @@ Mục tiêu là kiểm tra đường đọc ORM và T-SQL qua gateway Rust trên
 Từ gốc **commit tài liệu có đủ hồ sơ**, chạy Python 3.11+ với assertion bật. Lệnh này kiểm tra chứng cứ đã lưu. Phần tiếp theo hướng dẫn chạy dịch vụ trên SHA mã nguồn đã ghim.
 
 ```bash
+python3 -B docs/g9.7/verify.py --evidence-only
 python3 -B docs/g9.7/verify.py
 ```
+
+Lệnh đầu kiểm cả các lượt LOAD-01 thất bại, trả 0 khi hồ sơ khớp với dữ liệu đã lưu. Lệnh sau kiểm trạng thái nghiệm thu và **trả 1** trên hồ sơ này. REG-97 còn mở vì cả `default` và `ci` đều vượt ngưỡng. Không có `regression/manifest.json` được niêm phong. Mục `regression` trong [manifest ứng dụng](../evidence/g9/226528c/g9.7/manifest.json) lưu hash và trạng thái của từng nhóm riêng. Để tra chi tiết xem [kết quả](results.md#hồi-quy).
 
 ## Chuẩn bị checkout sạch
 
@@ -47,6 +50,7 @@ EF Core và Dapper cùng dùng SqlClient. Tedious là driver TDS độc lập. C
 Nạp sẵn gói Cargo theo `Cargo.lock` để dùng `--offline`. Giữ nguyên các binary và client sau khi dựng. Chỉ [bộ quan sát RPC](../../tests/clients/orm/observe97.py) và các bộ quan sát của mốc cũ dùng gateway `catalog-lab`. Ma trận ứng dụng chạy Release. Việc build `posql-bench` phục vụ kiểm công cụ của bộ cũ, không khởi động phép đo.
 
 ```bash
+bash "$repo/docs/g9.7/dispatch.sh"
 cargo fmt --all --check
 cargo clippy --locked --offline --workspace --all-targets --all-features -- -D warnings
 cargo test --locked --offline --workspace --all-targets --all-features | tee "$w/alltests.log"
@@ -167,13 +171,14 @@ python3 -B "$orm/observe96.py" --binary "$w/labgw" --out "$out/rpc96.json"
 PYTHONPATH="$orm" python3 -B -c 'import sys, verify_a96 as v; from pathlib import Path; v.check(Path(sys.argv[1]))' "$out"
 ```
 
-Chạy [53 bước chức năng](../g9.2/runbook.md#nối-với-53-bước-chức-năng) với `out=$w` trong riêng khối đó. Dùng các biến đường dẫn đối chứng G4–G8.1 theo hướng dẫn, riêng G8 tại `b5d0933` dựng thêm `--example pg_load --example sales_load`. Dừng ở `seal`. Nếu có lỗi môi trường, giữ log và chỉ dùng `--resume` khi SHA và các đối chứng không đổi. Kiểm hai image theo ID trong manifest.
+Chạy [53 bước chức năng](../g9.2/runbook.md#nối-với-53-bước-chức-năng) với `out=$w` trong riêng khối đó. Dùng các biến đường dẫn đối chứng G4–G8.1 theo hướng dẫn, riêng G8 tại `b5d0933` dựng thêm `--example pg_load --example sales_load`. Dừng ở `seal`. Nếu có lỗi môi trường, giữ log và chỉ dùng `--resume` khi SHA và các đối chứng không đổi. Kiểm hai image theo ID trong manifest khi đủ 53 bước. Trên G9.7, `LOAD-01` đã chặn quy trình niêm phong. Lab chuyển thứ tự `ci` và `default` xuống sau 51 bước khác, giữ nguyên toàn bộ lệnh, đối chứng, thời lượng, ngưỡng và lịch sử. Xem [trình điều phối](regression.py). Nếu cần lặp lại thứ tự này, thay riêng `python3 -u tests/g81_checks.py` bằng `python3 -u "$repo/docs/g9.7/regression.py"` với cùng đối số của hướng dẫn và chạy từ checkout ứng viên. Nếu `default` thất bại, cất riêng JSON từng lần thử trước khi dùng `--resume --ci-first` để đo nốt `ci`. Lệnh giữ mã thoát khác 0 khi có bài chưa đạt. Khi chưa có manifest, chỉ dùng hai ID từ kết quả TLS đã kiểm cho cả Customers và Sales để chạy ma trận ứng dụng độc lập.
 
 ```bash
 out=$w/apps
 cmp "$w/s6gw" target/release/posql-server
 for kind in source offline; do
-  image=$(jq -er ".images.$kind" "$w/run/manifest.json")
+  image=$(jq -er .image "$w/run/functional/$kind-sales.json")
+  test "$(jq -er .image "$w/run/functional/$kind-customers.json")" = "$image"
   test "$(docker inspect "$image" --format '{{.Id}}')" = "$image"
   python3 -B "$orm/images.py" "$image" --out "$out/image91-$kind.json"
   for version in 92 93 94 95 96 97; do
