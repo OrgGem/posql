@@ -83,6 +83,32 @@ impl PageSpec {
 mod tests {
     use super::*;
     #[test]
+    fn unique_lookup_only_relaxes_order_for_the_bound_two() {
+        let mut spec = PageSpec {
+            bounds: PageBounds::Top { take: 1 },
+            domain: PageDomain::UniqueLookup,
+            order: Vec::new(),
+        };
+        let params = [BindValue::Int(Some(2))];
+        assert!(spec.valid_shape(&params));
+        for n in [None, Some(0), Some(1), Some(3)] {
+            assert!(!spec.valid_shape(&[BindValue::Int(n)]));
+        }
+        spec.bounds = PageBounds::Top { take: 2 };
+        assert!(!spec.valid_shape(&[BindValue::Int(Some(0)), BindValue::Int(Some(2))]));
+        spec.bounds = PageBounds::Top { take: 1 };
+        spec.order.push(PageOrder {
+            field: (0, 1),
+            descending: false,
+        });
+        assert!(!spec.valid_shape(&params));
+        spec.domain = PageDomain::JoinedGroup;
+        assert!(spec.valid_shape(&params));
+        spec.order.clear();
+        assert!(!spec.valid_shape(&params));
+    }
+
+    #[test]
     fn shared_offset_and_fetch_must_satisfy_both_roles() {
         let shared = PageBounds::OffsetFetch { skip: 1, take: 1 };
         let zero = BindValue::Int(Some(0));
