@@ -25,11 +25,13 @@
 | B93.1–B93.4 | Đã kiểm hai crate Rust | [ADR 0009](../decisions/0009-g93.md), kiểu của D và bind của A | Catalog format 3, cây biểu thức, SQL và nguồn cột | [R01–R14, MAP-93, EXPR-93, LIMIT-93](../g9.3/acceptance.md) |
 | B94.1–B94.5 | Đã kiểm hai crate Rust tại `b97d787` | [ADR 0010](../decisions/0010-g94.md), core của D, bind của A | [Catalog, phân giải và phát SQL](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | B95.1–B95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
-| B96.1–B96.5 | Đã kiểm hai crate Rust ở `89aacd83` | [CHG-013](../coordination.md#chg-013) | [Khóa và phân trang](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
+| B96.1–B96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Khóa và phân trang](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.6
+
+**Kết quả B trên bản ghép `b33ee2c` ngày 28-12-2026.** Từ `88b0e7e`, 129 test compiler và 15 test catalog đạt, gồm các biên tám và chín khóa. Qua TDS đạt 516 lượt đọc và 16 CTE với tên gốc và tên vật lý mới. R38 giữ bội số khi dùng chung tham số, R40 giữ đúng NULL và cả hai dạng DISTINCT, R41 chỉ cắt ngoài. D lưu `matrix96.json`, `renamed96.json` và `map96.json` ở `docs/evidence/g9/b33ee2c/g9.6/` trên nhánh tích hợp. Với R36, B tiếp tục đối chiếu SQL và slot của S2 với S6 cùng C trước khi đề xuất tối ưu. Không mở thêm cú pháp dựa vào chỉ số tải.
 
 **Review mã ngày 28-12-2026.** [Báo cáo `4d653a82`](https://github.com/OrgGem/posql/blob/4d653a82657e41eb0d630b99244757548792fe0c/REVIEW.md) khớp `g96/b-compiler@82e2762d`. Đã xử lý ba góp ý và đối chiếu quy tắc JOIN với luồng C. Không mở rộng cú pháp.
 
@@ -46,7 +48,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 | B96.3 · S2 · `380cb755` | R36–R38 dùng lại luật cột bù NULL. LEFT không hợp nhất khóa. Hai lần dùng Orders đòi hai ID occurrence khác nhau. R38 giữ thêm mã thanh toán | A kiểm nullable. C kiểm OID và khóa vật lý khi bảng lặp |
 | B96.4 · S3 · `cc33c199` | R39 cắt sau GROUP và HAVING, lưu cả khóa nhóm ẩn. R40 chỉ [hạ lớp bọc](../../crates/posql-compiler/src/catalog/resolve/relational/derived.rs) khi từng cột giữ nguyên tên và vị trí, chỉ xuất một lần. DISTINCT trực tiếp và dạng bọc phát cùng SQL nhưng khác cờ `wrapper` | C kiểm `PageDomain` và cache. D so hai dạng SELECT |
 | B96.4 · S4 · `3710ec4a` | [R41](../../crates/posql-compiler/src/catalog/resolve/scoped/page.rs) chỉ mở đúng một EXISTS hoặc NOT EXISTS tương quan trực tiếp, đủ PK ngoài. Hằng `1` ở con vẫn chiếm slot. Cấm trang ở SELECT con | C kiểm cạnh và quyền nguồn, D đối chiếu lệnh EF |
-| B96.5 · S5 · `e6ad4706` và `89aacd83` | [22 test phân trang](../../crates/posql-compiler/src/catalog/paging_tests.rs), gồm [biên](../../crates/posql-compiler/src/catalog/paging_tests/limits.rs), [đổi ánh xạ](../../crates/posql-compiler/src/catalog/paging_tests/mapping.rs) và ba ca review. Đã thử tám lệnh EF với alias khác, toàn bộ tên vật lý cần trích dẫn, sau đó đổi cả ID | A và D kiểm lỗi 50001 trước PG. C kiểm độc lập dưới khóa |
+| B96.5 · S5 · `e6ad4706` và `89aacd83` | [Test phân trang](../../crates/posql-compiler/src/catalog/paging_tests.rs), gồm [biên](../../crates/posql-compiler/src/catalog/paging_tests/limits.rs), [đổi ánh xạ](../../crates/posql-compiler/src/catalog/paging_tests/mapping.rs) và ba ca review. Đã thử tám lệnh EF với alias khác, toàn bộ tên vật lý cần trích dẫn, sau đó đổi cả ID | A và D kiểm lỗi 50001 trước PG. C kiểm độc lập dưới khóa |
 
 **Chữ ký B giao A, C và D.** Thứ tự slot theo lần dùng đầu trong [SQL của EF](../g9.6/linq.md), kể cả khi đảo danh sách RPC. `QueryPlan.params` rỗng, `CatalogPlan.params` mang int theo thứ tự dưới đây. `PageOrder.field` đánh số occurrence từ 0, cột theo ID catalog. PostgreSQL chỉ dùng một LIMIT ở gốc. Lệnh không yêu cầu trang trên đường quan hệ hoặc scoped giữ `LIMIT 1001`. Trang một bảng cũ vẫn dùng hợp đồng cũ và `page = None`.
 
