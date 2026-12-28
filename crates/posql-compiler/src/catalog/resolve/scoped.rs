@@ -143,7 +143,7 @@ impl Resolver<'_, '_> {
 
     fn select<'q>(&mut self, query: &'q Query, entry: Entry<'q>) -> Result<u8> {
         let id = self.plan.graph.scopes.len();
-        let page_root = self.catalog.format() == 6 && matches!(entry, Entry::Root(None));
+        let page_root = self.catalog.format() >= 6 && matches!(entry, Entry::Root(None));
         if id >= ScopedPlan::MAX_SCOPES
             || (!matches!(entry, Entry::Root(_)) && query.order_by.is_some())
             || (!page_root && (query.limit_clause.is_some() || query.fetch.is_some()))
