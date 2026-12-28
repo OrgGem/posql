@@ -4,6 +4,7 @@ pub(in crate::catalog) mod derived;
 mod group;
 mod having;
 mod page;
+pub(in crate::catalog) mod read;
 mod set;
 mod sources;
 
