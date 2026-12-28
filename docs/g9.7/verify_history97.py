@@ -1,4 +1,5 @@
 """Verify 53 functional checks, the G9.1–G9.6 clients and image formats 1–6 offline."""
+import importlib.util
 from pathlib import Path
 import re
 import sys
@@ -15,23 +16,38 @@ MATRICES = ("matrix92", "matrix93", "matrix", "matrix95", "matrix96")
 
 
 def history(root, here, rev, previous):
-    # G9.6 requires exactly six formats. Check the seventh image's identity
-    # before passing the original six to its strict validator. G9.7's caller
-    # replays the full format 7 payload independently.
-    check_images = previous.images
+    """Replay older application reports separately from the unsealed 53-step inventory."""
+    import verify_regression97
 
-    def split_images(prior, lock, views):
-        legacy = {}
-        for kind, formats in views.items():
-            assert set(formats) == {f"format{i}" for i in range(1, 8)}
-            newest = formats["format7"]
-            assert newest["image"] == lock["images"][kind] and newest["revision"] == rev
-            assert newest["dirty"] is False and newest["format"] == 7
-            legacy[kind] = {k: v for k, v in formats.items() if k != "format7"}
-        check_images(prior, lock, legacy)
-
-    with patch.object(previous, "images", split_images):
-        return previous.check(root, here, rev)
+    directory = root / "docs/g9.5"
+    sys.path.insert(0, str(directory))
+    spec = importlib.util.spec_from_file_location("history95", directory / "verify.py")
+    prior = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(prior)
+    load = previous.load
+    summary = verify_regression97.review(root, here, rev, load)
+    frozen = prior.HERE
+    assert prior.sha(frozen / "manifest.json") == previous.MANIFEST95
+    archive = load(frozen / "manifest.json")
+    keys = {Path(k).stem for k in archive["reports"] if "/" not in k} - previous.EXCLUDED
+    assert len(keys) == 69
+    reports = {key: load(here / f"{key}.json") for key in keys}
+    for name in ("diagnose5", "steps"):
+        assert prior.sha(frozen / f"{name}.json") == archive["reports"][f"{name}.json"]
+        reports[name] = load(frozen / f"{name}.json")
+    for module in (prior, prior.prior):
+        module.REV, module.GATEWAY, module.HERE = rev, summary["sha256"]["g8"], here
+        module.report = reports.__getitem__
+    lab = reports["rpc95"]["sha256"]["gateway"]
+    catalog = prior.sha(root / "crates/posql-catalog/src/lab-v5.toml")
+    prior.application(dict(lab_gateway=lab, catalog=catalog))
+    legacy = {}
+    assert reports["images"].keys() == summary["images"].keys()
+    for kind, formats in reports["images"].items():
+        assert set(formats) == {f"format{i}" for i in range(1, 8)}
+        legacy[kind] = {k: v for k, v in formats.items() if k != "format7"}
+    previous.images(prior, summary, legacy)
+    return summary
 
 
 def compare(root, here, frozen, lock, matrices):
@@ -118,7 +134,7 @@ def applications(root, here, rev):
 
 
 def check(root, here, rev):
-    """Return the validated regression manifest for cross-checks with the G9.7 reports."""
+    """Return the verified binary and image IDs for cross-checks with the G9.7 reports."""
     root, here = Path(root).resolve(), Path(here).resolve()
     # Releases share module names such as recheck. Keep the caller's imports
     # and module search path intact even when a malformed report fails a gate.
