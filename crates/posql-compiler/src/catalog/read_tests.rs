@@ -95,6 +95,43 @@ fn searched_case_uses_one_typed_plan_for_join_filter_and_projection() {
 }
 
 #[test]
+fn case_metadata_and_proof_are_stable_across_null_rebinds() {
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    for expr in [
+        "WHEN Id=1 THEN @p WHEN Id=2 THEN 3 ELSE 0",
+        "WHEN Id=1 THEN 0 WHEN Id=2 THEN 3 ELSE @p",
+        "WHEN Id=@p THEN @p WHEN Id=2 THEN 3 ELSE 0",
+    ] {
+        let sql = format!("SELECT CASE {expr} END AS Band FROM dbo.Customers ORDER BY Id");
+        let compile = |value| compile_catalog(&lab, &sql, &[("@p".into(), value)]).unwrap();
+        let bound = compile(Some(5));
+        let null = compile(None);
+        assert_eq!(bound.sql, null.sql);
+        assert!(bound.columns[0].nullable);
+        assert_eq!(bound.columns, null.columns);
+        let bound = bound.catalog.unwrap();
+        let null = null.catalog.unwrap();
+        assert_ne!(bound.params, null.params);
+        assert_eq!(bound.outputs, null.outputs);
+        assert_eq!(bound.read, null.read);
+        for node in bound.read.unwrap().nodes {
+            match node.op {
+                ReadOp::Literal(_) => assert!(!node.nullable),
+                ReadOp::Slot(_) => assert!(node.nullable),
+                _ => {}
+            }
+        }
+    }
+    // A nullable condition cannot make the two non-null result arms nullable.
+    let sql =
+        "SELECT CASE WHEN Id=@p THEN 0 WHEN Id=2 THEN 3 ELSE 5 END AS Band FROM dbo.Customers";
+    for value in [Some(5), None] {
+        let plan = compile_catalog(&lab, sql, &[("@p".into(), value)]).unwrap();
+        assert!(!plan.columns[0].nullable);
+    }
+}
+
+#[test]
 fn bounded_read_case_budget_and_kind_checks() {
     let lab = CatalogSnapshot::parse(V7).unwrap();
     for n in [4, 5] {

@@ -69,7 +69,10 @@ impl Resolver<'_, '_, '_, '_> {
         let threshold = self.integer(right, 2)?;
         if self.proof.groups.is_empty()
             || !matches!(self.node(count).op, ReadOp::CountStar)
-            || !matches!(self.node(threshold).op, ReadOp::Slot(_))
+            || !matches!(
+                self.node(threshold).op,
+                ReadOp::Slot(_) | ReadOp::Literal(_)
+            )
         {
             return Err(UNSUPPORTED);
         }
