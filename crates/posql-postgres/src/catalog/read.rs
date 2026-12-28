@@ -1,0 +1,490 @@
+//! Format 7. Before taking locks, establish a bounded forest of expressions.
+//! After checking physical columns and FK edges, derive types, dependencies,
+//! slot uses, null-extension, order and cardinality without parsing emitted SQL.
+use super::{MISMATCH, Origin, Verified, distinct, paging};
+use posql_core::{
+    BindValue, CatalogPlan, Column, ComputeOp, JoinKind, Kind, OutputOrigin, PageBounds,
+    PageDomain, ReadCmp, ReadField as Field, ReadId as Id, ReadNode, ReadOp as Op, ReadProof,
+    RelationPlan, Value,
+};
+use std::collections::HashSet;
+
+type Result<T> = std::result::Result<T, &'static str>;
+type Type = (Kind, bool);
+
+fn ensure(valid: bool) -> Result<()> {
+    valid.then_some(()).ok_or(MISMATCH)
+}
+
+pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
+    let Some(rel) = &spec.relation else {
+        return false;
+    };
+    if spec.join.is_some()
+        || spec.scoped.is_some()
+        || rel.distinct
+        || rel.set.is_some()
+        || !rel
+            .joins
+            .iter()
+            .all(|j| matches!(j.kind, JoinKind::Inner | JoinKind::Left))
+        || !(1..=128).contains(&read.nodes.len())
+        || read.outputs.len() != spec.outputs.len()
+        || read.groups.len() > 8
+        || !distinct(&read.groups)
+        || read.having.is_some() && read.groups.is_empty()
+        || rel.grouped == read.groups.is_empty()
+        || read.order.len() > 8
+        || read
+            .order
+            .iter()
+            .enumerate()
+            .any(|(i, k)| read.order[..i].iter().any(|other| k.field == other.field))
+    {
+        return false;
+    }
+    if let Some(page) = &spec.page {
+        if !page.valid_shape(&spec.params)
+            || !read.order.is_empty()
+            || matches!(page.bounds, PageBounds::Top { take } if take != 1)
+        {
+            return false;
+        }
+        match page.domain {
+            PageDomain::UniqueLookup
+                if !rel.grouped && rel.tables.len() == 1 && read.filter.is_some() => {}
+            PageDomain::Join if !rel.grouped => (),
+            PageDomain::JoinedGroup if rel.grouped && !rel.joins.is_empty() => (),
+            _ => return false,
+        }
+    }
+    // Every node has exactly one parent or is a root. Repeated named
+    // parameters use separate leaf nodes referencing a common slot.
+    let mut used = [false; 128];
+    let mut depths = [0u8; 128];
+    for (i, node) in read.nodes.iter().enumerate() {
+        let mut depth = 1;
+        let mut child = |id: usize| {
+            if id >= i || std::mem::replace(&mut used[id], true) {
+                return false;
+            }
+            depth = depth.max(1 + depths[id]);
+            depth <= 16
+        };
+        let ok = match &node.op {
+            Op::And(a, b) | Op::Or(a, b) | Op::Compare(_, a, b) => child(*a) && child(*b),
+            Op::Not(a) | Op::IsNull(a) | Op::IsNotNull(a) => child(*a),
+            Op::In(a, args) => {
+                (1..=20).contains(&args.len()) && child(*a) && args.iter().copied().all(child)
+            }
+            Op::Case { arms, otherwise } => {
+                (1..=4).contains(&arms.len())
+                    && arms.iter().all(|&(a, b)| child(a) && child(b))
+                    && child(*otherwise)
+            }
+            Op::Field(_)
+            | Op::Slot(_)
+            | Op::CountStar
+            | Op::CountIf(..)
+            | Op::Prefix(..)
+            | Op::Exists { .. } => true,
+        };
+        if !ok {
+            return false;
+        }
+        depths[i] = depth;
+    }
+    for id in read
+        .outputs
+        .iter()
+        .copied()
+        .chain(read.filter)
+        .chain(read.having)
+    {
+        if id >= read.nodes.len() || std::mem::replace(&mut used[id], true) {
+            return false;
+        }
+    }
+    used[..read.nodes.len()].iter().all(|v| *v)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Role {
+    Plain,
+    Prefix,
+    Literal,
+}
+
+#[derive(Default)]
+struct Inputs {
+    fields: Vec<Field>,
+    slots: Vec<usize>,
+}
+
+struct Check<'a> {
+    proof: &'a ReadProof,
+    sources: &'a [&'a Verified<'a>],
+    rel: &'a RelationPlan,
+    spec: &'a CatalogPlan,
+    fields: HashSet<Field>,
+    roles: Vec<Option<Role>>,
+    // Accumulate a projection independently of sibling expressions.
+    inputs: Inputs,
+}
+
+impl<'a> Check<'a> {
+    fn node(&self, id: Id) -> Result<&'a ReadNode> {
+        self.proof.nodes.get(id).ok_or(MISMATCH)
+    }
+
+    fn field(&mut self, field: Field) -> Result<(&'a posql_catalog::MappedColumn, Origin)> {
+        let table = *self.sources.get(usize::from(field.0)).ok_or(MISMATCH)?;
+        let (column, attnum) = table.column(field.1)?;
+        self.fields.insert(field);
+        if !self.inputs.fields.contains(&field) {
+            self.inputs.fields.push(field);
+        }
+        Ok((column, (Some(table.oid), Some(attnum))))
+    }
+
+    fn field_type(&mut self, field: Field) -> Result<Type> {
+        let col = self.field(field)?.0;
+        Ok((col.kind, col.nullable || self.rel.null_extended(field.0)))
+    }
+
+    fn slot(&mut self, slot: usize, role: Role) -> Result<&'a BindValue> {
+        let index = slot.checked_sub(1).ok_or(MISMATCH)?;
+        let used = self.roles.get_mut(index).ok_or(MISMATCH)?;
+        if let Some(first) = *used {
+            ensure(first == role && role != Role::Literal)?;
+        } else {
+            *used = Some(role);
+        }
+        if !self.inputs.slots.contains(&slot) {
+            self.inputs.slots.push(slot);
+        }
+        self.spec.params.get(index).ok_or(MISMATCH)
+    }
+
+    fn constant(&mut self, slot: usize, val: i32) -> Result<()> {
+        ensure(*self.slot(slot, Role::Literal)? == BindValue::Int(Some(val)))
+    }
+
+    fn term(&mut self, id: Id) -> Result<Type> {
+        let node = self.node(id)?;
+        let ty = match node.op {
+            Op::Field(field) => self.field_type(field)?,
+            Op::Slot(slot) => {
+                let param = self.slot(slot, Role::Plain)?;
+                let null = match param {
+                    BindValue::Int(n) => n.is_none(),
+                    BindValue::Typed(v) => matches!(v.value(), Value::Null),
+                    _ => return Err(MISMATCH),
+                };
+                (param.kind(), null)
+            }
+            _ => return Err(MISMATCH),
+        };
+        ensure(ty == (node.kind, node.nullable))?;
+        Ok(ty)
+    }
+
+    fn prefix(&mut self, f: Field, slot: usize) -> Result<bool> {
+        let col = self.field(f)?.0;
+        let BindValue::NVarChar {
+            units,
+            value: Some(s),
+        } = self.slot(slot, Role::Prefix)?
+        else {
+            return Err(MISMATCH);
+        };
+        // The bind already holds the decoded prefix. Check it could have
+        // come from a valid wire pattern, including escapes and terminal %.
+        let escape_count = s
+            .chars()
+            .filter(|c| matches!(c, '%' | '_' | '[' | '\\'))
+            .count();
+        ensure(
+            col.ordinal_prefix
+                && col.text_equality
+                && col.kind.units() == Some(*units)
+                && s.encode_utf16().count() + escape_count < usize::from(*units),
+        )?;
+        Ok(col.nullable || self.rel.null_extended(f.0))
+    }
+
+    fn predicate(&mut self, id: Id, where_clause: bool) -> Result<bool> {
+        let node = self.node(id)?;
+        let nullable = match &node.op {
+            Op::Compare(op, a, b) => {
+                let (kind, left) = self.term(*a)?;
+                let (other, right) = self.term(*b)?;
+                ensure(
+                    kind == other
+                        && matches!(
+                            kind,
+                            Kind::Int
+                                | Kind::Decimal {
+                                    precision: 12,
+                                    scale: 2
+                                }
+                        ),
+                )?;
+                if matches!(self.node(*a)?.op, Op::Slot(_))
+                    && matches!(self.node(*b)?.op, Op::Slot(_))
+                {
+                    ensure(*op == ReadCmp::Eq && kind == Kind::Int)?;
+                }
+                left || right
+            }
+            Op::IsNull(a) | Op::IsNotNull(a) => {
+                let Op::Field(field) = self.node(*a)?.op else {
+                    return Err(MISMATCH);
+                };
+                let (kind, _) = self.term(*a)?;
+                ensure(kind.units().is_none() || self.field(field)?.0.text_equality)?;
+                false
+            }
+            Op::And(a, b) | Op::Or(a, b) => {
+                // Visit both sides even when the first operand permits NULL.
+                self.predicate(*a, where_clause)? | self.predicate(*b, where_clause)?
+            }
+            Op::Not(a) => self.predicate(*a, where_clause)?,
+            Op::In(a, list) => {
+                ensure(matches!(self.node(*a)?.op, Op::Field(_)))?;
+                let (kind, mut null) = self.term(*a)?;
+                ensure(kind == Kind::Int)?;
+                for &id in list {
+                    ensure(matches!(self.node(id)?.op, Op::Slot(_)))?;
+                    let (kind, n) = self.term(id)?;
+                    ensure(kind == Kind::Int)?;
+                    null |= n;
+                }
+                null
+            }
+            Op::Prefix(field, slot) if where_clause => self.prefix(*field, *slot)?,
+            _ => return Err(MISMATCH),
+        };
+        ensure((node.kind, node.nullable) == (Kind::Bit, nullable))?;
+        Ok(nullable)
+    }
+
+    fn having(&mut self, id: Id) -> Result<()> {
+        let node = self.node(id)?;
+        let Op::Compare(_, left, right) = node.op else {
+            return Err(MISMATCH);
+        };
+        let count = self.node(left)?;
+        ensure(
+            count.op == Op::CountStar
+                && count.kind == Kind::Int
+                && count.nullable
+                && matches!(self.node(right)?.op, Op::Slot(_))
+                && self.term(right)?.0 == Kind::Int
+                && node.kind == Kind::Bit
+                && node.nullable,
+        )
+    }
+
+    fn case_value(&mut self, id: Id) -> Result<bool> {
+        let (kind, nullable) = self.term(id)?;
+        ensure(kind == Kind::Int)?;
+        Ok(nullable)
+    }
+
+    fn projection(&mut self, id: Id, origin: &OutputOrigin, column: &Column) -> Result<Origin> {
+        let node = self.node(id)?;
+        self.inputs = Inputs::default();
+        ensure((node.kind, node.nullable) == (column.kind, column.nullable))?;
+        let (op, kind, nullable) = match &node.op {
+            Op::Field(field) => {
+                let (input, source) = self.field(*field)?;
+                ensure(
+                    *origin
+                        == OutputOrigin::Mapped {
+                            occurrence: field.0,
+                            column_id: field.1,
+                        }
+                        && input.kind == column.kind
+                        && column.nullable == (input.nullable || self.rel.null_extended(field.0))
+                        && (!self.rel.grouped || self.proof.groups.contains(field)),
+                )?;
+                return Ok(source);
+            }
+            Op::CountStar => {
+                ensure(
+                    *origin == OutputOrigin::CountStar
+                        && column.kind == Kind::Int
+                        && column.nullable,
+                )?;
+                return Ok((None, None));
+            }
+            Op::CountIf(field, slot) => {
+                ensure(self.field_type(*field)?.0 == Kind::Int)?;
+                self.constant(*slot, 1)?;
+                (ComputeOp::Count, Kind::Int, true)
+            }
+            Op::Case { arms, otherwise } if !self.rel.grouped => {
+                let mut null = false;
+                for &(when, then) in arms {
+                    self.predicate(when, false)?;
+                    null |= self.case_value(then)?;
+                }
+                null |= self.case_value(*otherwise)?;
+                (ComputeOp::Case, Kind::Int, null)
+            }
+            Op::Exists { one, yes, no } => {
+                ensure(
+                    self.sources.len() == 1
+                        && self.spec.outputs.len() == 1
+                        && !self.rel.grouped
+                        && self.proof.order.is_empty()
+                        && self.spec.page.is_none(),
+                )?;
+                self.constant(*one, 1)?;
+                self.constant(*yes, 1)?;
+                self.constant(*no, 0)?;
+                (ComputeOp::Case, Kind::Bit, false)
+            }
+            _ => return Err(MISMATCH),
+        };
+        let inputs = std::mem::take(&mut self.inputs);
+        let expected = OutputOrigin::Computed {
+            op,
+            kind,
+            nullable,
+            columns: inputs.fields,
+            slots: inputs.slots,
+        };
+        ensure((column.kind, column.nullable) == (kind, nullable) && *origin == expected)?;
+        Ok((None, None))
+    }
+
+    // Mirror the compiler's PK proof using the locked primary key, never
+    // accepting a predicate solely on the basis of its estimated selectivity.
+    fn unique_lookup(&self) -> Result<()> {
+        let pk = &self.sources.first().ok_or(MISMATCH)?.table.primary_key;
+        let mut keys = HashSet::new();
+        let mut todo = vec![self.proof.filter.ok_or(MISMATCH)?];
+        while let Some(id) = todo.pop() {
+            match self.node(id)?.op {
+                Op::And(a, b) => todo.extend([a, b]),
+                Op::Compare(ReadCmp::Eq, a, b) => {
+                    let ((Op::Field((0, key)), Op::Slot(slot))
+                    | (Op::Slot(slot), Op::Field((0, key)))) =
+                        (&self.node(a)?.op, &self.node(b)?.op)
+                    else {
+                        return Err(MISMATCH);
+                    };
+                    ensure(matches!(
+                        slot.checked_sub(1).and_then(|i| self.spec.params.get(i)),
+                        Some(BindValue::Int(Some(_)))
+                    ))?;
+                    if pk.contains(key) {
+                        ensure(keys.insert(*key))?;
+                    }
+                }
+                _ => return Err(MISMATCH),
+            }
+        }
+        ensure(!pk.is_empty() && keys.len() == pk.len())
+    }
+
+    fn group_order(&mut self) -> Result<()> {
+        let mut order = self.proof.order.as_slice();
+        for &field in &self.proof.groups {
+            ensure(self.field_type(field)?.0 == Kind::Int)?;
+        }
+        if let Some(page) = &self.spec.page {
+            order = &page.order;
+            match page.bounds {
+                PageBounds::Top { take } => {
+                    let role = if page.domain == PageDomain::UniqueLookup {
+                        Role::Literal
+                    } else {
+                        Role::Plain
+                    };
+                    self.slot(take, role)?;
+                }
+                PageBounds::OffsetFetch { skip, take } => {
+                    self.slot(skip, Role::Plain)?;
+                    self.slot(take, Role::Plain)?;
+                }
+            }
+            let direct = || {
+                self.spec
+                    .outputs
+                    .iter()
+                    .all(|o| matches!(o, OutputOrigin::Mapped { .. }))
+            };
+            match page.domain {
+                PageDomain::JoinedGroup => ensure(order.len() == self.proof.groups.len())?,
+                PageDomain::Join => {
+                    ensure(direct())?;
+                    paging::verify_order(page, self.spec, self.sources)?;
+                }
+                PageDomain::UniqueLookup => {
+                    ensure(direct())?;
+                    self.unique_lookup()?;
+                }
+                _ => return Err(MISMATCH),
+            }
+        }
+        for key in order {
+            ensure(
+                self.field_type(key.field)?.0 == Kind::Int
+                    && (!self.rel.grouped || self.proof.groups.contains(&key.field)),
+            )?;
+        }
+        Ok(())
+    }
+}
+
+/// Called only after valid_shape and physical verification, on cache hits too.
+pub(super) fn verify(
+    proof: &ReadProof,
+    spec: &CatalogPlan,
+    rel: &RelationPlan,
+    sources: &[&Verified<'_>],
+    columns: &[Column],
+) -> Result<Vec<Origin>> {
+    let mut check = Check {
+        proof,
+        spec,
+        rel,
+        sources,
+        roles: vec![None; spec.params.len()],
+        fields: HashSet::new(),
+        inputs: Inputs::default(),
+    };
+    for edge in &rel.joins {
+        check.fields.extend([edge.from, edge.to]);
+    }
+    let mut origins = Vec::new();
+    let mut count = 0;
+    for ((&id, origin), column) in proof.outputs.iter().zip(&spec.outputs).zip(columns) {
+        origins.push(check.projection(id, origin, column)?);
+        if matches!(check.node(id)?.op, Op::CountStar | Op::CountIf(..)) {
+            count += 1;
+        }
+    }
+    if !rel.grouped && count != 0 {
+        ensure(count == origins.len() && proof.order.is_empty() && spec.page.is_none())?;
+    }
+    if let Some(id) = proof.filter {
+        check.predicate(id, true)?;
+    }
+    if let Some(id) = proof.having {
+        check.having(id)?;
+    }
+    check.group_order()?;
+    ensure(
+        check.roles.iter().all(Option::is_some)
+            && check.fields.len() == spec.dependencies.len()
+            && spec.dependencies.iter().all(|f| check.fields.contains(f)),
+    )?;
+    Ok(origins)
+}
+
+#[cfg(test)]
+mod tests;
