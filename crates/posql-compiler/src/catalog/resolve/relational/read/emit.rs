@@ -1,0 +1,164 @@
+//! Rendering visits only resolved IDs and physical names from the snapshot.
+use super::super::Emitter;
+use super::{Budget, CatalogSnapshot, QueryPlan, Read, ReadField, ReadId, ReadOp};
+use crate::catalog::{FieldRef, Slot, expr::pg_type};
+use crate::{Result, UNSUPPORTED};
+use posql_core::{ComputeOp, JoinKind, OutputOrigin, ReadCmp};
+use std::fmt::Write;
+
+impl Read<'_> {
+    fn field(&self, (occurrence, id): ReadField) -> Result<FieldRef<'_>> {
+        let column = self.tables[occurrence as usize]
+            .columns
+            .iter()
+            .find(|c| c.id == id)
+            .ok_or(UNSUPPORTED)?;
+        Ok(FieldRef { occurrence, column })
+    }
+
+    pub(super) fn emit(self, catalog: &CatalogSnapshot) -> Result<(QueryPlan, Budget)> {
+        let mut out = Emitter::default();
+        out.sql.push_str("SELECT ");
+        for (i, &id) in self.proof.outputs.iter().enumerate() {
+            if i > 0 {
+                out.sql.push_str(", ");
+            }
+            let mut prior = std::mem::take(&mut out.inputs);
+            self.expression(id, &mut out, 1)?;
+            let node = &self.proof.nodes[id];
+            prior.extend(&out.inputs);
+            out.outputs.push(match node.op {
+                ReadOp::Field((occurrence, column_id)) => OutputOrigin::Mapped {
+                    occurrence,
+                    column_id,
+                },
+                ReadOp::Case { .. } => OutputOrigin::Computed {
+                    op: ComputeOp::Case,
+                    kind: node.kind,
+                    nullable: node.nullable,
+                    columns: out.inputs.columns,
+                    slots: out.inputs.slots,
+                },
+                _ => return Err(UNSUPPORTED),
+            });
+            out.inputs = prior;
+            write!(out.sql, r#" AS "v{i}""#).unwrap();
+        }
+        out.columns = self.columns.clone();
+        write!(out.sql, " FROM ONLY {} AS t0", self.tables[0].quoted()).unwrap();
+        for (i, edge) in self.relation.joins.iter().enumerate() {
+            let kind = match edge.kind {
+                JoinKind::Inner => "INNER",
+                JoinKind::Left => "LEFT",
+                _ => return Err(UNSUPPORTED),
+            };
+            let index = i + 1;
+            out.budget.clauses(0, None, true)?;
+            write!(
+                out.sql,
+                " {kind} JOIN ONLY {} AS t{index} ON ",
+                self.tables[index].quoted()
+            )
+            .unwrap();
+            self.field(edge.from)?.emit(&mut out.sql, &mut out.inputs);
+            out.sql.push_str(" = ");
+            self.field(edge.to)?.emit(&mut out.sql, &mut out.inputs);
+        }
+        if let Some(root) = self.proof.filter {
+            out.sql.push_str(" WHERE ");
+            self.expression(root, &mut out, 1)?;
+        }
+        for (i, key) in self.proof.order.iter().enumerate() {
+            out.budget.charge(1)?;
+            out.sql.push_str(if i == 0 { " ORDER BY " } else { ", " });
+            let field = self.field(key.field)?;
+            field.emit(&mut out.sql, &mut out.inputs);
+            out.sql
+                .push_str(if key.descending { " DESC" } else { " ASC" });
+            if field.column.nullable || self.relation.null_extended(field.occurrence) {
+                out.sql.push_str(if key.descending {
+                    " NULLS LAST"
+                } else {
+                    " NULLS FIRST"
+                });
+            }
+        }
+        let (mut plan, budget) = out.finish(catalog, self.relation, self.params, None)?;
+        plan.catalog.as_mut().ok_or(UNSUPPORTED)?.read = Some(self.proof);
+        Ok((plan, budget))
+    }
+
+    fn expression(&self, id: ReadId, out: &mut Emitter, depth: usize) -> Result<()> {
+        out.budget.charge(depth)?;
+        let next = depth + 1;
+        let node = &self.proof.nodes[id];
+        match &node.op {
+            ReadOp::Field(key) => self.field(*key)?.emit(&mut out.sql, &mut out.inputs),
+            ReadOp::Slot(slot) => {
+                out.inputs.slot(Slot(*slot));
+                write!(out.sql, "${slot}::").unwrap();
+                pg_type(&mut out.sql, node.kind);
+            }
+            ReadOp::Compare(_, a, b) | ReadOp::And(a, b) | ReadOp::Or(a, b) => {
+                let op = match node.op {
+                    ReadOp::And(..) => " AND ",
+                    ReadOp::Or(..) => " OR ",
+                    ReadOp::Compare(cmp, ..) => match cmp {
+                        ReadCmp::Eq => " = ",
+                        ReadCmp::Ne => " <> ",
+                        ReadCmp::Lt => " < ",
+                        ReadCmp::Le => " <= ",
+                        ReadCmp::Gt => " > ",
+                        ReadCmp::Ge => " >= ",
+                    },
+                    _ => return Err(UNSUPPORTED),
+                };
+                out.sql.push('(');
+                self.expression(*a, out, next)?;
+                out.sql.push_str(op);
+                self.expression(*b, out, next)?;
+                out.sql.push(')');
+            }
+            ReadOp::Not(arg) => {
+                out.sql.push_str("(NOT ");
+                self.expression(*arg, out, next)?;
+                out.sql.push(')');
+            }
+            ReadOp::IsNull(arg) | ReadOp::IsNotNull(arg) => {
+                out.sql.push('(');
+                self.expression(*arg, out, next)?;
+                out.sql.push_str(if matches!(node.op, ReadOp::IsNull(_)) {
+                    " IS NULL)"
+                } else {
+                    " IS NOT NULL)"
+                });
+            }
+            ReadOp::In(id, list) => {
+                out.sql.push('(');
+                self.expression(*id, out, next)?;
+                out.sql.push_str(" IN (");
+                for (i, item) in list.iter().enumerate() {
+                    if i > 0 {
+                        out.sql.push_str(", ");
+                    }
+                    self.expression(*item, out, next)?;
+                }
+                out.sql.push_str("))");
+            }
+            ReadOp::Case { arms, otherwise } => {
+                out.sql.push_str("CASE");
+                for (test, value) in arms {
+                    out.sql.push_str(" WHEN ");
+                    self.expression(*test, out, next)?;
+                    out.sql.push_str(" THEN ");
+                    self.expression(*value, out, next)?;
+                }
+                out.sql.push_str(" ELSE ");
+                self.expression(*otherwise, out, next)?;
+                out.sql.push_str(" END");
+            }
+            _ => return Err(UNSUPPORTED),
+        }
+        Ok(())
+    }
+}
