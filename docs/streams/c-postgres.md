@@ -25,17 +25,40 @@
 | C93.1–C93.4 | Đã kiểm adapter, giao D nghiệm thu bản ghép | Kiểu dùng chung của D, catalog và biểu thức của B, quy tắc truyền hàng của A | [G9.3](../g9.3.md) · Kiểm miền, bind, nguồn kết quả, cache và dọn giao dịch | R01–R14, MAP-93, PG-93, CACHE-93, LIVE-93, STREAM-93 |
 | C94.1–C94.5 | Đã kiểm adapter và chẩn đoán riêng, giao D kiểm bản ghép | B giao ánh xạ và plan, A giao chi phí ROW, D giao bộ dữ liệu | [Đồ thị vật lý, khóa, kiểu và đối chứng PG](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | C95.1–C95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Kiểm nguồn và thực thi PostgreSQL](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
-| C96.1–C96.5 | Kế hoạch | [CHG-013](../coordination.md#chg-013) | [Nguồn và cache](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
+| C96.1–C96.5 | Đã phục hồi và kiểm lại unit test, giao D xác minh lab trên bản ghép | [CHG-013](../coordination.md#chg-013) | [Nguồn và cache](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.6
 
-**Đề xuất cho `g96/c-postgres`** từ SHA `plan/g9.6` sẽ chốt. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [C96.1–C96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ nhánh](../status.md#đồng-bộ-review-g96).
+**Đã phục hồi mã và bộ kiểm ngày 28-12-2026.** Nền `plan/g9.6@1d0960a`, core D `a509cda3`, catalog B `775532c7`. C mở format 6 không trang tại `5917e13e`, bổ sung worker PG tại `e13095a8` và kiểm cấu trúc trang ở `a9bfb05a`. Khi đọc chéo, B phát hiện có thể đổi TOP sang một slot int hợp lệ của WHERE. C đã buộc TOP ở slot đầu và bổ sung ca âm tại `f18e2bbc`. Đã nhận compiler qua B S4 `3710ec4a` tại `c7611fad` để tích hợp lab `1289f295`. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [ADR 0012](../decisions/0012-g96.md) · [C96.1–C96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ review](../status.md#đồng-bộ-review-g96).
 
-**Bắt đầu.** Tái hiện [đối chứng PG](../g9.6/fixture.md), chuẩn bị cấu hình sai FK, đổi OID, thu hồi quyền và test sai metadata sau khóa.
+**Kiểm lại trên `g96/c-postgres@ccf703e4`.** Đạt 48 test Rust của adapter, 9 test của crate đo tải, fmt và Clippy. Chín test PostgreSQL cần fixture riêng. Tệp [lab Rust](../../crates/posql-postgres/src/catalog_lab/paging.rs) và [trình chạy](../../tests/clients/orm/pg96.py) có SHA-256 khớp bản trước khi đổi máy. Cần chạy lại các phép thử PostgreSQL qua TLS và [trình kiểm ngoại tuyến](../../tests/clients/orm/verify_c96.py) trên ứng viên mới để chốt kết quả. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
-**Điểm giao.** Nhận core D và format B. Kiểm khóa composite, occurrence lặp, slot ở SELECT con và gốc, chuyển statement 2 slot ↔ 1 slot. Trả D kế hoạch, bộ đệm và thời gian riêng cho R42/O42, kết quả khôi phục và số phiên sau hủy. Ghi SHA và bằng chứng trên nhánh nguồn. Không sửa `review/**`. Giữ 207 đường hoãn và staging mở 0/11.
+| Việc | Hành vi cần giữ và điểm giao |
+|---|---|
+| C96.1–2 · PG-96, JOIN-96 | [Kiểm trang](../../crates/posql-postgres/src/catalog/paging.rs) giới hạn định dạng, kiểu, slot và miền. Sau khi khóa và kiểm quyền, PK, FK, OID và attnum, adapter dựng lại tập khóa phủ từng lần xuất hiện. Chỉ suy đẳng thức từ cạnh INNER. Hai alias cùng bảng vẫn cần chứng minh riêng. TOP 0 và OFFSET cực đại vẫn kiểm đủ metadata. |
+| C96.3 · CACHE-96, SCOPE-96 | Nhóm phải phủ đủ khóa ẩn. DISTINCT yêu cầu đúng tuple. EXISTS chỉ nhận một con trực tiếp và slot trang ở gốc. [Khóa cache](../../crates/posql-postgres/src/prepared.rs) giữ cấu trúc trang, chiều, vị trí slot và cờ lớp bọc. Đổi giá trị và thứ tự khai báo RPC giữ cùng statement. Đổi 2 → 1 → 2 slot, TOP sang OFFSET, ASC sang DESC hoặc DISTINCT trực tiếp sang lớp bọc đồng nhất đều prepare lại. Ba lần đọc R37 đầu dùng cùng statement, ba generic plan và không dùng custom plan. |
+| C96.4 · LIVE-96, STREAM-96 | Kiểm cả lần cache nóng và lần đã bỏ cache khi đổi thứ tự PK ghép, FK chưa xác thực, quyền ghi cột chỉ dùng sắp xếp, typmod, nullable, mất SELECT hoặc FK của bảng trong EXISTS. Bảy ca đều phải bị chặn và khôi phục được. Đổi OID buộc prepare mới, hàng kế thừa bị loại. Đổi riêng attnum cùng OID khiến RowDescription cũ bị từ chối, lần đọc sau thành công. Hai phiên khác epoch từ chối kế hoạch của nhau. |
+| C96.4 · Giao A và D | Sau chèn và xóa giữa các lệnh, cùng statement thấy dữ liệu mới. Tập 1.001 hàng trả các trang 1.000, 1 và 0. Câu không trang lỗi sau 1.000 hàng. Mô phỏng tràn COUNT trả SQLSTATE `22003`. Ngắt bên nhận khi kênh đầy vẫn khôi phục phiên được. Cả 21 lần đồng bộ phải chỉ còn một reader TLS rỗi, không transaction hay khóa, kết thúc 0 phiên. A kiểm ATTENTION, reload và kết nối TDS. D kiểm tra chuỗi trang đầy đủ, hai image và quay lui. |
+| C96.5 · PLAN-96, BENCH-96 | [Worker Rust](../../crates/posql-bench/src/postgres.rs) đọc [SQL PG đối chứng](../../tests/performance/fixtures/) với bind int4, kiểm nhãn và kiểu trang, so từng hàng. [Chẩn đoán](../../crates/posql-postgres/src/catalog_lab/paging/plans.rs) chạy EXPLAIN EXECUTE trên chính statement mà adapter chuẩn bị và dùng lại. Bộ đếm generic/custom lần lượt từ 2/0 lên 3/0 rồi 3/1. D lưu hồ sơ S6 và chấm BENCH-96 riêng. |
+
+**SCOPE-96 · Góp ý 3 của [review kế hoạch `d1343dd`](https://github.com/OrgGem/posql/blob/d1343dd/REVIEW.md) trên `1d0960a`.** C đã kiểm [test Rust cho EXISTS hai tầng](../../crates/posql-postgres/src/catalog/paging/tests.rs) tại `a52e752e`. Cây Customers → Orders → OrderLines vẫn hợp lệ khi không phân trang. Khi gắn cùng `PageSpec` hợp lệ của truy vấn chỉ có một con, adapter từ chối trước khi mở giao dịch PG, dù khóa và slot ở gốc đều hợp lệ. Đây là phép kiểm kế hoạch nội bộ, bổ sung cho ca từ chối T-SQL của B.
+
+**Quan sát lịch sử từ lab ngày 27-12 trước khi đổi máy.** Trên PostgreSQL 17.12, 16 cây của R42 và O42 gồm generic và custom cho trang sâu S/M/L và trang đầu L. Mỗi lệnh trả đúng cùng 100 hàng. Ở trang sâu, cả hai lệnh đọc lần lượt 1.700, 15.900 và 159.900 hàng từ `order_lines`. Tại L, mỗi lệnh dùng 2.111 lượt trúng bộ đệm ở trang sâu, 7 ở trang đầu. Không thấy Sort hay ghi tệp tạm. Với R42, Merge Join trả 100 hàng nhưng phía Orders bỏ qua 79.999 hàng khi lọc. Mốc khóa do client cung cấp chưa bảo đảm chi phí đọc độc lập với độ sâu. Không bắt buộc PostgreSQL chọn dạng scan cụ thể khi chạy lại.
+
+**Tái hiện.** D tạo cả bốn tệp trên cùng ứng viên cuối. Trình kiểm đối chiếu SHA-256 đầu vào, các thay đổi quyền và schema, số phiên còn lại, đủ 16 cây, kiểu và giá trị bind.
+
+```bash
+set -euo pipefail
+out=$(mktemp -d)
+python3 -B tests/clients/orm/pg96.py --out "$out/pg96.json"
+for pair in S-1000 M-10000 L-100000
+do
+  python3 -B tests/clients/orm/pg96.py --plans --orders "${pair#*-}" --out "$out/plan-96-${pair%-*}.json"
+done
+python3 -B tests/clients/orm/verify_c96.py "$out"
+```
 
 ## Bàn giao G9.5
 
