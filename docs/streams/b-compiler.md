@@ -32,6 +32,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Bàn giao G9.7
 
+**Đối chiếu ở S6.** C đã nhận `ffeaa4d` tại `0181637`. Trên bản tích hợp `226528c`, kiểm qua Tedious với CASE và cùng khai báo `@v int` lần lượt nhận 7, NULL và 0. Cột `Band` có thể NULL cả ba lần, giá trị thay đổi đúng. Tất cả 16 lần kiểm trên catalog phụ đã đạt, gồm tra cứu PK ghép và từ chối khi thiếu khóa. Kiểm tiếp ở nhánh B nếu [sổ review](../status.md#đồng-bộ-review-g97) có phản hồi đúng SHA.
+
 **Đã kiểm compiler Rust trên `g97/b-compiler@ffeaa4d` ngày 28-12-2026.** Tách từ [`plan/g9.7@5c7e8be`](https://github.com/OrgGem/posql/commit/5c7e8befebb7f5c84fac0aeda1c601156a644f39), nhận giao diện D `b66ad4a` qua `97cd819`. [Phạm vi](../g9.7.md#giới-hạn-kế-hoạch-và-review) · [ADR 0013](../decisions/0013-g97.md) · [CHG-014](../coordination.md#chg-014) · [Sổ nhánh](../status.md#đồng-bộ-review-g97).
 
 | Bước | Commit B | Chức năng và điểm giao |
