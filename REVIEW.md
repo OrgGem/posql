@@ -1,4 +1,4 @@
-<!-- posql-review: source-branch=g96/integration reviewed-commit=6fd1c0b569666f71fc99801cd05f53746743e490 updated=2026-12-28T01:17:11Z -->
+<!-- posql-review: source-branch=g96/integration reviewed-commit=4d6ab34b71041737d5d5320b342c854b5b8d3ee8 updated=2026-12-28T12:14:23Z -->
 # Review: `g96/integration`
 
 **Commit đã review:** `6fd1c0b` · **So với:** `plan/g9.6` (`1d0960a`, nền kế hoạch đã chốt) và bốn nhánh `g96/a-tds` (`dbffbc6`), `g96/b-compiler` (`82e2762`), `g96/c-postgres` (`f3aee9e`), `g96/d-integration` (`948cfef`) đã review riêng.
@@ -37,3 +37,31 @@ Không có `docs/evidence/g9/<sha>/g9.6/` nào, không có `docs/g9.6/results.md
 ## Kết luận
 
 Không có vấn đề chặn tiến độ. Bản ghép nhất quán, biên dịch sạch, 324/324 test (mọi feature) pass, khớp chính xác con số nhóm tự công bố qua kiểm độc lập. Sự cố mất lịch sử Git được nhóm tự công bố minh bạch và không ảnh hưởng tới khả năng đọc/kiểm mã hiện tại. Milestone còn ở giai đoạn đầu (chưa S1), còn thiếu APP-96/BENCH-96 thật — đúng như chính `docs/status.md` ghi nhận, không phải điều review này phát hiện thêm.
+
+## Cập nhật 28-12-2026 · tới commit `4d6ab34`
+
+Từ lượt trước đến nay, milestone đi từ "mới tới mức kiểm mã sau khi ghép" lên **bàn giao chức năng đầy đủ**: bốn commit riêng từng luồng (`ce9d7a5`, `bfc4999`+`88b0e7e`, `e515155`, `d21bbad` — mỗi commit xử lý trực tiếp góp ý tôi nêu ở bốn review nhánh, xem chi tiết ở từng review riêng) rồi một commit bàn giao cuối `4d6ab34` ("publish functional matrix, lab handoffs and replayable BENCH-96 evidence for `b33ee2c`") thêm 273 file, gần 490 nghìn dòng (chủ yếu JSON bằng chứng), gồm `docs/g9.6/results.md`, `runbook.md`, `comparisons.md` và một bộ `docs/evidence/g9/b33ee2c/g9.6/**`.
+
+**`docs/g9.6/results.md` công bố**: 516/516 lần đọc chính + 16/16 CTE đạt trên bảy bảng, ba client (EF Core/Dapper/Tedious), từng mã R01–R42 có bảng số hàng theo biến thể. **BENCH-96 "đủ lịch, chưa đạt hiệu năng"** — 937 lượt, 12 hồ sơ, nhưng S6 chỉ 1/55 ô ổn định, 47 ô chưa kết luận do nhiễu A/A, và **một cảnh báo thật chưa giải thích**: R36 (LEFT JOIN Customers/Orders) trên Tedious một phiên cỡ L — p95 tăng 30,8%, thông lượng giảm 17,0% giữa S2 và S6, cùng dữ liệu, cùng kế hoạch PG theo chẩn đoán kèm theo. Nhóm không gộp cảnh báo này vào "ổn định", không nới ngưỡng, và liệt kê rõ ai kiểm phần nào (C: kế hoạch/chờ PG, B: SQL/slot, A: mốc client so mốc gateway, D: lặp lại trên máy ít nhiễu) — đúng kỷ luật BENCH-9X đã nhất quán từ G9.4.
+
+**Tự kiểm lại, không chỉ đọc báo cáo.** Chạy đúng hai lệnh `docs/g9.6/runbook.md#kiểm-ngoại-tuyến` chỉ định (không cần Docker/PG/gateway đang chạy) trên một worktree sạch tại `4d6ab34`:
+
+```
+python3 -B docs/g9.6/verify.py
+cargo build --locked --offline --release -p posql-bench
+python3 -B docs/g9.6/verify.py --bench target/release/posql-bench
+```
+
+Cả hai lần chạy đều cho:
+```
+PASS Rust 325 default / 326 all features, 13 fixtures, Python 70, 53 checks
+PASS G9.6 application gates, 516 reads + 16 CTE, images x 6, S0–S6, PG and TLS
+PASS BENCH-96 evidence replay 937 runs, 2148915 commands
+S6 {'inconclusive': 47, 'initial': 6, 'warning': 1, 'stable': 1} open
+```
+
+Khớp **chính xác** từng con số `results.md` công bố (325/326 test, 937 lượt, 2.148.915 lệnh, và đúng cấu trúc "1 ổn định/47 nhiễu/1 cảnh báo/6 trùng hash" ở S6) — không phải tôi tự dựng lại toàn bộ phép đo PG (không có Docker trong môi trường review), mà là chạy chính script xác minh evidence mà nhóm công bố, trên dữ liệu `docs/evidence/g9/b33ee2c/g9.6/**` họ đã commit — xác nhận bộ bằng chứng tự nhất quán (hash, tổng số, cấu trúc) đúng như tài liệu mô tả, không chỉ tin lời công bố.
+
+**Minh bạch về sự cố Git tiếp tục được giữ nguyên, không bị pha loãng khi bàn giao**: `results.md` nhắc lại "Chưa xác định nguyên nhân mất đối tượng Git `150bd79`... Không khẳng định phục dựng trùng byte", còn liệt kê thêm ba sự cố vận hành trong lúc chạy lại (cache Cargo thiếu `PageSpec` gây lỗi biên dịch ở lần thử S6 đầu, hai lần BuildKit không phân giải được registry, và cách cố định hash DLL .NET giữa các cặp so sánh) — đúng tinh thần ghi "các lần thử và nguồn gốc dữ liệu" thay vì chỉ trình bày con số cuối cùng sạch sẽ. `manifest.json` của bản ghép này liệt kê chính xác cả sáu SHA review (`a-tds`, `b-compiler`, `c-postgres`, `d-integration`, `integration`, `plan/g9.6`) mà tôi đã push, xác nhận khép kín quy trình đọc-xử lý-bàn giao cho toàn bộ milestone G9.6.
+
+Không có vấn đề chặn. Milestone đã đạt phần chức năng (516+16), còn BENCH-96 đang dừng đúng chỗ nó nên dừng: "đủ lịch, chưa đạt hiệu năng", với một cảnh báo thật (R36) đang được điều tra có phương pháp chứ không bị gạt sang một bên.
