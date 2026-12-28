@@ -38,6 +38,11 @@ Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu m�
 
 **Kiểm lại sau khôi phục.** Trên nhánh A, fmt và Clippy đạt. Hai crate server và TDS đạt 113 test mặc định và 114 test khi bật mọi feature. Ba test có khóa đồng bộ cần fixture của `tests/g4.py` và `tests/g7_stall.py`. Đã kiểm cú pháp các tệp lab, kiểm ngoại tuyến danh mục 96 RPC, 236 tham số INTN, 248 slot PG và 528 lượt kiểm biên. Kết quả qua TLS và PostgreSQL phải được ghi lại trên SHA tích hợp sạch của D để chốt [LAB-96, BACK-96](../g9.6/acceptance.md) và [BENCH-96](../g9.6/performance.md). Dữ liệu mẫu chưa chứng minh tương thích với SQL Server hay ứng dụng sản xuất. Tiếp tục hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
+**Đối chiếu [review A](https://github.com/OrgGem/posql/blob/ddfa01113b20d5294a368089225e3c9d0df1d4f4/REVIEW.md) trên `dbffbc6d`.** Hai điểm cần kiểm khi ghép đã có cơ chế riêng.
+
+- [Khai báo và chỗ gọi `paging_lab`](../../crates/posql-server/src/main.rs) cùng yêu cầu `#[cfg(feature = "catalog-lab")]`. [Cargo](../../crates/posql-server/Cargo.toml) không bật feature này mặc định. Để đối chiếu giá trị phải dùng bản lab, RPC, `POSQL_PROFILE=1` và `POSQL_LAB_PAGING`. Khi đo BENCH-96, [bộ chạy](../../tests/performance/lab.py) gọi [gateway](../../tests/load.py) với `profile=None` mặc định và [lọc biến môi trường](../../tests/smoke.py) có tiền tố `POSQL_`. D giữ riêng hai binary và băm chúng trước khi chạy.
+- [META-96](../../crates/posql-server/src/typed_rpc/paging.rs) kiểm 12 dạng SQL × 8 tổ hợp trên executor giả. Phần vòng đời kiểm tình huống thực qua TLS bằng truy vấn riêng. [Reload](../../tests/clients/orm/reload.py) ngắt trang khi đợi khóa. [STREAM-96](../../tests/clients/orm/stream95.py) chờ PG chạy GROUP BY rồi hủy trước khi nhận hàng. [LIVE-96](../../tests/clients/orm/overlap92.py) dừng sau hàng đầu của [trang NOT EXISTS](../../tests/clients/orm/tedious/overlap92.mjs), xác minh còn giao dịch và hai khóa, rồi xen nạp lại hoặc dừng dịch vụ. Các ca này cần đủ cú pháp đến S4. Chỉ kết luận sau khi [kiểm lại báo cáo](../../tests/clients/orm/verify_a96.py) của cùng ứng viên.
+
 | Đầu ra | Nội dung đã khôi phục và điều kiện kiểm trên bản ghép |
 |---|---|
 | A96.1 · `42cf7e17` | [Server](../../crates/posql-server/src/main.rs) nhận v6 với decoder vô hướng của v3, giữ NOCOUNT theo phiên. [Vector INTN](../../crates/posql-tds/src/rpc/tests/v3.rs) kiểm đảo thứ tự, hai tên có cùng giá trị, biên int32 và cắt thiếu byte. Tedious được phép bỏ `@params` nếu chỉ truyền `@statement`. B vẫn từ chối tên chưa bind trong SQL. |
@@ -51,6 +56,7 @@ Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu m�
 
 ```bash
 set -eu
+unset POSQL_PROFILE POSQL_LAB_PAGING
 lab=tests/clients/orm
 out=$(mktemp -d)
 cargo fmt -p posql-server -p posql-tds -- --check
