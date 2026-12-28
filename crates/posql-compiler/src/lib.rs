@@ -389,7 +389,7 @@ fn query_body(query: &Query) -> Result<&SetExpr> {
     query_body_with(query)
 }
 
-// Only the format 5 root can process WITH. All other callers go through
+// Only a format 5 or 6 root can process WITH. All other callers go through
 // query_body and still reject it without inspecting any CTEs.
 fn query_body_with(query: &Query) -> Result<&SetExpr> {
     let Query {

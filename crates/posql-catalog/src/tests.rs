@@ -44,7 +44,7 @@ fn digest_identifies_the_policy_and_ignores_declaration_order() {
 #[test]
 fn rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches() {
     for (old, new) in [
-        ("format = 1", "format = 6"),
+        ("format = 1", "format = 7"),
         ("catalog-v1", "sales-v2"),
         ("Sales", "Other"),
         ("select", "insert"),
@@ -437,7 +437,7 @@ fn scoped_catalog_keeps_graph_constraints_and_separates_versions() {
     assert!(v4.reload(&six).is_err());
     assert_eq!(lab.reload(V5).unwrap().epoch(), 1);
     for (old, new) in [
-        ("format = 5", "format = 6"),
+        ("format = 5", "format = 7"),
         ("id = 703", "id = 70"),
         ("id = 703", "id = 2"),
         ("id = 70\n", "id = 603\n"),
@@ -450,5 +450,45 @@ fn scoped_catalog_keeps_graph_constraints_and_separates_versions() {
             CatalogSnapshot::parse(&V5.replace(old, new)).is_err(),
             "{old} -> {new}"
         );
+    }
+}
+
+#[test]
+fn paging_is_opt_in_and_preserves_the_verified_schema() {
+    let v6 = include_str!("lab-v6.toml");
+    assert_eq!(V5.replace("format = 5", "format = 6"), v6);
+    let old = CatalogSnapshot::parse(V5).unwrap();
+    let lab = CatalogSnapshot::parse(v6).unwrap();
+    assert_eq!(lab.format(), 6);
+    assert_eq!(lab.joins(), old.joins());
+    for table in old.tables() {
+        let same = lab.by_id(table.id).unwrap();
+        assert_eq!(same.primary_key, table.primary_key);
+        for column in &table.columns {
+            assert_eq!(same.column(&column.name).unwrap().id, column.id);
+        }
+    }
+    assert_ne!(lab.digest(), old.digest());
+    assert!(old.reload(v6).is_err());
+    assert!(lab.reload(V5).is_err());
+    assert_eq!(lab.reload(v6).unwrap().epoch(), 1);
+    for changed in [
+        v6.replace("posql_reader", "other_reader"),
+        v6.replace("[501, 502]", "[502, 501]"),
+        v6.rsplit_once("[[joins]]").unwrap().0.to_string(),
+    ] {
+        assert_ne!(
+            CatalogSnapshot::parse(&changed).unwrap().digest(),
+            lab.digest()
+        );
+        assert!(lab.reload(&changed).is_err());
+    }
+    for (from, to) in [
+        ("format = 6", "format = 7"),
+        ("id = 703", "id = 2"),
+        ("[40, 403]", "[40, 401]"),
+        (r#"["select"]"#, r#"["update"]"#),
+    ] {
+        assert!(CatalogSnapshot::parse(&v6.replace(from, to)).is_err());
     }
 }
