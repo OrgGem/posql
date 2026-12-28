@@ -7,8 +7,12 @@ pub const SPEC: &str = include_str!("../../../tests/performance/workloads/g94.to
 
 const SPEC95: &str = include_str!("../../../tests/performance/workloads/g95.toml");
 
+const SPEC96: &str = include_str!("../../../tests/performance/workloads/g96.toml");
+
 pub fn spec(profile: &str) -> &'static str {
-    if profile.starts_with("g95:") {
+    if profile.starts_with("g96:") {
+        SPEC96
+    } else if profile.starts_with("g95:") {
         SPEC95
     } else {
         SPEC
@@ -41,6 +45,8 @@ struct Case {
     stage: u8,
     format: u8,
     n: Option<i32>,
+    args: Option<Vec<i32>>,
+    by_scale: Option<BTreeMap<String, Vec<i32>>>,
     rows: usize,
 }
 
@@ -55,6 +61,8 @@ pub struct Step {
     pub orders: usize,
     pub rows: usize,
     pub n: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<Vec<i32>>,
     pub warm: u64,
     pub duration: u64,
     pub side: String,
@@ -64,8 +72,12 @@ pub struct Step {
 
 pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
     let cfg: Config = toml::from_str(spec(profile))?;
-    let scoped = profile.starts_with("g95:");
-    let profile = profile.strip_prefix("g95:").unwrap_or(profile);
+    let paging = profile.starts_with("g96:");
+    let scoped = paging || profile.starts_with("g95:");
+    let profile = profile
+        .strip_prefix("g95:")
+        .or_else(|| profile.strip_prefix("g96:"))
+        .unwrap_or(profile);
     let p = cfg.profiles.get(profile).ok_or("invalid profile")?;
     if (scoped && !p.stages.contains(&stage)) || stage > 6 || (profile == "full" && stage != 6) {
         return Err("invalid stage for this profile".into());
@@ -74,8 +86,8 @@ pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
     let mut group = 0;
     for (client, codes) in &p.cases_by_client {
         for &sessions in &p.sessions {
-            for format in [3, 4, 5] {
-                // G94 calibrates once per format. G95 calibrates separately for
+            for format in [3, 4, 5, 6] {
+                // G94 calibrates once per format. G95 and G96 calibrate separately for
                 // each first verified release even if binary hashes coincide.
                 for bucket in 0..=if scoped { stage.min(4) } else { 0 } {
                     let mut first = true;
@@ -87,6 +99,14 @@ pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
                         {
                             continue;
                         }
+                        let args = match (&case.args, &case.by_scale) {
+                            (None, None) if !paging => None,
+                            (Some(v), None) if paging => Some(v),
+                            (None, Some(map)) if paging => {
+                                Some(map.get(&p.scale).ok_or("missing scale")?)
+                            }
+                            _ => return Err("invalid case arguments".into()),
+                        };
                         if first {
                             group += 1;
                         }
@@ -95,7 +115,9 @@ pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
                                 group,
                                 code: code.clone(),
                                 format,
-                                baseline: if scoped && format == 4 {
+                                baseline: if paging && format == 5 {
+                                    "v5".into()
+                                } else if scoped && format == 4 {
                                     "v4".into()
                                 } else if format == 3 {
                                     "v3".into()
@@ -107,6 +129,7 @@ pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
                                 orders: cfg.orders[&p.scale],
                                 rows: case.rows,
                                 n: case.n,
+                                args: args.cloned(),
                                 warm: p.warm_seconds,
                                 duration: p.measure_seconds,
                                 side: side.into(),
@@ -147,6 +170,62 @@ pub fn plan(profile: &str, stage: u8) -> Result<Vec<Step>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn paging_schedule_and_anchors() {
+        assert_eq!(SPEC96, include_str!("../../../docs/g9.6/bench.toml"));
+        let mut total = 0;
+        let mut budget = 0;
+        for stage in 0..=6 {
+            for (profile, count) in [
+                ("quick", [3, 12, 21, 27, 30, 30, 30][stage as usize]),
+                ("control", if stage == 0 || stage == 6 { 13 } else { 0 }),
+                ("regression", if stage >= 5 { 200 } else { 0 }),
+                ("full", if stage == 6 { 358 } else { 0 }),
+            ] {
+                let plan = plan(&format!("g96:{profile}"), stage);
+                if count == 0 {
+                    assert!(plan.is_err());
+                    continue;
+                }
+                let steps = plan.unwrap();
+                assert_eq!(steps.len(), count);
+                total += count;
+                for step in &steps {
+                    budget += step.warm + step.duration;
+                    assert_eq!(step.format, if profile == "control" { 5 } else { 6 });
+                    let args = step.args.as_ref().unwrap();
+                    let anchor = (4 * step.orders / 5) as i32;
+                    match step.code.as_str() {
+                        "R16v5" => assert_eq!(step.baseline, "v5"),
+                        "R42" => assert_eq!(args, &[anchor, 2, 100]),
+                        "O42" => assert_eq!(
+                            args,
+                            &[2 * anchor - if anchor > 900 { 200 } else { 0 }, 100]
+                        ),
+                        _ => assert!(!args.is_empty()),
+                    }
+                }
+                for group in steps.chunk_by(|a, b| a.group == b.group) {
+                    assert!(group.iter().all(|s| s.baseline == group[0].baseline
+                        && s.sessions == group[0].sessions
+                        && s.client == group[0].client));
+                    if profile != "quick" {
+                        assert_eq!(group.iter().filter(|s| s.calibration).count(), 6);
+                        for cell in group[6..].chunks(7) {
+                            assert_eq!(
+                                cell.iter().map(|s| s.side.as_str()).collect::<String>(),
+                                "pgABBAAB"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!((total, budget), (937, 12529));
+        assert!(plan("g96:quick", 7).is_err());
+        assert!(plan("g96:screen", 6).is_err());
+    }
+
     #[test]
     fn scoped_schedule() {
         assert_eq!(SPEC95, include_str!("../../../docs/g9.5/bench.toml"));
