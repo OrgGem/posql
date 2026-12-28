@@ -24,11 +24,11 @@ pub(super) fn resolve<'a>(
 ) -> Result<ResolvedPlan<'a>> {
     let select = select_shape(query)?;
     let (scope, join) = Scope::new(catalog, &select.from)?;
-    let mut binds = Bindings::new(params, matches!(catalog.format(), 3..=6));
+    let mut binds = Bindings::new(params, matches!(catalog.format(), 3..=7));
     // TOP is syntactically first, OFFSET/FETCH last. PG placeholder numbers
     // follow first use in T-SQL even when LIMIT precedes OFFSET in PG.
     let top = select.top.as_ref().map(|top| binds.top(top)).transpose()?;
-    let typed_exprs = matches!(catalog.format(), 3..=6);
+    let typed_exprs = matches!(catalog.format(), 3..=7);
     let projection = scope.project(&select.projection, catalog.format(), &mut binds)?;
     let mut predicates = Vec::new();
     if let Some(expr) = &select.selection {
@@ -41,7 +41,7 @@ pub(super) fn resolve<'a>(
         }
     }
     let order = scope.order(query.order_by.as_ref(), &projection)?;
-    if matches!(catalog.format(), 4..=6) && order.len() > 8 {
+    if matches!(catalog.format(), 4..=7) && order.len() > 8 {
         return Err(UNSUPPORTED);
     }
     let page = binds.page(top, query.limit_clause.as_ref(), query.fetch.as_ref())?;
@@ -313,7 +313,7 @@ impl<'a, 'q> Scope<'a, 'q> {
                     }
                     binds.budget.charge(1)?;
                     (Output::Mapped(field), alias.unwrap_or(&field.column.name))
-                } else if matches!(format, 3..=6) && self.joined.is_none() {
+                } else if matches!(format, 3..=7) && self.joined.is_none() {
                     let name = alias.ok_or(UNSUPPORTED)?;
                     (Output::Computed(self.scalar(expr, binds, 1)?), name)
                 } else {

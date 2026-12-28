@@ -16,7 +16,7 @@ pub(super) fn begin(
     select: &Select,
     binds: &mut Bindings<'_>,
 ) -> Result<Option<Slot>> {
-    if (catalog.format() != 6
+    if (catalog.format() < 6
         && (select.top.is_some() || query.limit_clause.is_some() || query.fetch.is_some()))
         || (select.distinct.is_some() && select.top.is_some() && select.top_before_distinct)
     {
