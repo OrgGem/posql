@@ -28,17 +28,46 @@
 | A93.1–A93.4 | Đã kiểm Rust và STREAM-93 trong lab | D giao kiểu và mẫu RPC, B giao schema, C giao hàng và lỗi | [Bind, byte TDS và vòng đời phiên](#bàn-giao-g93) | R01–R14 và các nhóm kiểm riêng |
 | A94.1–A94.5 | Đã kiểm Rust, RPC và TLS trong lab | D giao core, B giao cột, C giao dạng lỗi | [TDS, RPC, metadata và phiên](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | A95.1–A95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
-| A96.1–A96.5 | Kế hoạch | [CHG-013](../coordination.md#chg-013) | [Bind và vòng đời](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
+| A96.1–A96.5 | Đã khôi phục, đã kiểm lại Rust và danh mục ca lab | [CHG-013](../coordination.md#chg-013) | [Bind và vòng đời](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.6
 
-**Đề xuất cho `g96/a-tds`** từ SHA `plan/g9.6` sẽ chốt. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [A96.1–A96.5](../g9.6.md#công-việc-theo-luồng) · [Sổ nhánh](../status.md#đồng-bộ-review-g96).
+**Đã khôi phục luồng A.** Nhánh `g96/a-tds` từ `plan/g9.6@1d0960a` nhận core D `a509cda3` và format B `775532c7`. Commit ghép `8e65ece5` nhận compiler đến `3710ec4a` để chạy 12 dạng SQL do EF sinh trong G9.6. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [ADR 0012](../decisions/0012-g96.md) · [Sổ review](../status.md#đồng-bộ-review-g96).
 
-**Bắt đầu.** Dùng [SQL của EF](../g9.6/linq.md) lập vector `INTN`, gồm bốn lệnh .02 chia sẻ tham số. Kiểm riêng R36.03 và R42. Biên NULL và FETCH 0 phải đi qua đường từ chối.
+**Kiểm lại sau khôi phục.** Trên nhánh A, fmt và Clippy đạt. Hai crate server và TDS đạt 113 test mặc định và 114 test khi bật mọi feature. Ba test có khóa đồng bộ cần fixture của `tests/g4.py` và `tests/g7_stall.py`. Đã kiểm cú pháp các tệp lab, kiểm ngoại tuyến danh mục 96 RPC, 236 tham số INTN, 248 slot PG và 528 lượt kiểm biên. Kết quả qua TLS và PostgreSQL phải được ghi lại trên SHA tích hợp sạch của D để chốt [LAB-96, BACK-96](../g9.6/acceptance.md) và [BENCH-96](../g9.6/performance.md). Dữ liệu mẫu chưa chứng minh tương thích với SQL Server hay ứng dụng sản xuất. Tiếp tục hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
-**Điểm giao.** Nhận commit core từ D và format từ B. Mở cấu hình, đường typed và reload. Giao B bộ tên, giá trị và thứ tự RPC. Giao D 236 tham số mới theo client, metadata cả khi rỗng, ảnh token DONE, lỗi và bằng chứng hủy lúc chờ khóa hoặc ghi TLS. Ghi SHA và bằng chứng trên nhánh nguồn. Không sửa `review/**`. Giữ 207 đường hoãn và staging mở 0/11.
+| Đầu ra | Nội dung đã khôi phục và điều kiện kiểm trên bản ghép |
+|---|---|
+| A96.1 · `42cf7e17` | [Server](../../crates/posql-server/src/main.rs) nhận v6 với decoder vô hướng của v3, giữ NOCOUNT theo phiên. [Vector INTN](../../crates/posql-tds/src/rpc/tests/v3.rs) kiểm đảo thứ tự, hai tên có cùng giá trị, biên int32 và cắt thiếu byte. Tedious được phép bỏ `@params` nếu chỉ truyền `@statement`. B vẫn từ chối tên chưa bind trong SQL. |
+| A96.2 · `42cf7e17`, `f4460e8b` | [RPC-96](../../tests/clients/orm/observe96.py) đòi 96 request và 236 tham số INTN `0x26` rộng bốn byte, EF Core 76, Dapper 80 và Tedious 80. [Bộ đối chiếu Rust](../../crates/posql-server/src/paging_lab.rs) kiểm thứ tự tên, giá trị đã giải mã và 248 slot PG, gồm 12 hằng `1` của R41. Bốn ca .02 của EF gộp skip và take. R36.03 giữ `@n` và `@p` dù cùng bằng 9. R42 dùng lại slot mã đơn. Tên và giá trị nằm trong fixture lab. Log chỉ ghi trạng thái khớp, chỉ số và cờ. |
+| A96.3 · `090b336e` | [Kiểm byte TDS](../../crates/posql-server/src/typed_rpc/paging.rs) trên 12 lệnh EF × RPC hoặc SQLBatch × NOCOUNT bật hoặc tắt × có hàng hoặc rỗng. So COLMETADATA, ROW, DONE, DONEINPROC, RETURNSTATUS và DONEPROC với byte tự dựng. Chỉ R36.OrderId, R37.PriorId, R38.PaymentId, R39.Orders và R40.PreviousOrderId cho phép NULL. Phân biệt một hàng NULL với tập rỗng. Mười RPC sai đối số trả 50001 trước executor giả, RPC hợp lệ tiếp theo vẫn chạy. Sai chiều dài khung đóng kết nối. |
+| A96.2–3 · `f4460e8b` | [LIMIT-96](../../tests/clients/orm/guards96.py) qua Tedious trên sáu dạng truy vấn. Cần 329 lệnh hợp lệ và 199 lỗi 50001. Kiểm bộ đếm, một phiên PG rảnh và không giữ khóa sau từng lệnh. Kiểm phục hồi cùng phiên ngay sau mỗi lần từ chối. Bốn lượt ngoài ma trận dùng nguyên lệnh và đối số EF R40 qua Tedious. |
+| A96.4 · `4f8f395a` | [LIVE-96](../../tests/clients/orm/reload.py) kiểm 17 lần từ chối, kể cả hạ về v5, nâng lên v7 hoặc đổi cạnh. Tám lần thay đổi schema hay quyền PG phải làm readiness trả 503 và phục hồi. [Giữ trang đang đọc](../../tests/clients/orm/overlap92.py) sau hàng đầu. Nạp lại cùng tệp, tệp lỗi và đồ thị khác phải giữ nguyên epoch. Thêm hoặc đổi nhãn chỉ tác động phiên mới. Hai lượt cũ cần hoàn tất đủ 1.000 hàng × 16 cột. Bốn ca hủy hoặc mất kết nối giữa trang trong SIGHUP và SIGTERM không được phát DONE thành công. |
+| A96.4–5 · `4f8f395a` | [STREAM-96](../../tests/clients/orm/stream96.py) cần 16 lần đọc thành công, 2.668 hàng, gồm bảy lần đọc trên phiên kiểm soát. Kiểm TOP 0, TOP 1.000, trang 1.000 hàng đọc chậm, trang cuối một hàng và trang rỗng. Bốn lỗi 50002 đóng phiên tương ứng với vượt trần hàng khi không phân trang, vượt 1 MiB một byte, lỗi trước hàng đầu hoặc sau 999 hàng. Dùng ATTENTION hủy GROUP BY đang thực thi. Xác minh dọn hết phiên PG. Đối chiếu 16 sự kiện chẩn đoán theo phiên và số request với thời gian tới hàng đầu và hoàn tất. |
+
+**Chạy lại từ gốc bản tích hợp sạch** sau khi build các client của D. Đặt `GW` trỏ đến bản Release thông thường, `LAB_GW` đến bản bật feature `posql-server/catalog-lab`. Chỉ [bộ quan sát](../../tests/clients/orm/observe96.py) cấp `POSQL_LAB_PAGING` và chạy tuần tự. Khi đo BENCH-96, dùng bản thường, tắt cả `POSQL_PROFILE` và `POSQL_LAB_PAGING`.
+
+```bash
+set -eu
+lab=tests/clients/orm
+out=$(mktemp -d)
+cargo fmt -p posql-server -p posql-tds -- --check
+cargo clippy --locked -p posql-server -p posql-tds --all-targets --all-features -- -D warnings
+cargo test --locked -p posql-server -p posql-tds
+cargo test --locked -p posql-server -p posql-tds --all-features
+python3 -B "$lab/observe96.py" --binary "$LAB_GW" --out "$out/rpc96.json"
+python3 -B "$lab/guards96.py" --binary "$GW" --out "$out/guards96.json"
+python3 -B "$lab/stream96.py" --binary "$GW" --out "$out/stream96.json"
+python3 -B "$lab/reload.py" --binary "$GW" --format6 --out "$out/reload96.json"
+python3 -B "$lab/overlap92.py" --binary "$GW" --format6 --out "$out/overlap96.json"
+PYTHONPATH="$lab" python3 -B -c 'import sys, verify_a96 as v
+from pathlib import Path
+v.check(Path(sys.argv[1]))' "$out"
+```
+
+[Kiểm ngoại tuyến](../../tests/clients/orm/verify_a96.py) yêu cầu cùng SHA nguồn cho năm hồ sơ, cùng gateway cho bốn hồ sơ thường và kiểm riêng RPC trên bản lab. Chạy lại `stream95.py` để kiểm hàm dùng chung với G9.6. Bước quay lui rút phiên v6 trước khi khởi động binary G9.5 với v5.
 
 ## Bàn giao G9.5
 
