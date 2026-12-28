@@ -54,12 +54,18 @@ impl Backend for Executor {
     }
 }
 
-// The first column is a required int, the optional second column is a nullable int.
-fn expected(names: &[&str], rows: &[Vec<Value>], rpc: bool, nocount: bool) -> Vec<u8> {
+// Integer projections with at most one nullable output.
+pub(super) fn expected(
+    names: &[&str],
+    nullable: Option<usize>,
+    rows: &[Vec<Value>],
+    rpc: bool,
+    nocount: bool,
+) -> Vec<u8> {
     let mut bytes = vec![0x81, names.len() as u8, 0];
     for (i, name) in names.iter().enumerate() {
-        bytes.extend([0, 0, 0, 0, i as u8, 0]); // user type and flags
-        if i == 0 {
+        bytes.extend([0, 0, 0, 0, u8::from(nullable == Some(i)), 0]); // user type and flags
+        if nullable != Some(i) {
             bytes.push(0x38);
         } else {
             bytes.extend([0x26, 4]);
@@ -72,12 +78,12 @@ fn expected(names: &[&str], rows: &[Vec<Value>], rpc: bool, nocount: bool) -> Ve
         for (i, value) in row.iter().enumerate() {
             match value {
                 Value::Int(n) => {
-                    if i == 1 {
+                    if nullable == Some(i) {
                         bytes.push(4);
                     }
                     bytes.extend(n.to_le_bytes());
                 }
-                Value::Null if i == 1 => bytes.push(0),
+                Value::Null if nullable == Some(i) => bytes.push(0),
                 _ => panic!("unexpected field in test oracle"),
             }
         }
@@ -124,7 +130,7 @@ async fn check(sql: &str, order: &str, names: &[&str], example: Vec<Vec<Value>>)
                     _ => panic!("unexpected slot"),
                 })
                 .collect();
-            frames.push((request, expected(names, &rows, is_rpc, nocount)));
+            frames.push((request, expected(names, Some(1), &rows, is_rpc, nocount)));
             replies.push_back(Reply { slots, rows });
         }
     }
@@ -224,7 +230,7 @@ async fn complete_bad_parameters_reject_before_pg_then_valid_rpc_then_corrupt_fr
         exchange(
             &mut client,
             &rpc(R27, &[None]),
-            &expected(&["CustomerId"], &[], true, false),
+            &expected(&["CustomerId"], None, &[], true, false),
         )
         .await;
         client.write_all(&[3, 1, 0, 7, 0, 0, 1, 0]).await.unwrap();
