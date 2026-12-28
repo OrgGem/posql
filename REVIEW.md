@@ -1,4 +1,4 @@
-<!-- posql-review: source-branch=g96/c-postgres reviewed-commit=f3aee9e195862b85b88136bbdd0aa2ecdc8342f9 updated=2026-12-28T01:17:11Z -->
+<!-- posql-review: source-branch=g96/c-postgres reviewed-commit=4d8d61a23eb2f60a4d8d63907ef827f08eeff1aa updated=2026-12-28T12:14:23Z -->
 # Review: `g96/c-postgres`
 
 **Commit đã review:** `f3aee9e` · **So với:** `plan/g9.6` (`1d0960a`, nền kế hoạch đã chốt)
@@ -29,3 +29,14 @@ Từ worktree sạch tại `f3aee9e`: `cargo test --locked --workspace` → tấ
 ## Kết luận
 
 Không có vấn đề chặn. Phần C giữ đúng kỷ luật "xác minh độc lập, không tin B" đã nhất quán từ G9.3, và lần này còn đi xa hơn bằng cách tự tạo ca lỗi giả định để kiểm biên phòng thủ — mức cẩn trọng phù hợp với vai trò lớp kiểm cuối trước khi chạm PostgreSQL thật.
+
+## Cập nhật 28-12-2026 · tới commit `4d8d61a`
+
+Một commit code (`e515155`) và bàn giao tiếp theo. `docs/streams/c-postgres.md` dẫn đúng `https://github.com/OrgGem/posql/blob/44a2f888.../REVIEW.md`, khớp SHA `44a2f888` — chính là commit review tôi đã push — và xử lý cả hai góp ý:
+
+1. **Góp ý 1 (thiếu chú thích chéo giữa `verify_keys` và `prove_join`)**: cả hai hàm nay có chú thích trỏ sang nhau ở hai phía. Tài liệu bàn giao ghi rõ: nếu sửa luật suy khóa của ADR 0012, B và C phải cập nhật đồng thời, còn C vẫn tính lại độc lập dưới khóa PostgreSQL — giữ đúng kỷ luật không gọi chung hàm mà tôi từng ghi nhận là chủ đích.
+2. **Góp ý 2 (chưa có ca OID/kiểu đổi riêng cho một trang đã cache, như O42)**: `catalog_lab/paging.rs` thêm ca cụ thể — đọc trang O42 hai lần bằng cùng statement, đổi `quantity` từ `int4` sang `int8` bằng DDL thật, xác nhận cả lúc cache nóng lẫn sau khi dọn cache đều báo lỗi catalog (không rò dữ liệu cũ), khôi phục `int4` thì statement mới được cấp lại và hai lần đọc tiếp dùng chung statement đó — phân biệt đúng "đổi kiểu buộc prepare lại" với "đổi giá trị không ảnh hưởng cache".
+
+Từ worktree sạch tại `4d8d61a`: `cargo test --locked --workspace --all-features` và `cargo test -p posql-postgres --features catalog-lab --lib --no-run` đều sạch; clippy/fmt sạch.
+
+Không có vấn đề chặn. Cả hai góp ý trước đã đóng bằng chú thích chéo và một test DDL-thật cụ thể.
