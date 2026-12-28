@@ -2,7 +2,7 @@
 use super::{Expr, ExprScope, InTarget, Kind, ReadId, ReadOp, Resolver};
 use crate::catalog::resolve::typed::literal_int;
 use crate::{Result, UNSUPPORTED};
-use posql_core::{BindValue, ReadCmp, Value};
+use posql_core::{BindValue, ReadCmp};
 use sqlparser::ast::{BinaryOperator as Op, UnaryOperator};
 
 impl Resolver<'_, '_, '_, '_> {
@@ -14,9 +14,15 @@ impl Resolver<'_, '_, '_, '_> {
     }
 
     fn scalar(&mut self, expr: &Expr, depth: usize) -> Result<ReadId> {
-        let slot = match expr {
+        let (op, kind, nullable) = match expr {
             Expr::Identifier(id) if id.quote_style.is_none() && id.value.starts_with('@') => {
-                self.binds.named(&id.value)?
+                // Keep the same metadata across repeated executions.
+                let slot = self.binds.named(&id.value)?.0;
+                let kind = self.binds.values[slot - 1].kind();
+                if kind.units().is_some() {
+                    return Err(UNSUPPORTED);
+                }
+                (ReadOp::Slot(slot), kind, true)
             }
             Expr::Identifier(_) | Expr::CompoundIdentifier(_) => return self.field(expr, depth),
             Expr::Value(_)
@@ -27,18 +33,13 @@ impl Resolver<'_, '_, '_, '_> {
                 if matches!(expr, Expr::UnaryOp { .. }) {
                     self.binds.budget.charge(depth + 1)?;
                 }
-                self.binds.push(BindValue::Int(Some(literal_int(expr)?)))?
+                let slot = self.binds.push(BindValue::Int(Some(literal_int(expr)?)))?.0;
+                (ReadOp::Literal(slot), Kind::Int, false)
             }
             _ => return Err(UNSUPPORTED),
         };
         self.binds.budget.charge(depth)?;
-        let param = &self.binds.values[slot.0 - 1];
-        let nullable = match param {
-            BindValue::Int(n) => n.is_none(),
-            BindValue::Typed(v) => matches!(v.value(), Value::Null),
-            BindValue::NVarChar { .. } => return Err(UNSUPPORTED),
-        };
-        Ok(self.push(ReadOp::Slot(slot.0), param.kind(), nullable))
+        Ok(self.push(op, kind, nullable))
     }
 
     pub(super) fn integer(&mut self, expr: &Expr, depth: usize) -> Result<ReadId> {
@@ -57,7 +58,16 @@ impl Resolver<'_, '_, '_, '_> {
                 op: UnaryOperator::Not,
                 expr,
             } => {
+                let start = self.proof.nodes.len();
                 let child = self.condition(expr, next, filter)?;
+                // IN expansion beyond 16 is for positive membership only.
+                // Reconstructing NOT IN with parentheses must keep its cap.
+                if self.proof.nodes[start..]
+                    .iter()
+                    .any(|n| matches!(&n.op,ReadOp::In(_,items) if items.len()>16))
+                {
+                    return Err(UNSUPPORTED);
+                }
                 (ReadOp::Not(child), self.node(child).nullable)
             }
             Expr::BinaryOp {
@@ -77,11 +87,12 @@ impl Resolver<'_, '_, '_, '_> {
             Expr::BinaryOp { left, op, right } => {
                 let a = self.scalar(left, next)?;
                 let b = self.scalar(right, next)?;
-                if matches!(self.node(a).op, ReadOp::Slot(_))
-                    && matches!(self.node(b).op, ReadOp::Slot(_))
-                    && !(matches!(op, Op::Eq)
-                        && super::integer_constant(left)
-                        && super::integer_constant(right))
+                if !matches!(self.node(a).op, ReadOp::Field(_))
+                    && !matches!(self.node(b).op, ReadOp::Field(_))
+                    && !matches!(
+                        (&self.node(a).op, op, &self.node(b).op),
+                        (ReadOp::Literal(_), Op::Eq, ReadOp::Literal(_))
+                    )
                 {
                     return Err(UNSUPPORTED);
                 }
@@ -125,7 +136,7 @@ impl Resolver<'_, '_, '_, '_> {
                 let mut items = Vec::with_capacity(list.len());
                 for e in list {
                     let item = self.integer(e, next)?;
-                    if !matches!(self.node(item).op, ReadOp::Slot(_)) {
+                    if !matches!(self.node(item).op, ReadOp::Slot(_) | ReadOp::Literal(_)) {
                         return Err(UNSUPPORTED);
                     }
                     nullable |= self.node(item).nullable;

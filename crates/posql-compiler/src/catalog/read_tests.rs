@@ -95,6 +95,43 @@ fn searched_case_uses_one_typed_plan_for_join_filter_and_projection() {
 }
 
 #[test]
+fn case_metadata_and_proof_are_stable_across_null_rebinds() {
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    for expr in [
+        "WHEN Id=1 THEN @p WHEN Id=2 THEN 3 ELSE 0",
+        "WHEN Id=1 THEN 0 WHEN Id=2 THEN 3 ELSE @p",
+        "WHEN Id=@p THEN @p WHEN Id=2 THEN 3 ELSE 0",
+    ] {
+        let sql = format!("SELECT CASE {expr} END AS Band FROM dbo.Customers ORDER BY Id");
+        let compile = |value| compile_catalog(&lab, &sql, &[("@p".into(), value)]).unwrap();
+        let bound = compile(Some(5));
+        let null = compile(None);
+        assert_eq!(bound.sql, null.sql);
+        assert!(bound.columns[0].nullable);
+        assert_eq!(bound.columns, null.columns);
+        let bound = bound.catalog.unwrap();
+        let null = null.catalog.unwrap();
+        assert_ne!(bound.params, null.params);
+        assert_eq!(bound.outputs, null.outputs);
+        assert_eq!(bound.read, null.read);
+        for node in bound.read.unwrap().nodes {
+            match node.op {
+                ReadOp::Literal(_) => assert!(!node.nullable),
+                ReadOp::Slot(_) => assert!(node.nullable),
+                _ => {}
+            }
+        }
+    }
+    // A nullable condition cannot make the two non-null result arms nullable.
+    let sql =
+        "SELECT CASE WHEN Id=@p THEN 0 WHEN Id=2 THEN 3 ELSE 5 END AS Band FROM dbo.Customers";
+    for value in [Some(5), None] {
+        let plan = compile_catalog(&lab, sql, &[("@p".into(), value)]).unwrap();
+        assert!(!plan.columns[0].nullable);
+    }
+}
+
+#[test]
 fn bounded_read_case_budget_and_kind_checks() {
     let lab = CatalogSnapshot::parse(V7).unwrap();
     for n in [4, 5] {
@@ -430,5 +467,150 @@ fn count_conditional_ignores_the_null_extension_and_keeps_a_typed_slot() {
         sql.replace(" GROUP BY c.Id ORDER BY c.Id", ""),
     ] {
         assert!(compile_catalog(&lab, &bad, &args).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn read_budgets_cover_all_nodes_before_and_after_lowering() {
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    let args = [("@k".into(), Some(1))];
+    // 31 comparisons + 30 operators + 5 projected nodes = 128.
+    let sql = format!(
+        "SELECT Id,Id AS c2,Id AS c3,Id AS c4,Id AS c5 FROM dbo.Orders WHERE 0=1 OR {}",
+        ["Id=@k AND Id=@k AND Id=@k"; 10].join(" OR ")
+    );
+    let spec = compile_catalog(&lab, &sql, &args).unwrap().catalog.unwrap();
+    assert_eq!(spec.params.len(), 3);
+    assert_eq!(spec.read.unwrap().nodes.len(), 128);
+    assert!(compile_catalog(&lab, &format!("{sql} ORDER BY Id"), &args).is_err());
+    for n in [15, 16] {
+        let sql = format!(
+            "SELECT Id FROM dbo.Orders WHERE 0=1{}",
+            " AND Id=@k".repeat(n - 1)
+        );
+        assert_eq!(compile_catalog(&lab, &sql, &args).is_ok(), n == 15);
+    }
+    let list = |n| vec!["1"; n].join(",");
+    for n in [32, 33] {
+        let sql = format!(
+            "SELECT Id FROM dbo.Orders WHERE Id IN ({}) OR Id IN ({})",
+            list(20),
+            list(n - 20)
+        );
+        assert_eq!(compile_catalog(&lab, &sql, &[]).is_ok(), n == 32);
+        let fields = (1..=n)
+            .map(|i| format!("Id AS col{i}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        let sql = format!("SELECT {fields} FROM dbo.Orders WHERE 0=1");
+        assert_eq!(compile_catalog(&lab, &sql, &[]).is_ok(), n == 32);
+    }
+    let base = "SELECT Id FROM dbo.Orders WHERE 0=1";
+    for n in [8192, 8193] {
+        let sql = format!("{base:width$}", width = n);
+        assert_eq!(compile_catalog(&lab, &sql, &[]).is_ok(), n == 8192);
+    }
+    for n in [256, 257] {
+        let sql = format!("{base}{}", ";".repeat(n - 10));
+        assert_eq!(compile_catalog(&lab, &sql, &[]).is_ok(), n == 256);
+    }
+    for n in [16, 17] {
+        let old_form = format!("SELECT Id FROM dbo.Orders WHERE Id NOT IN ({})", list(n));
+        assert_eq!(compile_catalog(&lab, &old_form, &[]).is_ok(), n == 16);
+        for expr in ["NOT (Id IN (items))", "NOT (Id IN (items) OR Id=1)"] {
+            let sql = format!(
+                "SELECT Id FROM dbo.Orders WHERE 0=1 OR {}",
+                expr.replace("items", &list(n))
+            );
+            assert_eq!(compile_catalog(&lab, &sql, &[]).is_ok(), n == 16, "{sql}");
+        }
+    }
+}
+
+#[test]
+fn bounded_join_depth_and_order_keys_are_independent() {
+    let lab = CatalogSnapshot::parse(V7).unwrap();
+    let query = |n| {
+        let mut sql = "SELECT x0.Id FROM dbo.Orders x0".to_owned();
+        for i in 1..n {
+            sql.push_str(&format!(
+                " JOIN dbo.Orders x{i} ON x{}.PreviousOrderId=x{i}.Id",
+                i - 1
+            ));
+        }
+        format!("{sql} WHERE 0=1")
+    };
+    assert!(compile_catalog(&lab, &query(6), &[]).is_ok());
+    assert!(compile_catalog(&lab, &query(7), &[]).is_err());
+    let terms = (0..5)
+        .flat_map(|i| [format!("x{i}.Id"), format!("x{i}.CustomerId")])
+        .collect::<Vec<_>>();
+    for n in [8, 9] {
+        let sql = format!("{} ORDER BY {}", query(5), terms[..n].join(","));
+        assert_eq!(compile_catalog(&lab, &sql, &[]).is_ok(), n == 8);
+    }
+}
+
+#[test]
+fn renamed_catalog_recombines_operators_without_fixed_names_or_ordinals() {
+    let renamed = V7
+        .replace(r#"["dbo", "Customers"]"#, r#"["front", "Members"]"#)
+        .replace(r#"["dbo", "Orders"]"#, r#"["front", "Reservations"]"#)
+        .replace(
+            r#"["public", "orders"]"#,
+            r#"["Tenant.Example", "Room \"records\""]"#,
+        )
+        .replace(
+            r#"["public", "customers"]"#,
+            r#"["Tenant.Example", "people"]"#,
+        )
+        .replace("name = \"Name\"", "name = \"Nickname\"")
+        .replace("name = \"CustomerId\"", "name = \"MemberNo\"")
+        .replace("customer_name", "nick")
+        .replace("customer_id", "account_key")
+        .replace("101", "8101")
+        .replace("102", "8102")
+        .replace("402", "8402");
+    let lab = CatalogSnapshot::parse(&renamed).unwrap();
+    let sql = r"SELECT r.Id,CASE WHEN r.PreviousOrderId IS NULL THEN 0 WHEN m.Id<@p THEN 1 ELSE 2 END AS TierCode
+        FROM front.Reservations r JOIN front.Members m ON m.Id=r.MemberNo
+        WHERE m.Nickname LIKE @prefix ESCAPE N'\' AND m.Id IN (@p, @other, @p)
+        ORDER BY r.Id";
+    let args = [
+        ("@other".into(), BindValue::Int(Some(9))),
+        ("@prefix".into(), prefix_bind(50, Some("Huế%"))),
+        ("@p".into(), BindValue::Int(Some(9))),
+    ];
+    let plan = compile_catalog_typed(&lab, sql, &args).unwrap();
+    let spec = plan.catalog.unwrap();
+    assert_eq!(
+        spec.params,
+        [
+            BindValue::Int(Some(0)),
+            BindValue::Int(Some(9)),
+            BindValue::Int(Some(1)),
+            BindValue::Int(Some(2)),
+            prefix_bind(50, Some("Huế")),
+            BindValue::Int(Some(9))
+        ]
+    );
+    assert_eq!(spec.relation.unwrap().tables, [40, 10]);
+    for key in [(0, 8402), (1, 8101), (1, 8102)] {
+        assert!(spec.dependencies.contains(&key));
+    }
+    assert!(plan.sql.contains(r#""Tenant.Example"."Room ""records""""#));
+    assert!(plan.sql.contains(r#"t1."nick""#));
+    for logical in ["Members", "Reservations", "TierCode", "@prefix", "Huế"] {
+        assert!(!plan.sql.contains(logical));
+    }
+    for wrong in [
+        sql.replace("m.Id=r.MemberNo", "m.Id=r.Id"),
+        sql.replace("Nickname", "Name"),
+        sql.replace("m.Id IN", "m.Nickname IN"),
+    ] {
+        assert!(
+            compile_catalog_typed(&lab, &wrong, &args).is_err(),
+            "{wrong}"
+        );
     }
 }

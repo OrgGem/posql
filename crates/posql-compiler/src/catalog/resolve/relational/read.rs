@@ -170,32 +170,7 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
     ) -> Result<Read<'a>> {
         let top = paging::begin(catalog, query, select, &mut self.binds)?;
         self.groups(select)?;
-        for item in &select.projection {
-            let (expr, alias) = projection(item)?;
-            let (output, name) = if matches!(expr, Expr::Case { .. }) {
-                (self.case(expr)?, alias.unwrap_or(""))
-            } else if matches!(expr, Expr::Function(_)) {
-                (self.count(expr, 1)?, alias.unwrap_or(""))
-            } else {
-                let field = self.scope.field(expr)?;
-                (self.field(expr, 1)?, alias.unwrap_or(&field.column.name))
-            };
-            if name.is_empty() && select.projection.len() != 1
-                || self
-                    .columns
-                    .iter()
-                    .any(|c| c.name.eq_ignore_ascii_case(name))
-            {
-                return Err("Ambiguous output label");
-            }
-            let node = self.node(output);
-            self.columns.push(Column {
-                name: name.to_owned(),
-                kind: node.kind,
-                nullable: node.nullable,
-            });
-            self.proof.outputs.push(output);
-        }
+        self.project(select)?;
         let mut joins = Vec::new();
         for (edge, on) in sources.bind(catalog, &mut self.binds)? {
             // Sources::bind proves this direct equality is exactly the
@@ -253,7 +228,7 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
                 }) {
                     return Err(UNSUPPORTED);
                 }
-                super::page::cover_keys(&tables, &relation.joins, &order)?;
+                super::page::cover_keys(&tables, relation.joins.iter().copied(), &order)?;
                 PageDomain::Join
             };
             let page = PageSpec {
@@ -276,6 +251,36 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
             columns: self.columns,
             params,
         })
+    }
+
+    fn project(&mut self, select: &Select) -> Result<()> {
+        for item in &select.projection {
+            let (expr, alias) = projection(item)?;
+            let (output, name) = if matches!(expr, Expr::Case { .. }) {
+                (self.case(expr)?, alias.unwrap_or(""))
+            } else if matches!(expr, Expr::Function(_)) {
+                (self.count(expr, 1)?, alias.unwrap_or(""))
+            } else {
+                let field = self.scope.field(expr)?;
+                (self.field(expr, 1)?, alias.unwrap_or(&field.column.name))
+            };
+            if name.is_empty() && select.projection.len() != 1
+                || self
+                    .columns
+                    .iter()
+                    .any(|c| c.name.eq_ignore_ascii_case(name))
+            {
+                return Err("Ambiguous output label");
+            }
+            let node = self.node(output);
+            self.columns.push(Column {
+                name: name.to_owned(),
+                kind: node.kind,
+                nullable: node.nullable,
+            });
+            self.proof.outputs.push(output);
+        }
+        Ok(())
     }
 
     fn order(&mut self, order: Option<&OrderBy>) -> Result<()> {

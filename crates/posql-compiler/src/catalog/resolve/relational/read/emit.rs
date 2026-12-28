@@ -147,7 +147,7 @@ impl Read<'_> {
         let node = &self.proof.nodes[id];
         match &node.op {
             ReadOp::Field(key) => self.field(*key)?.emit(&mut out.sql, &mut out.inputs),
-            ReadOp::Slot(slot) => {
+            ReadOp::Slot(slot) | ReadOp::Literal(slot) => {
                 out.inputs.slot(Slot(*slot));
                 write!(out.sql, "${slot}::").unwrap();
                 pg_type(&mut out.sql, node.kind);

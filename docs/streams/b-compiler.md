@@ -26,15 +26,33 @@
 | B94.1–B94.5 | Đã kiểm hai crate Rust tại `b97d787` | [ADR 0010](../decisions/0010-g94.md), core của D, bind của A | [Catalog, phân giải và phát SQL](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | B95.1–B95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | B96.1–B96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Khóa và phân trang](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
-| B97.1–B97.5 | [Kế hoạch](../g9.7.md#công-việc-theo-luồng) | D97.1, [lỗi v6](../g9.7/compiler-v6.jsonl) và bind A97.1 | Biểu thức, nguồn, vai trò slot và khóa trang | R43–R54, COMPOSE-97, REJ-97 |
+| B97.1–B97.5 | [Đã kiểm tại `ad77990`](#bàn-giao-g97) | D97.1, [lỗi v6](../g9.7/compiler-v6.jsonl) và bind A97.1 | Biểu thức, nguồn, vai trò slot và khóa trang | R43–R54, COMPOSE-97, REJ-97 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.7
 
-**Chưa triển khai.** Dự kiến `g97/b-compiler` từ SHA kế hoạch do D ghi tại [sổ nhánh](../status.md#đồng-bộ-review-g97). [CHG-014](../coordination.md#chg-014) · [Điều kiện đạt](../g9.7/acceptance.md).
+**Đã kiểm compiler Rust trên `g97/b-compiler@ad77990` ngày 28-12-2026.** Tách từ [`plan/g9.7@5c7e8be`](https://github.com/OrgGem/posql/commit/5c7e8befebb7f5c84fac0aeda1c601156a644f39), nhận giao diện D `b66ad4a` qua `97cd819`. [Phạm vi](../g9.7.md#giới-hạn-kế-hoạch-và-review) · [ADR 0013](../decisions/0013-g97.md) · [CHG-014](../coordination.md#chg-014) · [Sổ nhánh](../status.md#đồng-bộ-review-g97).
 
-Chốt ranh giới v7 và luật tên, loại, phạm vi. Giao C sơ đồ nguồn và phản ví dụ cho từng nhánh mới. Ưu tiên IN, CASE và tiền tố rồi Any, Single và nhóm sau JOIN. Giữ ca âm trên format cũ. Kiểm quy tắc với catalog đổi tên. Ghi SHA phụ thuộc, lệnh kiểm, kết quả và vấn đề còn mở trên nhánh nguồn. Theo dõi `review/g97/b-compiler` ở chế độ chỉ đọc.
+| Bước | Commit B | Chức năng và điểm giao |
+|---|---|---|
+| B97.1 · S0 | `db55bc7`, `c041c55` | [Format 7](../../crates/posql-catalog/src/lab-v7.toml) giữ bảy bảng. Cột tìm tiền tố cần `prefix = "ordinal"` và chính sách so bằng. A/C kiểm thay đổi quyền, digest và cấm reload đổi chính sách |
+| B97.2 · S1 | `7da668a` | [Biểu thức có kiểu](../../crates/posql-compiler/src/catalog/resolve/relational/read/expressions.rs) cho phép hằng int so bằng, IN dương 1–20 và CASE int 1–4 nhánh. R48 giữ thứ tự slot 0, pivot, 1, 2, n |
+| B97.3 · S2 | `a524a02` | [Giải mã tiền tố](../../crates/posql-compiler/src/catalog/resolve/relational/read/prefix.rs) theo từng request. R51 giữ phụ thuộc tên dù chỉ trả ID, chứng minh khóa trang cùng C. So giá đúng decimal(12,2) |
+| B97.4 · S3 | `1a5e3a3` | [Gốc tồn tại và tra cứu duy nhất](../../crates/posql-compiler/src/catalog/resolve/relational/read/singleton.rs). R46 trả một bit với tên trống. R54 giữ TOP(2), yêu cầu đẳng thức bắt buộc trên từng thành phần PK, C xác minh lại dưới khóa |
+| B97.5 · S4–S5 | `58f04c8`, `ad77990` | [Nhóm và đếm](../../crates/posql-compiler/src/catalog/resolve/relational/read/aggregate.rs). R49 cắt sau HAVING và giữ cùng slot khi skip bằng take và trùng tên. R50 đếm cột thật phía phải LEFT. Giữ giới hạn 16 phần tử cho IN trong NOT |
+
+[12 test Rust mới](../../crates/posql-compiler/src/catalog/read_tests.rs) gồm mapping đổi tên logic, vật lý và ID, CASE kết hợp JOIN và IN, prefix gồm Unicode và ký tự đặc biệt, kiểm 32/33 slot, 128/129 nút, 16/17 tầng, 256/257 token, 8.192/8.193 byte, 6/7 nguồn, 8/9 khóa và 32/33 đầu ra. Từ gốc checkout luồng B, cả ba lệnh dưới đạt. Có 16 test catalog, 141 test compiler và một phép đo chẩn đoán G5/G8.1 đặt `#[ignore]` trong bộ mặc định.
+
+```bash
+cargo fmt --check -p posql-catalog -p posql-compiler
+cargo clippy --offline --locked -p posql-compiler -p posql-catalog --all-targets -- -D warnings
+cargo test --offline --locked -p posql-catalog -p posql-compiler
+```
+
+B đã thử riêng 144 lệnh và tham số từ ứng dụng thử do D thu. Từ S1 đến S4, số ca dịch được trên EF lần lượt 24, 32, 40, 48 trên 48. Dapper và Tedious cùng đạt 28, 36, 44, 48 trên 48. Chỉ bộ [kiểm ứng dụng của D](../g9.7/acceptance.md) chấm hàng, kiểu và luồng TDS. Khi đổi luật, giữ [bộ phân tuyến AST](../../crates/posql-compiler/src/catalog/resolve/relational/read.rs) và bộ xác minh độc lập của C đồng bộ bằng cùng mẫu phản ví dụ. Cần thêm quyết định về LIKE tùy ý, OPENJSON, miền số và collation trước khi mở rộng. Hoãn PERF-08 và 207 đường, staging mở 0/11.
+
+**Review.** [Báo cáo `53272466`](https://github.com/OrgGem/posql/blob/532724667f5f71b8d4fb386e295df73fbe913be2/REVIEW.md) khớp G9.6 `9cf5df1`, xác nhận ba góp ý cũ đã xử lý. Lúc kiểm 12:58 UTC, GitHub có kế hoạch G9.7 và chưa có báo cáo cho kế hoạch hoặc nhánh B. D kiểm lại trước ghép và bàn giao.
 
 ## Bàn giao G9.6
 

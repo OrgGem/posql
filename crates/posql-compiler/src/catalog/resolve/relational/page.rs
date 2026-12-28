@@ -79,14 +79,17 @@ impl BoundSelect<'_> {
         {
             return Err(UNSUPPORTED);
         }
-        let edges: Vec<_> = self.joins.iter().map(|(edge, _)| *edge).collect();
-        cover_keys(&self.tables, &edges, order)
+        cover_keys(
+            &self.tables,
+            self.joins.iter().map(|(edge, _)| *edge),
+            order,
+        )
     }
 }
 
 pub(super) fn cover_keys(
     tables: &[&posql_catalog::Table],
-    edges: &[posql_core::RelationJoin],
+    edges: impl ExactSizeIterator<Item = posql_core::RelationJoin> + Clone,
     order: &[PageOrder],
 ) -> Result<()> {
     // At most five edges. Keep ADR 0012 in sync with the independent
@@ -94,7 +97,7 @@ pub(super) fn cover_keys(
     let mut covered: Vec<_> = order.iter().map(|key| key.field).collect();
     for _ in 0..edges.len() {
         let start = covered.len();
-        for edge in edges {
+        for edge in edges.clone() {
             // A LEFT equality fails on the null-extended row. The
             // unmatched row is unique per left row, whose PK is still
             // mandatory, even with several aliases of the same table.
