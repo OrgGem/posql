@@ -679,3 +679,26 @@ fn emitted_pg_is_stable_for_each_bench95_shape() {
         assert_eq!(arg(&renamed, None).unwrap().sql, expected);
     }
 }
+
+#[test]
+fn format_six_preserves_legacy_slots_and_plans() {
+    let current =
+        CatalogSnapshot::parse(include_str!("../../../posql-catalog/src/lab-v6.toml")).unwrap();
+    for sql in [
+        R27,
+        R28,
+        R29,
+        "SELECT TOP (@n) Name FROM dbo.Customers ORDER BY Id",
+        "SELECT l.LineNo FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id>@n",
+        "SELECT OrderId, SUM(LineTotal) AS amount FROM dbo.OrderLines WHERE OrderId <= @n GROUP BY OrderId",
+        "SELECT Id FROM dbo.Orders WHERE Id > @n UNION ALL SELECT Id FROM dbo.Payments WHERE Id <= @n",
+    ] {
+        let old = arg(sql, Some(10)).unwrap();
+        let new = compile_catalog(&current, sql, &[("@n".into(), Some(10))]).unwrap();
+        assert_ne!(new.source, old.source);
+        assert_eq!(new.catalog, old.catalog);
+        assert_eq!(new.sql, old.sql);
+        assert_eq!(new.columns, old.columns);
+        assert!(new.catalog.unwrap().page.is_none());
+    }
+}

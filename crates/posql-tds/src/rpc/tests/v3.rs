@@ -419,3 +419,40 @@ fn typed_rpc_body_limit_is_inclusive_across_all_arguments() {
         }
     }
 }
+
+#[test]
+fn paging_intn_preserves_wire_order_names_and_little_endian_extremes() {
+    // The TDS layer does not merge separate parameters with equal values, nor
+    // does it decide whether a given value is legal as TOP, OFFSET, or FETCH.
+    let sql = "SELECT o.Id FROM dbo.Orders o WHERE o.Id <= @n ORDER BY o.Id \
+               OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY";
+    for (stmt, params, flag) in [("", "", 2), ("@statement", "@params", 0)] {
+        let mut request = PROC.to_vec();
+        request[4] = flag;
+        named_text(&mut request, stmt, sql, None);
+        let after_sql = request.len();
+        named_text(&mut request, params, "@n int, @skip int, @take int", None);
+        argument(&mut request, "@TAKE", &[0x26, 4, 4, 0xe8, 3, 0, 0]);
+        argument(&mut request, "@skip", &[0x26, 4, 4, 0xff, 0xff, 0xff, 0x7f]);
+        argument(&mut request, "@n", &[0x26, 4, 4, 0xe8, 3, 0, 0]);
+        let (statement, values) = decode_catalog_v3(&request).unwrap();
+        assert_eq!(statement, sql);
+        assert_eq!(
+            values,
+            [
+                ("@TAKE".into(), BindValue::Int(Some(1000))),
+                ("@skip".into(), BindValue::Int(Some(i32::MAX))),
+                ("@n".into(), BindValue::Int(Some(1000))),
+            ]
+        );
+        for end in 0..request.len() {
+            // Tedious may omit @params. Its statement-only frame is valid TDS,
+            // although the compiler will reject unbound names in this SQL.
+            if !stmt.is_empty() && end == after_sql {
+                assert_eq!(decode_catalog_v3(&request[..end]).unwrap().1, []);
+                continue;
+            }
+            assert!(decode_catalog_v3(&request[..end]).is_err());
+        }
+    }
+}
