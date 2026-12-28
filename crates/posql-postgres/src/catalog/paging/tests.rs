@@ -199,3 +199,44 @@ fn only_outer_slots_and_ordering_can_page_exists() {
         .field = (1, 702);
     assert!(!accepts(&catalog, &changed));
 }
+
+#[test]
+fn nested_exists_is_valid_unpaged_but_cannot_borrow_a_single_child_page() {
+    let (catalog, direct) = sample(
+        "SELECT c.Id FROM dbo.Customers c WHERE c.Id<=@n AND EXISTS (
+         SELECT 1 FROM dbo.Orders o WHERE c.Id=o.CustomerId) ORDER BY c.Id",
+        PageDomain::Exists,
+        &[(0, 101)],
+    );
+    assert!(accepts(&catalog, &direct));
+    let mut nested = posql_compiler::compile_catalog_typed(
+        &catalog,
+        "SELECT c.Id FROM dbo.Customers c WHERE c.Id<=@n AND EXISTS (
+         SELECT 1 FROM dbo.Orders o WHERE c.Id=o.CustomerId AND EXISTS (
+         SELECT 1 FROM dbo.OrderLines l WHERE l.OrderId=o.Id)) ORDER BY c.Id",
+        &[("@n".into(), BindValue::Int(Some(1)))],
+    )
+    .unwrap();
+    assert!(valid_plan(Some(&catalog), &nested));
+    let spec = nested.catalog.as_mut().unwrap();
+    assert!(spec.page.is_none());
+    let graph = spec.scoped.as_ref().unwrap();
+    assert_eq!(graph.scopes.len(), 3);
+    assert!(matches!(
+        graph.scopes[2].usage,
+        ScopeUse::Child {
+            parent: 1,
+            op: SubqueryOp::Exists,
+            ..
+        }
+    ));
+
+    // The same root key and slot are valid. Only the deeper scope tree
+    // prevents paging, even if a malformed compiler output requests it.
+    let page = direct.catalog.unwrap().page.unwrap();
+    assert!(page.valid_shape(&spec.params));
+    assert!(graph.scopes[0].slots.contains(&1));
+    assert!(spec.dependencies.contains(&page.order[0].field));
+    spec.page = Some(page);
+    assert!(!valid_plan(Some(&catalog), &nested));
+}
