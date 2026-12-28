@@ -35,6 +35,8 @@ Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu m�
 
 ## Bàn giao G9.7
 
+**Đối chiếu ở S6.** `f92fdbb` kiểm SQL đã giải mã cho cả Dapper và Tedious theo `commands97.json`, nhận ứng dụng thử D `be3d3b0` qua `a2c40e5`. Trên bản tích hợp `226528c`, 142 RPC + 2 SQLBatch trên mỗi format đều khớp. Có 64/144 lần vào PG ở v6, 144/144 ở v7. D kiểm riêng 58 request biên qua TDS, gồm 22 lỗi 50001 và 22 câu phục hồi ngay sau lỗi. Theo dõi [bản ghép](../status.md#bàn-giao-g97) khi nhận review mới.
+
 **Đã triển khai ở nhánh `g97/a-tds` từ `plan/g9.7@5c7e8be`.** [Giới hạn](../g9.7.md#giới-hạn-kế-hoạch-và-review) · [CHG-014](../coordination.md#chg-014) · [ADR 0013](../decisions/0013-g97.md) · [Tiêu chí](../g9.7/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g97). Nhận core D `b66ad4a`, snapshot B `db55bc7`, ứng dụng D `b9623a8`, PostgreSQL C đến `b66666f` và compiler B đến `58f04c8`. D kiểm lại trên SHA bản ghép và lưu hồ sơ chung. Ba lượt dưới đây là kết quả riêng từng bước của A.
 
 | Việc | Bàn giao và bằng chứng ở nhánh A |
