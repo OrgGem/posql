@@ -154,7 +154,7 @@ fn invalid_graph_edits_never_produce_an_approved_paged_statement() {
         V6.replace("id = 401,", "id = 101,"),
         V6.replace("primary_key = [401]", "primary_key = []"),
         V6.replace("from = [50, 501]", "from = [50, 401]"),
-        V6.replace("format = 6", "format = 7"),
+        V6.replace("format = 6", "format = 8"),
         V6.replace("posql_reader", ""),
     ] {
         assert!(CatalogSnapshot::parse(&broken).is_err());

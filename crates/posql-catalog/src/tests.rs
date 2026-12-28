@@ -44,7 +44,7 @@ fn digest_identifies_the_policy_and_ignores_declaration_order() {
 #[test]
 fn rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches() {
     for (old, new) in [
-        ("format = 1", "format = 7"),
+        ("format = 1", "format = 8"),
         ("catalog-v1", "sales-v2"),
         ("Sales", "Other"),
         ("select", "insert"),
@@ -437,7 +437,7 @@ fn scoped_catalog_keeps_graph_constraints_and_separates_versions() {
     assert!(v4.reload(&six).is_err());
     assert_eq!(lab.reload(V5).unwrap().epoch(), 1);
     for (old, new) in [
-        ("format = 5", "format = 7"),
+        ("format = 5", "format = 8"),
         ("id = 703", "id = 70"),
         ("id = 703", "id = 2"),
         ("id = 70\n", "id = 603\n"),
@@ -484,11 +484,45 @@ fn paging_is_opt_in_and_preserves_the_verified_schema() {
         assert!(lab.reload(&changed).is_err());
     }
     for (from, to) in [
-        ("format = 6", "format = 7"),
+        ("format = 6", "format = 8"),
         ("id = 703", "id = 2"),
         ("[40, 403]", "[40, 401]"),
         (r#"["select"]"#, r#"["update"]"#),
     ] {
         assert!(CatalogSnapshot::parse(&v6.replace(from, to)).is_err());
+    }
+}
+
+#[test]
+fn ordinal_prefix_is_opt_in_and_changes_the_format_seven_digest() {
+    let v6 = include_str!("lab-v6.toml");
+    let v7 = include_str!("lab-v7.toml");
+    let plain = v6.replace("format = 6", "format = 7");
+    let property = r#", prefix = "ordinal""#;
+    assert_eq!(v7.replace(property, ""), plain);
+    let old = CatalogSnapshot::parse(v6).unwrap();
+    let disabled = CatalogSnapshot::parse(&plain).unwrap();
+    let enabled = CatalogSnapshot::parse(v7).unwrap();
+    assert_ne!(old.digest(), disabled.digest());
+    assert_ne!(disabled.digest(), enabled.digest());
+    assert!(old.reload(&plain).is_err());
+    assert!(disabled.reload(v7).is_err());
+    assert!(enabled.reload(&plain).is_err());
+    assert_eq!(enabled.reload(v7).unwrap().epoch(), 1);
+    for table in enabled.tables() {
+        for col in &table.columns {
+            assert_eq!(col.ordinal_prefix, col.id == 102);
+        }
+    }
+    for change in [
+        v7.replace("format = 7", "format = 6"),
+        v7.replace("ordinal", "lowercase"),
+        v7.replace("eq_cs_as_space", "project"),
+        v7.replace(property, &property.repeat(2)),
+        v7.replace("id = 101,", r#"id = 101, prefix = "ordinal","#),
+        v7.replace("id = 703", "id = 2"),
+        v7.replace("[40, 403]", "[40, 401]"),
+    ] {
+        assert!(CatalogSnapshot::parse(&change).is_err());
     }
 }
