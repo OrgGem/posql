@@ -1,0 +1,70 @@
+# BENCH-96 v1. Planning data only. Do not run as a G9.4/5 workload.
+workload = "g96"
+status = "planned"
+version = 1
+functional_cases = 516
+reference_gateway = "7aa2d043d799a3e57eb1d04296e0291c6c6b6cc7"
+reference_sha256 = "33f469cddbcce3fa9c9e24ece900e3b89da334f90e4314ed2550d22a50bd2661"
+reference_catalog_format = 5
+orders = { S = 1000, M = 10000, L = 100000 }
+calibration_pairs = 3
+comparison_order = ["AB", "BA", "AB"]
+minimum_completions = 100
+minimum_p99 = 1000
+group_keys = ["client", "sessions", "format", "baseline"]
+
+# Parameters in logical order. Each worker maps them to its own named parameters.
+[cases]
+R16v5 = { stage = 0, format = 5, args = [9], rows = 501 }
+R16v6 = { stage = 0, format = 6, args = [9], rows = 501 }
+R35 = { stage = 1, format = 6, args = [1000,100], rows = 100 }
+R42 = { stage = 1, format = 6, by_scale = { S = [800,2,100], M = [8000,2,100], L = [80000,2,100] }, rows = 100 }
+O42 = { stage = 1, format = 6, by_scale = { S = [1600,100], M = [15800,100], L = [159800,100] }, rows = 100 }
+R36 = { stage = 2, format = 6, args = [9,0,100], rows = 100 }
+R37 = { stage = 2, format = 6, args = [0,100], rows = 100 }
+R38 = { stage = 2, format = 6, args = [500,100], rows = 100 }
+R39 = { stage = 3, format = 6, args = [1,0,8], rows = 8 }
+R40 = { stage = 3, format = 6, args = [0,100], rows = 100 }
+R41 = { stage = 4, format = 6, args = [1000,0,100], rows = 100 }
+
+[profiles.control]
+stages = [0,6]
+scale = "M"
+sessions = [10]
+warm_seconds = 5
+measure_seconds = 30
+paired = true
+cases_by_client = { dapper = ["R16v5"] }
+
+[profiles.quick]
+stages = [0,1,2,3,4,5,6]
+scale = "S"
+sessions = [1]
+warm_seconds = 1
+measure_seconds = 2
+paired = false
+[profiles.quick.cases_by_client]
+dapper = ["R16v6","R35","R42","O42","R36","R37","R38","R39","R40","R41"]
+linq = ["R16v6","R35","R42","O42","R36","R37","R38","R39","R40","R41"]
+tedious = ["R16v6","R35","R42","O42","R36","R37","R38","R39","R40","R41"]
+
+[profiles.regression]
+stages = [5,6]
+scale = "M"
+sessions = [1,10]
+warm_seconds = 3
+measure_seconds = 7
+paired = true
+cases_by_client = { dapper = ["R16v6","R35","R42","O42","R36","R37","R38","R39","R40","R41"] }
+
+[profiles.full]
+stages = [6]
+scale = "L"
+sessions = [1,10]
+warm_seconds = 5
+measure_seconds = 15
+paired = true
+[profiles.full.cases_by_client]
+dapper = ["R16v6","R35","R42","O42","R36","R37","R38","R39","R40","R41"]
+linq = ["R35","R40","R41"]
+tedious = ["R36","R38","R42","O42"]

@@ -15,6 +15,8 @@ use std::{
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
+const G95: &str = "33f469cddbcce3fa9c9e24ece900e3b89da334f90e4314ed2550d22a50bd2661";
+const REV95: &str = "7aa2d043d799a3e57eb1d04296e0291c6c6b6cc7";
 const G94: &str = "0c4735c69e59d3be74302eb3c65b1b2a1ffc14ad0cc73ea13da325e4f16d3019";
 const REV94: &str = "41839491882fa903442489f7edc61fd6038b3392";
 const LEGACY: &str = "eb4b174dbfe62a6eb6209b1b30a80f6949da2ab940db13aac6cf282e2c9f3d34";
@@ -64,6 +66,7 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
         let digest = hash(&bin.path)?;
         if bin.revision.len() != 40
             || !bin.revision.bytes().all(|b| b.is_ascii_hexdigit())
+            || (key == "v5" && (digest != G95 || bin.revision != REV95))
             || (key == "v4" && (digest != G94 || bin.revision != REV94))
             || (key == "v3"
                 && (digest != LEGACY || bin.revision != "b439cd317a5bc35feec65fae0b802e215885a976"))
@@ -118,7 +121,7 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
     ] {
         tools.insert(file, hash(Path::new(file))?);
     }
-    if steps[0].format == 5 || steps[0].baseline == "v4" {
+    if steps[0].format >= 5 || steps[0].baseline == "v4" {
         for file in [
             "tests/performance/workloads/g95.toml",
             "tests/clients/orm/fixture95.py",
@@ -136,6 +139,26 @@ fn inputs(bins: &Binaries, steps: &[Step]) -> Result<Value> {
             "tests/performance/fixtures/r34.sql",
             "tests/performance/fixtures/t1.sql",
             "tests/performance/fixtures/t2.sql",
+        ] {
+            tools.insert(file, hash(Path::new(file))?);
+        }
+    }
+    if steps[0].args.is_some() {
+        for file in [
+            "tests/performance/workloads/g96.toml",
+            "docs/g9.6/cases.json",
+            "docs/g9.6/check_scales.py",
+            "docs/g9.6/recheck.py",
+            "crates/posql-catalog/src/lab-v6.toml",
+            "tests/performance/fixtures/r35.sql",
+            "tests/performance/fixtures/r36.sql",
+            "tests/performance/fixtures/r37.sql",
+            "tests/performance/fixtures/r38.sql",
+            "tests/performance/fixtures/r39.sql",
+            "tests/performance/fixtures/r40.sql",
+            "tests/performance/fixtures/r41.sql",
+            "tests/performance/fixtures/r42.sql",
+            "tests/performance/fixtures/o42.sql",
         ] {
             tools.insert(file, hash(Path::new(file))?);
         }
@@ -219,10 +242,11 @@ pub fn verify(dir: &Path) -> Result<()> {
     let seal = load(&dir.join("checksums.json"))?;
     let manifest = load(&dir.join("manifest.json"))?;
     let profile = manifest["profile"].as_str().ok_or("profile")?;
+    let paging = profile.starts_with("g96:");
     let scoped = profile.starts_with("g95:");
-    let enhanced = manifest["schema"] == if scoped { 3 } else { 2 };
-    if scoped && !enhanced {
-        return Err("expected G95 evidence".into());
+    let enhanced = manifest["schema"] == schema(profile);
+    if (scoped || paging) && !enhanced {
+        return Err("wrong evidence schema for workload".into());
     }
     if !enhanced
         && (manifest.get("schema").is_some() || manifest["stage"].as_u64().unwrap_or(9) > 4)
@@ -248,10 +272,16 @@ pub fn verify(dir: &Path) -> Result<()> {
     )?;
     if manifest["plan"] != json!(plan)
         || manifest["spec"] != sha(workload::spec(profile).as_bytes())
-        || (!scoped && manifest["inputs"]["hashes"]["v3"] != LEGACY)
+        || (!scoped && !paging && manifest["inputs"]["hashes"]["v3"] != LEGACY)
         || (scoped
             && manifest["inputs"]["tools"]["tests/performance/workloads/g95.toml"]
                 != manifest["spec"])
+        || (paging
+            && manifest["inputs"]["tools"]["tests/performance/workloads/g96.toml"]
+                != manifest["spec"])
+        || (profile == "g96:control"
+            && (manifest["inputs"]["hashes"]["v5"] != G95
+                || manifest["inputs"]["revisions"]["v5"] != REV95))
         || (profile == "g95:control"
             && (manifest["inputs"]["hashes"]["v4"] != G94
                 || manifest["inputs"]["revisions"]["v4"] != REV94))
@@ -269,6 +299,7 @@ pub fn verify(dir: &Path) -> Result<()> {
         }
     }
     if !scoped
+        && !paging
         && manifest["inputs"]["revisions"]["v3"] != "b439cd317a5bc35feec65fae0b802e215885a976"
     {
         return Err("wrong reference revision".into());
@@ -288,16 +319,32 @@ pub fn verify(dir: &Path) -> Result<()> {
     }
     println!(
         "BENCH-{} verified {} runs",
-        if scoped { 95 } else { 94 },
+        if paging {
+            96
+        } else if scoped {
+            95
+        } else {
+            94
+        },
         plan.len()
     );
     Ok(())
 }
 
+fn schema(profile: &str) -> u8 {
+    if profile.starts_with("g96:") {
+        4
+    } else if profile.starts_with("g95:") {
+        3
+    } else {
+        2
+    }
+}
+
 pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> Result<()> {
     let plan = workload::plan(profile, stage)?;
     let bins: Binaries = serde_json::from_slice(&fs::read(files)?)?;
-    let manifest = json!({"schema":if profile.starts_with("g95:"){3}else{2},"profile":profile,"stage":stage,"plan":plan,"spec":sha(workload::spec(profile).as_bytes()),"inputs":inputs(&bins,&plan)?});
+    let manifest = json!({"schema":schema(profile),"profile":profile,"stage":stage,"plan":plan,"spec":sha(workload::spec(profile).as_bytes()),"inputs":inputs(&bins,&plan)?});
     let mut attempts: Vec<Value> = if resume {
         if dir.join("checksums.json").exists() || load(&dir.join("manifest.json"))? != manifest {
             return Err("completed or mismatched run".into());
@@ -345,7 +392,7 @@ pub fn run(profile: &str, stage: u8, files: &Path, dir: &Path, resume: bool) -> 
         let ready = message()?;
         if ready["phase"] != "ready"
             || ready["fixture"].as_object().map(|x| x.len())
-                != Some(if plan[0].format == 5 { 7 } else { 6 })
+                != Some(if plan[0].format >= 5 { 7 } else { 6 })
         {
             return Err("lab not ready".into());
         }
@@ -452,6 +499,31 @@ fn update_paused(dir: &Path, done: usize, total: usize, step: &Step) -> Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pin_paging_workload_and_control_identity() {
+        let spec = workload::spec("g96:control");
+        assert_eq!(
+            sha(spec.as_bytes()),
+            "4f6171a27aab2fb27f0c376e289f7649434b4d410996f078c04bd5f76f28cf17"
+        );
+        let config: toml::Value = toml::from_str(spec).unwrap();
+        assert_eq!(config["reference_gateway"].as_str(), Some(REV95));
+        assert_eq!(config["reference_sha256"].as_str(), Some(G95));
+        assert_eq!(schema("g96:control"), 4);
+        let mut bins = Binaries::new();
+        bins.insert(
+            "v5".to_owned(),
+            Binary {
+                path: env::current_exe().unwrap(),
+                revision: REV95.to_owned(),
+            },
+        );
+        let plan = workload::plan("g96:control", 6).unwrap();
+        assert_eq!(
+            inputs(&bins, &plan).unwrap_err().to_string(),
+            "wrong reference identity"
+        );
+    }
     #[test]
     fn pin_scoped_workload_and_control_identity() {
         let spec = workload::spec("g95:control");

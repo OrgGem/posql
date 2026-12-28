@@ -1,4 +1,4 @@
-//! BENCH-94/95 is a lab tool. No listener, production endpoint or legacy scoring mode.
+//! BENCH-94/95/96 is a lab tool. No listener, production endpoint or legacy scoring mode.
 mod metrics;
 mod postgres;
 mod runner;

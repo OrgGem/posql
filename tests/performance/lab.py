@@ -38,15 +38,21 @@ def emit(**values):
 
 def expected(cid, folder, item):
     aliases = {"R06v3":"R06", "R12v3":"R12", "R12v4":"R12", "R12v5":"R12",
-               "R16v4":"R16", "R16v5":"R16", "R17v4":"R17", "R17v5":"R17"}
+               "R16v6":"R16", "R16v4":"R16", "R16v5":"R16", "R17v4":"R17", "R17v5":"R17"}
     code = aliases.get(item["code"], item["code"])
-    require(code in {"T1","T2","R06","R12"} | {f"R{i}" for i in range(15,35)}, "unknown reference")
+    require(code in {"T1","T2","R06","R12","O42"} | {f"R{i}" for i in range(15,43)}, "unknown reference")
     target = folder / (code + ".json")
     if not target.exists():
         sql = (fx.FIXTURES / (code.lower()+".sql")).read_text()
         n = item["n"]
         params = "smallint,int" if code == "R12" else "int"
         args = [-32768, 6] if code == "R12" else [4 if code == "R06" else n]
+        if "args" in item:
+            sys.path.insert(0, str(g91.ROOT / "docs/g9.6"))
+            from check_scales import arguments
+            args = item["args"]
+            require(args == arguments(item["orders"])[item["code"]], "wrong workload arguments")
+            params = ",".join(["int"] * len(args))
         require(all(type(x) is int for x in args), "integer fixture expected")
         # Retain SELECT order for the independent reference. Decimal and
         # bigint values cross JSON as strings, never as a JS floating-point SKU.
@@ -63,6 +69,9 @@ def expected(cid, folder, item):
         if code in ("R22","R23","R24","R25","R26"):
             rows.sort(key=lambda v: (v[0] is not None, v[0]))
         require(len(rows) == item["rows"], "unexpected reference count "+code)
+        if "args" in item:
+            from check_scales import expected as scale_rows
+            require(rows == scale_rows(item["orders"])[item["code"]], "wrong page oracle " + code)
         if code == "R20":
             require(sum(r[1] for r in rows) == item["orders"], "partial group input")
         if code == "R24":
@@ -108,7 +117,8 @@ def measure(cid, observer, pg, cert, creds, folder, item):
             cmd = [sys.argv[1], "postgres", code, *args]
             server = None
         else:
-            catalog = {3: fixture93.CATALOG, 4: fx.CATALOG, 5: fixture95.CATALOG}[item["format"]]
+            catalog = {3: fixture93.CATALOG, 4: fx.CATALOG, 5: fixture95.CATALOG,
+                       6: fixture95.CATALOG.with_name("lab-v6.toml")}[item["format"]]
             settings = pg | {"POSQL_SQL_PROFILE":"catalog-v1", "POSQL_CATALOG_FILE":str(catalog)}
             server, env = stack.enter_context(gateway(settings, creds, cert, binary=item["binary"], secure=True))
             port = int(server.stdout.readline().strip().rsplit(":",1)[1])
@@ -181,8 +191,8 @@ def fingerprint(cid, scale, scoped):
 def main():
     scale = int(sys.argv[2])
     version = int(sys.argv[3])
-    require(version in (3,4,5), "unknown lab format")
-    scoped = version == 5
+    require(version in (3,4,5,6), "unknown lab format")
+    scoped = version >= 5
     require(shutil.disk_usage(".").free > (2_500_000_000 if scale == 1_000_000 else 1_300_000_000),
             "insufficient workspace for disposable PostgreSQL")
     with tempfile.TemporaryDirectory() as temp, postgres(parallel_lab=True) as (cid, pg):
@@ -195,7 +205,7 @@ def main():
             for line in sys.stdin:
                 item = json.loads(line)
                 require(item["orders"] == scale, "wrong scale")
-                require(item["format"] in ((5,) if scoped else (3,4)), "wrong fixture")
+                require(item["format"] in ((version,) if scoped else (3,4)), "wrong fixture")
                 measure(cid, observer, pg, cert, tds | login, folder, item)
 
 
