@@ -12,11 +12,20 @@ sealed record OrderLine(int OrderId, int LineNo, int ProductId, int Quantity, de
 sealed record Payment(int Id, int? OrderId, decimal? Amount);
 
 // Disposable ORM application. SQL, types and expected rows are independent of the Rust compiler.
-static class OrderReads
+static partial class OrderReads
 {
     record Column(string Name, bool Nullable = false, string Type = "int", int Precision = 0, int Scale = 0);
     static readonly Dictionary<string, Column[]> Schema = new()
     {
+        ["R35"] = [new("OrderId"), new("LineNo"), new("Quantity")],
+        ["R36"] = [new("CustomerId"), new("OrderId", true)],
+        ["R37"] = [new("OrderId"), new("PriorId", true)],
+        ["R38"] = [new("OrderId"), new("LineNo"), new("PaymentId", true)],
+        ["R39"] = [new("CustomerId"), new("Orders", true)],
+        ["R40"] = [new("PreviousOrderId", true)],
+        ["R41"] = [new("OrderId")],
+        ["R42"] = [new("OrderId"), new("LineNo"), new("Quantity")],
+        ["O42"] = [new("OrderId"), new("LineNo"), new("Quantity")],
         ["R27"] = [new("CustomerId")],
         ["R28"] = [new("OrderId")],
         ["R29"] = [new("ProductId")],
