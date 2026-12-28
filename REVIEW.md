@@ -1,4 +1,4 @@
-<!-- posql-review: source-branch=g96/b-compiler reviewed-commit=82e2762ddb448000f2bdc35e71b2419a8ebdf838 updated=2026-12-28T01:17:11Z -->
+<!-- posql-review: source-branch=g96/b-compiler reviewed-commit=9cf5df1536b149e779e3160bebd859d71de65bcc updated=2026-12-28T12:14:23Z -->
 # Review: `g96/b-compiler`
 
 **Commit đã review:** `82e2762` · **So với:** `plan/g9.6` (`1d0960a`, nền kế hoạch đã chốt)
@@ -30,3 +30,17 @@ Từ worktree sạch tại `82e2762`: `cargo test --locked --workspace` → tấ
 ## Kết luận
 
 Không có vấn đề chặn. Thiết kế dispatch và chứng minh thứ tự khớp đúng ADR 0012, và hai điểm rủi ro tôi nêu ở review kế hoạch đã có test trực tiếp trả lời. Góp ý ở trên là để lưu ý cho lượt sau, không chặn tiến độ.
+
+## Cập nhật 28-12-2026 · tới commit `9cf5df1`
+
+Hai commit mới: `bfc4999` (code) và `88b0e7e`/`9cf5df1` (bàn giao). `docs/streams/b-compiler.md` dẫn đúng `https://github.com/OrgGem/posql/blob/4d653a82.../REVIEW.md` — khớp SHA `4d653a82`, chính là commit review tôi đã push cho `g96/b-compiler` — và xử lý cả ba góp ý tôi nêu:
+
+1. **Góp ý 1 (ngân sách độ sâu của `int_predicate`/`int_scalar`)**: chú thích mới xác nhận hai hàm đệ quy này chỉ chạy trên cây WHERE/ON *sau khi* `resolve/typed.rs` đã tính ngân sách biểu thức — tức độ sâu đã bị chặn từ trước, không phải một lỗ hổng bỏ sót.
+2. **Góp ý 2 (cờ `wrapper` không tự chứng minh AST gốc)**: chú thích mới nói rõ cả B và C đều phải kiểm khóa trên tuple đã phân giải "kể cả khi có cờ `wrapper`" — và đặc biệt, khi đổi luật lan truyền đẳng thức INNER sau này, **phải đối chiếu đồng thời** `prove_join` (B, `relational/page.rs`) với `verify_keys` (C, `posql-postgres/src/catalog/paging.rs`) — đúng yêu cầu tôi nêu về chú thích chéo hai phía, giờ cả hai file đều có dòng trỏ sang nhau (xem thêm ở review `g96/c-postgres`).
+3. **Góp ý 3 (biên 9 khóa chưa xác nhận riêng cho Group/Distinct)**: `bfc4999` thêm `check_order_ceiling` — với catalog chín cột int, xác nhận 8 khóa hợp lệ, thêm khóa thứ 9 vào `PageSpec.order` (giữ nguyên nhóm/chiếu) thì `valid_shape` phải trả `false`; áp dụng cho cả `Group` (test cũ, giờ gọi thêm hàm này) và `Distinct` ở cả hai dạng trực tiếp/bọc (test mới `distinct_order_ceiling_is_the_same_before_and_after_wrapper_lowering`). Đúng ba trường hợp tôi nêu nghi vấn, nay đều có test minh nhiên.
+
+Test catalog/compiler từ 114+15 lên 129+15 (thêm 2 test cho biên thứ 9), đúng số `docs/streams/b-compiler.md` công bố ("129 test compiler, trong đó có 23 test phân trang"). Không đổi hành vi runtime, chỉ thêm test và chú thích.
+
+Từ worktree sạch tại `9cf5df1`: `cargo test --locked --workspace --all-features` khớp tổng toàn milestone (xem review `g96/integration`); clippy/fmt sạch.
+
+Không có vấn đề chặn. Cả ba góp ý trước đã đóng bằng test hoặc chú thích cụ thể, không còn mục mở nào từ phía tôi cho nhánh này.
