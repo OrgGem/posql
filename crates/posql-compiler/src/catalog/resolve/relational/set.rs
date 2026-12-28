@@ -203,6 +203,6 @@ impl<'a> BoundSet<'a> {
         });
         self.right.emit(&mut out, 1)?;
         out.order(&self.order)?;
-        out.finish(catalog, relation, params)
+        out.finish(catalog, relation, params, None)
     }
 }
