@@ -64,6 +64,7 @@ impl BoundQuery {
                 columns,
                 params: vec![],
                 catalog: Some(Box::new(CatalogPlan {
+                    page: None,
                     scoped: Some(self.graph),
                     join: None,
                     relation: None,
