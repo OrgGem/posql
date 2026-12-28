@@ -1,4 +1,5 @@
 //! Typed RPC fixtures drive TDS, compiler and response encoding with a recording PG stub.
+mod orm;
 mod paging;
 mod relational;
 mod scoped;
