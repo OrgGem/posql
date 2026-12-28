@@ -69,7 +69,7 @@ pub(super) fn valid_shape(page: &PageSpec, spec: &CatalogPlan) -> bool {
                         .iter()
                         .all(|k| spec.outputs.iter().any(|o| mapped(o) == Some(k.field)))
             }
-            PageDomain::Exists => false,
+            PageDomain::Exists | PageDomain::JoinedGroup | PageDomain::UniqueLookup => false,
         };
     }
     let Some(graph) = &spec.scoped else {
@@ -119,6 +119,7 @@ pub(super) fn verify_keys(
     let mut covered: Vec<_> = page.order.iter().map(|k| k.field).collect();
     let required = match &page.domain {
         PageDomain::Group { .. } | PageDomain::Distinct { .. } => return Ok(()),
+        PageDomain::JoinedGroup | PageDomain::UniqueLookup => return Err(MISMATCH),
         PageDomain::Exists => sources.get(..1).ok_or(MISMATCH)?,
         PageDomain::Join => {
             // ADR 0012: mirror posql-compiler's relational/page.rs::prove_join

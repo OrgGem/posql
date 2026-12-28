@@ -1,4 +1,4 @@
-//! Format 6 root paging. Occurrences are zero based and bind slots one based.
+//! Format 6 and 7 root paging. Occurrences are zero based and bind slots one based.
 //! These descriptors never carry client SQL, parameter values or table aliases.
 use crate::{BindValue, MAX_ROWS};
 
@@ -33,9 +33,17 @@ pub struct PageOrder {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum PageDomain {
     Join,
-    Group { keys: Vec<(u8, u32)> },
-    Distinct { wrapper: bool },
+    Group {
+        keys: Vec<(u8, u32)>,
+    },
+    Distinct {
+        wrapper: bool,
+    },
     Exists,
+    /// Format 7 only. All grouping keys live in ReadProof.groups.
+    JoinedGroup,
+    /// Format 7 only. PK coverage must be independently established under lock.
+    UniqueLookup,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -49,6 +57,11 @@ impl PageSpec {
     /// Only the local checks. Both adapters must still establish key coverage
     /// using the resolved occurrences, output origins and verified catalog.
     pub fn valid_shape(&self, params: &[BindValue]) -> bool {
+        if self.domain == PageDomain::UniqueLookup {
+            return self.order.is_empty()
+                && self.bounds == (PageBounds::Top { take: 1 })
+                && matches!(params.first(), Some(BindValue::Int(Some(2))));
+        }
         (1..=8).contains(&self.order.len())
             && self
                 .order

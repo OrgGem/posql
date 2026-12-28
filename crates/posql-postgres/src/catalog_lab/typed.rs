@@ -33,6 +33,7 @@ fn test_plan(
         },
         sql,
         catalog: Some(Box::new(CatalogPlan {
+            read: None,
             page: None,
             scoped: None,
             relation: None,
