@@ -130,3 +130,52 @@ fn case_checks_arm_sources_nullability_and_projection_inputs() {
         args.push(2);
     });
 }
+
+#[test]
+fn typed_pages_separate_prefix_from_order_and_validate_every_bound() {
+    let sql = r"SELECT c.Id AS C, o.Id AS O FROM dbo.Customers c
+        LEFT JOIN dbo.Orders o ON o.CustomerId=c.Id
+        WHERE c.Name IS NOT NULL AND c.Name LIKE @p ESCAPE N'\'
+        ORDER BY c.Id,o.Id OFFSET @i ROWS FETCH NEXT @i ROWS ONLY";
+    let text = |units, value| BindValue::NVarChar { units, value };
+    let p = plan(
+        sql,
+        &[
+            ("@p", text(50, Some("Huế%".into()))),
+            ("@i", BindValue::Int(Some(1))),
+        ],
+    );
+    rejected(&p, |s| s.params[0] = text(40, Some("Huế".into())));
+    rejected(&p, |s| s.params[0] = text(50, None));
+    rejected(&p, |s| s.params[0] = text(50, Some("%".repeat(25))));
+    rejected(&p, |s| s.params[1] = BindValue::Int(Some(0)));
+    rejected(&p, |s| s.dependencies.retain(|&key| key != (0, 102)));
+    rejected(&p, |s| s.page.as_mut().unwrap().order.truncate(1));
+    rejected(&p, |s| s.page.as_mut().unwrap().order[0].field = (0, 102));
+    rejected(&p, |s| {
+        s.page.as_mut().unwrap().bounds = PageBounds::OffsetFetch { skip: 1, take: 2 }
+    });
+    rejected(&p, |s| {
+        s.relation.as_mut().unwrap().joins[0].kind = JoinKind::Inner
+    });
+    let disabled = CatalogSnapshot::parse(&LAB.replace(r#", prefix = "ordinal""#, "")).unwrap();
+    assert!(!accepts(&disabled, &p));
+
+    let sql = "SELECT l.OrderId,l.LineNo,l.ProductId FROM dbo.OrderLines l
+        JOIN dbo.Products p ON p.Id=l.ProductId WHERE p.Price>=@price
+        ORDER BY l.OrderId,l.LineNo,p.Id OFFSET 0 ROWS FETCH NEXT 9 ROWS ONLY";
+    let price = |scale| {
+        BindValue::new(
+            Kind::Decimal {
+                precision: 12,
+                scale,
+            },
+            Value::Decimal(999),
+        )
+        .unwrap()
+    };
+    let p = plan(sql, &[("@price", price(2))]);
+    rejected(&p, |s| s.params[0] = price(3));
+    rejected(&p, |s| s.dependencies.retain(|&field| field != (1, 306)));
+    rejected(&p, |s| s.page.as_mut().unwrap().order[2].field = (1, 306));
+}

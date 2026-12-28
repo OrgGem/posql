@@ -420,7 +420,15 @@ impl<'a> Check<'a> {
             match page.domain {
                 PageDomain::JoinedGroup => ensure(order.len() == self.proof.groups.len())?,
                 PageDomain::Join => {
-                    ensure(direct())?;
+                    ensure(
+                        direct()
+                            && self.proof.outputs.iter().all(|&id| {
+                                self.proof
+                                    .nodes
+                                    .get(id)
+                                    .is_some_and(|n| n.kind == Kind::Int)
+                            }),
+                    )?;
                     paging::verify_order(page, self.spec, self.sources)?;
                 }
                 PageDomain::UniqueLookup => {
