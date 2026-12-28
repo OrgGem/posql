@@ -131,8 +131,8 @@ pub(super) fn verify(
         match proof.nodes[id].op {
             ReadOp::And(left, right) => pending.extend([left, right]),
             ReadOp::Compare(ReadCmp::Eq, left, right) => {
-                let ((ReadOp::Field((0, key)), ReadOp::Slot(slot))
-                | (ReadOp::Slot(slot), ReadOp::Field((0, key)))) =
+                let ((ReadOp::Field((0, key)), ReadOp::Slot(slot) | ReadOp::Literal(slot))
+                | (ReadOp::Slot(slot) | ReadOp::Literal(slot), ReadOp::Field((0, key)))) =
                     (&proof.nodes[left].op, &proof.nodes[right].op)
                 else {
                     return Err(UNSUPPORTED);

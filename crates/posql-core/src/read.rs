@@ -37,7 +37,10 @@ pub enum ReadCmp {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ReadOp {
     Field(ReadField),
+    /// Named RPC parameter. Nullable regardless of the current value.
     Slot(usize),
+    /// Non-null int literal, still passed to PostgreSQL as a 1-based bind.
+    Literal(usize),
     Compare(ReadCmp, ReadId, ReadId),
     And(ReadId, ReadId),
     Or(ReadId, ReadId),
