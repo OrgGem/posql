@@ -88,6 +88,7 @@ impl CatalogSnapshot {
                     || col.kind != new.kind
                     || col.nullable != new.nullable
                     || col.text_equality != new.text_equality
+                    || col.ordinal_prefix != new.ordinal_prefix
                 {
                     return Err(INVALID);
                 }
