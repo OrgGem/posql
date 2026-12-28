@@ -164,6 +164,41 @@ sealed class WorkflowReads : DbCommandInterceptor
         }
     }
 
+    // The reader is sequential. Materialize each row once via Dapper's
+    // constructor/scalar mapping before projecting the existing JSON shape.
+    sealed record RegionRow(int Id, int? RegionId);
+    sealed record NameRow(int Id, string? Name);
+    sealed record BandRow(int Id, int Band);
+    sealed record LinesRow(int CustomerId, int? Lines);
+    sealed record OrdersRow(int CustomerId, int? Orders);
+    sealed record CustomerOrderRow(int CustomerId, int OrderId);
+    sealed record ProductRow(int OrderId, int LineNo, int ProductId);
+    sealed record LastOrderRow(int OrderId, int? PreviousOrderId);
+    sealed record CustomerRow(int Id, string? Name, int? RegionId);
+
+    static Func<object?[]> Materializer(DbDataReader reader, int code)
+    {
+        Func<object?[]> Map<T>(Func<T, object?[]> project)
+        {
+            var parse = reader.GetRowParser<T>();
+            return () => project(parse(reader));
+        }
+        return code switch {
+            43 or 45 => Map<RegionRow>(x => [x.Id, x.RegionId]),
+            44 => Map<NameRow>(x => [x.Id, x.Name]),
+            46 => Map<bool>(x => [x]),
+            47 => Map<int>(x => [x]),
+            48 => Map<BandRow>(x => [x.Id, x.Band]),
+            49 => Map<LinesRow>(x => [x.CustomerId, x.Lines]),
+            50 => Map<OrdersRow>(x => [x.CustomerId, x.Orders]),
+            51 => Map<CustomerOrderRow>(x => [x.CustomerId, x.OrderId]),
+            52 => Map<ProductRow>(x => [x.OrderId, x.LineNo, x.ProductId]),
+            53 => Map<LastOrderRow>(x => [x.OrderId, x.PreviousOrderId]),
+            54 => Map<CustomerRow>(x => [x.Id, x.Name, x.RegionId]),
+            _ => throw new ArgumentOutOfRangeException(nameof(code))
+        };
+    }
+
     async Task<List<object?[]>> DapperRead(SqlConnection connection, int code, JsonElement input, bool countCase)
     {
         int Number(int i = 0) => input[i].GetInt32();
@@ -220,9 +255,10 @@ sealed class WorkflowReads : DbCommandInterceptor
         }
         await using var r = await connection.ExecuteReaderAsync(text, new Parameters(p, this));
         Schema(r);
+        var materialize = Materializer(r, code);
         List<object?[]> result = [];
         while (await r.ReadAsync())
-            result.Add(Enumerable.Range(0,r.FieldCount).Select(i => r.IsDBNull(i) ? null : r.GetValue(i)).ToArray());
+            result.Add(materialize());
         if (await r.NextResultAsync()) throw new InvalidOperationException("Extra result set");
         return result;
     }
