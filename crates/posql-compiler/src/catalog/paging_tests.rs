@@ -1,4 +1,6 @@
 //! Frozen SQL Server provider commands and independent negative cases.
+mod limits;
+mod mapping;
 use super::*;
 use posql_core::{PageBounds, PageDomain, PageOrder, PageSpec};
 use std::sync::LazyLock;
@@ -482,4 +484,37 @@ fn scoped_paging_rejects_inner_bounds_and_every_other_subquery_domain() {
     ] {
         reject(&bad);
     }
+}
+
+#[test]
+fn composite_outer_key_remains_mandatory_even_on_an_exists_matching_the_fk() {
+    let prefix = "SELECT TOP 1 l.Quantity FROM dbo.OrderLines l WHERE EXISTS (SELECT 1 FROM dbo.Orders o WHERE o.Id=l.OrderId) ORDER BY";
+    let result = check(
+        &format!("{prefix} l.OrderId,l.LineNo"),
+        &[],
+        &[1, 1],
+        " LIMIT $1",
+    );
+    assert_eq!(page(&result).domain, PageDomain::Exists);
+    for missing in [
+        "l.LineNo",
+        "l.OrderId",
+        "l.OrderId,o.Id",
+        "l.Quantity,l.LineNo",
+    ] {
+        reject(&format!("{prefix} {missing}"));
+    }
+}
+
+#[test]
+fn inner_key_coverage_can_propagate_back_across_multiple_verified_edges() {
+    let source = "dbo.Orders o JOIN dbo.OrderLines l ON l.OrderId=o.Id JOIN dbo.Payments p ON p.OrderId=o.Id";
+    // Ordering by the line FK covers the order PK. Payment.Id is still
+    // mandatory, even though Payment.OrderId equals Order.Id as well.
+    let inner = format!("SELECT TOP 1 p.Id FROM {source} ORDER BY p.Id,l.OrderId,l.LineNo");
+    check(&inner, &[], &[1], " LIMIT $1");
+    reject(&inner.replace("p.Id,l.OrderId", "p.OrderId,l.OrderId"));
+    reject(&inner.replace("JOIN dbo.OrderLines", "LEFT JOIN dbo.OrderLines"));
+    let transitive = inner.replace("l.OrderId,l.LineNo", "p.OrderId,l.LineNo");
+    check(&transitive, &[], &[1], " LIMIT $1");
 }
