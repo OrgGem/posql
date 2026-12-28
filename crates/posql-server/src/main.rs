@@ -5,6 +5,8 @@ mod health;
 mod logging;
 mod login;
 mod metrics;
+#[cfg(feature = "catalog-lab")]
+mod paging_lab;
 mod reload;
 mod stream;
 #[cfg(test)]
@@ -164,8 +166,8 @@ async fn requests(
                 posql_compiler::classify(*profile, q.rpc, &q.sql, &q.params)
             }),
             QuerySurface::Catalog(catalog) if surface.uses_typed_binds() => {
-                // Formats 4 and 5 extend SQL, keeping the format 3 TDS scalar contract.
-                let scalar = matches!(catalog.format(), 3..=5);
+                // Formats 4 through 6 extend SQL, keeping the format 3 TDS scalar contract.
+                let scalar = matches!(catalog.format(), 3..=6);
                 let decode = if scalar {
                     tds::decode_catalog_v3
                 } else {
@@ -182,8 +184,12 @@ async fn requests(
                     {
                         return Ok(Command::Session(command));
                     }
-                    posql_compiler::compile_catalog_typed(catalog, &q.sql, &q.params)
-                        .map(Command::Query)
+                    let plan = posql_compiler::compile_catalog_typed(catalog, &q.sql, &q.params)?;
+                    #[cfg(feature = "catalog-lab")]
+                    if *PROFILE && q.rpc {
+                        paging_lab::observe(id, request, no_count, &q.params, &plan);
+                    }
+                    Ok(Command::Query(plan))
                 })
             }
             QuerySurface::Catalog(catalog) if catalog.format() == 1 => {
