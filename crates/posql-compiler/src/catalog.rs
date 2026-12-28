@@ -443,3 +443,6 @@ mod relational_tests;
 
 #[cfg(test)]
 mod scoped_tests;
+
+#[cfg(test)]
+mod paging_tests;

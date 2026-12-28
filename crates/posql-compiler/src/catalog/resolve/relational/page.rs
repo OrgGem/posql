@@ -1,0 +1,116 @@
+//! Resolve a deterministic order on the actual output domain. Equality
+//! proofs come only from declared, mandatory FK edges in Sources::bind.
+use super::{BoundSelect, SortBy, Value};
+use crate::catalog::expr::{Condition, Scalar, Term};
+use crate::{Result, UNSUPPORTED};
+use posql_core::{BindValue, JoinKind, Kind, PageBounds, PageDomain, PageOrder, PageSpec};
+
+impl BoundSelect<'_> {
+    pub(super) fn page(&self, bounds: PageBounds, params: &[BindValue]) -> Result<PageSpec> {
+        if self
+            .items
+            .iter()
+            .any(|item| item.column.kind != Kind::Int || !matches!(item.value, Value::Field(_)))
+            || self.filter.as_ref().is_some_and(|f| !int_predicate(f))
+            || params.iter().any(|v| !matches!(v, BindValue::Int(_)))
+        {
+            return Err(UNSUPPORTED);
+        }
+        let mut order = Vec::with_capacity(self.order.len());
+        for sort in &self.order {
+            let SortBy::Field(field) = sort.key else {
+                return Err(UNSUPPORTED);
+            };
+            if field.column.kind != Kind::Int {
+                return Err(UNSUPPORTED);
+            }
+            order.push(PageOrder {
+                field: field.id(),
+                descending: sort.descending,
+            });
+        }
+        self.prove_join(&order)?;
+        let page = PageSpec {
+            bounds,
+            domain: PageDomain::Join,
+            order,
+        };
+        page.valid_shape(params).then_some(page).ok_or(UNSUPPORTED)
+    }
+
+    fn prove_join(&self, order: &[PageOrder]) -> Result<()> {
+        if self.joins.is_empty()
+            || self.distinct
+            || !self.keys.is_empty()
+            || self.having.is_some()
+            || self.joins.iter().any(|(edge, on)| {
+                !matches!(edge.kind, JoinKind::Inner | JoinKind::Left) || !int_predicate(on)
+            })
+        {
+            return Err(UNSUPPORTED);
+        }
+        // Propagate coverage in both directions. At most five edges, so a
+        // bounded fixed point is cheaper than maintaining a disjoint set.
+        let mut covered: Vec<_> = order.iter().map(|key| key.field).collect();
+        for _ in 0..self.joins.len() {
+            let start = covered.len();
+            for (edge, _) in &self.joins {
+                // A LEFT equality fails on the null-extended row. The
+                // unmatched row is unique per left row, whose PK is still
+                // mandatory, even with several aliases of the same table.
+                if edge.kind != JoinKind::Inner {
+                    continue;
+                }
+                match (covered.contains(&edge.from), covered.contains(&edge.to)) {
+                    (true, false) => covered.push(edge.to),
+                    (false, true) => covered.push(edge.from),
+                    _ => (),
+                }
+            }
+            if start == covered.len() {
+                break;
+            }
+        }
+        for (i, table) in self.tables.iter().enumerate() {
+            if table.primary_key.is_empty()
+                || table
+                    .primary_key
+                    .iter()
+                    .any(|&id| !covered.contains(&(i as u8, id)))
+            {
+                return Err(UNSUPPORTED);
+            }
+        }
+        Ok(())
+    }
+}
+
+// Preserve the existing WHERE and ON grammar, including arithmetic, only
+// when the entire resolved expression is int (no implicit widening).
+fn int_scalar(value: &Scalar<'_>) -> bool {
+    value.kind == Kind::Int
+        && match &value.term {
+            Term::Column(_) | Term::Bind(_) => true,
+            Term::Cast(inner) => int_scalar(inner),
+            Term::Add(a, b)
+            | Term::Subtract(a, b)
+            | Term::Fallback {
+                first: a,
+                second: b,
+                ..
+            } => int_scalar(a) && int_scalar(b),
+            Term::Case(test, a, b) => int_predicate(test) && int_scalar(a) && int_scalar(b),
+        }
+}
+
+fn int_predicate(condition: &Condition<'_>) -> bool {
+    match condition {
+        Condition::And(a, b) | Condition::Or(a, b) => int_predicate(a) && int_predicate(b),
+        Condition::Not(inner) => int_predicate(inner),
+        Condition::Compare(a, _, b) => int_scalar(a) && int_scalar(b),
+        Condition::TextEqual(..) => false,
+        Condition::Null(field, _) => field.column.kind == Kind::Int,
+        Condition::In(a, items, _) => int_scalar(a) && items.iter().all(int_scalar),
+        Condition::Between(a, b, c, _) => int_scalar(a) && int_scalar(b) && int_scalar(c),
+    }
+}

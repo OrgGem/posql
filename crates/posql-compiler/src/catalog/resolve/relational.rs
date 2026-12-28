@@ -2,13 +2,14 @@
 //! and every literal to a typed position before the PostgreSQL emission pass.
 mod group;
 mod having;
+mod page;
 mod set;
 mod sources;
 
 use group::{Aggregate, GroupScope};
 use having::Having;
 
-use super::{Bindings, Relation, identifier, typed::ExprScope};
+use super::{Bindings, Relation, identifier, paging, typed::ExprScope};
 use crate::catalog::{
     Budget, FieldRef,
     expr::{Condition, Inputs, Scalar},
@@ -16,8 +17,8 @@ use crate::catalog::{
 use crate::{Result, UNSUPPORTED};
 use posql_catalog::{CatalogSnapshot, Table};
 use posql_core::{
-    BindValue, CATALOG_MAPPING_VERSION, CatalogPlan, Column, JoinKind, Kind, MAX_ROWS,
-    OutputOrigin, QueryPlan, RelationJoin, RelationPlan, Source,
+    BindValue, CATALOG_MAPPING_VERSION, CatalogPlan, Column, JoinKind, Kind, OutputOrigin,
+    PageSpec, QueryPlan, RelationJoin, RelationPlan, Source,
 };
 use sources::{Sources, Visible};
 use sqlparser::ast::{
@@ -45,18 +46,21 @@ pub(in crate::catalog) fn compile(
     params: &[(String, BindValue)],
     timer: crate::catalog::profile::Profile,
 ) -> Result<QueryPlan> {
-    if query.limit_clause.is_some() || query.fetch.is_some() {
-        return Err(UNSUPPORTED);
-    }
     let mut binds = Bindings::new(params, true);
     let order = query.order_by.as_ref();
     match crate::query_body(query)? {
         SetExpr::Select(select) => {
+            let top = paging::begin(catalog, query, select, &mut binds)?;
             let plan = BoundSelect::resolve(catalog, select, order, &mut binds)?;
+            let bounds = paging::bounds(query, top, &mut binds)?;
             let params = binds.finish()?;
-            timer.emit(|| plan.emit(catalog, params))
+            let page = bounds.map(|b| plan.page(b, &params)).transpose()?;
+            timer.emit(|| plan.emit(catalog, params, page))
         }
         expr => {
+            if query.limit_clause.is_some() || query.fetch.is_some() {
+                return Err(UNSUPPORTED);
+            }
             let plan = set::BoundSet::resolve(catalog, expr, order, &mut binds)?;
             let params = binds.finish()?;
             timer.emit(|| plan.emit(catalog, params))
@@ -283,9 +287,6 @@ impl<'a> BoundSelect<'a> {
             Some(Distinct::Distinct) => true,
             _ => return Err(UNSUPPORTED),
         };
-        if select.top.is_some() {
-            return Err(UNSUPPORTED);
-        }
         let sources = Sources::parse(catalog, &select.from, 0)?;
         let scope = sources.scope();
         // Grouping keys cannot consume slots, resolve them first so that
@@ -364,6 +365,7 @@ impl<'a> BoundSelect<'a> {
         self,
         catalog: &CatalogSnapshot,
         params: Vec<BindValue>,
+        page: Option<PageSpec>,
     ) -> Result<(QueryPlan, Budget)> {
         let relation = RelationPlan {
             tables: self.tables.iter().map(|t| t.id).collect(),
@@ -431,7 +433,7 @@ impl<'a> BoundSelect<'a> {
             having.emit(&mut out, 1)?;
         }
         out.order(&self.order)?;
-        out.finish(catalog, relation, params)
+        out.finish(catalog, relation, params, page)
     }
 }
 
@@ -479,11 +481,12 @@ impl Emitter {
         catalog: &CatalogSnapshot,
         relation: RelationPlan,
         params: Vec<BindValue>,
+        page: Option<PageSpec>,
     ) -> Result<(QueryPlan, Budget)> {
         if !relation.valid_shape() {
             return Err(UNSUPPORTED);
         }
-        write!(self.sql, " LIMIT {}", MAX_ROWS + 1).unwrap();
+        paging::emit(&mut self.sql, &mut self.budget, page.as_ref())?;
         Ok((
             QueryPlan {
                 source: Source::Catalog {
@@ -495,7 +498,7 @@ impl Emitter {
                 columns: self.columns,
                 params: Vec::new(),
                 catalog: Some(Box::new(CatalogPlan {
-                    page: None,
+                    page,
                     scoped: None,
                     epoch: catalog.epoch(),
                     dependencies: self.inputs.columns,

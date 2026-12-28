@@ -1,4 +1,5 @@
 //! Name resolution, expression typing and request-local bind values.
+mod paging;
 pub(super) mod relational;
 pub(super) mod scoped;
 mod typed;
