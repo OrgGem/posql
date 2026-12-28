@@ -3,7 +3,7 @@
 use super::codec::bind_type;
 use posql_core::{
     BindValue, CatalogJoin, CatalogPlan, Column, Kind, OutputOrigin, PageSpec, QueryPlan,
-    RelationPlan, ScopedPlan, Source,
+    ReadProof, RelationPlan, ScopedPlan, Source,
 };
 use tokio_postgres::{GenericClient, Statement, types::Type};
 
@@ -55,6 +55,7 @@ struct TypedKey {
     relation: Option<RelationPlan>,
     scoped: Option<ScopedPlan>,
     page: Option<PageSpec>,
+    read: Option<ReadProof>,
     columns: Box<[Column]>,
     binds: Box<[Kind]>,
     outputs: Box<[OutputOrigin]>,
@@ -69,6 +70,7 @@ impl TypedKey {
             relation: spec.relation.clone(),
             scoped: spec.scoped.clone(),
             page: spec.page.clone(),
+            read: spec.read.clone(),
             columns: columns.into(),
             binds: spec.params.iter().map(BindValue::kind).collect(),
             outputs: spec.outputs.clone().into(),
@@ -82,6 +84,7 @@ impl TypedKey {
             && self.relation == spec.relation
             && self.scoped == spec.scoped
             && self.page == spec.page
+            && self.read == spec.read
             && self.outputs.as_ref() == spec.outputs
             && self.dependencies.as_ref() == spec.dependencies
             && self
