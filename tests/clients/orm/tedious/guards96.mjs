@@ -19,7 +19,7 @@ function request({ sql, params }) {
     cmd.on('doneInProc', (n, more) => done.push(['in', n, more]));
     cmd.on('doneProc', (n, more, status) => done.push(['proc', n, more, status]));
     if (params) {
-      for (const [name, value, type = 'Int'] of params) cmd.addParameter(name, TYPES[type], value);
+      for (const [name, value, type = 'Int', options] of params) cmd.addParameter(name, TYPES[type], value, options);
       session.execSql(cmd);
     } else session.execSqlBatch(cmd);
   });
