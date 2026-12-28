@@ -25,13 +25,21 @@
 | B93.1–B93.4 | Đã kiểm hai crate Rust | [ADR 0009](../decisions/0009-g93.md), kiểu của D và bind của A | Catalog format 3, cây biểu thức, SQL và nguồn cột | [R01–R14, MAP-93, EXPR-93, LIMIT-93](../g9.3/acceptance.md) |
 | B94.1–B94.5 | Đã kiểm hai crate Rust tại `b97d787` | [ADR 0010](../decisions/0010-g94.md), core của D, bind của A | [Catalog, phân giải và phát SQL](#bàn-giao-g94) | [G9.4](../g9.4/acceptance.md) · [BENCH-94](../g9.4/performance.md) |
 | B95.1–B95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
-| B96.1–B96.5 | Đã kiểm hai crate Rust ở `89aacd83` | [CHG-013](../coordination.md#chg-013) | [Khóa và phân trang](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
+| B96.1–B96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Khóa và phân trang](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Bàn giao G9.6
 
-**Đã kiểm hai crate Rust trên `g96/b-compiler@89aacd83`**. Nền `plan/g9.6@1d0960a`, nhận core từ D tại `a509cda3`. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [ADR 0012](../decisions/0012-g96.md) · [Sổ nhánh và review](../status.md#đồng-bộ-review-g96). Bàn giao từng bước cho D ghép và đo [BENCH-96](../g9.6/performance.md). Kết quả ở đây chỉ xác minh biên dịch và catalog. D quản lý bằng chứng TDS, PG, tải và review của bản ghép.
+**Kết quả B trên bản ghép `b33ee2c` ngày 28-12-2026.** Từ `88b0e7e`, 129 test compiler và 15 test catalog đạt, gồm các biên tám và chín khóa. Qua TDS đạt 516 lượt đọc và 16 CTE với tên gốc và tên vật lý mới. R38 giữ bội số khi dùng chung tham số, R40 giữ đúng NULL và cả hai dạng DISTINCT, R41 chỉ cắt ngoài. D lưu `matrix96.json`, `renamed96.json` và `map96.json` ở `docs/evidence/g9/b33ee2c/g9.6/` trên nhánh tích hợp. Với R36, B tiếp tục đối chiếu SQL và slot của S2 với S6 cùng C trước khi đề xuất tối ưu. Không mở thêm cú pháp dựa vào chỉ số tải.
+
+**Review mã ngày 28-12-2026.** [Báo cáo `4d653a82`](https://github.com/OrgGem/posql/blob/4d653a82657e41eb0d630b99244757548792fe0c/REVIEW.md) khớp `g96/b-compiler@82e2762d`. Đã xử lý ba góp ý và đối chiếu quy tắc JOIN với luồng C. Không mở rộng cú pháp.
+
+- [Kiểm kiểu số nguyên](../../crates/posql-compiler/src/catalog/resolve/relational/page.rs) chỉ chạy trên cây WHERE và ON sau khi [bộ phân giải](../../crates/posql-compiler/src/catalog/resolve/typed.rs) đã tính ngân sách biểu thức. Giữ cận 16 tầng và 128 nút nếu thêm nơi gọi. [Các ca biên](../../crates/posql-compiler/src/catalog/paging_tests/limits.rs) kiểm cả nút dùng chung slot.
+- [Bước hạ DISTINCT](../../crates/posql-compiler/src/catalog/resolve/relational/derived.rs) phải chứng minh lớp bọc giữ từng cột và vị trí. Sau đó B và C đều phải kiểm khóa trên tuple đã phân giải, kể cả khi có cờ `wrapper`. Khi thay luật lan truyền đẳng thức INNER, đối chiếu `prove_join` ở B với `verify_keys` trong `posql-postgres/src/catalog/paging.rs` ở C. Giữ hai phép kiểm độc lập theo [ADR 0012](../decisions/0012-g96.md).
+- [Catalog thử có chín cột int bổ sung](../../crates/posql-compiler/src/catalog/paging_tests/mapping.rs) đã có ca GROUP BY ẩn cả tám khóa. B bổ sung DISTINCT phẳng và bọc. Cả ba dạng nhận tám khóa, từ chối chín. Với từng kế hoạch hợp lệ, test thêm riêng khóa thứ chín vào `PageSpec.order` trong khi giữ nguyên nhóm và phép chiếu để tách giới hạn sắp xếp.
+
+**Đã kiểm hai crate Rust trên `g96/b-compiler@bfc4999`**. Nền `plan/g9.6@1d0960a`, nhận core từ D tại `a509cda3`. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [ADR 0012](../decisions/0012-g96.md) · [Sổ nhánh và review](../status.md#đồng-bộ-review-g96). Bàn giao từng bước cho D ghép và đo [BENCH-96](../g9.6/performance.md). Kết quả ở đây chỉ xác minh biên dịch và catalog. D quản lý bằng chứng TDS, PG, tải và review của bản ghép.
 
 | Việc và commit nguồn | Đầu ra và cách kiểm | Bên nhận |
 |---|---|---|
@@ -40,7 +48,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 | B96.3 · S2 · `380cb755` | R36–R38 dùng lại luật cột bù NULL. LEFT không hợp nhất khóa. Hai lần dùng Orders đòi hai ID occurrence khác nhau. R38 giữ thêm mã thanh toán | A kiểm nullable. C kiểm OID và khóa vật lý khi bảng lặp |
 | B96.4 · S3 · `cc33c199` | R39 cắt sau GROUP và HAVING, lưu cả khóa nhóm ẩn. R40 chỉ [hạ lớp bọc](../../crates/posql-compiler/src/catalog/resolve/relational/derived.rs) khi từng cột giữ nguyên tên và vị trí, chỉ xuất một lần. DISTINCT trực tiếp và dạng bọc phát cùng SQL nhưng khác cờ `wrapper` | C kiểm `PageDomain` và cache. D so hai dạng SELECT |
 | B96.4 · S4 · `3710ec4a` | [R41](../../crates/posql-compiler/src/catalog/resolve/scoped/page.rs) chỉ mở đúng một EXISTS hoặc NOT EXISTS tương quan trực tiếp, đủ PK ngoài. Hằng `1` ở con vẫn chiếm slot. Cấm trang ở SELECT con | C kiểm cạnh và quyền nguồn, D đối chiếu lệnh EF |
-| B96.5 · S5 · `e6ad4706` và `89aacd83` | [22 test phân trang](../../crates/posql-compiler/src/catalog/paging_tests.rs), gồm [biên](../../crates/posql-compiler/src/catalog/paging_tests/limits.rs), [đổi ánh xạ](../../crates/posql-compiler/src/catalog/paging_tests/mapping.rs) và ba ca review. Đã thử tám lệnh EF với alias khác, toàn bộ tên vật lý cần trích dẫn, sau đó đổi cả ID | A và D kiểm lỗi 50001 trước PG. C kiểm độc lập dưới khóa |
+| B96.5 · S5 · `e6ad4706` và `89aacd83` | [Test phân trang](../../crates/posql-compiler/src/catalog/paging_tests.rs), gồm [biên](../../crates/posql-compiler/src/catalog/paging_tests/limits.rs), [đổi ánh xạ](../../crates/posql-compiler/src/catalog/paging_tests/mapping.rs) và ba ca review. Đã thử tám lệnh EF với alias khác, toàn bộ tên vật lý cần trích dẫn, sau đó đổi cả ID | A và D kiểm lỗi 50001 trước PG. C kiểm độc lập dưới khóa |
 
 **Chữ ký B giao A, C và D.** Thứ tự slot theo lần dùng đầu trong [SQL của EF](../g9.6/linq.md), kể cả khi đảo danh sách RPC. `QueryPlan.params` rỗng, `CatalogPlan.params` mang int theo thứ tự dưới đây. `PageOrder.field` đánh số occurrence từ 0, cột theo ID catalog. PostgreSQL chỉ dùng một LIMIT ở gốc. Lệnh không yêu cầu trang trên đường quan hệ hoặc scoped giữ `LIMIT 1001`. Trang một bảng cũ vẫn dùng hợp đồng cũ và `page = None`.
 
@@ -60,7 +68,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 2. **R40 viết tay cho Dapper và Tedious** dùng `SELECT DISTINCT t.PreviousOrderId FROM dbo.Orders AS t ORDER BY t.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY`. Truyền hai tham số int riêng kể cả khi bằng nhau. Tedious kiểm thêm lớp bọc EF trong W40 ngoài ma trận. Có thể đổi alias nguồn ở mỗi tầng. Thêm cột trong mà không chiếu ra hoặc đổi nhãn cột làm mất tính đồng nhất và bị từ chối.
 3. **SCOPE-96** dùng R30 có hai tầng EXISTS tương quan. Cả v5 và v6 giữ ba scope khi không trang. Thêm TOP hoặc OFFSET/FETCH ở gốc phải trả đúng `Unsupported SELECT feature`. [Dịch vụ](../../crates/posql-server/src/main.rs) chuyển lỗi biên dịch này thành 50001 trước khi gọi PG. R41 có đúng một tầng nên đủ điều kiện kiểm khóa để phân trang trên v6.
 
-**Chạy lại.** Tại `89aacd83`, fmt và Clippy đạt. Mỗi cấu hình mặc định và mọi tính năng đạt 15 test catalog cùng 128 test compiler. Phép đo riêng `measure_compile` G5/G8.1 được đánh dấu `ignored`. Giữ PERF-08 và 207 đường hoãn. Staging mở 0/11.
+**Chạy lại sau review.** Tại `bfc4999`, fmt và Clippy đạt. Cả cấu hình mặc định và cấu hình bật mọi tính năng đều đạt 15 test catalog cùng 129 test compiler, trong đó có 23 test phân trang. So với `82e2762d`, B chỉ thay đổi test và chú thích trong mã Rust. Phép đo riêng `measure_compile` G5/G8.1 được đánh dấu `ignored`. Giữ PERF-08 và 207 đường hoãn. Staging mở 0/11.
 
 ```bash
 cargo fmt -p posql-catalog -p posql-compiler --check
