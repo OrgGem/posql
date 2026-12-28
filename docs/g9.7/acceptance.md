@@ -2,6 +2,8 @@
 
 [Giới hạn và chủ trì](../g9.7.md#giới-hạn-kế-hoạch-và-review) · [ADR 0013](../decisions/0013-g97.md) · [Đầu vào đã ghim](inputs.sha256) · [Đáp án](cases.json) · [Các quy trình](flows.json)
 
+[Kết quả S0–S6](results.md) · [Chạy lại từ checkout sạch](runbook.md) · [Kiểm ngoại tuyến](verify.py)
+
 ## Tiền kiểm đã chạy trên G9.6
 
 Ngày 28-12-2026, trên nhánh kế hoạch từ `4d6ab34`, gateway Release G9.6 từ `b33ee2c`. Hai commit có cùng nội dung `crates/`, `tests/` và lockfile Rust. Dùng bảy bảng từ [fixture95](../../tests/clients/orm/fixture95.py), [catalog v6](../../crates/posql-catalog/src/lab-v6.toml), PostgreSQL 17.12 tạm. Mọi giá trị ở đây là dữ liệu tổng hợp.

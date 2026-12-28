@@ -1,0 +1,98 @@
+{
+  "PG-97": {
+    "invalid_then_restored": [
+      "empty_select",
+      "exists_select",
+      "prefix_type",
+      "prefix_collation",
+      "pk_missing",
+      "pk_order",
+      "fk_missing",
+      "fk_unvalidated",
+      "hidden_write"
+    ],
+    "attempts_per_change": 2,
+    "before": {
+      "oid": 16430,
+      "attnum": 4,
+      "storage": "integer"
+    },
+    "replaced": {
+      "oid": 16492,
+      "attnum": 4,
+      "storage": "integer"
+    },
+    "moved": {
+      "oid": 16492,
+      "attnum": 6,
+      "storage": "integer"
+    },
+    "count_overflow": "22003"
+  },
+  "CACHE-97": {
+    "prefix_reuse": true,
+    "stale_epoch_rejected": true,
+    "data_changes_visible": true,
+    "changed_oid": true,
+    "changed_attnum": true,
+    "malformed_plan_rejected": true
+  },
+  "LIFE-97": {
+    "waiting": [
+      "cancel",
+      "timeout"
+    ],
+    "row_limit": 1000,
+    "byte_limit": 1048576,
+    "consumer_disconnect": true
+  },
+  "idle_without_locks": [
+    "text",
+    "rename",
+    "undo",
+    "empty_select",
+    "restore",
+    "exists_select",
+    "restore",
+    "prefix_type",
+    "restore",
+    "prefix_collation",
+    "restore",
+    "pk_missing",
+    "restore",
+    "pk_order",
+    "restore",
+    "fk_missing",
+    "restore",
+    "fk_unvalidated",
+    "restore",
+    "hidden_write",
+    "restore",
+    "oid",
+    "attnum",
+    "extra",
+    "lock",
+    "unlock",
+    "lock",
+    "unlock",
+    "many",
+    "done"
+  ],
+  "sessions_after": 0,
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "rust": "catalog_lab::reads::postgres_format_seven",
+  "sha256": {
+    "runner": "138d7d2a4b1d1ebb514734022e18b4c699ee5d0124f58b4c8e80b71497bd90c1",
+    "ddl_helpers": "591cfd68ecd23b27c345d24e057b4315ca3f68eb9140a7d10ed9bd3a2b507b89",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "ddl": "8ea746e10405149f13feb7adf678b0d71b5089cbc131856814974671f42680cf",
+    "orders": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "rust": "2294a2ceee46f5b52c8a208f9b549a0aa087f352606db83fa5093ee2e24c96c5",
+    "common": "e5babfdf0175ec3e85283f2a221345a3b9537b5d3487d348afcef9916b3e697a",
+    "stream": "3bea9754c3d0aacf10cdac18a68c1b6d17ea070012a62921651230c761eaa80f",
+    "proof": "2c0a85ae811427f7fc794069af99f09d3d74bfea4e01da6a3a80453b2616b6f6",
+    "cache": "e75964ecb58e7b8ccc864725a3798b69d2227f139fb6d39bac8ecb3eccd4b148",
+    "catalog": "24cab722e4e2d210087a57294e2d738a95020fdccc7768715a81bb37e1506c65"
+  }
+}

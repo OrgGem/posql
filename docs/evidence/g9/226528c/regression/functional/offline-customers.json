@@ -1,0 +1,12 @@
+{
+  "image": "sha256:0821b101f318770db925ddd81dc0a5bb20f9059774590f94e49cc6c35656955b",
+  "profile": "customers-v1",
+  "version": "TLSv1.2",
+  "suites": {
+    "posql_tls_ecdhe_rsa_aes128_gcm_total": 0,
+    "posql_tls_ecdhe_rsa_aes256_gcm_total": 2,
+    "posql_tls_ecdhe_ecdsa_aes128_gcm_total": 0,
+    "posql_tls_ecdhe_ecdsa_aes256_gcm_total": 0
+  },
+  "policy": "5d224cbd54dd6cf36f06ff9e99b58f3c726423629e7c021165c7403e616d390b"
+}

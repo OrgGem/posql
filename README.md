@@ -2,7 +2,9 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
-**[G9.7 · Kế hoạch chức năng ORM và T-SQL](docs/g9.7.md)**. Trong [48 lần đọc EF mới](docs/g9.7/acceptance.md), G9.6 trả đúng 18 và từ chối 30. Bốn luồng Rust sẽ mở rộng cách kết hợp điều kiện, JOIN, nhóm và phân trang, rồi kiểm bốn quy trình trên ba client. [Sổ nhánh G9.7](docs/status.md#đồng-bộ-review-g97) · [Bản giao G9.6 trên GitHub](docs/status.md#đồng-bộ-review-g96).
+**[G9.7 · Đọc ORM và T-SQL bằng Rust](docs/g9.7/results.md)**. EF Core LINQ, Dapper và Tedious đã đọc đúng 54 nghiệp vụ trong lab, gồm 660 lần đọc và 16 CTE riêng. Bốn quy trình trên mỗi client dùng dữ liệu từ lệnh trước để chạy lệnh sau. [Hồi quy đạt 51/53 bước](docs/g9.7/results.md#hồi-quy), hai bài LOAD-01 vượt ngưỡng độ trễ. [Phạm vi đã kiểm](docs/g9/coverage.md) · [Tái lập](docs/g9.7/runbook.md) · [Bàn giao](docs/status.md#bàn-giao-g97).
+
+Để thử G9.7, chọn `POSQL_SQL_PROFILE=catalog-v1` và trỏ `POSQL_CATALOG_FILE` tới [catalog format 7](crates/posql-catalog/src/lab-v7.toml) trên schema PostgreSQL của lab. Ví dụ, `StartsWith` cần cột được phép tìm tiền tố, `SingleOrDefault` không sắp thứ tự cần đủ khóa chính. Chưa hỗ trợ ghi, migration, transaction do client mở hay thủ tục nghiệp vụ. Staging mở 0/11, PERF-08 tiếp tục hoãn.
 
 **[G9.6 · Đọc dữ liệu qua TDS bằng Rust](docs/g9.6/results.md)**. Đã kiểm 42 nghiệp vụ trên bảy bảng bằng EF Core LINQ, Dapper và Tedious. Đạt 516/516 lượt đọc và 16/16 CTE riêng. [Tra chức năng theo nghiệp vụ](docs/g9.6/results.md#kết-quả-từng-nghiệp-vụ) · [Giới hạn khi dùng với ứng dụng](docs/g9.6/results.md#khi-nào-dùng-được) · [Kiểm từ clone sạch](docs/g9.6/runbook.md) · [Bàn giao](docs/status.md#bàn-giao-g96).
 

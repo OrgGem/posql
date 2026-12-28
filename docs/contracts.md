@@ -6,12 +6,14 @@
 
 ## v0.14 · CHG-014
 
-**Dự thảo cho [G9.7](g9.7.md), chưa bật trong gateway.** [ADR 0013](decisions/0013-g97.md) · [Điều phối](coordination.md#chg-014). Chỉ áp dụng khi chọn format 7. Hai profile tĩnh và các format 1–6 giữ hợp đồng cũ.
+**[G9.7 đã ghép trong lab](g9.7/results.md).** [ADR 0013](decisions/0013-g97.md) · [Điều phối](coordination.md#chg-014). Chỉ áp dụng khi chọn format 7. Hai profile tĩnh và các format 1–6 giữ hợp đồng cũ.
 
 - A → B chuyển nguyên tên, kiểu, giá trị của SQLBatch hoặc RPC. Giữ khác biệt giữa không có tham số, NULL và chuỗi rỗng. A không giải mã nghĩa của LIKE hay tự rút gọn danh sách.
 - D → A/B/C giao `CatalogPlan.read: Option<ReadProof>`, các nút có kiểu, nguồn, vai trò slot và miền trang. `None` cho đường cũ. Khi có chứng cứ, dùng một `relation`, không trộn `join` hoặc `scoped`. Trang chỉ có một bản mô tả trong `page`.
 - B → C chuyển SQL đã tham số hóa và kế hoạch đã phân giải với mọi phụ thuộc ẩn. B giải mã ký tự thoát trong giá trị bind dành cho tiền tố. Từ chối không đủ chứng minh trước executor bằng 50001. C kiểm lại hình dạng, kiểu, quyền và khóa kể cả khi kết quả rỗng hoặc dùng statement đã chuẩn bị.
 - C → A trả một schema, các hàng và trạng thái cuối. Một hàng bit false, số đếm 0, một ô NULL và tập rỗng có nghĩa khác nhau. Lỗi muộn 50002 yêu cầu bỏ kết quả và đóng phiên theo hợp đồng cũ. D kiểm [từng ca và quy trình](g9.7/acceptance.md) bằng TLS.
+
+- Với CASE, tham số RPC nằm ở nhánh kết quả luôn có thể NULL. Hằng int được bind riêng và không NULL. Cùng câu, khai báo và catalog phải giữ nguyên metadata khi đổi giá trị tham số. C kiểm vai trò cả khi cache trúng.
 
 ## v0.13 · CHG-013
 

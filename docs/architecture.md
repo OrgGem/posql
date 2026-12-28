@@ -2,7 +2,7 @@
 
 ## G9 · Kiến trúc Rust
 
-**[G9.7 · Đề xuất Rust](g9.7.md#kiến-trúc-và-thư-mục)**. B dùng biểu thức đã phân giải theo kiểu và vị trí trong truy vấn. D mô tả nguồn, slot và chứng cứ khóa trong core. C kiểm lại theo catalog đã khóa. A giữ kiểu và metadata qua nhiều request trên cùng một phiên. [ADR 0013](decisions/0013-g97.md) · [Dự thảo v0.14](contracts.md#v014--chg-014).
+**[G9.7 · Kiến trúc Rust](g9.7.md#kiến-trúc-và-thư-mục)**. Với format 7, B phân giải biểu thức theo kiểu và vị trí trong truy vấn. [ReadProof](../crates/posql-core/src/read.rs) ghi các nút theo thứ tự phụ thuộc, nguồn cột, vai trò của tham số và giới hạn kết quả. C kiểm lại trên catalog đã khóa. A giữ metadata ổn định khi thay đổi giá trị bind. [ADR 0013](decisions/0013-g97.md) · [v0.14](contracts.md#v014--chg-014) · [Kết quả](g9.7/results.md).
 
 **[G9.6 · Đã kiểm trong lab](g9.6.md#kiến-trúc-và-thư-mục)** thêm mô tả trang ở gốc kế hoạch. B phân giải khóa đến từng lần xuất hiện của bảng. C xác minh lại dựa trên PK/FK và quyền của snapshot hiện hành. PG cắt trang sau các phép toán. A gửi đúng schema dù trang rỗng. [ADR 0012](decisions/0012-g96.md) · [Hợp đồng Rust](contracts.md#v013--chg-013).
 

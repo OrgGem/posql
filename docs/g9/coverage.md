@@ -4,15 +4,17 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
-**[G9.7 · Mục tiêu, chưa triển khai](../g9.7.md)**. Trên v6, [12 nghiệp vụ bổ sung](../g9.7/acceptance.md#lệnh-orm-và-kết-quả-phải-giữ) có 4 nhóm qua trọn bộ EF (R45, R47, R52, R53), R43 qua 2/4, bảy nhóm còn lại bị từ chối. Chưa tính chúng vào 42 nghiệp vụ đã đạt trên cả ba client. V7 dự kiến thêm IN int tới 20 mục, tiền tố theo cột, CASE, Any, Single có chứng minh khóa, nhóm có trang và đếm sau JOIN. Giữ mở các dạng LIKE khác, nhóm và subquery ngoài ADR, collation SQL Server, OPENJSON, các kiểu chưa hỗ trợ và dữ liệu ứng dụng thật.
+**[G9.7 · Đã kiểm qua ba client](../g9.7/results.md)**. 54 nghiệp vụ trên bảy bảng, 220 biến thể mỗi client, 12 quy trình và 16 CTE ngoài mẫu chính. [R43–R54](../g9.7/acceptance.md#lệnh-orm-và-kết-quả-phải-giữ) bổ sung 144 lượt, trong đó 80 lượt trước đây bị từ chối ở format 6. EF Core và Dapper dùng chung SqlClient. Tedious kiểm độc lập trên TDS. Chỉ tính số ca chạy thực với bộ dữ liệu tổng hợp.
 
 **[G9.6 · Đã kiểm qua TDS](../g9.6/results.md)** thêm 96 lượt R35–R42 trên ba client. [Tra 42 nghiệp vụ và hai nhóm CTE](../g9.6/results.md#kết-quả-từng-nghiệp-vụ). Đạt 126/126 tổ hợp trong lab. Chưa có tập nghiệp vụ thật để tính tỷ lệ thay thế.
 
-| Nhóm | Đã kiểm ở G9.6 | Vẫn cần triển khai hoặc quyết định phạm vi |
+| Nhóm | Đã kiểm đến G9.7 | Vẫn cần triển khai hoặc quyết định phạm vi |
 |---|---|---|
 | Thứ tự và trang | TOP, OFFSET/FETCH, tiếp sau khóa, chiều và NULL với khóa int | Phân trang set, CTE, RIGHT/FULL, khóa sắp xếp ngoài miền và các tổ hợp chưa kiểm |
-| Tên, JOIN, nhóm, tầng lồng | Lớp bọc DISTINCT đồng nhất, nhóm có COUNT, EXISTS gốc và cột bù NULL | Derived table tổng quát, nhóm sau JOIN có trang, biểu thức thứ tự, FK ghép, cửa sổ và tương quan phức tạp |
-| Kiểu, so chuỗi và biểu thức | Hồi quy phạm vi cũ | [Miền số, thời gian, collation, CASE và OPENJSON](../g9.5/acceptance.md#quyết-định-về-ma-trận-g9). A/B/C chốt quy tắc và D chốt ca trước khi mở |
+| Tên, JOIN, nhóm, tầng lồng | DISTINCT đồng nhất, EXISTS trả bit, đếm có điều kiện sau LEFT JOIN, nhóm sau JOIN có HAVING và trang theo khóa | Include và truy vấn lồng phức tạp, derived table tổng quát, cửa sổ, FK ghép |
+| Kiểu, so chuỗi và biểu thức | CASE int đến 4 nhánh, IN int dương đến 20 mục, tiền tố ordinal theo cột, so giá decimal(12,2) | LIKE tổng quát, collation SQL Server, OPENJSON, số học decimal và hàm ngày giờ |
+| Đọc một bản ghi | First có thứ tự, Single với TOP(2) trên đủ PK int kể cả khóa ghép | Chưa bao phủ mọi Single hay xử lý nhiều kết quả không có bằng chứng duy nhất |
+| Luồng nghiệp vụ | Truyền giá trị giữa lệnh trên một phiên, lọc và phân trang, đếm và tra cứu | SaveChanges, transaction client, thủ tục, nhiều lệnh, migration và schema tooling |
 | Ứng dụng thật | Giữ các kiểm tra tổng hợp ở lab | Q-01/Q-03/Q-04, đối chứng SQL Server và staging. Không suy tỷ lệ hoàn thiện từ số câu đã viết |
 
 **[G9.5 · Format 5 trong lab](../g9.5/results.md)** đã kiểm thêm 96 ca cho R27–R34 trên ba client và 16 lần CTE riêng. [Điều kiện và các ô còn mở](../g9.5/acceptance.md#quyết-định-về-ma-trận-g9) tách phần đề xuất hoãn khỏi phần được chứng minh.

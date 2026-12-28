@@ -23,7 +23,9 @@ Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, m�
 
 ### CHG-014
 
-**[G9.7 · Đề xuất](g9.7.md)** · [v0.14](contracts.md#v014--chg-014) · [ADR 0013](decisions/0013-g97.md) · [Sổ nhánh](status.md#đồng-bộ-review-g97).
+D giao `ReadProof` tại `b66ad4a`. Sau rà soát, B tách `Literal` khỏi `Slot` ở `ffeaa4d`, C kiểm hai vai trò ở `58e49ca`. Khi ghép riêng phải lấy cả hai commit. A dùng SQL thử đã ghim của D tại `d82cc2a`. D kiểm lại trên một checkout sạch. [Bảng giao nhận](status.md#bàn-giao-g97).
+
+**[G9.7 · Ghép trên `226528c`](g9.7/results.md)** · [v0.14](contracts.md#v014--chg-014) · [ADR 0013](decisions/0013-g97.md) · [Sổ nhánh](status.md#đồng-bộ-review-g97).
 
 1. Trước S0, D đối chiếu review kế hoạch và G9.6, ghi SHA đã chốt rồi phát hành commit core dùng chung với constructor mặc định. A/B/C nhận cùng commit. Mỗi thay đổi sau đó cần ghi rõ nhánh, SHA trước và sau, trường hoặc bất biến thay đổi, người nhận và ca buộc chạy lại.
 2. S0–S2, A giao mẫu wire theo ID cho B, B giao từng dạng plan và phản ví dụ cho C. C cung cấp kết quả so quyền, vai trò slot và kiểu cho D. D lưu mốc ứng dụng từng client, kể cả trường hợp chưa thực thi được.
