@@ -124,6 +124,16 @@ fn case_checks_arm_sources_nullability_and_projection_inputs() {
     let p = plan(&sql, &[]);
     rejected(&p, |s| s.dependencies.retain(|&f| f != (0, 103)));
     rejected(&p, |s| {
+        let proof = s.read.as_mut().unwrap();
+        let inner = proof.filter.unwrap();
+        proof.filter = Some(proof.nodes.len());
+        proof.nodes.push(ReadNode {
+            op: Op::Not(inner),
+            kind: Kind::Bit,
+            nullable: false,
+        });
+    });
+    rejected(&p, |s| {
         let Op::In(_, args) = &mut s.read.as_mut().unwrap().nodes.last_mut().unwrap().op else {
             panic!()
         };
@@ -244,4 +254,50 @@ fn unique_lookup_requires_every_non_nullable_pk_under_and() {
             .unwrap();
         term.op = Op::Slot(1);
     });
+}
+
+#[test]
+fn grouped_page_covers_the_group_keys_and_all_inputs_of_having() {
+    let p = plan(
+        "SELECT o.CustomerId, COUNT(*) AS Lines FROM dbo.Orders o
+        INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId GROUP BY o.CustomerId,l.ProductId
+        HAVING COUNT(*)>=@minimum ORDER BY o.CustomerId,l.ProductId
+        OFFSET @k ROWS FETCH NEXT @k ROWS ONLY",
+        &[
+            ("@k", BindValue::Int(Some(2))),
+            ("@minimum", BindValue::Int(Some(1))),
+        ],
+    );
+    rejected(&p, |s| s.page.as_mut().unwrap().order.truncate(1));
+    rejected(&p, |s| s.page.as_mut().unwrap().domain = PageDomain::Join);
+    rejected(&p, |s| s.page.as_mut().unwrap().order[1].field = (0, 401));
+    rejected(&p, |s| s.read.as_mut().unwrap().groups[1] = (0, 401));
+    rejected(&p, |s| s.read.as_mut().unwrap().groups[1] = (0, 402));
+    rejected(&p, |s| s.dependencies.retain(|&f| f != (1, 503)));
+    rejected(&p, |s| s.relation.as_mut().unwrap().grouped = false);
+    rejected(&p, |s| {
+        let read = s.read.as_mut().unwrap();
+        let Op::Compare(_, left, _) = read.nodes[read.having.unwrap()].op else {
+            panic!()
+        };
+        read.nodes[left].op = Op::Field((0, 402));
+    });
+}
+
+#[test]
+fn conditional_count_uses_only_its_own_guarded_field_and_one_slot() {
+    let p = plan(
+        "SELECT c.Id, COUNT(CASE WHEN o.Id IS NOT NULL THEN 1 END) AS N
+        FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId
+        WHERE c.Id<=@n GROUP BY c.Id ORDER BY c.Id",
+        &[("@n", BindValue::Int(Some(9)))],
+    );
+    rejected(&p, |s| s.params[0] = BindValue::Int(Some(0)));
+    rejected(&p, |s| s.params[0] = BindValue::Int(None));
+    rejected(&p, |s| s.outputs[1] = OutputOrigin::CountStar);
+    rejected(&p, |s| {
+        s.read.as_mut().unwrap().nodes[1].op = Op::CountIf((0, 101), 1)
+    });
+    rejected(&p, |s| s.read.as_mut().unwrap().nodes[1].nullable = false);
+    rejected(&p, |s| s.dependencies.retain(|&f| f != (1, 401)));
 }
