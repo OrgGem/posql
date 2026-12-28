@@ -28,6 +28,11 @@ if (args is ["bench94", .. var benchArgs])
 var capture = new Capture();
 var options = new DbContextOptionsBuilder<Lab>().UseSqlServer(settings.ConnectionString)
     .AddInterceptors(capture).Options;
+if (args is ["g96", var client96, var cases96])
+{
+    await OrderReads.RunPages(client96, cases96, options, settings.ConnectionString, capture);
+    return;
+}
 if (args is ["g94" or "g95", var client94, var cases94])
 {
     await OrderReads.Run(client94, cases94, options, settings.ConnectionString, capture);
@@ -145,6 +150,8 @@ sealed class Region
 sealed class Capture : DbCommandInterceptor
 {
     public string? OrderQuery { get; set; }
+    public object[][]? PageBindings { get; set; }
+    public int PageCommands { get; set; }
     public int ExpectedN { get; set; }
     public object? Shape { get; set; }
     public string[]? Products { get; set; }
@@ -185,7 +192,9 @@ sealed class Capture : DbCommandInterceptor
     {
         if (OrderQuery is not null)
         {
-            Shape = OrderReads.Shape(command, ExpectedN);
+            Shape = OrderReads.IsPage(OrderQuery)
+                ? OrderReads.PageShape(command, this)
+                : OrderReads.Shape(command, ExpectedN);
             return ValueTask.FromResult(result);
         }
         Shape = Products is not null ? ProductReads.Shape(command) : new {
