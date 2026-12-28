@@ -31,7 +31,13 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Bàn giao G9.6
 
-**Đã kiểm hai crate Rust trên `g96/b-compiler@89aacd83`**. Nền `plan/g9.6@1d0960a`, nhận core từ D tại `a509cda3`. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [ADR 0012](../decisions/0012-g96.md) · [Sổ nhánh và review](../status.md#đồng-bộ-review-g96). Bàn giao từng bước cho D ghép và đo [BENCH-96](../g9.6/performance.md). Kết quả ở đây chỉ xác minh biên dịch và catalog. D quản lý bằng chứng TDS, PG, tải và review của bản ghép.
+**Review mã ngày 28-12-2026.** [Báo cáo `4d653a82`](https://github.com/OrgGem/posql/blob/4d653a82657e41eb0d630b99244757548792fe0c/REVIEW.md) khớp `g96/b-compiler@82e2762d`. Đã xử lý ba góp ý và đối chiếu quy tắc JOIN với luồng C. Không mở rộng cú pháp.
+
+- [Kiểm kiểu số nguyên](../../crates/posql-compiler/src/catalog/resolve/relational/page.rs) chỉ chạy trên cây WHERE và ON sau khi [bộ phân giải](../../crates/posql-compiler/src/catalog/resolve/typed.rs) đã tính ngân sách biểu thức. Giữ cận 16 tầng và 128 nút nếu thêm nơi gọi. [Các ca biên](../../crates/posql-compiler/src/catalog/paging_tests/limits.rs) kiểm cả nút dùng chung slot.
+- [Bước hạ DISTINCT](../../crates/posql-compiler/src/catalog/resolve/relational/derived.rs) phải chứng minh lớp bọc giữ từng cột và vị trí. Sau đó B và C đều phải kiểm khóa trên tuple đã phân giải, kể cả khi có cờ `wrapper`. Khi thay luật lan truyền đẳng thức INNER, đối chiếu `prove_join` ở B với `verify_keys` trong `posql-postgres/src/catalog/paging.rs` ở C. Giữ hai phép kiểm độc lập theo [ADR 0012](../decisions/0012-g96.md).
+- [Catalog thử có chín cột int bổ sung](../../crates/posql-compiler/src/catalog/paging_tests/mapping.rs) đã có ca GROUP BY ẩn cả tám khóa. B bổ sung DISTINCT phẳng và bọc. Cả ba dạng nhận tám khóa, từ chối chín. Với từng kế hoạch hợp lệ, test thêm riêng khóa thứ chín vào `PageSpec.order` trong khi giữ nguyên nhóm và phép chiếu để tách giới hạn sắp xếp.
+
+**Đã kiểm hai crate Rust trên `g96/b-compiler@bfc4999`**. Nền `plan/g9.6@1d0960a`, nhận core từ D tại `a509cda3`. [Giới hạn](../g9.6.md#giới-hạn-kế-hoạch-và-review) · [ADR 0012](../decisions/0012-g96.md) · [Sổ nhánh và review](../status.md#đồng-bộ-review-g96). Bàn giao từng bước cho D ghép và đo [BENCH-96](../g9.6/performance.md). Kết quả ở đây chỉ xác minh biên dịch và catalog. D quản lý bằng chứng TDS, PG, tải và review của bản ghép.
 
 | Việc và commit nguồn | Đầu ra và cách kiểm | Bên nhận |
 |---|---|---|
@@ -60,7 +66,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 2. **R40 viết tay cho Dapper và Tedious** dùng `SELECT DISTINCT t.PreviousOrderId FROM dbo.Orders AS t ORDER BY t.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY`. Truyền hai tham số int riêng kể cả khi bằng nhau. Tedious kiểm thêm lớp bọc EF trong W40 ngoài ma trận. Có thể đổi alias nguồn ở mỗi tầng. Thêm cột trong mà không chiếu ra hoặc đổi nhãn cột làm mất tính đồng nhất và bị từ chối.
 3. **SCOPE-96** dùng R30 có hai tầng EXISTS tương quan. Cả v5 và v6 giữ ba scope khi không trang. Thêm TOP hoặc OFFSET/FETCH ở gốc phải trả đúng `Unsupported SELECT feature`. [Dịch vụ](../../crates/posql-server/src/main.rs) chuyển lỗi biên dịch này thành 50001 trước khi gọi PG. R41 có đúng một tầng nên đủ điều kiện kiểm khóa để phân trang trên v6.
 
-**Chạy lại.** Tại `89aacd83`, fmt và Clippy đạt. Mỗi cấu hình mặc định và mọi tính năng đạt 15 test catalog cùng 128 test compiler. Phép đo riêng `measure_compile` G5/G8.1 được đánh dấu `ignored`. Giữ PERF-08 và 207 đường hoãn. Staging mở 0/11.
+**Chạy lại sau review.** Tại `bfc4999`, fmt và Clippy đạt. Cả cấu hình mặc định và cấu hình bật mọi tính năng đều đạt 15 test catalog cùng 129 test compiler, trong đó có 23 test phân trang. So với `82e2762d`, B chỉ thay đổi test và chú thích trong mã Rust. Phép đo riêng `measure_compile` G5/G8.1 được đánh dấu `ignored`. Giữ PERF-08 và 207 đường hoãn. Staging mở 0/11.
 
 ```bash
 cargo fmt -p posql-catalog -p posql-compiler --check
