@@ -78,14 +78,32 @@ fn all_ef_domains_follow_quoted_physical_names_and_alternate_ids() {
     }
 }
 
-#[test]
-fn eight_group_keys_are_legal_even_when_all_are_hidden() {
+fn nine_key_catalog() -> CatalogSnapshot {
     let mut extra = String::new();
     for i in 0..9 {
         write!(extra,r#"{{ id = 90{i}, name = "key{i}", column = "k{i}", pg = "int4", tds = "int", nullable = true }},"#).unwrap();
     }
     let text = V6.replacen("columns = [", &format!("columns = [{extra}"), 1);
-    let catalog = CatalogSnapshot::parse(&text).unwrap();
+    CatalogSnapshot::parse(&text).unwrap()
+}
+
+// Test the order ceiling independently of the GROUP BY and projection limits.
+// The ninth key exists in this catalog and does not duplicate an earlier key.
+fn check_order_ceiling(plan: &QueryPlan) {
+    let mut spec = page(plan).clone();
+    let params = &plan.catalog.as_ref().unwrap().params;
+    assert_eq!(spec.order.len(), 8);
+    assert!(spec.valid_shape(params));
+    spec.order.push(PageOrder {
+        field: (0, 908),
+        descending: false,
+    });
+    assert!(!spec.valid_shape(params));
+}
+
+#[test]
+fn eight_group_keys_are_legal_even_when_all_are_hidden() {
+    let catalog = nine_key_catalog();
     for n in [8, 9] {
         let keys = (0..n)
             .map(|i| format!("key{i}"))
@@ -97,9 +115,35 @@ fn eight_group_keys_are_legal_even_when_all_are_hidden() {
         let plan = compile_catalog(&catalog, &sql, &[]);
         assert_eq!(plan.is_ok(), n == 8);
         if let Ok(plan) = plan {
+            check_order_ceiling(&plan);
             let cat = plan.catalog.unwrap();
             assert_eq!(cat.dependencies.len(), 8);
             assert_eq!(cat.outputs, [OutputOrigin::CountStar]);
+        }
+    }
+}
+
+#[test]
+fn distinct_order_ceiling_is_the_same_before_and_after_wrapper_lowering() {
+    let catalog = nine_key_catalog();
+    for n in [8, 9] {
+        let keys = (0..n)
+            .map(|i| format!("key{i}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        let direct = format!("SELECT DISTINCT TOP 1 {keys} FROM dbo.Customers c ORDER BY {keys}");
+        let wrapped = format!(
+            "SELECT TOP 1 {keys} FROM (SELECT DISTINCT {keys} FROM dbo.Customers c) d ORDER BY {keys}"
+        );
+        for (sql, wrapper) in [(direct, false), (wrapped, true)] {
+            let result = compile_catalog(&catalog, &sql, &[]);
+            if n == 8 {
+                let plan = result.unwrap();
+                assert_eq!(page(&plan).domain, PageDomain::Distinct { wrapper });
+                check_order_ceiling(&plan);
+            } else {
+                assert_eq!(result.unwrap_err(), UNSUPPORTED);
+            }
         }
     }
 }
