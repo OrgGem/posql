@@ -403,3 +403,83 @@ fn distinct_wrapper_lowers_to_the_direct_statement_and_only_exports_identity_col
         reject(&bad);
     }
 }
+
+const R41: &str = "SELECT [o].[Id] AS [OrderId]
+FROM [dbo].[Orders] AS [o]
+WHERE EXISTS (
+    SELECT 1
+    FROM [dbo].[Shipments] AS [s]
+    WHERE [s].[OrderId] = [o].[Id] AND [s].[DeliveredDay] <= @n)
+ORDER BY [o].[Id]
+OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY";
+
+const EXISTS: &str = "o.CustomerId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE o.Id=s.OrderId) ORDER BY o.Id";
+
+#[test]
+fn exists_bounds_belong_only_to_the_outer_scope_and_share_parameters_by_name() {
+    use posql_core::{ScopeUse, ScopeValue, SubqueryOp};
+    let result = check(
+        R41,
+        &[("@p2", 2), ("@n", 5), ("@p", 3)],
+        &[1, 5, 3, 2],
+        r#"t1."delivered_day" <= $2::int4) ORDER BY t0."order_id" ASC LIMIT $4 OFFSET $3"#,
+    );
+    assert_eq!(page(&result).domain, PageDomain::Exists);
+    assert_eq!(
+        page(&result).bounds,
+        PageBounds::OffsetFetch { skip: 3, take: 4 }
+    );
+    let cat = result.catalog.unwrap();
+    assert!(cat.relation.is_none() && cat.join.is_none());
+    assert!(cat.dependencies.contains(&(1, 703)));
+    let graph = cat.scoped.unwrap();
+    assert_eq!(graph.tables, [40, 70]);
+    assert_eq!(graph.scopes[0].slots, [3, 4]);
+    assert_eq!(graph.scopes[1].slots, [1, 2]);
+    assert_eq!(graph.scopes[1].outputs[0].value, ScopeValue::One(1));
+
+    let shared = R41
+        .replace("@p2", "@n")
+        .replace("@p ", "@n ")
+        .replace("WHERE EXISTS", "WHERE NOT EXISTS");
+    let result = check(&shared, &[("@n", 1)], &[1, 1], " LIMIT $2 OFFSET $2");
+    let graph = result.catalog.unwrap().scoped.unwrap();
+    assert_eq!(graph.scopes[0].slots, [2]);
+    assert_eq!(graph.scopes[1].slots, [1, 2]);
+    assert!(matches!(
+        graph.scopes[1].usage,
+        ScopeUse::Child {
+            op: SubqueryOp::NotExists,
+            ..
+        }
+    ));
+
+    let top = "SELECT TOP (@n) o.Id AS OrderKey FROM dbo.Orders o WHERE o.Id>@m AND EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY OrderKey";
+    let result = check(top, &[("@n", 2), ("@m", 5)], &[2, 5, 1], " LIMIT $1");
+    let graph = result.catalog.unwrap().scoped.unwrap();
+    assert_eq!(graph.scopes[0].slots, [1, 2]);
+    assert_eq!(graph.scopes[1].slots, [3, 1]);
+}
+
+#[test]
+fn scoped_paging_rejects_inner_bounds_and_every_other_subquery_domain() {
+    let top = format!("SELECT TOP 2 {EXISTS}");
+    let hidden = check(&top, &[], &[2, 1], " LIMIT $1");
+    assert!(hidden.catalog.unwrap().dependencies.contains(&(0, 401)));
+    for bad in [
+        top.replace("ORDER BY o.Id", "ORDER BY o.CustomerId"),
+        top.replace("o.Id=s.OrderId","s.Id=o.Id"),
+        top.replace("SELECT 1", "SELECT TOP 1 1"),
+        top.replace("s.OrderId)", "s.OrderId ORDER BY s.Id)"),
+        top.replace("s.OrderId)", "s.OrderId ORDER BY s.Id OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY)"),
+        top.replace("s.OrderId)", "s.OrderId AND EXISTS (SELECT 1 FROM dbo.Orders x WHERE x.Id=s.OrderId))"),
+        top.replace("ORDER BY", "AND EXISTS (SELECT 1 FROM dbo.Payments p WHERE o.Id=p.OrderId) ORDER BY"),
+        "SELECT TOP 1 o.Id FROM dbo.Orders o WHERE o.Id IN (SELECT s.OrderId FROM dbo.Shipments s) ORDER BY o.Id".into(),
+        "SELECT TOP 1 o.Id,(SELECT COUNT(*) FROM dbo.Shipments s WHERE s.OrderId=o.Id) AS n FROM dbo.Orders o ORDER BY o.Id".into(),
+        "SELECT TOP 1 o.Id FROM dbo.Orders o WHERE (SELECT COUNT(*) FROM dbo.Shipments s WHERE s.OrderId=o.Id)>0 ORDER BY o.Id".into(),
+        "WITH t AS (SELECT o.Id FROM dbo.Orders o) SELECT TOP 1 x.Id FROM t x ORDER BY x.Id".into(),
+        "SELECT Id FROM dbo.Orders UNION SELECT Id FROM dbo.Payments ORDER BY Id OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY".into(),
+    ] {
+        reject(&bad);
+    }
+}

@@ -1,7 +1,7 @@
 //! Closed SQL vocabulary. Source aliases and result ordinals are generated,
 //! and physical names come exclusively from the verified catalog.
 use super::*;
-use posql_core::{CATALOG_MAPPING_VERSION, CatalogPlan, MAX_ROWS, OutputOrigin, Source};
+use posql_core::{CATALOG_MAPPING_VERSION, CatalogPlan, OutputOrigin, Source};
 use std::fmt::Write;
 
 struct Emitter<'a> {
@@ -39,7 +39,7 @@ impl BoundQuery {
             emitter.sql.push(' ');
         }
         emitter.select(root_id)?;
-        write!(emitter.sql, " LIMIT {}", MAX_ROWS + 1).unwrap();
+        paging::emit(&mut emitter.sql, &mut emitter.budget, self.page.as_ref())?;
         let Emitter { sql, budget, .. } = emitter;
         let mut dependencies = vec![];
         for scope in &self.graph.scopes {
@@ -64,7 +64,7 @@ impl BoundQuery {
                 columns,
                 params: vec![],
                 catalog: Some(Box::new(CatalogPlan {
-                    page: None,
+                    page: self.page,
                     scoped: Some(self.graph),
                     join: None,
                     relation: None,
