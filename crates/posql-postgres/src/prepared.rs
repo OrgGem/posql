@@ -2,8 +2,8 @@
 //! PostgreSQL session. No bind values, rows or permission decisions are cached.
 use super::codec::bind_type;
 use posql_core::{
-    BindValue, CatalogJoin, CatalogPlan, Column, Kind, OutputOrigin, QueryPlan, RelationPlan,
-    ScopedPlan, Source,
+    BindValue, CatalogJoin, CatalogPlan, Column, Kind, OutputOrigin, PageSpec, QueryPlan,
+    RelationPlan, ScopedPlan, Source,
 };
 use tokio_postgres::{GenericClient, Statement, types::Type};
 
@@ -54,6 +54,7 @@ struct TypedKey {
     join: Option<CatalogJoin>,
     relation: Option<RelationPlan>,
     scoped: Option<ScopedPlan>,
+    page: Option<PageSpec>,
     columns: Box<[Column]>,
     binds: Box<[Kind]>,
     outputs: Box<[OutputOrigin]>,
@@ -67,6 +68,7 @@ impl TypedKey {
             join: spec.join,
             relation: spec.relation.clone(),
             scoped: spec.scoped.clone(),
+            page: spec.page.clone(),
             columns: columns.into(),
             binds: spec.params.iter().map(BindValue::kind).collect(),
             outputs: spec.outputs.clone().into(),
@@ -79,6 +81,7 @@ impl TypedKey {
             && self.join == spec.join
             && self.relation == spec.relation
             && self.scoped == spec.scoped
+            && self.page == spec.page
             && self.outputs.as_ref() == spec.outputs
             && self.dependencies.as_ref() == spec.dependencies
             && self
@@ -384,6 +387,48 @@ mod tests {
             set.catalog.as_mut().unwrap().relation.as_mut().unwrap().set = Some(op);
             assert!(!key.matches(ids, &set, &[Type::INT4]));
         }
+    }
+
+    #[test]
+    fn page_key_separates_structural_variants_even_when_sql_is_identical() {
+        use posql_core::{PageBounds, PageDomain, PageOrder};
+        let catalog = posql_catalog::CatalogSnapshot::parse(include_str!(
+            "../../posql-catalog/src/lab-v6.toml"
+        ))
+        .unwrap();
+        let mut plan = posql_compiler::compile_catalog_typed(
+            &catalog,
+            "SELECT DISTINCT PreviousOrderId FROM dbo.Orders ORDER BY PreviousOrderId",
+            &[],
+        )
+        .unwrap();
+        let spec = plan.catalog.as_mut().unwrap();
+        spec.params = vec![BindValue::Int(Some(1)), BindValue::Int(Some(2))];
+        spec.page = Some(PageSpec {
+            domain: PageDomain::Distinct { wrapper: false },
+            order: vec![PageOrder {
+                field: (0, 403),
+                descending: false,
+            }],
+            bounds: PageBounds::OffsetFetch { skip: 1, take: 2 },
+        });
+        let key = Key::new(IDS, &plan).unwrap();
+        let hit = |p: &QueryPlan| key.matches(IDS, p, &[Type::INT4, Type::INT4]);
+        plan.catalog.as_mut().unwrap().params.reverse();
+        assert!(hit(&plan));
+        let miss = |mutate: fn(&mut PageSpec)| {
+            let mut changed = plan.clone();
+            mutate(changed.catalog.as_mut().unwrap().page.as_mut().unwrap());
+            assert!(!hit(&changed));
+        };
+        miss(|p| p.domain = PageDomain::Distinct { wrapper: true });
+        miss(|p| p.bounds = PageBounds::Top { take: 2 });
+        miss(|p| p.bounds = PageBounds::OffsetFetch { skip: 2, take: 2 });
+        miss(|p| p.order[0].descending = true);
+        miss(|p| p.order[0].field.0 = 1);
+        miss(|p| p.order[0].field.1 = 402);
+        plan.catalog.as_mut().unwrap().page = None;
+        assert!(!hit(&plan));
     }
 
     #[test]

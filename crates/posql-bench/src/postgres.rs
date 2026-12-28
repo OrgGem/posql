@@ -1,4 +1,4 @@
-//! Independent PostgreSQL reference in the disposable BENCH-94 lab.
+//! Independent PostgreSQL reference in the disposable benchmark lab.
 //! The expectation file carries values only. All SQL is compiled into this CLI.
 use futures_util::future::try_join_all;
 use postgres_native_tls::MakeTlsConnector;
@@ -34,7 +34,8 @@ macro_rules! sql {
 struct Case {
     sql: &'static str,
     unit: Option<i16>,
-    n: i32,
+    args: Vec<i32>,
+    labels: &'static [&'static str],
     expected: Vec<Vec<Value>>,
     bag: bool,
 }
@@ -44,7 +45,7 @@ impl Case {
         let op = match code {
             "R06v3" => "R06",
             "R12v3" | "R12v4" | "R12v5" => "R12",
-            "R16v4" | "R16v5" => "R16",
+            "R16v4" | "R16v5" | "R16v6" => "R16",
             "R17v4" | "R17v5" => "R17",
             _ => code,
         };
@@ -71,6 +72,15 @@ impl Case {
             "R32" => sql!("32"),
             "R33" => sql!("33"),
             "R34" => sql!("34"),
+            "R35" => sql!("35"),
+            "R36" => sql!("36"),
+            "R37" => sql!("37"),
+            "R38" => sql!("38"),
+            "R39" => sql!("39"),
+            "R40" => sql!("40"),
+            "R41" => sql!("41"),
+            "R42" => sql!("42"),
+            "O42" => include_str!("../../../tests/performance/fixtures/o42.sql"),
             "T1" => include_str!("../../../tests/performance/fixtures/t1.sql"),
             "T2" => include_str!("../../../tests/performance/fixtures/t2.sql"),
             _ => return Err("unknown PG reference case".into()),
@@ -79,12 +89,33 @@ impl Case {
         if item["id"].as_str() != Some(op) {
             return Err("PG reference case mismatch".into());
         }
-        let (unit, n) = if op == "R12" {
+        let labels: &[&str] = match op {
+            "R35" | "R42" | "O42" => &["OrderId", "LineNo", "Quantity"],
+            "R36" => &["CustomerId", "OrderId"],
+            "R37" => &["OrderId", "PriorId"],
+            "R38" => &["OrderId", "LineNo", "PaymentId"],
+            "R39" => &["CustomerId", "Orders"],
+            "R40" => &["PreviousOrderId"],
+            "R41" => &["OrderId"],
+            _ => &[],
+        };
+        let (unit, args) = if op == "R12" {
             let (unit, n): (i16, i32) = serde_json::from_value(item["args"].take())?;
-            (Some(unit), n)
+            (Some(unit), vec![n])
         } else {
-            let [n] = serde_json::from_value(item["args"].take())?;
-            (None, n)
+            let args: Vec<i32> = serde_json::from_value(item["args"].take())?;
+            let arity = match op {
+                "R36" | "R39" | "R41" | "R42" => 3,
+                "R35" | "R37" | "R38" | "R40" | "O42" => 2,
+                _ => 1,
+            };
+            if args.len() != arity
+                || (!labels.is_empty()
+                    && (args.iter().any(|v| *v < 0) || !(1..=1000).contains(&args[arity - 1])))
+            {
+                return Err("invalid PG reference arguments".into());
+            }
+            (None, args)
         };
         let mut expected: Vec<Vec<Value>> = serde_json::from_value(item["rows"].take())?;
         if expected.len() > 1000 {
@@ -97,7 +128,8 @@ impl Case {
         Ok(Self {
             sql,
             unit,
-            n,
+            args,
+            labels,
             expected,
             bag,
         })
@@ -105,13 +137,13 @@ impl Case {
 
     async fn read(&self, worker: &Worker) -> Result<u64> {
         let start = Instant::now();
-        let rows = if let Some(unit) = &self.unit {
-            worker
-                .client
-                .query(&worker.statement, &[unit, &self.n])
-                .await
-        } else {
-            worker.client.query(&worker.statement, &[&self.n]).await
+        let stmt = &worker.statement;
+        let rows = match (&self.unit, self.args.as_slice()) {
+            (Some(unit), [n]) => worker.client.query(stmt, &[unit, n]).await,
+            (None, [a]) => worker.client.query(stmt, &[a]).await,
+            (None, [a, b]) => worker.client.query(stmt, &[a, b]).await,
+            (None, [a, b, c]) => worker.client.query(stmt, &[a, b, c]).await,
+            _ => return Err("unexpected PG reference arity".into()),
         }
         .map_err(|_| "PG reference execution failed")?;
         // Read all DataRows first. As for the external clients, comparison is
@@ -245,10 +277,29 @@ impl Worker {
             )
             .await
             .map_err(|_| "PG reference setup failed")?;
-        let statement = client
-            .prepare(case.sql)
-            .await
-            .map_err(|_| "PG reference prepare failed")?;
+        // Without explicit types PostgreSQL infers int8 for LIMIT/OFFSET
+        // and the COUNT comparison. Keep the logical bind order and int4.
+        let statement = if case.labels.is_empty() {
+            client.prepare(case.sql).await
+        } else {
+            client
+                .prepare_typed(case.sql, &vec![Type::INT4; case.args.len()])
+                .await
+        }
+        .map_err(|_| "PG reference prepare failed")?;
+        if !case.labels.is_empty()
+            && (!statement
+                .columns()
+                .iter()
+                .map(|c| c.name())
+                .eq(case.labels.iter().copied())
+                || statement
+                    .columns()
+                    .iter()
+                    .any(|c| c.type_() != &Type::INT4 || c.type_modifier() != -1))
+        {
+            return Err("PG page reference metadata mismatch".into());
+        }
         let mut worker = Self {
             cold_us: 0,
             client,
@@ -297,8 +348,10 @@ pub async fn execute(
     measure: u64,
     expectation: &Path,
 ) -> Result<()> {
-    let control =
-        sessions == 10 && warm == 5 && measure == 30 && matches!(code, "R12v4" | "R16v4" | "R17v4");
+    let control = sessions == 10
+        && warm == 5
+        && measure == 30
+        && matches!(code, "R12v4" | "R16v4" | "R17v4" | "R16v5");
     if !matches!(sessions, 1 | 10)
         || !(1..=5).contains(&warm)
         || (!control && !(1..=15).contains(&measure))
