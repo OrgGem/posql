@@ -121,3 +121,159 @@ def measure(cid, client, folder, service=None):
         passed = [x["id"] for x in items if "rows" in x]
         print(mode, len(passed), "of 48", "missing", [x["id"] for x in items if "error" in x], flush=True)
     return results
+
+
+def expected_binds(case, mode):
+    key, args = case["id"], list(case["args"])
+    if mode == "linq":
+        return command_map()[key]["binds"]
+    code = key[:3]
+    if code == "R43":
+        args = args[0]
+        names = [f"ids{i + 1}" for i in range(len(args))]
+    else:
+        names = {
+            "R44": ["prefix"], "R45": ["region"], "R46": ["cid"], "R47": ["cid"],
+            "R48": ["pivot", "n"], "R49": ["minimum", "skip", "take"], "R50": ["n"],
+            "R51": ["prefix", "skip", "take"], "R52": ["orderId", "price"],
+            "R53": ["cid"], "R54": ["cid"]
+        }[code]
+    if code == "R48":
+        args.reverse()
+    result = []
+    for name, value in zip(names, args, strict=True):
+        spec = dict(name="@"+name, type="Int", size=0, precision=0, scale=0, value=value)
+        if name == "prefix":
+            escaped = "".join(("\\" if c in "%_[\\" else "") + c for c in value)
+            spec.update(type="NVarChar", size=50, value=escaped+"%")
+        if name == "price":
+            spec.update(type="Decimal", precision=12, scale=2)
+        result.append(spec)
+    return result
+
+
+def previous_ok(key, mode):
+    return (key[:3] not in STAGE or key in ("R43.02", "R43.03")
+            or mode != "linq" and (key == "R43.04" or key[:3] == "R50"))
+
+
+def verify_reads(data, stage):
+    cases = inventory()
+    require(set(data) == set(MODES), "missing client")
+    for mode, reads in data.items():
+        counts = []
+        for item, (key, case) in zip(reads, cases.items(), strict=True):
+            require(item["id"] == key, f"wrong ID {key}")
+            require(item["command"]["binds"] == expected_binds(case, mode), f"{mode} bind drift {key}")
+            if mode == "linq":
+                require(item["command"] == command_map()[key], f"wrong LINQ {key}")
+            need = previous_ok(key, mode) or STAGE[key[:3]] <= stage
+            if "error" in item:
+                require(not need and item["error"] == 50001 and set(item) == {"id", "command", "error"},
+                        f"{mode} unexpected rejection {key}")
+            else:
+                require(stage > 0 or need, f"baseline changed {key}")
+                require(json.dumps(item["rows"]) == json.dumps(case["rows"])
+                        and item["verifiedRows"] == len(case["rows"])
+                        and item["metadata"] == schema(key[:3]), f"{mode} wrong result {key}")
+                counts.append(item["verifiedRows"])
+        if stage >= 4:
+            require((len(counts), sum(counts), counts.count(0)) == (48, 111, 9), "incomplete results")
+
+
+def verify_flows(observed, matrix):
+    specs = json.loads((SPEC / "flows.json").read_text())["flows"]
+    cases = inventory()
+    require(set(observed) == set(MODES), "client missing from workflows")
+    for mode, runs in observed.items():
+        require(list(runs) == [f["id"] for f in specs], "missing or reordered workflow")
+        for flow in specs:
+            steps = runs[flow["id"]]
+            require([r["id"] for r in steps] == flow["steps"], "missing or reordered workflow step")
+            previous = {}
+            for step in steps:
+                key = step["id"]
+                expected = next(x for x in matrix[mode] if x["id"] == key)
+                require("rows" in expected and json.dumps(step, sort_keys=True) == json.dumps(expected, sort_keys=True),
+                        f"workflow result changed {mode} {key}")
+                for link in flow["links"]:
+                    if link["call"] == key:
+                        value = previous[link["read"]]["rows"][link["row"]][link["column"]]
+                        require(json.dumps(value) == json.dumps(cases[key]["args"][link["arg"]]),
+                                f"bad link {mode} {key}")
+                previous[key] = step
+
+
+def run(args):
+    require(not args.out.exists(), "use a fresh report path")
+    catalog = g96.CATALOG if args.format6 else CATALOG
+    stage = 0 if args.format6 else args.stage
+    image = docker("image", "inspect", "--format", "{{.Id}}", args.image) if args.image else None
+    binary = args.binary or g91.GATEWAY
+    files = dict(catalog=catalog, client=CLIENT, tedious=TEDIOUS, harness=__file__,
+                 cases=SPEC/"cases.json", flows=SPEC/"flows.json", commands=SPEC/"commands.jsonl",
+                 dotnet_lock=g91.FILES["dotnet_lock"], node_lock=g91.FILES["node_lock"])
+    if not image:
+        files["gateway"] = binary
+    legacy = {mode: [] for mode in MODES}
+    report = dict(started=g93.utc(), revision=sp.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+                  dirty=bool(sp.check_output(["git","status","--porcelain"])), image=image,
+                  format=6 if args.format6 else 7, stage=stage, sha256=hashes(files), legacy=legacy, flows={})
+    for small in ([False] if args.focus else [True, False]):
+        with tempfile.TemporaryDirectory() as tmp, postgres(publish_tds=bool(image)) as (cid, pg):
+            folder = Path(tmp)
+            pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
+            report["postgres"] = admin(cid, "SHOW server_version")
+            g96.fx.install(cid, small=small)
+            pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(catalog))
+            ctx = (image_gateway(image, cid, folder, tds, pg, login, cert, catalog)
+                   if image else g4.gateway(cert, pg, tds, login, binary=binary))
+            with ctx as gw:
+                service = None if image else gw
+                if service:
+                    service.get("/ready")
+                client = (gw[1] if image else gw.client) | {"TZ": "UTC"}
+                if not args.focus:
+                    path = folder / "previous.json"
+                    cte = g96.previous(cid, client, small, path, legacy)
+                    if not small:
+                        report["cte"] = cte
+                        pages = g96.paged(cid, client, g96.recheck.inventory(), path, False)
+                        for mode, rows in pages.items():
+                            legacy[mode].extend(rows)
+                            counts = [x["verifiedRows"] for x in legacy[mode]]
+                            require((len(counts), sum(counts), counts.count(0)) == (172, 340, 43),
+                                    "incomplete R01–R42")
+                        require(sum(map(len, cte.values())) == 16, "CTE missing")
+                if not small:
+                    report["matrix"] = data = measure(cid, client, folder, service)
+                    verify_reads(data, stage)
+                    if stage >= 5:
+                        specs = json.loads((SPEC/"flows.json").read_text())["flows"]
+                        for mode in MODES:
+                            report["flows"][mode] = {
+                                flow["id"]: run_client(cid, client, mode, folder, flow=flow, service=service)
+                                for flow in specs
+                            }
+                        verify_flows(report["flows"], data)
+                g4.connections(cid, 0, seconds=5)
+                if service:
+                    service.get("/ready")
+    require(report["sha256"] == hashes(files), "fixture drift")
+    report.update(finished=g93.utc(), sessions_after=0)
+    save(args.out, report)
+    print("PASS G9.7", "format", report["format"], "stage", stage, "legacy", sum(map(len, legacy.values())),
+          "new", sum("rows" in item for reads in data.values() for item in reads),
+          "workflows", sum(map(len, report["flows"].values())))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--stage", type=int, choices=range(7), default=6)
+    parser.add_argument("--format6", action="store_true")
+    parser.add_argument("--focus", action="store_true", help="run only R43–R54 and enabled workflows")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--binary", type=Path)
+    source.add_argument("--image")
+    run(parser.parse_args())
