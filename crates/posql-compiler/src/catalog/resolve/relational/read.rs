@@ -3,6 +3,7 @@
 mod emit;
 mod expressions;
 mod prefix;
+mod singleton;
 
 use super::{Bindings, ExprScope, Sources, Visible, identifier, order_terms, paging, projection};
 use crate::catalog::{Budget, profile::Profile};
@@ -33,13 +34,21 @@ pub(in crate::catalog) fn applies(catalog: &CatalogSnapshot, query: &Query) -> b
         None
     };
     let scope = sources.as_ref().map(Sources::scope);
-    select.selection.as_ref().is_some_and(|e|extended(e,scope.as_ref()))
-            || select.projection.iter().any(|item| {
-                projection(item).is_ok_and(|(e, _)| {
-                    matches!(e, Expr::Case { conditions, .. }
-                    if conditions.len() > 1 || conditions.iter().any(|c| extended(&c.condition,None)))
-                })
+    select.from.is_empty()
+        || (select.top.is_some() && query.order_by.is_none())
+        || select
+            .selection
+            .as_ref()
+            .is_some_and(|e| extended(e, scope.as_ref()))
+        || select.projection.iter().any(|item| {
+            projection(item).is_ok_and(|(expr, _)| match expr {
+                Expr::Case { conditions, .. } => {
+                    conditions.len() > 1
+                        || conditions.iter().any(|arm| extended(&arm.condition, None))
+                }
+                _ => false,
             })
+        })
 }
 
 // Only traverse boolean operators supported by the grammar. Very deep
@@ -104,6 +113,10 @@ pub(in crate::catalog) fn compile(
     let SetExpr::Select(select) = crate::query_body(query)? else {
         return Err(UNSUPPORTED);
     };
+    if select.from.is_empty() {
+        let read = singleton::exists(catalog, query, params)?;
+        return timer.emit(|| read.emit(catalog));
+    }
     if select.distinct.is_some()
         || select.having.is_some()
         || !crate::validate_select(select)?.is_empty()
@@ -210,23 +223,29 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
         let params = self.binds.finish()?;
         let page = if let Some(bounds) = bounds {
             let order = std::mem::take(&mut self.proof.order);
-            if !self.proof.outputs.iter().all(|&id| {
-                matches!(
-                    self.proof.nodes[id],
-                    ReadNode {
-                        op: ReadOp::Field(_),
-                        kind: Kind::Int,
-                        ..
-                    }
-                )
-            }) {
-                return Err(UNSUPPORTED);
-            }
-            super::page::cover_keys(&tables, &relation.joins, &order)?;
+            let domain = if order.is_empty() {
+                singleton::verify(&self.proof, select, &params, &tables)?;
+                PageDomain::UniqueLookup
+            } else {
+                if !self.proof.outputs.iter().all(|&id| {
+                    matches!(
+                        self.proof.nodes[id],
+                        ReadNode {
+                            op: ReadOp::Field(_),
+                            kind: Kind::Int,
+                            ..
+                        }
+                    )
+                }) {
+                    return Err(UNSUPPORTED);
+                }
+                super::page::cover_keys(&tables, &relation.joins, &order)?;
+                PageDomain::Join
+            };
             let page = PageSpec {
                 order,
                 bounds,
-                domain: PageDomain::Join,
+                domain,
             };
             if !page.valid_shape(&params) {
                 return Err(UNSUPPORTED);
