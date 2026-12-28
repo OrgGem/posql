@@ -32,6 +32,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Bàn giao G9.7
 
+**Đối chiếu ở S6.** Đã nhận kiểu lõi và compiler B `ffeaa4d` tại `0181637`. Bản tích hợp `226528c` đạt kiểm PG-97 qua PostgreSQL 17.12 và TLS. D xác nhận 30 lần rỗi không giữ khóa và dọn hết phiên, gồm hủy và timeout khi chờ khóa. Kết quả CASE đi qua Tedious giữ metadata khi bind 7, NULL và 0. [Tình trạng review và bản ghép](../status.md#đồng-bộ-review-g97).
+
 **Đã kiểm chức năng tại `g97/c-postgres@509e170` ngày 28-12-2026.** Nền `plan/g9.7@5c7e8be`, core D `b66ad4a`, catalog B `db55bc7`. Đã nhận các thay đổi compiler S0–S4 của B qua `c041c55`, `7da668a`, `a524a02`, `1a5e3a3` và `58f04c8`. [Giới hạn](../g9.7.md#giới-hạn-kế-hoạch-và-review) · [ADR 0013](../decisions/0013-g97.md) · [CHG-014](../coordination.md#chg-014) · [Sổ nhánh](../status.md#đồng-bộ-review-g97).
 
 | Việc và commit C | Hành vi đã kiểm |
