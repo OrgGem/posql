@@ -2,36 +2,49 @@
 //! and typed output provenance are both derived from the same bounded arena.
 mod emit;
 mod expressions;
+mod prefix;
 
-use super::{Bindings, ExprScope, Sources, Visible, identifier, order_terms, projection};
+use super::{Bindings, ExprScope, Sources, Visible, identifier, order_terms, paging, projection};
 use crate::catalog::{Budget, profile::Profile};
 use crate::{Result, UNSUPPORTED};
 use posql_catalog::{CatalogSnapshot, Table};
 use posql_core::{
-    BindValue, Column, JoinKind, Kind, PageOrder, QueryPlan, ReadField, ReadId, ReadNode, ReadOp,
-    ReadProof, RelationPlan,
+    BindValue, Column, JoinKind, Kind, PageDomain, PageOrder, PageSpec, QueryPlan, ReadField,
+    ReadId, ReadNode, ReadOp, ReadProof, RelationPlan,
 };
 use sqlparser::ast::{BinaryOperator, Expr, InTarget, OrderBy, Query, Select, SetExpr, Value};
 
 /// Dispatch is structural. Existing query families retain their checked
 /// grammars, including the established single-arm typed CASE and NOT IN.
-pub(in crate::catalog) fn applies(query: &Query) -> bool {
+pub(in crate::catalog) fn applies(catalog: &CatalogSnapshot, query: &Query) -> bool {
     let SetExpr::Select(select) = query.body.as_ref() else {
         return false;
     };
-    query.with.is_none()
-        && (select.selection.as_ref().is_some_and(extended)
+    if query.with.is_some() {
+        return false;
+    }
+    // Only inspect mapped types on joins whose older page grammar accepted
+    // int predicates exclusively. No bind value can influence dispatch.
+    let paged_join = (select.top.is_some() || query.fetch.is_some())
+        && select.from.iter().any(|t| !t.joins.is_empty());
+    let sources = if paged_join && select.selection.is_some() {
+        Sources::parse(catalog, &select.from, 0).ok()
+    } else {
+        None
+    };
+    let scope = sources.as_ref().map(Sources::scope);
+    select.selection.as_ref().is_some_and(|e|extended(e,scope.as_ref()))
             || select.projection.iter().any(|item| {
                 projection(item).is_ok_and(|(e, _)| {
                     matches!(e, Expr::Case { conditions, .. }
-                    if conditions.len() > 1 || conditions.iter().any(|c| extended(&c.condition)))
+                    if conditions.len() > 1 || conditions.iter().any(|c| extended(&c.condition,None)))
                 })
-            }))
+            })
 }
 
 // Only traverse boolean operators supported by the grammar. Very deep
 // expressions must still be rejected by the shared expression budget.
-fn extended(expr: &Expr) -> bool {
+fn extended(expr: &Expr, paged_join: Option<&Visible<'_, '_, '_>>) -> bool {
     let mut pending = vec![expr];
     while let Some(e) = pending.pop() {
         match e {
@@ -48,6 +61,18 @@ fn extended(expr: &Expr) -> bool {
                 op: BinaryOperator::Eq,
                 right,
             } if integer_constant(left) && integer_constant(right) => return true,
+            Expr::Like { .. } => return true,
+            Expr::BinaryOp { left, right, .. }
+                if paged_join.is_some_and(|scope| {
+                    [left, right].iter().any(|arg| {
+                        scope
+                            .field(arg)
+                            .is_ok_and(|f| matches!(f.column.kind, Kind::Decimal { .. }))
+                    })
+                }) =>
+            {
+                return true;
+            }
             Expr::In {
                 target: InTarget::List(items),
                 negated: false,
@@ -79,10 +104,7 @@ pub(in crate::catalog) fn compile(
     let SetExpr::Select(select) = crate::query_body(query)? else {
         return Err(UNSUPPORTED);
     };
-    if select.top.is_some()
-        || query.fetch.is_some()
-        || query.limit_clause.is_some()
-        || select.distinct.is_some()
+    if select.distinct.is_some()
         || select.having.is_some()
         || !crate::validate_select(select)?.is_empty()
     {
@@ -106,6 +128,7 @@ struct Read<'a> {
     proof: ReadProof,
     columns: Vec<Column>,
     params: Vec<BindValue>,
+    page: Option<PageSpec>,
 }
 
 impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
@@ -132,6 +155,7 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
         select: &Select,
         query: &Query,
     ) -> Result<Read<'a>> {
+        let top = paging::begin(catalog, query, select, &mut self.binds)?;
         for item in &select.projection {
             let (expr, alias) = projection(item)?;
             let (output, name) = if matches!(expr, Expr::Case { .. }) {
@@ -168,7 +192,7 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
             joins.push(edge);
         }
         if let Some(expr) = &select.selection {
-            self.proof.filter = Some(self.condition(expr, 1)?);
+            self.proof.filter = Some(self.condition(expr, 1, true)?);
         }
         self.order(query.order_by.as_ref())?;
         let tables: Vec<_> = sources.list.iter().map(|r| r.table).collect();
@@ -182,12 +206,42 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
         if !relation.valid_shape() {
             return Err(UNSUPPORTED);
         }
+        let bounds = paging::bounds(query, top, &mut self.binds)?;
+        let params = self.binds.finish()?;
+        let page = if let Some(bounds) = bounds {
+            let order = std::mem::take(&mut self.proof.order);
+            if !self.proof.outputs.iter().all(|&id| {
+                matches!(
+                    self.proof.nodes[id],
+                    ReadNode {
+                        op: ReadOp::Field(_),
+                        kind: Kind::Int,
+                        ..
+                    }
+                )
+            }) {
+                return Err(UNSUPPORTED);
+            }
+            super::page::cover_keys(&tables, &relation.joins, &order)?;
+            let page = PageSpec {
+                order,
+                bounds,
+                domain: PageDomain::Join,
+            };
+            if !page.valid_shape(&params) {
+                return Err(UNSUPPORTED);
+            }
+            Some(page)
+        } else {
+            None
+        };
         Ok(Read {
             tables,
+            page,
             relation,
             proof: self.proof,
             columns: self.columns,
-            params: self.binds.finish()?,
+            params,
         })
     }
 

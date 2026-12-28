@@ -68,7 +68,8 @@ impl Read<'_> {
             out.sql.push_str(" WHERE ");
             self.expression(root, &mut out, 1)?;
         }
-        for (i, key) in self.proof.order.iter().enumerate() {
+        let order = self.page.as_ref().map_or(&self.proof.order, |p| &p.order);
+        for (i, key) in order.iter().enumerate() {
             out.budget.charge(1)?;
             out.sql.push_str(if i == 0 { " ORDER BY " } else { ", " });
             let field = self.field(key.field)?;
@@ -83,7 +84,7 @@ impl Read<'_> {
                 });
             }
         }
-        let (mut plan, budget) = out.finish(catalog, self.relation, self.params, None)?;
+        let (mut plan, budget) = out.finish(catalog, self.relation, self.params, self.page)?;
         plan.catalog.as_mut().ok_or(UNSUPPORTED)?.read = Some(self.proof);
         Ok((plan, budget))
     }
@@ -144,6 +145,13 @@ impl Read<'_> {
                     self.expression(*item, out, next)?;
                 }
                 out.sql.push_str("))");
+            }
+            ReadOp::Prefix(key, slot) => {
+                out.budget.charge(next)?;
+                out.budget.charge(next)?;
+                out.sql.push_str("pg_catalog.starts_with(");
+                self.field(*key)?.emit(&mut out.sql, &mut out.inputs);
+                write!(out.sql, r#" COLLATE pg_catalog."C", ${slot}::text)"#).unwrap();
             }
             ReadOp::Case { arms, otherwise } => {
                 out.sql.push_str("CASE");
