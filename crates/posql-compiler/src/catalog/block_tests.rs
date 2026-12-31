@@ -333,3 +333,93 @@ fn derived_siblings_may_reuse_names_but_export_only_their_own_columns() {
         reject(&sql);
     }
 }
+
+const FIRST: &str = "SELECT c.Id,(SELECT TOP(1) o.Id FROM dbo.Orders o WHERE c.Id=o.CustomerId ORDER BY o.Id) AS FirstOrderId FROM dbo.Customers c WHERE c.Id<=@n ORDER BY c.Id";
+const SCALARS: &str = "SELECT a.Id, (SELECT COUNT(*) FROM dbo.Shipments b WHERE b.OrderId = a.Id) AS N, (SELECT TOP(1) b.DeliveredDay FROM dbo.Shipments b WHERE a.Id = b.OrderId ORDER BY b.Id DESC) AS LatestDay FROM dbo.Orders a ORDER BY a.Id";
+const LINE_QTY: &str = "SELECT a.Id, (SELECT TOP(1) d.Quantity FROM dbo.OrderLines d WHERE d.OrderId = a.Id ORDER BY d.LineNo) AS FirstQty FROM dbo.Orders a ORDER BY a.Id";
+
+#[test]
+fn scalar_first_always_nullable_and_integer_one_bound_in_projection_order() {
+    for n in [0, 1, 4, 6] {
+        let plan = check(FIRST, &[("@n", n)], &[1, n]);
+        assert!(plan.columns[1].nullable);
+        assert_eq!(plan.columns[1].name, "FirstOrderId");
+        assert!(!blocks(&plan).blocks[1].outputs[0].column.nullable);
+        assert_eq!(
+            blocks(&plan).blocks[1].bounds,
+            Some(PageBounds::Top { take: 1 })
+        );
+        assert!(
+            plan.sql
+                .contains(r#"ORDER BY t1."order_id" ASC LIMIT $1) AS "v1""#)
+        );
+    }
+    let plan = check(LINE_QTY, &[], &[1]);
+    assert_eq!(
+        plan.catalog.unwrap().dependencies,
+        [(0, 401), (1, 501), (1, 502), (1, 504)]
+    );
+    for bad in [
+        LINE_QTY.replace("TOP(1)", "TOP(2)"),
+        LINE_QTY.replace("TOP(1)", "TOP(1) WITH TIES"),
+        LINE_QTY.replace("TOP(1)", "TOP(1) PERCENT"),
+        LINE_QTY.replace("d.LineNo", "d.Quantity"),
+        LINE_QTY.replace("d.LineNo", "d.OrderId"),
+        LINE_QTY.replace(" ORDER BY d.LineNo", ""),
+        LINE_QTY.replace("d.OrderId = a.Id", "d.ProductId = a.Id"),
+        LINE_QTY.replace("d.OrderId = a.Id", "d.OrderId = a.Id OR d.Quantity>1"),
+        LINE_QTY.replace("d.OrderId = a.Id", "d.OrderId = a.Id AND a.Id=d.OrderId"),
+        LINE_QTY.replace("d.OrderId = a.Id", "d.OrderId = a.Id AND a.Id>0"),
+        LINE_QTY.replace("d.OrderId = a.Id", "d.OrderId = 101"),
+        LINE_QTY.replace("a.Id ORDER BY d.LineNo", "d.LineNo ORDER BY d.LineNo"),
+        SCALARS.replace("COUNT(*)", "MAX(b.Id)"),
+        SCALARS.replace("COUNT(*)", "COUNT(b.Id)"),
+        SCALARS.replace("a.Id) AS N", "a.Id ORDER BY b.Id) AS N"),
+    ] {
+        reject(&bad);
+    }
+    assert!(
+        compile_catalog(
+            &LAB,
+            &FIRST.replace("TOP(1)", "TOP(@n)"),
+            &[("@n".into(), Some(1))]
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn count_and_first_are_independent_and_nullable_sort_keys_use_tsql_ordering() {
+    let plan = check(SCALARS, &[], &[1]);
+    let graph = blocks(&plan);
+    assert_eq!(graph.tables, [40, 70, 70]);
+    assert_eq!(graph.blocks[1].bounds, None);
+    assert!(matches!(graph.blocks[1].role, BlockRole::Count(_)));
+    assert!(matches!(graph.blocks[2].role, BlockRole::First(_)));
+    assert!(plan.columns[1].nullable && plan.columns[2].nullable);
+    assert!(plan.sql.contains("count(*)::integer"));
+    assert_eq!(plan.sql.matches(" LIMIT ").count(), 2);
+    assert_eq!(
+        plan.catalog.unwrap().dependencies,
+        [(0, 401), (1, 702), (2, 701), (2, 702), (2, 703)]
+    );
+    for (direction, expected) in [("ASC", "ASC NULLS FIRST"), ("DESC", "DESC NULLS LAST")] {
+        let sql = SCALARS.replace("b.Id DESC", &format!("b.DeliveredDay {direction}, b.Id"));
+        let plan = check(&sql, &[], &[1]);
+        assert!(plan.sql.contains(&format!(
+            r#"ORDER BY t2."delivered_day" {expected}, t2."shipment_id" ASC LIMIT $1"#
+        )));
+    }
+    let filters = SCALARS
+        .replace(
+            "b.OrderId = a.Id",
+            "(b.DeliveredDay>=@threshold AND b.OrderId=a.Id)",
+        )
+        .replace(
+            "a.Id = b.OrderId",
+            "a.Id=b.OrderId AND b.DeliveredDay>=@THRESHOLD AND b.Id>100",
+        );
+    let plan = check(&filters, &[("@threshold", 2)], &[2, 1, 100]);
+    assert!(plan.sql.contains(" LIMIT $2)"));
+    assert_eq!(plan.sql.matches("$1::integer").count(), 2);
+}
