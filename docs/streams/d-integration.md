@@ -27,7 +27,7 @@
 | D95.1–D95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Core, ứng dụng và bản ghép](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | D96.1–D96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | D97.1–D97.5 | [Ghép tại `226528c`](#bàn-giao-g97) | [ADR 0013](../decisions/0013-g97.md) và [fixture](../g9.7/cases.json) | Hợp đồng core, ma trận ứng dụng và bốn quy trình | BASE-97, APP-97, FLOW-97, REG-97 |
-| D98.1–D98.5 | [Đề xuất](#kế-hoạch-g98) | [Kế hoạch](../g9.8.md) và [đáp án](../g9.8/cases.json) | Core, ba client, ứng viên và hồ sơ độc lập | BASE-98, APP-98, GRAPH-98, FLOW-98, REG-98 |
+| D98.1–D98.5 | [Đã kiểm S0–S5](#bàn-giao-g98) | [Kế hoạch](../g9.8.md) và [đáp án](../g9.8/cases.json) | Core, ba client, ứng viên và hồ sơ độc lập | BASE-98, APP-98, GRAPH-98, FLOW-98, REG-98 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -45,7 +45,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 | D98.2 | `9e025f3` và `dee35fc` dùng LINQ thật với DbContext riêng. Dapper 2.1.66 dùng multi-mapping có khóa đầu đoạn, Tedious giữ nguyên cột lặp. Kiểm từng ô trước khi gom, sau đó gom liên tiếp và đối chiếu từng đối tượng. A kiểm cả hàng EF chuyển qua TDS |
 | D98.3 | S1–S4 cả ba client lần lượt qua 16, 24, 28, 32 ca. [Sáu câu T98](../g9.8/tsql.json) dùng 12 SQLBatch, 6 RPC. Kiểm riêng hai chiều sắp xếp theo ngày nullable trên **mỗi** driver. Có thể tái lập bằng `python3 tests/clients/orm/g98.py --focus --stage 4 --binary "$gw" --out "$out"` sau khi build client |
 | D98.4 | 24 truy vấn tracking, mỗi ca tạo lại context. Kiểm cùng instance, liên kết ngược, Unchanged và số lượng entity. Mỗi quy trình F05–F06 dùng một kết nối. Mọi đối số sau bước đầu được lấy bằng JSON Pointer từ kết quả bước trước. `713afc5` và `3ea056b` kiểm sai nhãn, giá trị, liên kết, tổng hợp nhầm và sai SHA |
-| D98.5 | D kiểm [ma trận và quay lui](../../tests/clients/orm/verify_d98.py), giữ báo cáo S0–S5 riêng với S6. Trạng thái hồi quy, hai image, SHA và hồ sơ cuối ghi ở [bản ghép](../status.md#bàn-giao-g98). Chỉ ghi vào nhánh nguồn. Các nhánh `review/**` chỉ đọc |
+| D98.5 | Ứng viên sạch `ef71c74` nhận mã D `ce62fa1`. D kiểm [ma trận và quay lui](../../tests/clients/orm/verify_d98.py), giữ báo cáo S0–S5 riêng với S6. Trạng thái hồi quy, hai image, SHA và hồ sơ cuối ghi ở [bản ghép](../status.md#bàn-giao-g98). Chỉ ghi vào nhánh nguồn. Các nhánh `review/**` chỉ đọc |
 
 Khi đổi fixture, đối chiếu [đồ thị từ dữ liệu gốc](../g9.8/lab.py) trước. Khi lệch hàng, đối chiếu lệnh EF và báo cáo observer theo client, phiên và vị trí. Phân biệt hàng phẳng với đối tượng gốc, kiểm cả tập rỗng và khách không có con. Không cộng tracking, T98 hoặc quy trình vào 756 lượt đọc. Giữ staging mở 0/11 và tiếp tục hoãn PERF-08.
 
