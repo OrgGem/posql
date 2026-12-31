@@ -1,0 +1,10 @@
+{
+  "R55": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId FROM dbo.Orders s JOIN dbo.Customers b ON b.Id=s.CustomerId WHERE s.Id<=@n ORDER BY s.Id",
+  "R56": "SELECT b.Id,b.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Customers b LEFT JOIN dbo.Orders s ON s.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,s.Id DESC",
+  "R57": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT TOP (@p) b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+  "R58": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+  "R59": "SELECT b.Id,b.RegionId,p.Id,p.CustomerId,p.PreviousOrderId FROM dbo.Customers b LEFT JOIN (SELECT s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Orders s WHERE s.Id>=@floor) p ON p.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,p.Id DESC",
+  "R60": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId,z.Id,z.Active FROM dbo.Orders s INNER JOIN dbo.Customers b ON b.Id=s.CustomerId LEFT JOIN dbo.Regions z ON z.Id=b.RegionId WHERE s.Id<=@n ORDER BY s.Id",
+  "R61": "SELECT b.Id,(SELECT COUNT(*) FROM dbo.Orders s WHERE b.Id=s.CustomerId) AS OrderCount FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+  "R62": "SELECT b.Id,(SELECT TOP (1) s.Id FROM dbo.Orders s WHERE s.CustomerId=b.Id ORDER BY s.Id) AS FirstOrderId FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id"
+}
