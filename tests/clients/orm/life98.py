@@ -127,7 +127,17 @@ def running(cid, service, relay, path, docs, action):
     return result
 
 
+def source_files():
+    return dict(catalog=CATALOG, previous=PREVIOUS, client=CLIENT, script=Path(__file__),
+                connection=CLIENT.with_name("connection92.mjs"), node_lock=CLIENT.with_name("package-lock.json"),
+                relay=Path(overlap.__file__), reload=Path(reload.__file__), session=reload.JS, fixture=Path(fx.__file__))
+
+
 def verify(report):
+    digests = report["sha256"]
+    require(digests == hashes(source_files()) | dict(gateway=digests["gateway"]), "LIFE-98 changed source inputs")
+    require(set(report["stream"]) == {"resume", "cancel", "disconnect", "shutdown"}
+            and set(report["locks"]) == {"cancel", "disconnect", "timeout"}, "LIFE-98 wrong action set")
     require(report["format"] == 8 and report["sessions_after"] == 0
             and report["rejected_reloads"] == 3 and report["published_reloads"] == 2, "LIFE-98 reload")
     success = [["in", 1000, True], ["proc", None, False, 0]]
@@ -171,10 +181,7 @@ def verify(report):
 def run(args):
     require(not args.out.exists(), "choose a fresh output path")
     require(not sp.check_output(["git", "status", "--porcelain"], cwd=ROOT), "dirty candidate")
-    inputs = dict(gateway=args.binary.resolve(), catalog=CATALOG, previous=PREVIOUS,
-                  client=CLIENT, script=Path(__file__), connection=CLIENT.with_name("connection92.mjs"),
-                  node_lock=CLIENT.with_name("package-lock.json"), relay=Path(overlap.__file__),
-                  reload=Path(reload.__file__), session=reload.JS, fixture=Path(fx.__file__))
+    inputs = source_files() | dict(gateway=args.binary.resolve())
     report = dict(format=8, revision=sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT,
                                                     text=True).strip(), sha256=hashes(inputs))
     docs = reload.Documents.read(CATALOG)
