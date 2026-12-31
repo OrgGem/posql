@@ -6,20 +6,9 @@ if [[ $# -gt 0 && $1 != --lab ]]; then
     echo 'usage: preflight.sh [--lab [--binary G97_BINARY]]' >&2
     exit 2
 fi
-(cd "$here" && sha256sum --check inputs.sha256)
 dir=$(mktemp -d)
 trap 'rm -rf -- "$dir"' EXIT
-cp tests/clients/orm/efcore/{PoSQL.Orm.csproj,packages.lock.json} "$dir/"
-cp "$here/cases.json" "$dir/"
-cp "$here/linq.cs" "$dir/Program.cs"
-(
-    cd "$dir"
-    mkdir offline
-    dotnet restore --locked-mode --source "$dir/offline" -p:NuGetAudit=false
-    dotnet build -c Release --no-restore
-    dotnet bin/Release/net10.0/PoSQL.Orm.dll > actual.jsonl
-)
-cmp "$here/commands.jsonl" "$dir/actual.jsonl"
+python3 -B "$here/lab.py" --build-client "$dir"
 cargo build --offline --locked -p posql-compiler -p posql-bench -p posql-postgres --message-format=json > "$dir/build.jsonl"
 posql98_library() {
     jq -er -s --arg n "$1" '
@@ -44,5 +33,5 @@ if [[ $# -gt 0 ]]; then
         -L "dependency=$(dirname "$(posql98_library tokio)")" \
         --extern "tokio=$(posql98_library tokio)" \
         --extern "tokio_postgres=$(posql98_library tokio_postgres)"
-    POSQL_LAB_PIN_PG=1 python3 -B "$here/lab.py" --origins "$dir/origins" "$@"
+    POSQL_LAB_PIN_PG=1 python3 -B "$here/lab.py" --client-dir "$dir" --origins "$dir/origins" "$@"
 fi

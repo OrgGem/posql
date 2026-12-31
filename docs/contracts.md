@@ -10,7 +10,7 @@
 
 | Biên | Điều cần xác minh |
 |---|---|
-| A → B | Một SELECT, tên, kiểu và giá trị tham số gốc. R59 khai báo floor trước n. R62 có một tham số RPC và một hằng TOP |
+| A → B | Một SELECT, tên, kiểu và giá trị tham số gốc. R59 dùng `@floor → $1` rồi `@n → $2` theo vị trí trong SQL, kể cả khi RPC đổi thứ tự khai báo. R62 có một tham số RPC và một hằng TOP |
 | D → A/B/C | `BlockPlan` với tham chiếu nguồn theo khối, slot theo câu, ordinal theo đầu ra. Mọi origin mới phải đi kèm mô tả khối và ngược lại. Không trộn chứng cứ cũ với mới |
 | B → C | Một SQL tham số hóa, phụ thuộc kể cả cột ẩn, hướng FK, PK đủ xác định thứ tự, vị trí lọc, ranh giới từng trang và kiểu đầu ra sau bù NULL. Từ chối 50001 trước PG nếu không phân giải được |
 | C → A | Kiểm nguồn dưới khóa dù rỗng hay cache nóng. Schema và hàng theo vị trí, giữ nhãn lặp. Đếm con theo cha, trần áp dụng trên hàng cuối. Lỗi muộn 50002 phải hủy toàn kết quả và đóng phiên |

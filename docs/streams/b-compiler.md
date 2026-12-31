@@ -35,7 +35,7 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 `g98/b-compiler` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [B98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Chưa tách nhánh triển khai.
 
-Giữ riêng đường DISTINCT, CTE, scalar cũ, EXISTS và trang ở gốc. Thêm format 8 và kiểm FETCH ở đúng độ sâu. Giao C bảng nguồn theo occurrence, cột xuất và slot cục bộ, kèm truy vấn sai có chủ đích. Chứng minh thứ tự trước và sau khi mở rộng collection. Phân biệt nhãn lặp theo vị trí với tên mơ hồ khi phân giải.
+Giữ riêng đường DISTINCT, CTE, scalar cũ, EXISTS và trang ở gốc. Thêm format 8 và kiểm FETCH ở đúng độ sâu. Giao C bảng nguồn theo occurrence, cột xuất và các tham chiếu của từng khối vào **một bảng slot cho toàn câu**. R59 cấp `@floor → $1` ở khối con rồi `@n → $2` ở khối ngoài, kể cả khi đảo khai báo RPC. Kiểm phản ví dụ đặt lại số slot từ đầu khi đổi khối. Chứng minh thứ tự trước và sau khi mở rộng collection. Phân biệt nhãn lặp theo vị trí với tên mơ hồ khi phân giải.
 
 Giao A/D từng nhóm R55–R62 và [T98](../g9.8/tsql.json) kèm lệnh, kiểu, trật tự tham số, SQL PG, giới hạn và phản ví dụ. Kiểm mapping độc lập trước ghép cuối.
 

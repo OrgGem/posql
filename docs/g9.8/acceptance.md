@@ -11,8 +11,14 @@ Ngày 28-12-2026. Nền `72b5b58` cùng nội dung `crates/`, `tests/` và Cargo
 | [LINQ](linq.cs) | EF Core SQL Server 10.0.6, SqlClient 6.1.8. Đọc tại `ReaderExecutingAsync`, so từng byte 32 DbCommand, 8 dạng SQL và 40 tham số int. Đây là tham số trước khi đóng gói RPC |
 | [Compiler Rust](preflight.rs) | [4/32 lệnh EF dịch được](compiler-v7.jsonl), 12 lỗi `Ambiguous output label`, 16 lỗi `Unsupported SELECT feature`. Lớn nhất 80 token. Sáu câu T98 đều bị từ chối. Kiểm 8 bước và 7 liên kết F05–F06 trên fixture |
 | [Đối chứng PG](lab.py) | 32/32 ca, 91 kết quả gốc, 106 hàng phẳng, 7 lần rỗng. T98 có 6/6 đáp án với 28 hàng. Dùng role `posql_reader`, xếp hạng cha trước JOIN, đối chiếu đếm qua PK, đơn nhỏ nhất qua MIN. Đây là cách kiểm riêng cho fixture |
-| [Nguồn cột qua tokio-postgres](origins.rs) | PG 17.12 trên loopback, `posql_reader` chỉ đọc, ép dùng generic plan. Kiểm 4 mô tả statement và 9 lần chạy gồm kết quả rỗng. R58 và R59 giữ OID bảng thật và số cột. Hai scalar R61 và R62 không có cột vật lý trực tiếp. Giữ phép kiểm này độc lập với TLS của gateway |
+| [Nguồn cột qua tokio-postgres](origins.rs) | PG 17.12 trên loopback, `posql_reader` chỉ đọc, ép dùng generic plan. Kiểm 6 mô tả statement và 11 lần chạy gồm kết quả rỗng. R58 và R59 giữ OID bảng thật và số cột. Hai scalar R61 và R62 không có cột vật lý trực tiếp. Hai biến thể T98.02 giữ số đếm 2 và chọn đúng NULL rồi 5. Giữ phép kiểm này độc lập với TLS của gateway |
 | [EF thực chạy qua TLS](lab.py) | Trên một phiên với MARS và pooling tắt, R61.01–04 trả đúng kết quả, 28 ca còn lại trả 50001. Kiểm bộ đếm executor sau từng lệnh, tổng tăng 4. Đóng phiên còn 0 kết nối reader, gateway vẫn sẵn sàng |
+
+### Sửa sau review ngày 31-12-2026
+
+- A/D dùng cùng một bản DLL cho thu lệnh ngoại tuyến và chạy qua TLS trong một lần gọi preflight. Đối chiếu cả hai với 32 lệnh đã ghim.
+- D dựng quan hệ kỳ vọng trực tiếp từ fixture gốc trước khi so hàng phẳng. Bắt buộc phát hiện tách khách 1 thành hai đối tượng trong R56.02 và thay vùng vắng ở R60.02 thành đối tượng có hai trường NULL. Ghim cả 91 gốc, 106 hàng và bảy kết quả rỗng.
+- B dùng số slot toàn câu theo [hợp đồng](../contracts.md#v015--chg-015). C kiểm thứ tự của khóa nullable bằng [Rust trên PG](origins.rs). Các ca biên chia theo [tầng](#giới-hạn-theo-tầng).
 
 Chưa chạy T98 qua TDS, Dapper và Tedious trên tập mới, tracking, F05–F06 liên hoàn hoặc bất kỳ mã v8 nào. Kết quả compiler và PG riêng biệt không thay cho kiểm ứng dụng.
 
@@ -84,12 +90,24 @@ Mỗi client phải giữ 220 lượt cũ, 451 hàng và 52 kết quả rỗng. 
 | Nhóm | Phép kiểm bắt buộc |
 |---|---|
 | COMPOSE-98 · B/D | Khởi động riêng cùng binary với mapping đổi tên logic, vật lý, ID và dữ liệu. Biến đổi cả sáu câu T98, mỗi câu một ca dương và một phản ví dụ trong bảng trên qua Tedious. Ít nhất 12 lượt. Đổi vế FK, alias, chiều sắp xếp, thứ tự chiếu và giá trị thực. Đối chứng PG riêng. Không ghim kết quả cũ cho dữ liệu mới |
-| REJ-98 · A/B | Ngoài phản ví dụ T98, thử alias trùng trong derived, tên mơ hồ trong ORDER BY, sai scope, FETCH thiếu ONLY hoặc sai khối, TOP và OFFSET cùng khối, TOP scalar khác 1, thiếu ORDER, trang thiếu khóa, đổi chiều cha, thiếu FK, cận NULL, âm, FETCH 0. Kiểm sát biên và vượt từng hạn mức [ADR](../decisions/0014-g98.md#xác-minh-giới-hạn-và-quay-lui). Với lệnh hợp lệ trên dây bị compiler từ chối, 50001, số lần vào executor không đổi, câu hợp lệ kế tiếp qua cùng phiên. Lỗi khung TDS giữ hợp đồng đóng phiên hiện tại |
+| REJ-98 · A/B | Ngoài phản ví dụ T98, thử alias trùng trong derived, tên mơ hồ trong ORDER BY, sai scope, FETCH thiếu ONLY hoặc sai khối, TOP và OFFSET cùng khối, TOP scalar khác 1, thiếu ORDER, trang thiếu khóa, đổi chiều cha, thiếu FK, cận NULL, âm, FETCH 0. Kiểm theo [tầng áp dụng](#giới-hạn-theo-tầng). Với lệnh hợp lệ trên dây bị compiler từ chối, 50001, số lần vào executor không đổi, câu hợp lệ kế tiếp qua cùng phiên. Lỗi khung TDS giữ hợp đồng đóng phiên hiện tại |
 | PG-98 · C | Thử riêng bỏ chứng cứ, đổi origin, occurrence, role slot, hướng cạnh, bỏ khóa, bù NULL sai, tráo hai Id, thay nguồn ẩn. Kiểm cả trên trang rỗng. Thu quyền hoặc cấp quyền ghi, FK không validated, đổi PK, OID, attnum ẩn và typmod. Thiếu bằng chứng hoặc sai mapping không được trả dữ liệu. Sau khôi phục phải đọc đúng |
-| CACHE-98 · B/C | Trên một phiên thử nóng, đổi cận, đổi dữ liệu con qua kết nối dựng fixture, lặp đọc, đổi câu rồi trở lại. Kiểm số lần prepare, giá trị mới, schema không cũ. Chạy lại T98.02 ASC và DESC, COUNT con 1.001 vẫn là một ô 1.001. Thử biên int32 bằng test chuyển kiểu có nhãn. Giữ lỗi scalar nhiều hàng [SCALAR-95](../g9.5/acceptance.md) |
+| CACHE-98 · B/C | Trên một phiên thử nóng, đổi cận, đổi dữ liệu con qua kết nối dựng fixture, lặp đọc, đổi câu rồi trở lại. Kiểm số lần prepare, giá trị mới, schema không cũ. Chạy lại T98.02 ASC và DESC theo Id. Bổ sung cả hai chiều theo DeliveredDay với Id phân xử hòa theo bảng dưới. Kiểm COUNT con 1.001 vẫn là một ô 1.001. Thử biên int32 bằng test chuyển kiểu có nhãn. Giữ lỗi scalar nhiều hàng [SCALAR-95](../g9.5/acceptance.md) |
 | LIFE-98 · A/C | Một cha với 1.000 và 1.001 con. Trần dựa vào dòng TDS sau nối. Thử cả giới hạn 1 MiB bằng fixture chuỗi đủ rộng. Lỗi muộn 50002 phải bỏ toàn bộ kết quả, không DONE thành công, rollback và đóng phiên. Hủy khi chờ khóa con hoặc truyền giữa nhóm, timeout, reset TCP, shutdown. Chỉ một DONE_ATTN nếu đường ghi còn nguyên. Không còn khóa, phiên treo hoặc transaction rỗi |
 | SNAP-98 · A/B/C | Kiểm khởi động và reload hợp lệ cùng format, từ chối mapping sai và reload chéo format. Kiểm epoch cũ và mới. Quay lui v7 bằng binary gốc và catalog cũ. Lặp 660 + 16 và kết quả S0 riêng của ba client trên 32 biến thể. Không có DDL triển khai |
 | REG-98 · D | Cùng SHA sạch, fmt, clippy với cảnh báo là lỗi, Rust mặc định và đủ feature, kiểm PG gọi riêng, Python, hai profile tĩnh và [53 bước cũ](../g9.7/runbook.md). Giữ hồi quy R01–R54, CTE, FLOW-97, COMPOSE-97, REJ-97, kiểm lại COUNT. Hai image nguồn và ngoại tuyến × format 1–8, lần lượt 30, 84, 180, 324, 420+16, 516+16, 660+16, 756+16 |
+
+### Giới hạn theo tầng
+
+[ADR 0014](../decisions/0014-g98.md#xác-minh-giới-hạn-và-quay-lui) quy định cả giới hạn hình dạng và ngân sách dùng chung. Ghi tầng từ chối đầu tiên và nguyên nhân. Không yêu cầu một câu vượt rào ngoài để tới rào trong.
+
+| Tầng | Biên kiểm và kết quả cần đạt |
+|---|---|
+| A/B · SQL mới | 3/4 lần xuất hiện bảng ở gốc với INNER/LEFT, 3/4 khối, 1/2 tầng con, 1/2 cạnh nhân hàng. Kiểm cận trang, 8/9 khóa và 32/33 cột khi đủ ngân sách. Ca ngoài phạm vi trả 50001, không vào PG |
+| A/B · Parser và hồi quy | Giữ kiểm 6/7 nguồn trên đường quan hệ cũ. Kiểm 8.192/8.193 byte, 256/257 token, 32/33 tham số và slot kể cả hằng. Với giới hạn không thể cô lập qua TDS, thử trực tiếp tại đầu vào parser hoặc allocator Rust |
+| B/C · Kiểu Rust | Thử trực tiếp 128/129 nút, độ sâu 16/17, 256/257 phụ thuộc, số nguồn và slot bằng cách sửa riêng một trường. Ở giới hạn, kiểm điều kiện kích thước độc lập. Cấu trúc sai vẫn bị chặn trước prepare, không panic |
+| A/C · Thực thi | 1.000/1.001 dòng cuối, hai phía 1 MiB ROW và số đếm tràn. Kiểm lỗi muộn và dọn phiên theo LIFE-98 |
+| B/C/D · Thứ tự NULL | Từ T98.02 giữ TOP(1), thêm `ORDER BY b.DeliveredDay ASC, b.Id` và `ORDER BY b.DeliveredDay DESC, b.Id`. Với đơn 101, [hai lô hàng](../g9.5/cases.json) cho kết quả lần lượt NULL và 5. PG phải dùng ASC NULLS FIRST, DESC NULLS LAST. Kiểm hai lần ngoài 18 lượt SQL-98 và 756 lượt chính |
 
 ## Hồ sơ bàn giao
 

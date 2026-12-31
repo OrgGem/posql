@@ -95,7 +95,7 @@ Kiểm cả sáu cặp G9.7 và sáu cặp G9.8 theo [lịch đồng bộ](branc
 
 ## Đồng bộ review G9.7
 
-[Phạm vi](g9.7.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g96/integration@4d6ab34`](https://github.com/OrgGem/posql/commit/4d6ab34b71041737d5d5320b342c854b5b8d3ee8). Đã push [`plan/g9.7@5c7e8be`](https://github.com/OrgGem/posql/commit/5c7e8befebb7f5c84fac0aeda1c601156a644f39) trước khi tách bốn luồng. **Đã push cả năm nhánh trong cùng một giao dịch Git**. Lúc `2026-12-28T18:56:18Z`, năm SHA đầy đủ trên GitHub khớp máy làm việc. Nhánh ghép chứa cả bốn đầu nhánh. Lúc `2026-12-28T19:10:38Z` chưa có báo cáo nào cho năm nhánh vừa push. Chưa kết luận review cho năm SHA này.
+[Phạm vi](g9.7.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g96/integration@4d6ab34`](https://github.com/OrgGem/posql/commit/4d6ab34b71041737d5d5320b342c854b5b8d3ee8). Đã push [`plan/g9.7@5c7e8be`](https://github.com/OrgGem/posql/commit/5c7e8befebb7f5c84fac0aeda1c601156a644f39) trước khi tách bốn luồng. **Đã push cả năm nhánh trong cùng một giao dịch Git**. Lúc `2026-12-28T18:56:18Z`, năm SHA đầy đủ trên GitHub khớp máy làm việc. Nhánh ghép chứa cả bốn đầu nhánh. Đối chiếu `2026-12-31T01:03:45Z`, đủ năm báo cáo code đúng SHA, không có điểm chặn. D giữ REG-97 ở 51/53.
 
 | Luồng | Nguồn | Nhánh chỉ đọc | Mã và phụ thuộc |
 |---|---|---|---|
@@ -105,6 +105,8 @@ Kiểm cả sáu cặp G9.7 và sáu cặp G9.8 theo [lịch đồng bộ](branc
 | C | `g97/c-postgres` | `review/g97/c-postgres` | [`8d24525`](https://github.com/OrgGem/posql/commit/8d245257ffb9c89c0b6cdc77b281f6eeed32a3c9). Xác minh `58e49ca` nhận B `ffeaa4d` qua `0181637` |
 | D | `g97/d-integration` | `review/g97/d-integration` | [`3c62e6d`](https://github.com/OrgGem/posql/commit/3c62e6d95c25eee6c9de650ef293533c42b0d84d). Core `b66ad4a`, ba client và bộ kiểm tới `be3d3b0` |
 | Ghép | `g97/integration` | `review/g97/integration` | [`72b5b58`](https://github.com/OrgGem/posql/commit/72b5b5832fe7b7ee5be17846c7b627b80b24faa4). Ứng viên `226528c7160b77ceb41da6c3e57de531cf5cb4db`. Sau S6 chỉ ghép tài liệu, công cụ kiểm độc lập và bằng chứng |
+
+**Góp ý trên mã G9.7.** A tiếp tục tách observer bằng feature `catalog-lab`. B phân tuyến theo AST và kiểu catalog tĩnh, không phụ thuộc giá trị bind. C giữ kiểm trần trước khi truy cập hai mảng 128 phần tử, bổ sung ca hai nút cha dùng chung một nút con ngoài `Op::And(1, 1)` đã có. D đối chiếu bảng bước với tập ID và tách target Cargo giữa các worktree. Theo dõi lại tại S0–S6. Báo cáo chỉ đọc [A 94525d2](https://github.com/OrgGem/posql/blob/94525d23580e3ac75ca7dc3e54122b1e3d1c2d00/REVIEW.md) · [B e6a4523](https://github.com/OrgGem/posql/blob/e6a45238fe85ca29ab0c22bda5b3f73c81fb04b3/REVIEW.md) · [C 73a98d1](https://github.com/OrgGem/posql/blob/73a98d1c73a44d156c6942890c05ab7b9236f68f/REVIEW.md) · [D cc27836](https://github.com/OrgGem/posql/blob/cc27836a038b126b3f607b41a50fa939a6d560b1/REVIEW.md) · [Ghép 9799d91](https://github.com/OrgGem/posql/blob/9799d91b3c8901e3b1a9d49b2f42606e4a5e3c95/REVIEW.md).
 
 **Xử lý review kế hoạch.** [ADR 0013](decisions/0013-g97.md) phân biệt vị trí của ba dạng EXISTS và ghi phiên bản provider sinh 20 tham số. [Kiểm Rust ngoài bộ chính](g9.7/dispatch.rs) đối chiếu ba nhánh trên cùng snapshot. C tự kiểm hai miền trang và thử thay miền, thiếu khóa và sửa slot trong [test PostgreSQL](../crates/posql-postgres/src/catalog/read/tests.rs). Không ghi lên nhánh review. [Chi tiết phản hồi](g9.7/results.md#review-và-giới-hạn).
 

@@ -1,9 +1,22 @@
 //! Observe PostgreSQL RowDescription independently of the gateway, on the local fixture only.
 use std::env::var;
 use tokio_postgres::{
-    Config, NoTls,
+    Config, NoTls, Statement,
     types::{ToSql, Type},
 };
+
+fn check_origins(stmt: &Statement, expected: &[(Option<u32>, Option<i16>)], label: &str) {
+    let origins: Vec<_> = stmt
+        .columns()
+        .iter()
+        .map(|column| {
+            assert_eq!(column.type_(), &Type::INT4, "{label}");
+            assert_eq!(column.type_modifier(), -1, "{label}");
+            (column.table_oid(), column.column_id())
+        })
+        .collect();
+    assert_eq!(origins, expected, "{label}");
+}
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
@@ -59,12 +72,7 @@ async fn main() {
            scalar,vec![(vec![1,6],6),(vec![1,0],0)])
     ] {
         let stmt=client.prepare(sql).await.unwrap();
-        let origins:Vec<_> = stmt.columns().iter().map(|column|{
-            assert_eq!(column.type_(),&Type::INT4);
-            assert_eq!(column.type_modifier(),-1);
-            (column.table_oid(),column.column_id())
-        }).collect();
-        assert_eq!(origins,expected,"{label}");
+        check_origins(&stmt, expected, label);
         for (args,n) in samples {
             let args:Vec<_>=args.iter().map(|v| v as &(dyn ToSql + Sync)).collect();
             let rows=client.query(&stmt,&args).await.unwrap();
@@ -72,8 +80,26 @@ async fn main() {
             executions+=1;
         }
     }
+    // T98.02 variants. Order 101 has shipments (201, 5) and (202, NULL).
+    // PostgreSQL's default NULL placement would reverse both expected results.
+    for (order, day) in [("ASC NULLS FIRST", None), ("DESC NULLS LAST", Some(5))] {
+        let sql = format!(
+            "SELECT a.order_id,
+               (SELECT count(*)::int4 FROM ONLY public.shipments b WHERE b.order_id=a.order_id),
+               (SELECT b.delivered_day FROM ONLY public.shipments b WHERE b.order_id=a.order_id
+                ORDER BY b.delivered_day {order}, b.shipment_id ASC LIMIT $1::int4)
+             FROM ONLY public.orders a WHERE a.order_id=101"
+        );
+        let stmt = client.prepare(&sql).await.unwrap();
+        check_origins(&stmt, &[(o, Some(1)), (None, None), (None, None)], order);
+        let row = client.query_one(&stmt, &[&1i32]).await.unwrap();
+        assert_eq!(row.get::<_, i32>(0), 101, "{order}");
+        assert_eq!(row.get::<_, i32>(1), 2, "{order}");
+        assert_eq!(row.get::<_, Option<i32>>(2), day, "{order}");
+        executions += 1;
+    }
     drop(client);
     task.await.unwrap().unwrap();
-    assert_eq!(executions, 9);
-    println!("PASS four PG statement descriptions and nine executions on loopback");
+    assert_eq!(executions, 11);
+    println!("PASS six PG statement descriptions and eleven executions on loopback");
 }

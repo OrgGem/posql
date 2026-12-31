@@ -1,4 +1,4 @@
-"""G9.8 plan: independent PG rows, optionally compare EF graphs through the G9.7 binary."""
+"""G9.8 plan: fixture graphs, independent PG rows and optional EF over G9.7 TLS."""
 import argparse
 from hashlib import sha256
 import json
@@ -12,19 +12,21 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ORM = HERE.parents[1] / "tests/clients/orm"
 sys.path.insert(0, str(ORM))
+import fixture94
 import fixture95
+import g92
 from g91 import g4, g7_lab, require
 from smoke import admin, lab_env, postgres
 
 GATEWAY = "f0eeddce5ad76d11e18d1ca7bd681eb51a72923f6c7a4f097e0c59a93d787665"
 CATALOG = fixture95.CATALOG.with_name("lab-v7.toml")
+EF_CLIENT = "bin/Release/net10.0/PoSQL.Orm.dll"
 
 
 def inventory():
     subprocess.run(["sha256sum", "--check", "--quiet", "inputs.sha256"], cwd=HERE, check=True)
     cases = json.loads((HERE / "cases.json").read_text())["cases"]
-    ids = [f"R{code}.{v:02}" for code in range(55, 63) for v in range(1, 5)]
-    require([c["id"] for c in cases] == ids, "invalid case list")
+    verify_graphs(cases)
     return cases
 
 
@@ -43,6 +45,72 @@ def flatten(case):
             customer, region, orders = row
             for order in orders or [[None, None, None]]:
                 yield [customer, region, *order]
+
+
+def expected_graph(case, customers, regions, orders):
+    # Build relationships from source keys, independently of the flat SQL oracle.
+    code = case["id"][:3]
+    n, *extra = case["args"]
+    if code in ("R55", "R60"):
+        for order in orders:
+            if order[0] > n:
+                continue
+            key = order[1]
+            region = customers[key]
+            customer = [key, region]
+            if code == "R60":
+                customer.append(None if region is None else [region, regions[region]])
+            yield [*order, customer]
+        return
+
+    keys = sorted(customers)
+    if code == "R57":
+        keys = keys[:n]
+    elif code == "R58":
+        keys = keys[n:n + extra[0]]
+    else:
+        keys = [key for key in keys if key <= n]
+    for key in keys:
+        children = [order for order in orders if order[1] == key
+                    and (code != "R59" or order[0] >= extra[0])]
+        if code == "R61":
+            yield [key, len(children)]
+        elif code == "R62":
+            yield [key, children[0][0] if children else None]
+        else:
+            yield [key, customers[key], children[::-1]]
+
+
+def verify_graphs(cases):
+    ids = [f"R{code}.{v:02}" for code in range(55, 63) for v in range(1, 5)]
+    require([c["id"] for c in cases] == ids, "invalid case list")
+    fixture = g92.inventory()["fixture"]
+    customers = {key: region for key, _, region in fixture["Customers"]["rows"]}
+    regions = {key: active for key, _, active in fixture["Regions"]["rows"]}
+    orders = sorted(fixture94.inventory()["fixture"]["Orders"]["rows"])
+
+    def matches(case):
+        expected = list(expected_graph(case, customers, regions, orders))
+        # Python equality treats false as 0 and true as 1.
+        return json.dumps(case["rows"]) == json.dumps(expected)
+
+    for case in cases:
+        require(matches(case), f"wrong object graph {case['id']}")
+    roots = sum(len(case["rows"]) for case in cases)
+    require(roots == 91, "unexpected root count")
+
+    # Both corruptions preserve the flat rows. Test each independently of totals.
+    by_id = {case["id"]: case for case in cases}
+    parent, region, children = by_id["R56.02"]["rows"][0]
+    split = [[parent, region, [child]] for child in children]
+    order, owner, previous, customer = by_id["R60.02"]["rows"][0]
+    phantom = [[order, owner, previous, [*customer[:2], [None, None]]]]
+    for key, rows in (("R56.02", split), ("R60.02", phantom)):
+        original = by_id[key]
+        mutated = original | {"rows": rows}
+        require(list(flatten(original)) == list(flatten(mutated)), f"changed flat rows {key}")
+        require(not matches(mutated), f"accepted corrupt graph {key}")
+    print("Verified", len(cases), "graphs,", roots, "roots, rejected split parent and phantom region")
 
 
 # Rank roots instead of limiting a JOIN. Count matching PKs and take MIN for the
@@ -137,8 +205,7 @@ def native_references(cid):
     print("PG verified", len(corpus), "T-SQL references,", sum(len(c["rows"]) for c in corpus), "rows")
 
 
-def probe(folder, binary, cid, pg, cases):
-    require(sha256(binary.read_bytes()).hexdigest() == GATEWAY, "expected G9.7 release 226528c")
+def build_client(folder):
     for name in ("PoSQL.Orm.csproj", "packages.lock.json"):
         shutil.copyfile(ORM / "efcore" / name, folder / name)
     for name in ("cases.json", "commands.jsonl"):
@@ -148,6 +215,19 @@ def probe(folder, binary, cid, pg, cases):
     for cmd in (["dotnet", "restore", "--locked-mode", "--source", "offline", "-p:NuGetAudit=false"],
                 ["dotnet", "build", "-c", "Release", "--no-restore"]):
         subprocess.run(cmd, cwd=folder, env=lab_env(), check=True, timeout=120)
+    commands = subprocess.check_output(["dotnet", EF_CLIENT], cwd=folder, env=lab_env(), timeout=120)
+    require(commands == (HERE / "commands.jsonl").read_bytes(), "offline EF command drift")
+    (folder / "actual.jsonl").write_bytes(commands)
+
+
+def probe(folder, binary, cid, pg, cases, client_dir):
+    require(sha256(binary.read_bytes()).hexdigest() == GATEWAY, "expected G9.7 release 226528c")
+    if client_dir is None:
+        client_dir = folder
+        build_client(client_dir)
+    else:
+        for name in ("cases.json", "commands.jsonl"):
+            require((client_dir / name).read_bytes() == (HERE / name).read_bytes(), f"stale {name}")
     records = [json.loads(s) for s in (HERE / "compiler-v7.jsonl").read_text().splitlines()]
     pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
     pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(CATALOG))
@@ -155,9 +235,9 @@ def probe(folder, binary, cid, pg, cases):
         service.get("/ready")
         start = service.metric("queries_started_total")
         accepted = []
-        with subprocess.Popen(["dotnet", "bin/Release/net10.0/PoSQL.Orm.dll", "--lab"],
+        with subprocess.Popen(["dotnet", EF_CLIENT, "--lab"],
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                              cwd=folder, text=True, env=lab_env() | service.client) as client:
+                              cwd=client_dir, text=True, env=lab_env() | service.client) as client:
             try:
                 for case, record in zip(cases, records, strict=True):
                     key = case["id"]
@@ -192,8 +272,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, help="Optional G9.7 release from 226528c")
     parser.add_argument("--origins", type=Path, help="Rust probe built by preflight.sh")
+    parser.add_argument("--build-client", type=Path, help="Build and check EF offline, then exit")
+    parser.add_argument("--client-dir", type=Path, help="Reuse the client built by preflight.sh")
     args = parser.parse_args()
     cases = inventory()
+    if args.build_client:
+        if args.origins or args.binary or args.client_dir:
+            parser.error("--build-client is offline only")
+        build_client(args.build_client)
+        sys.exit(0)
     with postgres() as (cid, pg):
         require(admin(cid, "SHOW server_version_num") == "170012", "expected PostgreSQL 17.12")
         fixture95.install(cid)
@@ -203,4 +290,4 @@ if __name__ == "__main__":
             subprocess.run([args.origins.resolve()], check=True, env=lab_env() | pg, timeout=25)
         if args.binary:
             with tempfile.TemporaryDirectory() as path:
-                probe(Path(path), args.binary.resolve(), cid, pg, cases)
+                probe(Path(path), args.binary.resolve(), cid, pg, cases, args.client_dir)
