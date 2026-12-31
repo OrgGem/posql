@@ -196,3 +196,53 @@ fn duplicate_labels_keep_physical_positions_across_self_and_chained_joins() {
         assert!(accepts(&snapshot, &plan), "{sql}");
     }
 }
+
+#[test]
+fn sibling_exports_are_local_and_bind_roles_are_global() {
+    let snapshot = CatalogSnapshot::parse(LAB).unwrap();
+    let sql = "SELECT p.K,s.Parcel FROM
+        (SELECT x.Id AS K FROM dbo.Orders x ORDER BY x.Id
+         OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) p
+        LEFT JOIN (SELECT x.OrderId AS OwnerId,x.Id AS Parcel FROM dbo.Shipments x
+                   WHERE x.DeliveredDay>=@floor) s ON p.K=s.OwnerId ORDER BY p.K,s.Parcel DESC";
+    let args = [
+        ("@floor".into(), Some(9)),
+        ("@take".into(), Some(3)),
+        ("@skip".into(), Some(1)),
+    ];
+    let plan = posql_compiler::compile_catalog(&snapshot, sql, &args).unwrap();
+    assert!(accepts(&snapshot, &plan));
+    let bad = |change: fn(&mut [SelectBlock])| {
+        let mut wrong = plan.clone();
+        change(
+            &mut wrong
+                .catalog
+                .as_mut()
+                .unwrap()
+                .blocks
+                .as_mut()
+                .unwrap()
+                .blocks,
+        );
+        assert!(!accepts(&snapshot, &wrong));
+    };
+    bad(|b| b[0].sources[1] = Source::Derived(1));
+    bad(|b| b[0].outputs[1].value = Value::Field(Field::Base(1, 701)));
+    bad(|b| b[1].order[0].descending = true);
+    bad(|b| b[2].outputs[0].value = Value::Field(Field::Derived(1, 0)));
+    bad(|b| b[2].predicates.clear());
+    bad(|b| {
+        b[2].predicates[0] =
+            Predicate::Compare(ReadCmp::Ge, Atom::Field(Field::Base(1, 703)), Atom::Slot(1))
+    });
+    bad(|b| {
+        b[2].predicates[0] =
+            Predicate::Compare(ReadCmp::Ge, Atom::Field(Field::Base(1, 702)), Atom::Slot(3))
+    });
+    bad(|b| b[2].outputs[1].column.name = b[2].outputs[0].column.name.clone());
+    let same = sql.replace("@take", "@skip").replace("@floor", "@skip");
+    let mut shared = posql_compiler::compile_catalog(&snapshot, &same, &args[2..]).unwrap();
+    assert!(accepts(&snapshot, &shared));
+    shared.catalog.as_mut().unwrap().params[0] = BindValue::Int(Some(0));
+    assert!(!accepts(&snapshot, &shared));
+}

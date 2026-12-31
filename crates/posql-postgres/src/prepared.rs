@@ -581,3 +581,37 @@ mod read_cache_tests {
         assert!(!hit(&changed));
     }
 }
+
+#[cfg(test)]
+mod block_tests {
+    use super::*;
+    use posql_catalog::CatalogSnapshot;
+    use posql_core::BlockValue;
+
+    #[test]
+    fn cache_includes_hidden_block_order_and_export_but_no_values() {
+        let snapshot =
+            CatalogSnapshot::parse(include_str!("../../posql-catalog/src/lab-v8.toml")).unwrap();
+        let sql = "SELECT p.Id,o.Id FROM
+            (SELECT TOP(@n) Id,RegionId FROM dbo.Customers ORDER BY Id) p
+            LEFT JOIN dbo.Orders o ON p.Id=o.CustomerId ORDER BY p.Id,o.Id";
+        let plan =
+            posql_compiler::compile_catalog(&snapshot, sql, &[("@n".into(), Some(1))]).unwrap();
+        let ids = Relations::ordered([100, 200].into_iter()).unwrap();
+        let key = Key::new(ids, &plan).unwrap();
+        let hit = |p: &QueryPlan| key.matches(ids, p, &[Type::INT4]);
+        let mut changed = plan.clone();
+        changed.catalog.as_mut().unwrap().params[0] = BindValue::Int(Some(0));
+        assert!(hit(&changed));
+        let miss = |mutate: fn(&mut BlockPlan)| {
+            let mut changed = plan.clone();
+            mutate(changed.catalog.as_mut().unwrap().blocks.as_mut().unwrap());
+            assert!(!hit(&changed));
+        };
+        miss(|g| g.blocks[1].order[0].descending = true);
+        miss(|g| g.blocks[1].outputs[1].value = BlockValue::CountStar);
+        miss(|g| g.blocks[0].outputs.swap(0, 1));
+        miss(|g| g.blocks[1].bounds = None);
+        miss(|g| g.tables.swap(0, 1));
+    }
+}
