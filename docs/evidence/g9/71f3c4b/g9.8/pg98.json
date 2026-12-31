@@ -1,0 +1,125 @@
+{
+  "PG-98": {
+    "invalid_then_restored": [
+      "empty_select",
+      "type",
+      "scalar_select",
+      "hidden_write",
+      "pk_reordered",
+      "fk_unvalidated",
+      "hidden_nullable"
+    ],
+    "attempts_per_change": 2,
+    "empty_page_mutations": 12,
+    "before": {
+      "oid": 16430,
+      "attnum": 4,
+      "storage": "integer"
+    },
+    "replaced": {
+      "oid": 16485,
+      "attnum": 4,
+      "storage": "integer"
+    },
+    "moved": {
+      "oid": 16485,
+      "attnum": 6,
+      "storage": "integer"
+    },
+    "count_overflow": "22003",
+    "unbounded_scalar": "21000"
+  },
+  "CACHE-98": {
+    "parent_generic_plans": 4,
+    "parent_custom_plans": 0,
+    "data_changes_visible": true,
+    "changed_oid": true,
+    "changed_hidden_attnum": true,
+    "returned_after_eviction": true,
+    "count_route_rows": [
+      6,
+      6,
+      1,
+      6,
+      6
+    ],
+    "count_route_prepares": 5,
+    "count_route_hits": 5,
+    "order_101": {
+      "id_desc": null,
+      "id_asc": 5,
+      "day_asc": null,
+      "day_desc": 5
+    }
+  },
+  "LIFE-98": {
+    "waiting": [
+      "cancel",
+      "timeout"
+    ],
+    "rows": 1000,
+    "child_count": 1001,
+    "wide_row_bytes": 2048,
+    "wide_rows": 512,
+    "consumer_disconnect": true
+  },
+  "SNAP-98": {
+    "stale_epoch_rejected": true,
+    "cross_format_rejected": true,
+    "rollback": 7
+  },
+  "idle_without_locks": [
+    "metadata",
+    "move_child",
+    "undo_child",
+    "proofs",
+    "empty_select",
+    "restore",
+    "type",
+    "restore",
+    "scalar_select",
+    "restore",
+    "hidden_write",
+    "restore",
+    "pk_reordered",
+    "restore",
+    "fk_unvalidated",
+    "restore",
+    "hidden_nullable",
+    "restore",
+    "oid",
+    "attnum",
+    "extra",
+    "count_routes",
+    "scalars",
+    "lock",
+    "unlock",
+    "lock",
+    "unlock",
+    "many",
+    "row_limit",
+    "byte_limit",
+    "disconnect",
+    "done"
+  ],
+  "sessions_after": 0,
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "rust": "catalog_lab::blocks::postgres_format_eight",
+  "sha": "71f3c4b2e387d9e91f55560f520c0401fce39e33",
+  "sha256": {
+    "runner": "af0621ec738b24dc26c02f9628bce4172275155450b2c7e497618d130f35c317",
+    "helpers": "591cfd68ecd23b27c345d24e057b4315ca3f68eb9140a7d10ed9bd3a2b507b89",
+    "move": "138d7d2a4b1d1ebb514734022e18b4c699ee5d0124f58b4c8e80b71497bd90c1",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "ddl": "8ea746e10405149f13feb7adf678b0d71b5089cbc131856814974671f42680cf",
+    "orders": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "rust": "d75fc57d120662ccb96584ee5e53654c80eff4fa0dce92ee2bcb5a6c31a13765",
+    "common": "28528d7ec7bfa46cdbfad78413bb4227e88afd32ca3725b47de6bef8cefd1239",
+    "proof": "ae7cbffa505fad299fb82dff27fe7223b0ac516fd167c0d523b133382b0051e9",
+    "shape": "51b2429d8cbb1db8641a3f3347bcf5f7e17eb9c5d36fe486dd2d84931f102257",
+    "adapter": "23aef6ec8ab698109f6be2ccc425c8ad7569810f1e5da979fb9270040ed9602e",
+    "cache": "1fab83bd939402860a61e75f9306cfa6dbeda115e66f2b3243ed26348b08abeb",
+    "catalog": "95834a8d360460ab79d1c2e89ef892b2e2092b4650bb1e7f56a9de683f3edf07"
+  }
+}

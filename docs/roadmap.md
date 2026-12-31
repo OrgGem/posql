@@ -2,7 +2,7 @@
 
 **Hướng sản phẩm đã chốt ngày 25-12-2026.** PoSQL là dịch vụ độc lập bằng **Rust** nhận TDS và T‑SQL từ ứng dụng hiện có, dùng PostgreSQL làm nơi lưu trữ. Mục tiêu dài hạn là thay endpoint SQL Server theo phạm vi nghiệp vụ được chứng minh. Cần công bố rõ tính năng đã kiểm, tính năng khác ngữ nghĩa và phần còn thiếu. Chưa có căn cứ công bố tỷ lệ tương thích SQL Server tổng quát.
 
-**28-12-2026 · [Đề xuất G9.8](g9.8.md).** Bốn luồng Rust mở rộng chức năng đọc ORM và T-SQL. Ưu tiên trang khách có đủ đơn, quan hệ tùy chọn và truy vấn con có thứ tự. [Đáp án và cách kiểm](g9.8/acceptance.md) phân biệt hàng trên dây với đối tượng ứng dụng. Giữ G9 mở. Chưa chuyển sang ghi ở G10. Hoãn PERF-08 và 207 đường, staging mở 0/11.
+**31-12-2026 · [G9.8 trong lab](g9.8/results.md)**. Bốn luồng Rust đã ghép ở `71f3c4b`. Ba client đọc đúng 62 nghiệp vụ và 18 quy trình, gồm tải trang cha đủ con, quan hệ tùy chọn và scalar có thứ tự. [Hồi quy đạt 52/53](g9.8/results.md#hồi-quy). REG-98 còn mở ở LOAD-01 mặc định. G9 còn mở theo [ma trận](g9/coverage.md). Chưa chuyển sang ghi ở G10. Hoãn PERF-08 và 207 đường, staging mở 0/11.
 
 **28-12-2026 · [G9.7 trong lab](g9.7/results.md).** Bốn luồng Rust đã ghép trên `226528c`. EF Core, Dapper và Tedious đạt 54 nghiệp vụ, 660 lượt đọc và 12 quy trình. Có thêm 16 CTE riêng trên hai client. REG-97 còn mở do hai bài LOAD-01 vượt ngưỡng p95. Tiếp tục đánh giá [phạm vi ORM và T-SQL còn thiếu](g9/coverage.md) trước khi mở đường ghi G10. Hoãn 207 đường và giữ staging mở 0/11.
 

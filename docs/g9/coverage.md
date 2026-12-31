@@ -4,7 +4,16 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
-**[G9.8 · Đang lập kế hoạch](../g9.8.md)**. [Tiền kiểm trên G9.7](../g9.8/acceptance.md) bổ sung 32 lệnh LINQ. Hiện chỉ R61 chạy đúng. Các mục tiêu R55–R60 và R62 gồm nhãn trùng ở JOIN, bảng dẫn xuất có trang, lọc trước khi nối và lấy một giá trị theo thứ tự. [T98](../g9.8/tsql.json) thêm trường hợp tự nối, PK ghép và hai scalar cạnh nhau. Chưa tính vào ma trận đã đạt. Tiếp tục để mở nhiều collection, truy vấn tách, hàm cửa sổ, danh sách lớn, số học decimal, thời gian và collation.
+**[G9.8 · 62 nghiệp vụ đã kiểm](../g9.8/results.md)**. [Đối chứng trên G9.7](../g9.8/acceptance.md) chỉ qua R61 trong nhóm bổ sung. Với format 8, cả ba client qua 32/32 ca R55–R62. [Sáu câu T98](../g9.8/tsql.json) kiểm riêng tự nối, khóa ghép, hai khối con, nhãn lặp và nhiều scalar.
+
+| Ứng dụng đọc | Đã xác nhận trong lab | Giới hạn còn lại |
+|---|---|---|
+| R55, R60 · `Include` và `ThenInclude` | Một tham chiếu và chuỗi tới vùng tùy chọn. Giữ 2–3 nhãn Id và bit NULL, false, true | Cần chỉ nguồn rõ ràng. Từ chối hai alias đầu ra tường minh trùng nhau |
+| R56–R59 · Collection | Trang cha trước JOIN, lọc ngoài và trong khối con, danh sách rỗng, giữ thứ tự. EF kiểm cả tracking | Một cạnh có thể nhân hàng. Chưa mở nhiều collection đồng cấp, split query, APPLY, cửa sổ hay lấy n con từng cha |
+| R61–R62 · Scalar | COUNT(*) và TOP(1) có tương quan FK, kiểm chiều sắp xếp và khóa phân xử | Một mức con, chưa xử lý subquery tùy ý. Không tự suy thứ tự khi thiếu khóa |
+| F05–F06 · Chuỗi đọc | 8 bước và 7 liên kết trên mỗi client. Kết quả thật quyết định đầu vào tiếp theo | Từng SELECT có giao dịch PG chỉ đọc riêng. Chưa có snapshot xuyên quy trình |
+
+Giữ G9 mở. Bước tiếp theo cần ưu tiên lệnh thực còn thiếu, gồm danh sách tham số lớn, ngày giờ, số học decimal và collation. Không lấy tỷ lệ 186/186 trong tập tổng hợp làm tỷ lệ thay thế MSSQL.
 
 **[G9.7 · Đã kiểm qua ba client](../g9.7/results.md)**. 54 nghiệp vụ trên bảy bảng, 220 biến thể mỗi client, 12 quy trình và 16 CTE ngoài mẫu chính. [R43–R54](../g9.7/acceptance.md#lệnh-orm-và-kết-quả-phải-giữ) bổ sung 144 lượt, trong đó 80 lượt trước đây bị từ chối ở format 6. EF Core và Dapper dùng chung SqlClient. Tedious kiểm độc lập trên TDS. Chỉ tính số ca chạy thực với bộ dữ liệu tổng hợp.
 

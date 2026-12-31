@@ -24,7 +24,7 @@ Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, m�
 
 ### CHG-015
 
-**G9.8 · Đề xuất** · [v0.15](contracts.md#v015--chg-015) · [ADR 0014](decisions/0014-g98.md) · [Thứ tự ghép](g9.8.md#thứ-tự-ghép-và-điều-kiện-chuyển-bước) · [Bàn giao](status.md#bàn-giao-g98).
+**G9.8 · Tích hợp trên `71f3c4b`** · [v0.15](contracts.md#v015--chg-015) · [ADR 0014](decisions/0014-g98.md) · [Thứ tự ghép](g9.8.md#thứ-tự-ghép-và-điều-kiện-chuyển-bước) · [Bàn giao](status.md#bàn-giao-g98).
 
 1. S0 D phát hành commit core chung, gồm cập nhật cơ học các constructor và match xuyên crate, mặc định chặn đường mới. B giao catalog và ID nguồn. A chạy fixture wire, C thử chứng cứ sai độc lập. A/B/C xác nhận giao diện trước khi mở v8. Không sửa đồng thời tệp chung.
 2. S1–S4 B giao từng nhóm cùng dữ liệu nguồn, slot, cột và lỗi. C đối chiếu dưới khóa với PG. A giao quan sát trước compiler và sau khi stream. D so lệnh, hàng và đối tượng trên một commit ghép cho từng bước. Không ghép nhánh báo cáo.

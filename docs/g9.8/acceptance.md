@@ -20,7 +20,7 @@ Ngày 28-12-2026. Nền `72b5b58` cùng nội dung `crates/`, `tests/` và Cargo
 - D dựng quan hệ kỳ vọng trực tiếp từ fixture gốc trước khi so hàng phẳng. Bắt buộc phát hiện tách khách 1 thành hai đối tượng trong R56.02 và thay vùng vắng ở R60.02 thành đối tượng có hai trường NULL. Ghim cả 91 gốc, 106 hàng và bảy kết quả rỗng.
 - B dùng số slot toàn câu theo [hợp đồng](../contracts.md#v015--chg-015). C kiểm thứ tự của khóa nullable bằng [Rust trên PG](origins.rs). Các ca biên chia theo [tầng](#giới-hạn-theo-tầng).
 
-Chưa chạy T98 qua TDS, Dapper và Tedious trên tập mới, tracking, F05–F06 liên hoàn hoặc bất kỳ mã v8 nào. Kết quả compiler và PG riêng biệt không thay cho kiểm ứng dụng.
+Tại thời điểm tiền kiểm, chưa chạy T98 qua TDS, Dapper và Tedious trên tập mới, tracking, F05–F06 liên hoàn hoặc bất kỳ mã v8 nào. [Các bước chạy v8](runbook.md) được ghi riêng. Kết quả compiler và PG riêng biệt không thay cho kiểm ứng dụng.
 
 ### Cách tái lập
 

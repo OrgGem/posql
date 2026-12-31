@@ -1,0 +1,5978 @@
+{
+  "started": "2026-12-31T01:14:07.045224+00:00",
+  "revision": "f5e60b232ea9205da87f2ac8e63db059cacdf48f",
+  "dirty": false,
+  "image": null,
+  "format": 8,
+  "stage": 1,
+  "sha256": {
+    "independent": "de232813f95e221291cb5ae6c94fafed3a542149f89a821ca385627cda908d91",
+    "catalog": "95834a8d360460ab79d1c2e89ef892b2e2092b4650bb1e7f56a9de683f3edf07",
+    "client": "7d32876fcc872774cca43e6f40bbf03b56702007840f211609fe4f5f096f9354",
+    "tedious": "cbff31b92e7ec99a1e9a0c50669e563375f64a8880db0b1cbd98e98bcbfa426d",
+    "harness": "a4373f1abbf44b32a90334d34c4fa7ed20a11cb25bbec48324888541c05bacc7",
+    "tsql": "738449861b6187bff20f798fe17bc6f75770451f589fafcb7e9b33508214048d",
+    "graph": "e9ad80105be73c2f269ae375f575c58816e027cae113bf4446680efb7eb4f292",
+    "cases": "31a69710ea25640f26d66c7403c4bc4b51c440c1dbcc13bee66fed1d609a35c3",
+    "flows": "789e6d2981d90ee9d48e3d9792a90bb44ea370b952eecd8c4a4265b2ac2450db",
+    "commands": "e1bbf30059f9189c9c257e02f8aae1c2b46c90b5db001089f99a7046e10e93ce",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "gateway": "b66cef55290d7f4c0a0f0f2019b29ccc87e30eb5b7cfb8ee3ce17f4baefd6f00"
+  },
+  "legacy": {
+    "linq": [],
+    "dapper": [],
+    "tedious": []
+  },
+  "flows": {},
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "matrix": {
+    "linq": [
+      {
+        "id": "R55.01",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId], [c].[Id], [c].[RegionId]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": []
+      },
+      {
+        "id": "R55.02",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId], [c].[Id], [c].[RegionId]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R55.03",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId], [c].[Id], [c].[RegionId]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 104
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R55.04",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId], [c].[Id], [c].[RegionId]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20
+            ]
+          ],
+          [
+            105,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ],
+          [
+            106,
+            4,
+            105,
+            [
+              4,
+              10
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R56.01",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": []
+      },
+      {
+        "id": "R56.02",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            [
+              [
+                105,
+                1,
+                null
+              ],
+              [
+                101,
+                1,
+                null
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R56.03",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            [
+              [
+                105,
+                1,
+                null
+              ],
+              [
+                101,
+                1,
+                null
+              ]
+            ]
+          ],
+          [
+            2,
+            10,
+            [
+              [
+                103,
+                2,
+                101
+              ],
+              [
+                102,
+                2,
+                101
+              ]
+            ]
+          ],
+          [
+            3,
+            20,
+            [
+              [
+                104,
+                3,
+                102
+              ]
+            ]
+          ],
+          [
+            4,
+            10,
+            [
+              [
+                106,
+                4,
+                105
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R56.04",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            [
+              [
+                105,
+                1,
+                null
+              ],
+              [
+                101,
+                1,
+                null
+              ]
+            ]
+          ],
+          [
+            2,
+            10,
+            [
+              [
+                103,
+                2,
+                101
+              ],
+              [
+                102,
+                2,
+                101
+              ]
+            ]
+          ],
+          [
+            3,
+            20,
+            [
+              [
+                104,
+                3,
+                102
+              ]
+            ]
+          ],
+          [
+            4,
+            10,
+            [
+              [
+                106,
+                4,
+                105
+              ]
+            ]
+          ],
+          [
+            5,
+            10,
+            []
+          ],
+          [
+            6,
+            20,
+            []
+          ]
+        ]
+      },
+      {
+        "id": "R57.01",
+        "command": {
+          "sql": "SELECT [c0].[Id], [c0].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM (\n    SELECT TOP(@p) [c].[Id], [c].[RegionId]\n    FROM [dbo].[Customers] AS [c]\n    ORDER BY [c].[Id]\n) AS [c0]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c0].[Id] = [o].[CustomerId]\nORDER BY [c0].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R57.02",
+        "command": {
+          "sql": "SELECT [c0].[Id], [c0].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM (\n    SELECT TOP(@p) [c].[Id], [c].[RegionId]\n    FROM [dbo].[Customers] AS [c]\n    ORDER BY [c].[Id]\n) AS [c0]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c0].[Id] = [o].[CustomerId]\nORDER BY [c0].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R57.03",
+        "command": {
+          "sql": "SELECT [c0].[Id], [c0].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM (\n    SELECT TOP(@p) [c].[Id], [c].[RegionId]\n    FROM [dbo].[Customers] AS [c]\n    ORDER BY [c].[Id]\n) AS [c0]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c0].[Id] = [o].[CustomerId]\nORDER BY [c0].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 5
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R57.04",
+        "command": {
+          "sql": "SELECT [c0].[Id], [c0].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM (\n    SELECT TOP(@p) [c].[Id], [c].[RegionId]\n    FROM [dbo].[Customers] AS [c]\n    ORDER BY [c].[Id]\n) AS [c0]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c0].[Id] = [o].[CustomerId]\nORDER BY [c0].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 12
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.01",
+        "command": {
+          "sql": "SELECT [c0].[Id], [c0].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM (\n    SELECT [c].[Id], [c].[RegionId]\n    FROM [dbo].[Customers] AS [c]\n    ORDER BY [c].[Id]\n    OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY\n) AS [c0]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c0].[Id] = [o].[CustomerId]\nORDER BY [c0].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.02",
+        "command": {
+          "sql": "SELECT [c0].[Id], [c0].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM (\n    SELECT [c].[Id], [c].[RegionId]\n    FROM [dbo].[Customers] AS [c]\n    ORDER BY [c].[Id]\n    OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY\n) AS [c0]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c0].[Id] = [o].[CustomerId]\nORDER BY [c0].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.03",
+        "command": {
+          "sql": "SELECT [c0].[Id], [c0].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM (\n    SELECT [c].[Id], [c].[RegionId]\n    FROM [dbo].[Customers] AS [c]\n    ORDER BY [c].[Id]\n    OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY\n) AS [c0]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c0].[Id] = [o].[CustomerId]\nORDER BY [c0].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.04",
+        "command": {
+          "sql": "SELECT [c0].[Id], [c0].[RegionId], [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\nFROM (\n    SELECT [c].[Id], [c].[RegionId]\n    FROM [dbo].[Customers] AS [c]\n    ORDER BY [c].[Id]\n    OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY\n) AS [c0]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c0].[Id] = [o].[CustomerId]\nORDER BY [c0].[Id], [o].[Id] DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 9
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.01",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId], [o0].[Id], [o0].[CustomerId], [o0].[PreviousOrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN (\n    SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\n    FROM [dbo].[Orders] AS [o]\n    WHERE [o].[Id] >= @floor\n) AS [o0] ON [c].[Id] = [o0].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id], [o0].[Id] DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.02",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId], [o0].[Id], [o0].[CustomerId], [o0].[PreviousOrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN (\n    SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\n    FROM [dbo].[Orders] AS [o]\n    WHERE [o].[Id] >= @floor\n) AS [o0] ON [c].[Id] = [o0].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id], [o0].[Id] DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 102
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.03",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId], [o0].[Id], [o0].[CustomerId], [o0].[PreviousOrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN (\n    SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\n    FROM [dbo].[Orders] AS [o]\n    WHERE [o].[Id] >= @floor\n) AS [o0] ON [c].[Id] = [o0].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id], [o0].[Id] DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 105
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 5
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.04",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId], [o0].[Id], [o0].[CustomerId], [o0].[PreviousOrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN (\n    SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId]\n    FROM [dbo].[Orders] AS [o]\n    WHERE [o].[Id] >= @floor\n) AS [o0] ON [c].[Id] = [o0].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id], [o0].[Id] DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 107
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R60.01",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId], [c].[Id], [c].[RegionId], [r].[Id], [r].[Active]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]\nLEFT JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": []
+      },
+      {
+        "id": "R60.02",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId], [c].[Id], [c].[RegionId], [r].[Id], [r].[Active]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]\nLEFT JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R60.03",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId], [c].[Id], [c].[RegionId], [r].[Id], [r].[Active]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]\nLEFT JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 104
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20,
+              [
+                20,
+                false
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R60.04",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId], [o].[PreviousOrderId], [c].[Id], [c].[RegionId], [r].[Id], [r].[Active]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[Customers] AS [c] ON [o].[CustomerId] = [c].[Id]\nLEFT JOIN [dbo].[Regions] AS [r] ON [c].[RegionId] = [r].[Id]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20,
+              [
+                20,
+                false
+              ]
+            ]
+          ],
+          [
+            105,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ],
+          [
+            106,
+            4,
+            105,
+            [
+              4,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R61.01",
+        "command": {
+          "sql": "SELECT [c].[Id], (\n    SELECT COUNT(*)\n    FROM [dbo].[Orders] AS [o]\n    WHERE [c].[Id] = [o].[CustomerId]) AS [OrderCount]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": []
+      },
+      {
+        "id": "R61.02",
+        "command": {
+          "sql": "SELECT [c].[Id], (\n    SELECT COUNT(*)\n    FROM [dbo].[Orders] AS [o]\n    WHERE [c].[Id] = [o].[CustomerId]) AS [OrderCount]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "R61.03",
+        "command": {
+          "sql": "SELECT [c].[Id], (\n    SELECT COUNT(*)\n    FROM [dbo].[Orders] AS [o]\n    WHERE [c].[Id] = [o].[CustomerId]) AS [OrderCount]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R61.04",
+        "command": {
+          "sql": "SELECT [c].[Id], (\n    SELECT COUNT(*)\n    FROM [dbo].[Orders] AS [o]\n    WHERE [c].[Id] = [o].[CustomerId]) AS [OrderCount]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "tracked": [
+          0,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R62.01",
+        "command": {
+          "sql": "SELECT [c].[Id], (\n    SELECT TOP(1) [o].[Id]\n    FROM [dbo].[Orders] AS [o]\n    WHERE [c].[Id] = [o].[CustomerId]\n    ORDER BY [o].[Id]) AS [FirstOrderId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R62.02",
+        "command": {
+          "sql": "SELECT [c].[Id], (\n    SELECT TOP(1) [o].[Id]\n    FROM [dbo].[Orders] AS [o]\n    WHERE [c].[Id] = [o].[CustomerId]\n    ORDER BY [o].[Id]) AS [FirstOrderId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R62.03",
+        "command": {
+          "sql": "SELECT [c].[Id], (\n    SELECT TOP(1) [o].[Id]\n    FROM [dbo].[Orders] AS [o]\n    WHERE [c].[Id] = [o].[CustomerId]\n    ORDER BY [o].[Id]) AS [FirstOrderId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R62.04",
+        "command": {
+          "sql": "SELECT [c].[Id], (\n    SELECT TOP(1) [o].[Id]\n    FROM [dbo].[Orders] AS [o]\n    WHERE [c].[Id] = [o].[CustomerId]\n    ORDER BY [o].[Id]) AS [FirstOrderId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] <= @n\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "error": 50001
+      }
+    ],
+    "dapper": [
+      {
+        "id": "R55.01",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId FROM dbo.Orders s JOIN dbo.Customers b ON b.Id=s.CustomerId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [],
+        "rows": []
+      },
+      {
+        "id": "R55.02",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId FROM dbo.Orders s JOIN dbo.Customers b ON b.Id=s.CustomerId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R55.03",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId FROM dbo.Orders s JOIN dbo.Customers b ON b.Id=s.CustomerId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 104
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null
+          ],
+          [
+            102,
+            2,
+            101,
+            2,
+            10
+          ],
+          [
+            103,
+            2,
+            101,
+            2,
+            10
+          ],
+          [
+            104,
+            3,
+            102,
+            3,
+            20
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R55.04",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId FROM dbo.Orders s JOIN dbo.Customers b ON b.Id=s.CustomerId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null
+          ],
+          [
+            102,
+            2,
+            101,
+            2,
+            10
+          ],
+          [
+            103,
+            2,
+            101,
+            2,
+            10
+          ],
+          [
+            104,
+            3,
+            102,
+            3,
+            20
+          ],
+          [
+            105,
+            1,
+            null,
+            1,
+            null
+          ],
+          [
+            106,
+            4,
+            105,
+            4,
+            10
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20
+            ]
+          ],
+          [
+            105,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ],
+          [
+            106,
+            4,
+            105,
+            [
+              4,
+              10
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R56.01",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Customers b LEFT JOIN dbo.Orders s ON s.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [],
+        "rows": []
+      },
+      {
+        "id": "R56.02",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Customers b LEFT JOIN dbo.Orders s ON s.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            null,
+            105,
+            1,
+            null
+          ],
+          [
+            1,
+            null,
+            101,
+            1,
+            null
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            [
+              [
+                105,
+                1,
+                null
+              ],
+              [
+                101,
+                1,
+                null
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R56.03",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Customers b LEFT JOIN dbo.Orders s ON s.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            null,
+            105,
+            1,
+            null
+          ],
+          [
+            1,
+            null,
+            101,
+            1,
+            null
+          ],
+          [
+            2,
+            10,
+            103,
+            2,
+            101
+          ],
+          [
+            2,
+            10,
+            102,
+            2,
+            101
+          ],
+          [
+            3,
+            20,
+            104,
+            3,
+            102
+          ],
+          [
+            4,
+            10,
+            106,
+            4,
+            105
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            [
+              [
+                105,
+                1,
+                null
+              ],
+              [
+                101,
+                1,
+                null
+              ]
+            ]
+          ],
+          [
+            2,
+            10,
+            [
+              [
+                103,
+                2,
+                101
+              ],
+              [
+                102,
+                2,
+                101
+              ]
+            ]
+          ],
+          [
+            3,
+            20,
+            [
+              [
+                104,
+                3,
+                102
+              ]
+            ]
+          ],
+          [
+            4,
+            10,
+            [
+              [
+                106,
+                4,
+                105
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R56.04",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Customers b LEFT JOIN dbo.Orders s ON s.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            null,
+            105,
+            1,
+            null
+          ],
+          [
+            1,
+            null,
+            101,
+            1,
+            null
+          ],
+          [
+            2,
+            10,
+            103,
+            2,
+            101
+          ],
+          [
+            2,
+            10,
+            102,
+            2,
+            101
+          ],
+          [
+            3,
+            20,
+            104,
+            3,
+            102
+          ],
+          [
+            4,
+            10,
+            106,
+            4,
+            105
+          ],
+          [
+            5,
+            10,
+            null,
+            null,
+            null
+          ],
+          [
+            6,
+            20,
+            null,
+            null,
+            null
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            [
+              [
+                105,
+                1,
+                null
+              ],
+              [
+                101,
+                1,
+                null
+              ]
+            ]
+          ],
+          [
+            2,
+            10,
+            [
+              [
+                103,
+                2,
+                101
+              ],
+              [
+                102,
+                2,
+                101
+              ]
+            ]
+          ],
+          [
+            3,
+            20,
+            [
+              [
+                104,
+                3,
+                102
+              ]
+            ]
+          ],
+          [
+            4,
+            10,
+            [
+              [
+                106,
+                4,
+                105
+              ]
+            ]
+          ],
+          [
+            5,
+            10,
+            []
+          ],
+          [
+            6,
+            20,
+            []
+          ]
+        ]
+      },
+      {
+        "id": "R57.01",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT TOP (@p) b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R57.02",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT TOP (@p) b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R57.03",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT TOP (@p) b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 5
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R57.04",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT TOP (@p) b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 12
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.01",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.02",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.03",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.04",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 9
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.01",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,p.Id,p.CustomerId,p.PreviousOrderId FROM dbo.Customers b LEFT JOIN (SELECT s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Orders s WHERE s.Id>=@floor) p ON p.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,p.Id DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.02",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,p.Id,p.CustomerId,p.PreviousOrderId FROM dbo.Customers b LEFT JOIN (SELECT s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Orders s WHERE s.Id>=@floor) p ON p.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,p.Id DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 102
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.03",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,p.Id,p.CustomerId,p.PreviousOrderId FROM dbo.Customers b LEFT JOIN (SELECT s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Orders s WHERE s.Id>=@floor) p ON p.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,p.Id DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 105
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 5
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.04",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,p.Id,p.CustomerId,p.PreviousOrderId FROM dbo.Customers b LEFT JOIN (SELECT s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Orders s WHERE s.Id>=@floor) p ON p.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,p.Id DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 107
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R60.01",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId,z.Id,z.Active FROM dbo.Orders s INNER JOIN dbo.Customers b ON b.Id=s.CustomerId LEFT JOIN dbo.Regions z ON z.Id=b.RegionId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "flat": [],
+        "rows": []
+      },
+      {
+        "id": "R60.02",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId,z.Id,z.Active FROM dbo.Orders s INNER JOIN dbo.Customers b ON b.Id=s.CustomerId LEFT JOIN dbo.Regions z ON z.Id=b.RegionId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R60.03",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId,z.Id,z.Active FROM dbo.Orders s INNER JOIN dbo.Customers b ON b.Id=s.CustomerId LEFT JOIN dbo.Regions z ON z.Id=b.RegionId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 104
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            102,
+            2,
+            101,
+            2,
+            10,
+            10,
+            true
+          ],
+          [
+            103,
+            2,
+            101,
+            2,
+            10,
+            10,
+            true
+          ],
+          [
+            104,
+            3,
+            102,
+            3,
+            20,
+            20,
+            false
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20,
+              [
+                20,
+                false
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R60.04",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId,z.Id,z.Active FROM dbo.Orders s INNER JOIN dbo.Customers b ON b.Id=s.CustomerId LEFT JOIN dbo.Regions z ON z.Id=b.RegionId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            102,
+            2,
+            101,
+            2,
+            10,
+            10,
+            true
+          ],
+          [
+            103,
+            2,
+            101,
+            2,
+            10,
+            10,
+            true
+          ],
+          [
+            104,
+            3,
+            102,
+            3,
+            20,
+            20,
+            false
+          ],
+          [
+            105,
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            106,
+            4,
+            105,
+            4,
+            10,
+            10,
+            true
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20,
+              [
+                20,
+                false
+              ]
+            ]
+          ],
+          [
+            105,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ],
+          [
+            106,
+            4,
+            105,
+            [
+              4,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R61.01",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT COUNT(*) FROM dbo.Orders s WHERE b.Id=s.CustomerId) AS OrderCount FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [],
+        "rows": []
+      },
+      {
+        "id": "R61.02",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT COUNT(*) FROM dbo.Orders s WHERE b.Id=s.CustomerId) AS OrderCount FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "R61.03",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT COUNT(*) FROM dbo.Orders s WHERE b.Id=s.CustomerId) AS OrderCount FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R61.04",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT COUNT(*) FROM dbo.Orders s WHERE b.Id=s.CustomerId) AS OrderCount FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R62.01",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT TOP (1) s.Id FROM dbo.Orders s WHERE s.CustomerId=b.Id ORDER BY s.Id) AS FirstOrderId FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R62.02",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT TOP (1) s.Id FROM dbo.Orders s WHERE s.CustomerId=b.Id ORDER BY s.Id) AS FirstOrderId FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R62.03",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT TOP (1) s.Id FROM dbo.Orders s WHERE s.CustomerId=b.Id ORDER BY s.Id) AS FirstOrderId FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R62.04",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT TOP (1) s.Id FROM dbo.Orders s WHERE s.CustomerId=b.Id ORDER BY s.Id) AS FirstOrderId FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "error": 50001
+      }
+    ],
+    "tedious": [
+      {
+        "id": "R55.01",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId FROM dbo.Orders s JOIN dbo.Customers b ON b.Id=s.CustomerId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 100,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [],
+        "rows": []
+      },
+      {
+        "id": "R55.02",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId FROM dbo.Orders s JOIN dbo.Customers b ON b.Id=s.CustomerId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 101,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R55.03",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId FROM dbo.Orders s JOIN dbo.Customers b ON b.Id=s.CustomerId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 104,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null
+          ],
+          [
+            102,
+            2,
+            101,
+            2,
+            10
+          ],
+          [
+            103,
+            2,
+            101,
+            2,
+            10
+          ],
+          [
+            104,
+            3,
+            102,
+            3,
+            20
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R55.04",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId FROM dbo.Orders s JOIN dbo.Customers b ON b.Id=s.CustomerId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 106,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null
+          ],
+          [
+            102,
+            2,
+            101,
+            2,
+            10
+          ],
+          [
+            103,
+            2,
+            101,
+            2,
+            10
+          ],
+          [
+            104,
+            3,
+            102,
+            3,
+            20
+          ],
+          [
+            105,
+            1,
+            null,
+            1,
+            null
+          ],
+          [
+            106,
+            4,
+            105,
+            4,
+            10
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20
+            ]
+          ],
+          [
+            105,
+            1,
+            null,
+            [
+              1,
+              null
+            ]
+          ],
+          [
+            106,
+            4,
+            105,
+            [
+              4,
+              10
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R56.01",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Customers b LEFT JOIN dbo.Orders s ON s.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [],
+        "rows": []
+      },
+      {
+        "id": "R56.02",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Customers b LEFT JOIN dbo.Orders s ON s.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            null,
+            105,
+            1,
+            null
+          ],
+          [
+            1,
+            null,
+            101,
+            1,
+            null
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            [
+              [
+                105,
+                1,
+                null
+              ],
+              [
+                101,
+                1,
+                null
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R56.03",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Customers b LEFT JOIN dbo.Orders s ON s.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            null,
+            105,
+            1,
+            null
+          ],
+          [
+            1,
+            null,
+            101,
+            1,
+            null
+          ],
+          [
+            2,
+            10,
+            103,
+            2,
+            101
+          ],
+          [
+            2,
+            10,
+            102,
+            2,
+            101
+          ],
+          [
+            3,
+            20,
+            104,
+            3,
+            102
+          ],
+          [
+            4,
+            10,
+            106,
+            4,
+            105
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            [
+              [
+                105,
+                1,
+                null
+              ],
+              [
+                101,
+                1,
+                null
+              ]
+            ]
+          ],
+          [
+            2,
+            10,
+            [
+              [
+                103,
+                2,
+                101
+              ],
+              [
+                102,
+                2,
+                101
+              ]
+            ]
+          ],
+          [
+            3,
+            20,
+            [
+              [
+                104,
+                3,
+                102
+              ]
+            ]
+          ],
+          [
+            4,
+            10,
+            [
+              [
+                106,
+                4,
+                105
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R56.04",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Customers b LEFT JOIN dbo.Orders s ON s.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 6,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            null,
+            105,
+            1,
+            null
+          ],
+          [
+            1,
+            null,
+            101,
+            1,
+            null
+          ],
+          [
+            2,
+            10,
+            103,
+            2,
+            101
+          ],
+          [
+            2,
+            10,
+            102,
+            2,
+            101
+          ],
+          [
+            3,
+            20,
+            104,
+            3,
+            102
+          ],
+          [
+            4,
+            10,
+            106,
+            4,
+            105
+          ],
+          [
+            5,
+            10,
+            null,
+            null,
+            null
+          ],
+          [
+            6,
+            20,
+            null,
+            null,
+            null
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            [
+              [
+                105,
+                1,
+                null
+              ],
+              [
+                101,
+                1,
+                null
+              ]
+            ]
+          ],
+          [
+            2,
+            10,
+            [
+              [
+                103,
+                2,
+                101
+              ],
+              [
+                102,
+                2,
+                101
+              ]
+            ]
+          ],
+          [
+            3,
+            20,
+            [
+              [
+                104,
+                3,
+                102
+              ]
+            ]
+          ],
+          [
+            4,
+            10,
+            [
+              [
+                106,
+                4,
+                105
+              ]
+            ]
+          ],
+          [
+            5,
+            10,
+            []
+          ],
+          [
+            6,
+            20,
+            []
+          ]
+        ]
+      },
+      {
+        "id": "R57.01",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT TOP (@p) b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R57.02",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT TOP (@p) b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "value": 2,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R57.03",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT TOP (@p) b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "value": 5,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R57.04",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT TOP (@p) b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "value": 12,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.01",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.02",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "value": 2,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.03",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "value": 3,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R58.04",
+        "command": {
+          "sql": "SELECT p.Id,p.RegionId,s.Id,s.CustomerId,s.PreviousOrderId FROM (SELECT b.Id,b.RegionId FROM dbo.Customers b ORDER BY b.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders s ON s.CustomerId=p.Id ORDER BY p.Id,s.Id DESC",
+          "binds": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "value": 9,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "value": 2,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.01",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,p.Id,p.CustomerId,p.PreviousOrderId FROM dbo.Customers b LEFT JOIN (SELECT s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Orders s WHERE s.Id>=@floor) p ON p.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,p.Id DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 101,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.02",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,p.Id,p.CustomerId,p.PreviousOrderId FROM dbo.Customers b LEFT JOIN (SELECT s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Orders s WHERE s.Id>=@floor) p ON p.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,p.Id DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 102,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 2,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.03",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,p.Id,p.CustomerId,p.PreviousOrderId FROM dbo.Customers b LEFT JOIN (SELECT s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Orders s WHERE s.Id>=@floor) p ON p.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,p.Id DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 105,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 5,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R59.04",
+        "command": {
+          "sql": "SELECT b.Id,b.RegionId,p.Id,p.CustomerId,p.PreviousOrderId FROM dbo.Customers b LEFT JOIN (SELECT s.Id,s.CustomerId,s.PreviousOrderId FROM dbo.Orders s WHERE s.Id>=@floor) p ON p.CustomerId=b.Id WHERE b.Id<=@n ORDER BY b.Id,p.Id DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 107,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 6,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R60.01",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId,z.Id,z.Active FROM dbo.Orders s INNER JOIN dbo.Customers b ON b.Id=s.CustomerId LEFT JOIN dbo.Regions z ON z.Id=b.RegionId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 100,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "flat": [],
+        "rows": []
+      },
+      {
+        "id": "R60.02",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId,z.Id,z.Active FROM dbo.Orders s INNER JOIN dbo.Customers b ON b.Id=s.CustomerId LEFT JOIN dbo.Regions z ON z.Id=b.RegionId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 101,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R60.03",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId,z.Id,z.Active FROM dbo.Orders s INNER JOIN dbo.Customers b ON b.Id=s.CustomerId LEFT JOIN dbo.Regions z ON z.Id=b.RegionId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 104,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            102,
+            2,
+            101,
+            2,
+            10,
+            10,
+            true
+          ],
+          [
+            103,
+            2,
+            101,
+            2,
+            10,
+            10,
+            true
+          ],
+          [
+            104,
+            3,
+            102,
+            3,
+            20,
+            20,
+            false
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20,
+              [
+                20,
+                false
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R60.04",
+        "command": {
+          "sql": "SELECT s.Id,s.CustomerId,s.PreviousOrderId,b.Id,b.RegionId,z.Id,z.Active FROM dbo.Orders s INNER JOIN dbo.Customers b ON b.Id=s.CustomerId LEFT JOIN dbo.Regions z ON z.Id=b.RegionId WHERE s.Id<=@n ORDER BY s.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 106,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            101,
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            102,
+            2,
+            101,
+            2,
+            10,
+            10,
+            true
+          ],
+          [
+            103,
+            2,
+            101,
+            2,
+            10,
+            10,
+            true
+          ],
+          [
+            104,
+            3,
+            102,
+            3,
+            20,
+            20,
+            false
+          ],
+          [
+            105,
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            106,
+            4,
+            105,
+            4,
+            10,
+            10,
+            true
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ],
+          [
+            102,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            103,
+            2,
+            101,
+            [
+              2,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ],
+          [
+            104,
+            3,
+            102,
+            [
+              3,
+              20,
+              [
+                20,
+                false
+              ]
+            ]
+          ],
+          [
+            105,
+            1,
+            null,
+            [
+              1,
+              null,
+              null
+            ]
+          ],
+          [
+            106,
+            4,
+            105,
+            [
+              4,
+              10,
+              [
+                10,
+                true
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "R61.01",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT COUNT(*) FROM dbo.Orders s WHERE b.Id=s.CustomerId) AS OrderCount FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [],
+        "rows": []
+      },
+      {
+        "id": "R61.02",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT COUNT(*) FROM dbo.Orders s WHERE b.Id=s.CustomerId) AS OrderCount FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "id": "R61.03",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT COUNT(*) FROM dbo.Orders s WHERE b.Id=s.CustomerId) AS OrderCount FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R61.04",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT COUNT(*) FROM dbo.Orders s WHERE b.Id=s.CustomerId) AS OrderCount FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 6,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "OrderCount",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "flat": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R62.01",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT TOP (1) s.Id FROM dbo.Orders s WHERE s.CustomerId=b.Id ORDER BY s.Id) AS FirstOrderId FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R62.02",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT TOP (1) s.Id FROM dbo.Orders s WHERE s.CustomerId=b.Id ORDER BY s.Id) AS FirstOrderId FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R62.03",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT TOP (1) s.Id FROM dbo.Orders s WHERE s.CustomerId=b.Id ORDER BY s.Id) AS FirstOrderId FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "R62.04",
+        "command": {
+          "sql": "SELECT b.Id,(SELECT TOP (1) s.Id FROM dbo.Orders s WHERE s.CustomerId=b.Id ORDER BY s.Id) AS FirstOrderId FROM dbo.Customers b WHERE b.Id<=@n ORDER BY b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 6,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      }
+    ]
+  },
+  "sql": {
+    "dapper": [
+      {
+        "id": "T98.01",
+        "command": {
+          "sql": "SELECT p.K, d.LineNo, d.Quantity FROM (SELECT a.Id AS K FROM dbo.Orders a ORDER BY a.Id OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY) p LEFT JOIN dbo.OrderLines d ON d.OrderId = p.K ORDER BY p.K, d.LineNo",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.02",
+        "command": {
+          "sql": "SELECT a.Id, (SELECT COUNT(*) FROM dbo.Shipments b WHERE b.OrderId = a.Id) AS N, (SELECT TOP(1) b.DeliveredDay FROM dbo.Shipments b WHERE a.Id = b.OrderId ORDER BY b.Id DESC) AS LatestDay FROM dbo.Orders a ORDER BY a.Id",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.03",
+        "command": {
+          "sql": "SELECT cur.Id, prev.Id, prev.PreviousOrderId FROM dbo.Orders cur LEFT JOIN dbo.Orders prev ON prev.Id = cur.PreviousOrderId ORDER BY cur.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null,
+            null
+          ],
+          [
+            102,
+            101,
+            null
+          ],
+          [
+            103,
+            101,
+            null
+          ],
+          [
+            104,
+            102,
+            101
+          ],
+          [
+            105,
+            null,
+            null
+          ],
+          [
+            106,
+            105,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "T98.04",
+        "command": {
+          "sql": "SELECT p.K, s.Parcel, s.DayValue FROM (SELECT x.Id AS K FROM dbo.Orders x ORDER BY x.Id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY) p LEFT JOIN (SELECT x.OrderId AS OwnerId, x.Id AS Parcel, x.DeliveredDay AS DayValue FROM dbo.Shipments x WHERE x.DeliveredDay >= 9) s ON p.K = s.OwnerId ORDER BY p.K, s.Parcel DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.05",
+        "command": {
+          "sql": "SELECT a.Id, (SELECT TOP(1) d.Quantity FROM dbo.OrderLines d WHERE d.OrderId = a.Id ORDER BY d.LineNo) AS FirstQty FROM dbo.Orders a ORDER BY a.Id",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.06",
+        "command": {
+          "sql": "SELECT x.Id, x.Name, y.Id, y.Active FROM dbo.Customers x LEFT JOIN dbo.Regions y ON y.Id = x.RegionId WHERE x.Id <= 4 ORDER BY x.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Name",
+            "nvarchar",
+            true,
+            50
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            "Huế",
+            10,
+            true
+          ],
+          [
+            3,
+            "Đà Nẵng",
+            20,
+            false
+          ],
+          [
+            4,
+            "Huế ",
+            10,
+            true
+          ]
+        ]
+      },
+      {
+        "id": "T98.01-rpc",
+        "command": {
+          "sql": "SELECT p.K, d.LineNo, d.Quantity FROM (SELECT a.Id AS K FROM dbo.Orders a ORDER BY a.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) p LEFT JOIN dbo.OrderLines d ON d.OrderId = p.K ORDER BY p.K, d.LineNo",
+          "binds": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.04-rpc",
+        "command": {
+          "sql": "SELECT p.K, s.Parcel, s.DayValue FROM (SELECT x.Id AS K FROM dbo.Orders x ORDER BY x.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) p LEFT JOIN (SELECT x.OrderId AS OwnerId, x.Id AS Parcel, x.DeliveredDay AS DayValue FROM dbo.Shipments x WHERE x.DeliveredDay >= @floor) s ON p.K = s.OwnerId ORDER BY p.K, s.Parcel DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 9
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.06-rpc",
+        "command": {
+          "sql": "SELECT x.Id, x.Name, y.Id, y.Active FROM dbo.Customers x LEFT JOIN dbo.Regions y ON y.Id = x.RegionId WHERE x.Id <= @n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Name",
+            "nvarchar",
+            true,
+            50
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            "Huế",
+            10,
+            true
+          ],
+          [
+            3,
+            "Đà Nẵng",
+            20,
+            false
+          ],
+          [
+            4,
+            "Huế ",
+            10,
+            true
+          ]
+        ]
+      },
+      {
+        "id": "T98.02-asc",
+        "command": {
+          "sql": "SELECT a.Id, (SELECT COUNT(*) FROM dbo.Shipments b WHERE b.OrderId = a.Id) AS N, (SELECT TOP(1) b.DeliveredDay FROM dbo.Shipments b WHERE a.Id = b.OrderId ORDER BY b.DeliveredDay ASC, b.Id) AS LatestDay FROM dbo.Orders a ORDER BY a.Id",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.02-desc",
+        "command": {
+          "sql": "SELECT a.Id, (SELECT COUNT(*) FROM dbo.Shipments b WHERE b.OrderId = a.Id) AS N, (SELECT TOP(1) b.DeliveredDay FROM dbo.Shipments b WHERE a.Id = b.OrderId ORDER BY b.DeliveredDay DESC, b.Id) AS LatestDay FROM dbo.Orders a ORDER BY a.Id",
+          "binds": []
+        },
+        "error": 50001
+      }
+    ],
+    "tedious": [
+      {
+        "id": "T98.01",
+        "command": {
+          "sql": "SELECT p.K, d.LineNo, d.Quantity FROM (SELECT a.Id AS K FROM dbo.Orders a ORDER BY a.Id OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY) p LEFT JOIN dbo.OrderLines d ON d.OrderId = p.K ORDER BY p.K, d.LineNo",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.02",
+        "command": {
+          "sql": "SELECT a.Id, (SELECT COUNT(*) FROM dbo.Shipments b WHERE b.OrderId = a.Id) AS N, (SELECT TOP(1) b.DeliveredDay FROM dbo.Shipments b WHERE a.Id = b.OrderId ORDER BY b.Id DESC) AS LatestDay FROM dbo.Orders a ORDER BY a.Id",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.03",
+        "command": {
+          "sql": "SELECT cur.Id, prev.Id, prev.PreviousOrderId FROM dbo.Orders cur LEFT JOIN dbo.Orders prev ON prev.Id = cur.PreviousOrderId ORDER BY cur.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null,
+            null
+          ],
+          [
+            102,
+            101,
+            null
+          ],
+          [
+            103,
+            101,
+            null
+          ],
+          [
+            104,
+            102,
+            101
+          ],
+          [
+            105,
+            null,
+            null
+          ],
+          [
+            106,
+            105,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "T98.04",
+        "command": {
+          "sql": "SELECT p.K, s.Parcel, s.DayValue FROM (SELECT x.Id AS K FROM dbo.Orders x ORDER BY x.Id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY) p LEFT JOIN (SELECT x.OrderId AS OwnerId, x.Id AS Parcel, x.DeliveredDay AS DayValue FROM dbo.Shipments x WHERE x.DeliveredDay >= 9) s ON p.K = s.OwnerId ORDER BY p.K, s.Parcel DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.05",
+        "command": {
+          "sql": "SELECT a.Id, (SELECT TOP(1) d.Quantity FROM dbo.OrderLines d WHERE d.OrderId = a.Id ORDER BY d.LineNo) AS FirstQty FROM dbo.Orders a ORDER BY a.Id",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.06",
+        "command": {
+          "sql": "SELECT x.Id, x.Name, y.Id, y.Active FROM dbo.Customers x LEFT JOIN dbo.Regions y ON y.Id = x.RegionId WHERE x.Id <= 4 ORDER BY x.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Name",
+            "nvarchar",
+            true,
+            50
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            "Huế",
+            10,
+            true
+          ],
+          [
+            3,
+            "Đà Nẵng",
+            20,
+            false
+          ],
+          [
+            4,
+            "Huế ",
+            10,
+            true
+          ]
+        ]
+      },
+      {
+        "id": "T98.01-rpc",
+        "command": {
+          "sql": "SELECT p.K, d.LineNo, d.Quantity FROM (SELECT a.Id AS K FROM dbo.Orders a ORDER BY a.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) p LEFT JOIN dbo.OrderLines d ON d.OrderId = p.K ORDER BY p.K, d.LineNo",
+          "binds": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "value": 2,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "value": 2,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.04-rpc",
+        "command": {
+          "sql": "SELECT p.K, s.Parcel, s.DayValue FROM (SELECT x.Id AS K FROM dbo.Orders x ORDER BY x.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) p LEFT JOIN (SELECT x.OrderId AS OwnerId, x.Id AS Parcel, x.DeliveredDay AS DayValue FROM dbo.Shipments x WHERE x.DeliveredDay >= @floor) s ON p.K = s.OwnerId ORDER BY p.K, s.Parcel DESC",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 9,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "value": 3,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.06-rpc",
+        "command": {
+          "sql": "SELECT x.Id, x.Name, y.Id, y.Active FROM dbo.Customers x LEFT JOIN dbo.Regions y ON y.Id = x.RegionId WHERE x.Id <= @n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Name",
+            "nvarchar",
+            true,
+            50
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            "Huế",
+            10,
+            true
+          ],
+          [
+            3,
+            "Đà Nẵng",
+            20,
+            false
+          ],
+          [
+            4,
+            "Huế ",
+            10,
+            true
+          ]
+        ]
+      },
+      {
+        "id": "T98.02-asc",
+        "command": {
+          "sql": "SELECT a.Id, (SELECT COUNT(*) FROM dbo.Shipments b WHERE b.OrderId = a.Id) AS N, (SELECT TOP(1) b.DeliveredDay FROM dbo.Shipments b WHERE a.Id = b.OrderId ORDER BY b.DeliveredDay ASC, b.Id) AS LatestDay FROM dbo.Orders a ORDER BY a.Id",
+          "binds": []
+        },
+        "error": 50001
+      },
+      {
+        "id": "T98.02-desc",
+        "command": {
+          "sql": "SELECT a.Id, (SELECT COUNT(*) FROM dbo.Shipments b WHERE b.OrderId = a.Id) AS N, (SELECT TOP(1) b.DeliveredDay FROM dbo.Shipments b WHERE a.Id = b.OrderId ORDER BY b.DeliveredDay DESC, b.Id) AS LatestDay FROM dbo.Orders a ORDER BY a.Id",
+          "binds": []
+        },
+        "error": 50001
+      }
+    ]
+  },
+  "finished": "2026-12-31T01:14:28.581210+00:00",
+  "sessions_after": 0
+}

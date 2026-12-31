@@ -2,11 +2,13 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
-**[Kế hoạch G9.8 · Bốn luồng Rust](docs/g9.8.md)** ưu tiên Include, trang cha kèm đủ con, lọc trước LEFT JOIN và truy vấn con theo từng bản ghi. [Tiền kiểm](docs/g9.8/acceptance.md) trên G9.7 cho thấy 4/32 ca LINQ bổ sung chạy được. [Sáu câu T-SQL riêng](docs/g9.8/tsql.json) kiểm các quy tắc ngoài mẫu EF. Chưa có gateway format 8. [Các nhánh G9.7 đã push](docs/status.md#đồng-bộ-review-g97) · [Sổ G9.8](docs/status.md#đồng-bộ-review-g98).
+**[G9.8 · Tải quan hệ bằng Rust](docs/g9.8/results.md)**. EF Core, Dapper và Tedious đọc đúng **62 nghiệp vụ** trong lab, gồm 756 lượt đọc, 16 lượt CTE riêng và 18 quy trình. Ứng dụng có thể tải một trang khách kèm đầy đủ đơn, lọc danh sách con mà vẫn giữ cha, đi qua quan hệ tùy chọn, đếm và lấy giá trị đầu theo thứ tự. [Hồi quy 52/53](docs/g9.8/results.md#hồi-quy), LOAD-01 mặc định còn vượt ngưỡng. [Phạm vi đã kiểm](docs/g9/coverage.md) · [Tái lập trên checkout sạch](docs/g9.8/runbook.md) · [Tiến độ và bàn giao](docs/status.md#bàn-giao-g98).
+
+Đặt `POSQL_SQL_PROFILE=catalog-v1` và trỏ `POSQL_CATALOG_FILE` tới [catalog format 8](crates/posql-catalog/src/lab-v8.toml) khi dùng [schema lab](tests/clients/orm/fixture95.py). Chỉ đọc các bảng và quan hệ được khai báo. Trần 1.000 hàng và 1 MiB tính trên hàng phẳng sau JOIN. Chưa hỗ trợ ghi, transaction do client mở hoặc thủ tục nghiệp vụ. Chưa xác nhận với SQL Server thật. Staging mở 0/11, PERF-08 và 207 đường tiếp tục hoãn.
 
 **[G9.7 · Đọc ORM và T-SQL bằng Rust](docs/g9.7/results.md)**. EF Core LINQ, Dapper và Tedious đã đọc đúng 54 nghiệp vụ trong lab, gồm 660 lần đọc và 16 CTE riêng. Bốn quy trình trên mỗi client dùng dữ liệu từ lệnh trước để chạy lệnh sau. [Hồi quy đạt 51/53 bước](docs/g9.7/results.md#hồi-quy), hai bài LOAD-01 vượt ngưỡng độ trễ. [Phạm vi đã kiểm](docs/g9/coverage.md) · [Tái lập](docs/g9.7/runbook.md) · [Bàn giao](docs/status.md#bàn-giao-g97).
 
-Để thử G9.7, chọn `POSQL_SQL_PROFILE=catalog-v1` và trỏ `POSQL_CATALOG_FILE` tới [catalog format 7](crates/posql-catalog/src/lab-v7.toml) trên schema PostgreSQL của lab. Ví dụ, `StartsWith` cần cột được phép tìm tiền tố, `SingleOrDefault` không sắp thứ tự cần đủ khóa chính. Chưa hỗ trợ ghi, migration, transaction do client mở hay thủ tục nghiệp vụ. Staging mở 0/11, PERF-08 tiếp tục hoãn.
+Ứng dụng còn dùng [format 7](crates/posql-catalog/src/lab-v7.toml) giữ cấu hình cũ. Khi chuyển format, khởi động tiến trình riêng. Xem [kiểm tra quay lui](docs/g9.8/runbook.md#dựng-và-chạy-trên-một-sha).
 
 **[G9.6 · Đọc dữ liệu qua TDS bằng Rust](docs/g9.6/results.md)**. Đã kiểm 42 nghiệp vụ trên bảy bảng bằng EF Core LINQ, Dapper và Tedious. Đạt 516/516 lượt đọc và 16/16 CTE riêng. [Tra chức năng theo nghiệp vụ](docs/g9.6/results.md#kết-quả-từng-nghiệp-vụ) · [Giới hạn khi dùng với ứng dụng](docs/g9.6/results.md#khi-nào-dùng-được) · [Kiểm từ clone sạch](docs/g9.6/runbook.md) · [Bàn giao](docs/status.md#bàn-giao-g96).
 

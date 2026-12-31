@@ -2,7 +2,7 @@
 
 ## G9 · Kiến trúc Rust
 
-**[G9.8 · Đề xuất cho Rust](g9.8.md#kiến-trúc-và-thư-mục)**. [ADR 0014](decisions/0014-g98.md) tách trang cha, nguồn con có lọc và scalar theo từng hàng thành các khối SELECT đã phân giải. Chỉ một lệnh PG, cột đầu ra theo vị trí, một tập kết quả TDS. EF và Dapper dựng quan hệ ở client. [v0.15](contracts.md#v015--chg-015) chỉ là hợp đồng dự kiến.
+**[G9.8 · Khối SELECT trong Rust](g9.8.md#kiến-trúc-và-thư-mục)**. [Compiler](../crates/posql-compiler/src/catalog/resolve/blocks.rs) phân giải từng phạm vi tên và chỉ cấp slot một lần cho toàn câu. [BlockPlan](../crates/posql-core/src/blocks.rs) lưu liên kết, thứ tự, cận trang và nguồn từng cột. [Adapter PG](../crates/posql-postgres/src/catalog/blocks.rs) kiểm lại các quy tắc dưới khóa rồi stream một tập kết quả theo vị trí. Trang giới hạn ở khối cha. Trần 1.000 hàng và 1 MiB áp dụng sau JOIN. Client dựng quan hệ. [ADR 0014](decisions/0014-g98.md) · [v0.15](contracts.md#v015--chg-015) · [Các ca kiểm](g9.8/acceptance.md).
 
 **[G9.7 · Kiến trúc Rust](g9.7.md#kiến-trúc-và-thư-mục)**. Với format 7, B phân giải biểu thức theo kiểu và vị trí trong truy vấn. [ReadProof](../crates/posql-core/src/read.rs) ghi các nút theo thứ tự phụ thuộc, nguồn cột, vai trò của tham số và giới hạn kết quả. C kiểm lại trên catalog đã khóa. A giữ metadata ổn định khi thay đổi giá trị bind. [ADR 0013](decisions/0013-g97.md) · [v0.14](contracts.md#v014--chg-014) · [Kết quả](g9.7/results.md).
 

@@ -6,7 +6,7 @@
 
 ## v0.15 · CHG-015
 
-**Đề xuất [G9.8](g9.8.md) cho format 8** · [ADR 0014](decisions/0014-g98.md) · [Điều phối](coordination.md#chg-015). Không đổi hai profile tĩnh hoặc hành vi format 1–7.
+**[G9.8](g9.8.md) cho format 8** · [ADR 0014](decisions/0014-g98.md) · [Điều phối](coordination.md#chg-015). Không đổi hai profile tĩnh hoặc hành vi format 1–7.
 
 | Biên | Điều cần xác minh |
 |---|---|
