@@ -246,3 +246,52 @@ fn sibling_exports_are_local_and_bind_roles_are_global() {
     shared.catalog.as_mut().unwrap().params[0] = BindValue::Int(Some(0));
     assert!(!accepts(&snapshot, &shared));
 }
+
+#[test]
+fn scalar_blocks_prove_correlation_top_literal_and_remaining_composite_key() {
+    let snapshot = CatalogSnapshot::parse(LAB).unwrap();
+    let sql = "SELECT o.Id,
+        (SELECT COUNT(*) FROM dbo.OrderLines l WHERE l.OrderId=o.Id) AS N,
+        (SELECT TOP(1) l.Quantity FROM dbo.OrderLines l WHERE l.OrderId=o.Id ORDER BY l.LineNo) AS Q
+        FROM dbo.Orders o ORDER BY o.Id";
+    let plan = posql_compiler::compile_catalog(&snapshot, sql, &[]).unwrap();
+    assert!(accepts(&snapshot, &plan));
+    let bad = |change: fn(&mut [SelectBlock])| {
+        let mut wrong = plan.clone();
+        change(
+            &mut wrong
+                .catalog
+                .as_mut()
+                .unwrap()
+                .blocks
+                .as_mut()
+                .unwrap()
+                .blocks,
+        );
+        assert!(!accepts(&snapshot, &wrong));
+    };
+    bad(|b| b[1].role = b[2].role);
+    bad(|b| b[0].outputs[1].value = Value::Scalar(2));
+    bad(|b| b[2].order[0].field = Field::Base(2, 504));
+    bad(|b| b[2].order[0].field = Field::Base(1, 502));
+    bad(|b| b[2].outputs[0].column.nullable = true);
+    bad(|b| {
+        b[2].role = Role::First(ScopeEdge {
+            from: (2, 501),
+            to: (1, 502),
+        })
+    });
+    bad(|b| {
+        b[2].predicates.push(Predicate::Compare(
+            ReadCmp::Ge,
+            Atom::Field(Field::Base(2, 504)),
+            Atom::Slot(1),
+        ))
+    });
+    bad(|b| b[2].bounds = None);
+    for n in [None, Some(0), Some(2)] {
+        let mut wrong = plan.clone();
+        wrong.catalog.as_mut().unwrap().params[0] = BindValue::Int(n);
+        assert!(!accepts(&snapshot, &wrong));
+    }
+}
