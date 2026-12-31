@@ -108,19 +108,19 @@ def running(cid, service, relay, path, docs, action):
                     fresh.expect("closed")
             elif action == "cancel":
                 reload.hup(service, path, docs.renamed, "published", 3)
-            else:
+            elif action == "shutdown":
                 service.process.terminate()
                 g4.eventually(lambda: service.metric("draining") == 1, "SIGTERM did not drain")
             overlap.in_flight(cid, True)
-            client.send(action)
-            if action == "resume":
+            client.send("resume" if action == "shutdown" else action)
+            if action in ("resume", "shutdown"):
                 hold.release.set()
             result = client.receive()
         finally:
             hold.release.set()
-    if action == "disconnect":
+    if action == "shutdown":
         require(service.process.wait(timeout=12) == 0, "unclean SIGTERM")
-    if action != "resume":
+    if action in ("cancel", "disconnect"):
         cancelled(service, offset, action)
     overlap.drained(cid)
     print("PASS stream", action, result, flush=True)
@@ -144,6 +144,15 @@ def verify(report):
     completed(above, 999, 1048577 - (32 + 22*46), True)
     completed(report["late"], 1000, 214000, True)
     completed(report["stream"]["resume"], 1000, 214000)
+    completed(report["stream"]["shutdown"], 1000, 214000)
+    for group in ("locks", "stream"):
+        response = report[group]["cancel"]
+        ack = response["attention"]
+        require(ack["done"] == [["DONE", 32, 0, 0]]
+                and (ack["rows"] == 0 if group == "locks" else response["rows"] <= ack["rows"] < 1000),
+                "missing or duplicate DONE_ATTN")
+        require(response["callback"] in ("ECANCEL", "ECONNRESET")
+                and report[group]["disconnect"]["callback"] == "ECLOSE", "missing driver cancellation")
     for action in ("cancel", "disconnect", "timeout"):
         result = report["locks"][action]
         require(result["rows"] == result["rowBytes"] == 0 and not result["metadata"]
@@ -190,10 +199,10 @@ def run(args):
                 report["late"] = client.receive()
             overlap.drained(cid)
             report["stream"] = {act: running(cid, service, relay, path, docs, act)
-                                for act in ("resume", "cancel")}
+                                for act in ("resume", "cancel", "disconnect")}
             report["published_reloads"] = int(service.metric("catalog_reload_published_total"))
             report["rejected_reloads"] = int(service.metric("catalog_reload_rejected_total"))
-            report["stream"]["disconnect"] = running(cid, service, relay, path, docs, "disconnect")
+            report["stream"]["shutdown"] = running(cid, service, relay, path, docs, "shutdown")
     report["sessions_after"] = 0
     require(report["sha256"] == hashes(inputs), "changed LIFE-98 inputs")
     verify(report)
