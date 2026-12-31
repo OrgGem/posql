@@ -369,9 +369,7 @@ async fn read_rows(
     profile: &mut Profile,
 ) -> Result<usize, &'static str> {
     let start = profile.elapsed();
-    let (statement, hit) = prepared
-        .select(client, relations.as_ref().map(|r| r.ids), plan)
-        .await?;
+    let (statement, hit) = prepared.select(client, relations.as_ref(), plan).await?;
     profile.select_hit = hit;
     let typed_rows = if matches!(plan.source, Source::Catalog { .. }) {
         let checked = relations.as_ref().ok_or(MISMATCH)?;

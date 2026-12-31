@@ -46,6 +46,7 @@ pub(super) async fn verify_sources(
     };
     Ok(Checked {
         ids,
+        physical: Vec::new(),
         typed_rows: true,
         scoped_counts: Vec::new(),
         origins: Some(origins),

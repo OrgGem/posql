@@ -1,9 +1,9 @@
 //! Exactly one catalog statement and at most one generated table SELECT per
 //! PostgreSQL session. No bind values, rows or permission decisions are cached.
-use super::codec::bind_type;
+use super::{catalog::Checked, codec::bind_type};
 use posql_core::{
-    BindValue, CatalogJoin, CatalogPlan, Column, Kind, OutputOrigin, PageSpec, QueryPlan,
-    ReadProof, RelationPlan, ScopedPlan, Source,
+    BindValue, BlockPlan, CatalogJoin, CatalogPlan, Column, Kind, OutputOrigin, PageSpec,
+    QueryPlan, ReadProof, RelationPlan, ScopedPlan, Source,
 };
 use tokio_postgres::{GenericClient, Statement, types::Type};
 
@@ -12,7 +12,13 @@ const MAX_SQL_BYTES: usize = 8 * 1024;
 #[derive(Default)]
 pub(super) struct Prepared {
     pub catalog: Option<(Source, Statement)>,
-    select: Option<(Key, Statement)>,
+    select: Option<Cached>,
+}
+
+struct Cached {
+    key: Key,
+    physical: Box<[(u32, i16)]>,
+    statement: Statement,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -56,6 +62,7 @@ struct TypedKey {
     scoped: Option<ScopedPlan>,
     page: Option<PageSpec>,
     read: Option<ReadProof>,
+    blocks: Option<BlockPlan>,
     columns: Box<[Column]>,
     binds: Box<[Kind]>,
     outputs: Box<[OutputOrigin]>,
@@ -71,6 +78,7 @@ impl TypedKey {
             scoped: spec.scoped.clone(),
             page: spec.page.clone(),
             read: spec.read.clone(),
+            blocks: spec.blocks.clone(),
             columns: columns.into(),
             binds: spec.params.iter().map(BindValue::kind).collect(),
             outputs: spec.outputs.clone().into(),
@@ -85,6 +93,7 @@ impl TypedKey {
             && self.scoped == spec.scoped
             && self.page == spec.page
             && self.read == spec.read
+            && self.blocks == spec.blocks
             && self.outputs.as_ref() == spec.outputs
             && self.dependencies.as_ref() == spec.dependencies
             && self
@@ -145,14 +154,17 @@ impl Prepared {
     pub async fn select(
         &mut self,
         client: &impl GenericClient,
-        relations: Option<Relations>,
+        relations: Option<&Checked>,
         plan: &QueryPlan,
     ) -> Result<(Statement, bool), &'static str> {
         // Table-free SELECTs must not evict the previous mapped SELECT.
-        if let (Some(ids), Some((key, statement))) = (relations, &self.select)
-            && key.matches(ids, plan, statement.params())
+        if let (Some(verified), Some(cached)) = (relations, &self.select)
+            && cached.physical.as_ref() == verified.physical
+            && cached
+                .key
+                .matches(verified.ids, plan, cached.statement.params())
         {
-            return Ok((statement.clone(), true));
+            return Ok((cached.statement.clone(), true));
         }
         let bind_types = match plan.catalog.as_deref() {
             Some(spec) => spec
@@ -167,8 +179,12 @@ impl Prepared {
             .prepare_typed(&plan.sql, &bind_types)
             .await
             .map_err(|_| "PostgreSQL prepare failed")?;
-        if let Some(ids) = relations {
-            self.select = Key::new(ids, plan).map(|key| (key, statement.clone()));
+        if let Some(verified) = relations {
+            self.select = Key::new(verified.ids, plan).map(|key| Cached {
+                key,
+                physical: verified.physical.as_slice().into(),
+                statement: statement.clone(),
+            });
         }
         Ok((statement, false))
     }
