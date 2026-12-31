@@ -33,11 +33,21 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Kế hoạch G9.8
 
-`g98/d-integration` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [D98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Chưa tách nhánh triển khai.
+`g98/d-integration` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [D98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98).
 
-Ghi SHA sau review rồi tách năm nhánh từ cùng kế hoạch. Phát hành commit chung có core và cập nhật cơ học xuyên crate, mặc định chặn đường mới. Đo nền v7 riêng trên cả ba client. So hàng trước khi gộp với PG, sau đó so đồ thị quan hệ và trạng thái EF. Không chia sẻ mã dịch SQL với bộ đối chứng.
+## Bàn giao G9.8
 
-Ghép ở `g98/integration`. Lưu S0–S6 theo SHA. Giao ma trận, [F05–F06](../g9.8/flows.json), T98, phản ví dụ, mapping thứ hai, hai image, quyền và quay lui. Giữ lịch sử LOAD-01, không thay ngưỡng. Không chạy 207 đường hay staging.
+**`g98/d-integration` từ [`a5db713`](https://github.com/OrgGem/posql/commit/a5db7130dcec62b4dd35f54f2ff4a7da55ae93fd).** [Sổ nhánh và bản ghép](../status.md#bàn-giao-g98) · [Điều kiện](../g9.8/acceptance.md) · [Kiểu dùng chung](../../crates/posql-core/src/blocks.rs) · [Bộ chạy](../../tests/clients/orm/g98.py).
+
+| Việc | Thực hiện và đầu ra |
+|---|---|
+| D98.1 | `d3aed8d` giao kiểu khối và xuất cột theo vị trí. A, B, C nhận cùng commit. `9e025f3` nhận lệnh và metadata của ba client. Trên v7 mỗi client qua đúng 4/32 ca R61. S0 với v8 giữ nguyên kết quả, 660 lượt cũ và 16 CTE |
+| D98.2 | `9e025f3` và `dee35fc` dùng LINQ thật với DbContext riêng. Dapper 2.1.66 dùng multi-mapping có khóa đầu đoạn, Tedious giữ nguyên cột lặp. Kiểm từng ô trước khi gom, sau đó gom liên tiếp và đối chiếu từng đối tượng. A kiểm cả hàng EF chuyển qua TDS |
+| D98.3 | S1–S4 cả ba client lần lượt qua 16, 24, 28, 32 ca. [Sáu câu T98](../g9.8/tsql.json) dùng 12 SQLBatch, 6 RPC. Kiểm riêng hai chiều sắp xếp theo ngày nullable trên **mỗi** driver. Có thể tái lập bằng `python3 tests/clients/orm/g98.py --focus --stage 4 --binary "$gw" --out "$out"` sau khi build client |
+| D98.4 | 24 truy vấn tracking, mỗi ca tạo lại context. Kiểm cùng instance, liên kết ngược, Unchanged và số lượng entity. Mỗi quy trình F05–F06 dùng một kết nối. Mọi đối số sau bước đầu được lấy bằng JSON Pointer từ kết quả bước trước. `713afc5` và `3ea056b` kiểm sai nhãn, giá trị, liên kết, tổng hợp nhầm và sai SHA |
+| D98.5 | D kiểm [ma trận và quay lui](../../tests/clients/orm/verify_d98.py), giữ báo cáo S0–S5 riêng với S6. Trạng thái hồi quy, hai image, SHA và hồ sơ cuối ghi ở [bản ghép](../status.md#bàn-giao-g98). Chỉ ghi vào nhánh nguồn. Các nhánh `review/**` chỉ đọc |
+
+Khi đổi fixture, đối chiếu [đồ thị từ dữ liệu gốc](../g9.8/lab.py) trước. Khi lệch hàng, đối chiếu lệnh EF và báo cáo observer theo client, phiên và vị trí. Phân biệt hàng phẳng với đối tượng gốc, kiểm cả tập rỗng và khách không có con. Không cộng tracking, T98 hoặc quy trình vào 756 lượt đọc. Giữ staging mở 0/11 và tiếp tục hoãn PERF-08.
 
 ## Bàn giao G9.7
 
