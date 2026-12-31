@@ -267,3 +267,69 @@ fn fetch_requires_a_complete_clause_in_the_parent_and_a_total_outer_order() {
         reject(&sql);
     }
 }
+
+const FILTERED: &str = "SELECT c.Id,c.RegionId,d.Id,d.CustomerId,d.PreviousOrderId FROM dbo.Customers c LEFT JOIN (SELECT o.Id,o.CustomerId,o.PreviousOrderId FROM dbo.Orders o WHERE o.Id>=@floor) d ON c.Id=d.CustomerId WHERE c.Id<=@n ORDER BY c.Id,d.Id DESC";
+const SIBLINGS: &str = "SELECT p.K, s.Parcel, s.DayValue FROM (SELECT x.Id AS K FROM dbo.Orders x ORDER BY x.Id OFFSET 1 ROWS FETCH NEXT 3 ROWS ONLY) p LEFT JOIN (SELECT x.OrderId AS OwnerId, x.Id AS Parcel, x.DeliveredDay AS DayValue FROM dbo.Shipments x WHERE x.DeliveredDay >= 9) s ON p.K = s.OwnerId ORDER BY p.K, s.Parcel DESC";
+
+#[test]
+fn filter_stays_below_left_join_and_slots_follow_sql_not_rpc_order() {
+    let mut prior = None;
+    for (n, floor) in [(0, 101), (2, 102), (5, 105), (6, 107)] {
+        let plan = check(FILTERED, &[("@n", n), ("@floor", floor)], &[floor, n]);
+        let same = check(FILTERED, &[("@floor", floor), ("@n", n)], &[floor, n]);
+        assert_eq!(same, plan);
+        let graph = blocks(&plan);
+        assert_eq!(graph.blocks[1].role, BlockRole::Filtered);
+        assert!(!graph.blocks[1].outputs[0].column.nullable);
+        assert!(graph.blocks[0].outputs[2].column.nullable);
+        assert!(plan.sql.contains(r#"WHERE t1."order_id" >= $1::integer) AS d1 ON d1."v1" = t0."customer_id" WHERE t0."customer_id" <= $2::integer"#));
+        if let Some(old) = prior.replace(plan.sql) {
+            assert_eq!(old, same.sql);
+        }
+    }
+    check(&FILTERED.replace("@floor", "@N"), &[("@n", 4)], &[4]);
+}
+
+#[test]
+fn derived_siblings_may_reuse_names_but_export_only_their_own_columns() {
+    let plan = check(SIBLINGS, &[], &[1, 3, 9]);
+    assert_eq!(
+        blocks(&plan).blocks[0].sources,
+        [BlockSource::Derived(1), BlockSource::Derived(2)]
+    );
+    assert!(plan.sql.contains(r#"ON d2."v0" = d1."v0""#));
+    assert!(
+        plan.sql
+            .ends_with(r#"ORDER BY d1."v0" ASC, d2."v1" DESC NULLS LAST LIMIT 1001"#)
+    );
+    assert_eq!(
+        plan.catalog.unwrap().dependencies,
+        [(0, 401), (1, 701), (1, 702), (1, 703)]
+    );
+    let rpc = SIBLINGS
+        .replace("OFFSET 1", "OFFSET @skip")
+        .replace("NEXT 3", "NEXT @take")
+        .replace(">= 9", ">= @day");
+    let plan = check(&rpc, &[("@day", 9), ("@take", 3), ("@skip", 1)], &[1, 3, 9]);
+    assert!(
+        plan.sql
+            .contains(r#"WHERE t1."delivered_day" >= $3::integer"#)
+    );
+    for sql in [
+        SIBLINGS.replace("s.DayValue", "x.DeliveredDay"),
+        SIBLINGS.replace("s.DayValue", "s.DeliveredDay"),
+        SIBLINGS.replace("s.DayValue", "p.OwnerId"),
+        SIBLINGS.replace("x.DeliveredDay >=", "p.K >="),
+        SIBLINGS.replace("x.DeliveredDay >=", "s.DayValue >="),
+        SIBLINGS.replace("x.OrderId AS OwnerId, ", ""),
+        SIBLINGS.replace("x.Id AS Parcel, ", ""),
+        SIBLINGS.replace("AS DayValue", "AS parcel"),
+        SIBLINGS.replace("WHERE x.DeliveredDay >= 9", ""),
+        SIBLINGS.replace("SELECT x.OrderId", "SELECT TOP(1) x.OrderId"),
+        SIBLINGS.replace(">= 9)", ">= 9 ORDER BY x.Id)"),
+        SIBLINGS.replace("LEFT JOIN", "CROSS APPLY"),
+        SIBLINGS.replace("LEFT JOIN", "INNER JOIN"),
+    ] {
+        reject(&sql);
+    }
+}
