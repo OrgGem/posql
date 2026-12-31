@@ -1,6 +1,7 @@
 //! Validate catalog-v1 under the caller's real login, not an administrative role.
 //! Only LOCK needs identifiers in the SQL text. All metadata inputs are binds.
 
+mod blocks;
 mod paging;
 mod read;
 mod relational;
@@ -253,8 +254,6 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
         (Some(snapshot), Some(spec)) => {
             let typed = matches!(snapshot.format(), 3..=8);
             matches!(snapshot.format(), 2..=8)
-                && spec.blocks.is_none()
-                && !spec.outputs.iter().any(|o| matches!(o, OutputOrigin::Block { .. }))
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
                 && match &spec.scoped {
@@ -285,6 +284,10 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                     .all(|p| (typed || !matches!(p, BindValue::Typed(_))) && p.valid())
                 && (1..=posql_core::MAX_COLUMNS).contains(&plan.columns.len())
                 && spec.outputs.len() == plan.columns.len()
+                && match &spec.blocks {
+                    Some(graph) => snapshot.format() == 8 && blocks::valid_shape(graph, spec, plan),
+                    None => !spec.outputs.iter().any(|o| matches!(o, OutputOrigin::Block { .. })),
+                }
                 && match &spec.read {
                     Some(proof) => matches!(snapshot.format(), 7 | 8) && read::valid_shape(spec, proof),
                     None => spec.page.as_ref().is_none_or(|page| {
@@ -557,9 +560,11 @@ pub(super) async fn begin_locked(
     let spec = plan.catalog.as_deref();
     let relation = spec.and_then(|spec| spec.relation.as_ref());
     let scoped = spec.and_then(|spec| spec.scoped.as_ref());
+    let blocks = spec.and_then(|spec| spec.blocks.as_ref());
     let occurrences = relation
         .map(|rel| &rel.tables)
-        .or_else(|| scoped.map(|graph| &graph.tables));
+        .or_else(|| scoped.map(|graph| &graph.tables))
+        .or_else(|| blocks.map(|graph| &graph.tables));
     let mut batch = if let Some(ids) = occurrences {
         let sources = ids
             .iter()
@@ -601,11 +606,14 @@ pub(super) async fn begin_locked(
         }
         // Preserve logical occurrence order and repeated OIDs for the cache.
         let sources = ids.iter().map(|id| &physical[id]).collect::<Vec<_>>();
-        let checked = match (relation, scoped) {
-            (Some(rel), None) => {
+        let checked = match (relation, scoped, blocks) {
+            (Some(rel), None, None) => {
                 relational::verify_sources(client, &sources, snapshot, rel, plan).await?
             }
-            (None, Some(graph)) => {
+            (None, None, Some(graph)) => {
+                blocks::verify_sources(client, &sources, snapshot, graph, plan).await?
+            }
+            (None, Some(graph), None) => {
                 scoped::verify_sources(client, &sources, snapshot, graph, plan).await?
             }
             _ => return Err(MISMATCH),
