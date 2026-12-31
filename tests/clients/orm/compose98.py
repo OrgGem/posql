@@ -157,7 +157,11 @@ def cases():
         else:
             check("33-columns", sql)
         binds = [[f"p{i}", 1] for i in range(n)]
-        query = "SELECT Id FROM dbo.Buyers WHERE " + " AND ".join(f"Id=@{p}" for p,_ in binds)
+        # Two 16-element lists reach the parameter boundary without first
+        # breaching the expression depth cap of a long AND chain.
+        groups = [binds[start:start+16] for start in range(0, n, 16)]
+        query = "SELECT Id FROM dbo.Buyers WHERE " + " AND ".join(
+            "Id IN (" + ",".join("@" + p for p, _ in group) + ")" for group in groups)
         if n == 32:
             check("32-rpc", query, "Id", [[1]], binds)
             check("33-slots", query + " AND Id=1", params=binds)
