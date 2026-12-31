@@ -113,3 +113,14 @@ class GraphAcceptance(unittest.TestCase):
                 item["rows"][0][-1] = 0
             with self.assertRaises(RuntimeError):
                 g98.verify_sql(trial, 6)
+
+    def test_reject_mixed_revisions_and_unrun_steps(self):
+        import verify_d98
+        report = dict(revision="a"*40, dirty=False, format=8, stage=6,
+                      sessions_after=0, image=None, postgres="17.12",
+                      started="2026-12-31T00:00:00Z", finished="2026-12-31T00:00:02Z",
+                      failed=[["linq","F05","blocked"]])
+        with self.assertRaisesRegex(RuntimeError, "source"):
+            verify_d98.verify(report, "b"*40, 6, 8)
+        with self.assertRaisesRegex(RuntimeError, "incomplete"):
+            verify_d98.verify(report, report["revision"], 6, 8)

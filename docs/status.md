@@ -1,5 +1,7 @@
 # Bảng điều phối PoSQL
 
+**31-12-2026 · [G9.8 đang tích hợp](#bàn-giao-g98).** Đã [push kế hoạch](#đồng-bộ-review-g98) và xử lý năm điểm trước khi tách nhánh. Cả ba client qua 4/32 ca bổ sung trên v7 và qua 16 → 24 → 28 trên ba bước đầu v8. [Mục tiêu và phạm vi](g9.8/acceptance.md). Chưa nghiệm thu S6. Hoãn PERF-08, 207 đường và giữ staging mở 0/11.
+
 **28-12-2026 · [Đã push G9.7](#đồng-bộ-review-g97) và [đề xuất G9.8](g9.8.md).** Năm đầu nhánh trên GitHub khớp local. [Tiền kiểm](g9.8/acceptance.md) trên G9.7 cho kết quả 4/32 ca EF bổ sung qua TLS, đủ 32 đáp án và 6 đối chứng SQL trên PG. [Bốn luồng](#bàn-giao-g98) sẽ xử lý Include, trang cha, lọc con và scalar tương quan. [Sổ nhánh](#đồng-bộ-review-g98). Chưa triển khai format 8. REG-97 mở, hoãn PERF-08 và 207 đường, staging mở 0/11.
 
 **28-12-2026 · [G9.7 trong lab](g9.7/results.md).** Từ [kế hoạch trên GitHub](https://github.com/OrgGem/posql/tree/plan/g9.7), bốn luồng Rust đã ghép `226528c`. Đã kiểm qua EF Core LINQ, Dapper và Tedious với 54 nghiệp vụ, 660 lần đọc, 16 CTE riêng và 12 quy trình. [Hướng dẫn kiểm](g9.7/runbook.md) · [Review](#đồng-bộ-review-g97) · [Bàn giao](#bàn-giao-g97). **REG-97 còn mở** do hai bước LOAD-01 vượt ngưỡng. BENCH-96 vẫn mở, 207 đường hoãn, staging mở 0/11.
@@ -63,35 +65,35 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G9.5 · Truy vấn lồng và CTE | [Bốn luồng Rust](g9.5.md) | [Đã kiểm TDS 420/420 và 16/16](g9.5/results.md) · [Cách kiểm ngoại tuyến](g9.5/runbook.md) |
 | G9.6 · Phân trang nhiều bảng | [Kết quả đọc qua TDS](g9.6/results.md) | [516 + 16 đã đạt](g9.6/results.md#kết-quả-từng-nghiệp-vụ), [BENCH-96 mở](g9.6/comparisons.md), hoãn 207 đường và staging mở 0/11 |
 | G9.7 · ORM và T-SQL | [Bốn luồng](g9.7.md) | [Kết quả chức năng, 51/53 bước hồi quy](g9.7/results.md) · [Ma trận trên format 7](g9/coverage.md) |
-| G9.8 · Đề xuất đọc quan hệ | [Kế hoạch](g9.8.md) | [Mốc v7, 32 lệnh EF, sáu câu T-SQL và hồ sơ cần giao](g9.8/acceptance.md) |
+| G9.8 · Tải quan hệ và scalar có thứ tự | [Kế hoạch](g9.8.md) | [Mốc v7, 32 lệnh EF, sáu câu T-SQL và hồ sơ cần giao](g9.8/acceptance.md) |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Đồng bộ review G9.8
 
-[Giới hạn](g9.8.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g97/integration@72b5b58`](https://github.com/OrgGem/posql/commit/72b5b5832fe7b7ee5be17846c7b627b80b24faa4). Trên nhánh kế hoạch mới có tài liệu và tiền kiểm. Chưa chốt SHA chung cho code. D ghi SHA sau khi kế hoạch lên GitHub và đối chiếu review. Bốn nhánh triển khai cùng nhánh ghép phải tách từ SHA đó.
+[Giới hạn](g9.8.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g97/integration@72b5b58`](https://github.com/OrgGem/posql/commit/72b5b5832fe7b7ee5be17846c7b627b80b24faa4). Đã push [`plan/g9.8@a5db713`](https://github.com/OrgGem/posql/commit/a5db7130dcec62b4dd35f54f2ff4a7da55ae93fd) và kiểm SHA GitHub trước khi tách A, B, C, D và nhánh tích hợp. Nhánh kế hoạch giữ mốc gốc. Năm nhánh triển khai đang ở máy làm việc.
 
 | Phụ trách | Nguồn | Nhánh chỉ đọc | Trạng thái và đầu vào |
 |---|---|---|---|
-| Chung | `plan/g9.8` | `review/plan/g9.8` | Kế hoạch cục bộ từ `72b5b58`, chưa push |
-| A | `g98/a-tds` | `review/g98/a-tds` | Chưa tách. Nhận core D, snapshot B và lệnh ba client |
-| B | `g98/b-compiler` | `review/g98/b-compiler` | Chưa tách. Nhận core D và bind A |
-| C | `g98/c-postgres` | `review/g98/c-postgres` | Chưa tách. Thử chứng cứ sai với D rồi nhận compiler B |
-| D | `g98/d-integration` | `review/g98/d-integration` | Chưa tách. Giao core chung, dữ liệu, client, bộ kiểm |
-| Ghép | `g98/integration` | `review/g98/integration` | Chưa tách. Nhận commit xác minh A–D theo S0–S6 |
+| Chung | `plan/g9.8` | `review/plan/g9.8` | `a41478b` đánh giá đúng `a5db713`, không có điểm chặn |
+| A | `g98/a-tds` | `review/g98/a-tds` | `fc33af0` nhận core D, snapshot B. Giữ kiểu và vị trí qua TDS |
+| B | `g98/b-compiler` | `review/g98/b-compiler` | `412b079` thêm catalog sau core D, `cfb2230` mở scalar |
+| C | `g98/c-postgres` | `review/g98/c-postgres` | `7075073`, `d829c87` nhận B, xác minh hình dạng và nguồn vật lý |
+| D | `g98/d-integration` | `review/g98/d-integration` | `d3aed8d`, `9e025f3`, `dee35fc` giao core và ba client |
+| Ghép | `g98/integration` | `review/g98/integration` | `b9ae682` → `f5e60b2` → `5f1d453` → `13d0de1` → `4a4ba5f` |
 
-Kiểm cả sáu cặp G9.7 và sáu cặp G9.8 theo [lịch đồng bộ](branch-review.md#kiểm-tra-từ-github). Đọc phản hồi mới dù SHA nguồn đứng yên. Chỉ xử lý trên nhánh nguồn tương ứng. Khi có góp ý ảnh hưởng thiết kế, ghi mã, chủ trì, quyết định và bằng chứng trước bước phụ thuộc.
+D kiểm sáu cặp G9.7 và sáu cặp G9.8 theo [lịch đồng bộ](branch-review.md#kiểm-tra-từ-github). Năm điểm tự kiểm trước push được ghi trong [hồ sơ tiền kiểm](g9.8/acceptance.md#sửa-sau-review-ngày-31-12-2026). [Review tự động](https://github.com/OrgGem/posql/blob/a41478b32db45c1ea6077f718b04be43f557c55b/REVIEW.md) đề nghị hai ca hồi quy. B kiểm phân tuyến chung cho đường cũ và mới. C kiểm đếm từng cha xen kẽ COUNT toàn câu trong cùng phiên. `Checked.scoped_counts` đã có ở nền `a5db713`. Phạm vi cần kiểm là việc dùng lại cho scalar trong khối mới.
 
 ## Bàn giao G9.8
 
-[20 việc](g9.8.md#công-việc-theo-luồng) · [CHG-015](coordination.md#chg-015) · [v0.15](contracts.md#v015--chg-015) · [Bộ nghiệm thu](g9.8/acceptance.md). Mọi đầu việc code còn chờ triển khai.
+[20 việc](g9.8.md#công-việc-theo-luồng) · [CHG-015](coordination.md#chg-015) · [v0.15](contracts.md#v015--chg-015) · [Điều kiện nghiệm thu](g9.8/acceptance.md).
 
-| Luồng | Việc đầu tiên | Đầu ra cần bàn giao |
+| Luồng | Bàn giao cho | Phần kiểm liên luồng |
 |---|---|---|
-| [A98](streams/a-tds.md#kế-hoạch-g98) | Ghi RPC và SQLBatch trên v7 | Metadata theo vị trí, số hàng thật, token khi lỗi hoặc hủy |
-| [B98](streams/b-compiler.md#kế-hoạch-g98) | Chốt phân tuyến, khóa v7 và thêm snapshot v8 | Khối SELECT và khóa theo từng tầng, SQL tham số hóa, phản ví dụ |
-| [C98](streams/c-postgres.md#kế-hoạch-g98) | Xác nhận nguồn, quyền và kiểu thật qua SELECT dẫn xuất | Hồ sơ kiểm chứng, cache, giới hạn sau JOIN, rollback |
-| [D98](streams/d-integration.md#kế-hoạch-g98) | Giao giao diện build được, đối chiếu nền ba client | Mục tiêu 756 + 16, 18 quy trình, SQL-98, hai image và hồ sơ hồi quy |
+| [A98](streams/a-tds.md#kế-hoạch-g98) | B, C, D | Gói RPC, thứ tự khai báo, NULL, số hàng thật, kết thúc khi lỗi hoặc hủy |
+| [B98](streams/b-compiler.md#kế-hoạch-g98) | A, C | Phân giải tên, khóa, phạm vi, thứ tự slot toàn câu và SQL tham số hóa |
+| [C98](streams/c-postgres.md#kế-hoạch-g98) | A, D | Quyền, cột ẩn, nguồn và kiểu dưới khóa, cache, giới hạn sau JOIN, rollback |
+| [D98](streams/d-integration.md#kế-hoạch-g98) | A, B, C và tích hợp | Kiểu dùng chung, đối tượng ORM và liên kết, kiểm độc lập từ fixture, hai image và hồ sơ hồi quy |
 
 ## Đồng bộ review G9.7
 
