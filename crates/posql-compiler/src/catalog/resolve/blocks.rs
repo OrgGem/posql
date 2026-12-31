@@ -5,7 +5,7 @@ mod emit;
 mod names;
 mod predicates;
 
-use super::{Bindings, Relation, identifier, relational};
+use super::{Bindings, Relation, identifier, paging, relational};
 use crate::catalog::{Budget, profile::Profile};
 use crate::{Result, UNSUPPORTED, select_shape};
 use names::{Field, Input, Scope};
@@ -16,8 +16,8 @@ use posql_core::{
     ReadField, RelationPlan, SelectBlock,
 };
 use sqlparser::ast::{
-    BinaryOperator, Expr, JoinConstraint, JoinOperator, Query, Select, SetExpr, TableFactor,
-    TableWithJoins,
+    BinaryOperator, Expr, JoinConstraint, JoinOperator, Query, Select, SetExpr, TableAlias,
+    TableFactor, TableWithJoins,
 };
 
 /// No retry on rejection. A flat join with distinct output names belongs to
@@ -28,6 +28,12 @@ pub(in crate::catalog) fn applies(query: &Query) -> bool {
     };
     if query.with.is_some() || !s.from.iter().any(|t| !t.joins.is_empty()) {
         return false;
+    }
+    if s.from
+        .iter()
+        .any(|t| matches!(t.relation, TableFactor::Derived { .. }))
+    {
+        return true;
     }
     let mut labels: Vec<&str> = Vec::new();
     for item in &s.projection {
@@ -59,12 +65,13 @@ pub(in crate::catalog) fn compile(
         catalog,
         binds: Bindings::new(params, true),
         tables: Vec::new(),
+        children: Vec::new(),
     };
     let root = resolver.root(query)?;
     let params = resolver.binds.finish()?;
     let plan = BlockPlan {
         tables: resolver.tables.iter().map(|t| t.id).collect(),
-        blocks: vec![root],
+        blocks: std::iter::once(root).chain(resolver.children).collect(),
     };
     timer.emit(|| emit::query(catalog, &resolver.tables, plan, params))
 }
@@ -73,6 +80,7 @@ struct Resolver<'a, 'p> {
     catalog: &'a CatalogSnapshot,
     binds: Bindings<'p>,
     tables: Vec<&'a Table>,
+    children: Vec<SelectBlock>,
 }
 
 impl<'a> Resolver<'a, '_> {
@@ -88,7 +96,7 @@ impl<'a> Resolver<'a, '_> {
         {
             return Err(UNSUPPORTED);
         }
-        let mut scope = Scope::new(self.base(relation)?);
+        let mut scope = Scope::new(self.input(relation)?);
         for join in joins {
             let (kind, constraint) = match &join.join_operator {
                 JoinOperator::Join(c) | JoinOperator::Inner(c) => (JoinKind::Inner, c),
@@ -124,7 +132,7 @@ impl<'a> Resolver<'a, '_> {
             scope.joins.push(BlockJoin { kind, from, to });
         }
         let block = self.local(query, select, &scope, BlockRole::Root)?;
-        scope.check_order(&block)?;
+        scope.check_order(&block, &self.children)?;
         Ok(block)
     }
 
@@ -141,7 +149,58 @@ impl<'a> Resolver<'a, '_> {
             aliased: relation.alias.is_some(),
             occurrence,
             source: BlockSource::Base(occurrence),
+            exports: Vec::new(),
         })
+    }
+
+    fn input(&mut self, factor: &TableFactor) -> Result<Input<'a>> {
+        let TableFactor::Derived {
+            lateral: false,
+            subquery,
+            sample: None,
+            alias:
+                Some(TableAlias {
+                    name,
+                    columns,
+                    at: None,
+                    ..
+                }),
+        } = factor
+        else {
+            return self.base(factor);
+        };
+        let alias = identifier(name)?;
+        let select = select_shape(subquery)?;
+        let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
+            return Err(UNSUPPORTED);
+        };
+        if !columns.is_empty() || !joins.is_empty() || self.children.len() == 2 {
+            return Err(UNSUPPORTED);
+        }
+        let mut scope = Scope::new(self.base(relation)?);
+        // TOP precedes local predicates, OFFSET/FETCH follow them. Resolve the
+        // entire child before entering the next input or the outer WHERE.
+        let top = paging::begin(self.catalog, subquery, select, &mut self.binds)?;
+        let mut child = self.local(subquery, select, &scope, BlockRole::Parent)?;
+        child.bounds = paging::bounds(subquery, top, &mut self.binds)?;
+        if child.bounds.is_none()
+            || child.order.iter().any(|o| {
+                !child
+                    .outputs
+                    .iter()
+                    .any(|v| v.value == BlockValue::Field(o.field))
+            })
+        {
+            return Err(UNSUPPORTED);
+        }
+        scope.check_order(&child, &[])?;
+        let mut input = scope.inputs.remove(0);
+        input.qualifier = alias.to_owned();
+        input.aliased = true;
+        input.exports = child.outputs.clone();
+        self.children.push(child);
+        input.source = BlockSource::Derived(self.children.len() as u8);
+        Ok(input)
     }
 
     fn fk(&self, a: &Field, b: &Field) -> bool {

@@ -8,6 +8,7 @@ pub(super) struct Input<'a> {
     pub aliased: bool,
     pub occurrence: u8,
     pub source: BlockSource,
+    pub exports: Vec<BlockOutput>,
 }
 
 pub(super) struct Field {
@@ -23,6 +24,21 @@ impl Input<'_> {
     }
 
     fn lookup(&self, name: &str) -> Option<Field> {
+        if let BlockSource::Derived(id) = self.source {
+            let (ordinal, output) = self
+                .exports
+                .iter()
+                .enumerate()
+                .find(|(_, o)| o.column.name.eq_ignore_ascii_case(name))?;
+            let BlockValue::Field(BlockField::Base(occurrence, column)) = output.value else {
+                return None;
+            };
+            return Some(Field {
+                key: BlockField::Derived(id, ordinal as u8),
+                base: (occurrence, column),
+                column: output.column.clone(),
+            });
+        }
         let column = self.table.column(name)?;
         Some(Field {
             key: BlockField::Base(self.occurrence, column.id),
@@ -105,7 +121,18 @@ impl<'a> Scope<'a> {
     fn base(&self, field: BlockField) -> Result<ReadField> {
         match field {
             BlockField::Base(i, id) => Ok((i, id)),
-            BlockField::Derived(..) => Err(UNSUPPORTED),
+            BlockField::Derived(id, ordinal) => {
+                let export = self
+                    .inputs
+                    .iter()
+                    .find(|input| input.source == BlockSource::Derived(id))
+                    .and_then(|input| input.exports.get(ordinal as usize))
+                    .ok_or(UNSUPPORTED)?;
+                let BlockValue::Field(BlockField::Base(occurrence, column)) = export.value else {
+                    return Err(UNSUPPORTED);
+                };
+                Ok((occurrence, column))
+            }
         }
     }
 
@@ -148,7 +175,7 @@ impl<'a> Scope<'a> {
         Ok(order)
     }
 
-    pub fn check_order(&self, block: &SelectBlock) -> Result<()> {
+    pub fn check_order(&self, block: &SelectBlock, children: &[SelectBlock]) -> Result<()> {
         let keys = block
             .order
             .iter()
@@ -158,16 +185,28 @@ impl<'a> Scope<'a> {
         if !first.covers_pk(&keys, None) {
             return Err(UNSUPPORTED);
         }
+        let prefix = if let Some(parent) = children.iter().find(|b| b.role == BlockRole::Parent) {
+            if parent.order.len() > keys.len()
+                || parent.order.iter().enumerate().any(|(i, inner)| {
+                    inner.field != BlockField::Base(keys[i].0, keys[i].1)
+                        || inner.descending != block.order[i].descending
+                })
+            {
+                return Err(UNSUPPORTED);
+            }
+            parent.order.len()
+        } else {
+            first.table.primary_key.len()
+        };
         let mut collection = false;
         for (join, right) in self.joins.iter().zip(&self.inputs[1..]) {
             let fk = self.base(join.from)?;
             if fk.0 == right.occurrence {
                 // FK -> PK in the reverse direction can multiply each row.
                 // Only the joining FK is fixed within a parent group.
-                let n = first.table.primary_key.len();
                 if collection
-                    || !first.covers_pk(&keys[..n], None)
-                    || !right.covers_pk(&keys[n..], Some(fk))
+                    || !first.covers_pk(&keys[..prefix], None)
+                    || !right.covers_pk(&keys[prefix..], Some(fk))
                 {
                     return Err(UNSUPPORTED);
                 }
