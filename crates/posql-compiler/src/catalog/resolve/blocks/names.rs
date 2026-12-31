@@ -51,7 +51,7 @@ impl Input<'_> {
         })
     }
 
-    fn covers_pk(&self, fields: &[ReadField], fixed: Option<ReadField>) -> bool {
+    pub fn covers_pk(&self, fields: &[ReadField], fixed: Option<ReadField>) -> bool {
         self.table.primary_key.iter().all(|&key| {
             let field = (self.occurrence, key);
             Some(field) == fixed || fields.contains(&field)
@@ -118,7 +118,7 @@ impl<'a> Scope<'a> {
         self.lookup(expr)?.ok_or(UNSUPPORTED)
     }
 
-    fn base(&self, field: BlockField) -> Result<ReadField> {
+    pub fn base(&self, field: BlockField) -> Result<ReadField> {
         match field {
             BlockField::Base(i, id) => Ok((i, id)),
             BlockField::Derived(id, ordinal) => {
