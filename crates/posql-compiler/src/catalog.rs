@@ -15,9 +15,9 @@ use posql_core::{
     OutputOrigin, QueryPlan, Source,
 };
 use sqlparser::{
-    ast::Statement,
+    ast::{SetExpr, Statement, TableFactor},
     keywords::Keyword,
-    tokenizer::{Token, TokenWithSpan},
+    tokenizer::{Span, Token, TokenWithSpan},
 };
 use std::fmt::Write;
 
@@ -64,7 +64,12 @@ fn compile(
     if matches!(catalog.format(), 3..=8) {
         normalize_less_than_param(&mut tokens)?;
     }
-    normalize_fetch(&mut tokens)?;
+    let parent_fetch = if catalog.format() == 8 {
+        normalize_block_fetch(&mut tokens)?
+    } else {
+        normalize_fetch(&mut tokens)?;
+        None
+    };
     // Dispatch before the flat planner. A parenthesized SELECT is a
     // subquery (or an unsupported derived source), never a flat UNION arm.
     let nested = matches!(catalog.format(), 5..=8) && resolve::scoped::nested(&tokens);
@@ -72,6 +77,22 @@ fn compile(
     let [Statement::Query(query)] = statements.as_slice() else {
         return Err(UNSUPPORTED);
     };
+    if let Some(span) = parent_fetch {
+        // The relaxed terminator belongs only to the first derived input.
+        // A FETCH in a scalar, right source or other nested query is invalid.
+        let SetExpr::Select(root) = query.body.as_ref() else {
+            return Err(UNSUPPORTED);
+        };
+        let Some(TableFactor::Derived { subquery, .. }) = root.from.first().map(|t| &t.relation)
+        else {
+            return Err(UNSUPPORTED);
+        };
+        if subquery.fetch.is_none()
+            || !matches!(subquery.body.as_ref(), SetExpr::Select(s) if s.select_token.0.span == span)
+        {
+            return Err(UNSUPPORTED);
+        }
+    }
     let timer = profile::Profile::parsed(start);
     if catalog.format() == 8 && resolve::blocks::applies(query) {
         return resolve::blocks::compile(catalog, query, params, timer);
@@ -116,6 +137,55 @@ fn normalize_less_than_param(tokens: &mut [TokenWithSpan]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+// Format 8 allows the exact same clause immediately before the closing
+// parenthesis of a first-level SELECT. Keep its span for a post-parse check.
+fn normalize_block_fetch(tokens: &mut [TokenWithSpan]) -> Result<Option<Span>> {
+    let mut depth = 0usize;
+    let mut select = None;
+    let mut fetch = None;
+    let mut close = None;
+    for (i, t) in tokens.iter().enumerate() {
+        match &t.token {
+            Token::LParen => {
+                if depth == 0 {
+                    select = None;
+                }
+                depth += 1;
+            }
+            Token::RParen => {
+                depth = depth.checked_sub(1).ok_or(UNSUPPORTED)?;
+                if depth == 0 && fetch.is_some() && close.is_none() {
+                    close = Some(i);
+                }
+            }
+            Token::Word(w) if w.keyword == Keyword::SELECT && depth == 1 => select = Some(t.span),
+            Token::Word(w) if w.keyword == Keyword::FETCH => {
+                if fetch.is_some() || depth > 1 {
+                    return Err(UNSUPPORTED);
+                }
+                if depth == 0 {
+                    // The original normalizer rejects any second FETCH.
+                    break;
+                }
+                fetch = Some(select.ok_or(UNSUPPORTED)?);
+            }
+            _ => {}
+        }
+    }
+    if fetch.is_some() {
+        let end = close.ok_or(UNSUPPORTED)?;
+        if !matches!(tokens[..end].iter().rev().find(|t| !matches!(t.token,Token::Whitespace(_))).map(|t| &t.token),
+            Some(Token::Word(w)) if w.keyword == Keyword::ONLY)
+        {
+            return Err(UNSUPPORTED);
+        }
+        normalize_fetch(&mut tokens[..end])?;
+    } else {
+        normalize_fetch(tokens)?;
+    }
+    Ok(fetch)
 }
 
 // sqlparser 0.64 parses FETCH quantities with parse_value rather than

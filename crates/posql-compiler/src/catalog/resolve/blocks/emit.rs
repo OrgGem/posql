@@ -2,7 +2,9 @@
 //! never client labels, identify the projected columns on the PG side.
 use super::*;
 use crate::catalog::{FieldRef, Inputs};
-use posql_core::{CATALOG_MAPPING_VERSION, CatalogPlan, MAX_ROWS, OutputOrigin, Source};
+use posql_core::{
+    CATALOG_MAPPING_VERSION, CatalogPlan, MAX_ROWS, OutputOrigin, PageBounds, Source,
+};
 use std::fmt::Write;
 
 pub(super) fn query(
@@ -14,13 +16,20 @@ pub(super) fn query(
     let mut emitter = Emitter {
         sql: String::new(),
         tables,
+        blocks: &plan.blocks,
         inputs: Inputs::default(),
         budget: Budget::default(),
     };
     let root = &plan.blocks[0];
     emitter.select(root)?;
     write!(emitter.sql, " LIMIT {}", MAX_ROWS + 1).unwrap();
-    let mut dependencies = emitter.inputs.columns;
+    let Emitter {
+        sql,
+        budget,
+        inputs,
+        ..
+    } = emitter;
+    let mut dependencies = inputs.columns;
     if dependencies.len() > 256 {
         return Err(UNSUPPORTED);
     }
@@ -38,7 +47,7 @@ pub(super) fn query(
             },
             params: Vec::new(),
             columns,
-            sql: emitter.sql,
+            sql,
             catalog: Some(Box::new(CatalogPlan {
                 epoch: catalog.epoch(),
                 blocks: Some(plan),
@@ -52,13 +61,14 @@ pub(super) fn query(
                 outputs,
             })),
         },
-        emitter.budget,
+        budget,
     ))
 }
 
 struct Emitter<'a> {
     sql: String,
     tables: &'a [&'a Table],
+    blocks: &'a [SelectBlock],
     inputs: Inputs,
     budget: Budget,
 }
@@ -120,10 +130,28 @@ impl Emitter<'_> {
                 });
             }
         }
+        match block.bounds {
+            Some(PageBounds::Top { take }) => {
+                self.budget.charge(1)?;
+                write!(self.sql, " LIMIT ${take}").unwrap();
+            }
+            Some(PageBounds::OffsetFetch { skip, take }) => {
+                self.budget.charge(1)?;
+                self.budget.charge(1)?;
+                write!(self.sql, " LIMIT ${take} OFFSET ${skip}").unwrap();
+            }
+            None => {}
+        }
         Ok(())
     }
 
     fn source(&mut self, source: BlockSource) -> Result<()> {
+        if let BlockSource::Derived(id) = source {
+            self.sql.push('(');
+            self.select(&self.blocks[id as usize])?;
+            write!(self.sql, ") AS d{id}").unwrap();
+            return Ok(());
+        }
         let BlockSource::Base(i) = source else {
             return Err(UNSUPPORTED);
         };
@@ -137,6 +165,11 @@ impl Emitter<'_> {
     }
 
     fn field(&mut self, field: BlockField) -> Result<(BlockSource, bool)> {
+        if let BlockField::Derived(id, ordinal) = field {
+            let output = &self.blocks[id as usize].outputs[ordinal as usize];
+            write!(self.sql, r#"d{id}."v{ordinal}""#).unwrap();
+            return Ok((BlockSource::Derived(id), output.column.nullable));
+        }
         let BlockField::Base(occurrence, id) = field else {
             return Err(UNSUPPORTED);
         };
