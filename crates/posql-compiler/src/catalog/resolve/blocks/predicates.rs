@@ -4,21 +4,26 @@ use super::*;
 
 pub(super) fn resolve(
     scope: &Scope<'_>,
+    parent: Option<&Scope<'_>>,
     expr: &Expr,
     binds: &mut Bindings<'_>,
     out: &mut Vec<BlockPredicate>,
     depth: usize,
-) -> Result<()> {
+) -> Result<Option<ScopeEdge>> {
     binds.budget.charge(depth)?;
     match expr {
-        Expr::Nested(inner) => return resolve(scope, inner, binds, out, depth + 1),
+        Expr::Nested(inner) => return resolve(scope, parent, inner, binds, out, depth + 1),
         Expr::BinaryOp {
             left,
             op: BinaryOperator::And,
             right,
         } => {
-            resolve(scope, left, binds, out, depth + 1)?;
-            return resolve(scope, right, binds, out, depth + 1);
+            let a = resolve(scope, parent, left, binds, out, depth + 1)?;
+            let b = resolve(scope, parent, right, binds, out, depth + 1)?;
+            return match (a, b) {
+                (Some(_), Some(_)) => Err(UNSUPPORTED),
+                _ => Ok(a.or(b)),
+            };
         }
         Expr::BinaryOp { left, op, right } => {
             let cmp = match op {
@@ -30,6 +35,24 @@ pub(super) fn resolve(
                 BinaryOperator::GtEq => ReadCmp::Ge,
                 _ => return Err(UNSUPPORTED),
             };
+            // An explicitly qualified parent field is visible only in one
+            // mandatory equality. Other atoms must resolve locally.
+            if let Some(parent) = parent
+                && cmp == ReadCmp::Eq
+            {
+                for (outer, inner) in [(left, right), (right, left)] {
+                    if matches!(outer.as_ref(), Expr::CompoundIdentifier(_))
+                        && let Ok(pk) = parent.field(outer)
+                    {
+                        binds.budget.charge(depth + 1)?;
+                        binds.budget.charge(depth + 1)?;
+                        return Ok(Some(ScopeEdge {
+                            from: scope.field(inner)?.base,
+                            to: pk.base,
+                        }));
+                    }
+                }
+            }
             let a = atom(scope, left, binds, depth + 1)?;
             let b = atom(scope, right, binds, depth + 1)?;
             if !matches!(a, BlockAtom::Field(_)) && !matches!(b, BlockAtom::Field(_)) {
@@ -46,7 +69,7 @@ pub(super) fn resolve(
         }
         _ => return Err(UNSUPPORTED),
     }
-    Ok(())
+    Ok(None)
 }
 
 fn atom(

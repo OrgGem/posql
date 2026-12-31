@@ -81,10 +81,17 @@ impl Emitter<'_> {
                 self.sql.push_str(", ");
             }
             self.budget.charge(1)?;
-            let BlockValue::Field(key) = output.value else {
-                return Err(UNSUPPORTED);
-            };
-            self.field(key)?;
+            match output.value {
+                BlockValue::Field(key) => {
+                    self.field(key)?;
+                }
+                BlockValue::Scalar(child) => {
+                    self.sql.push('(');
+                    self.select(&self.blocks[child as usize])?;
+                    self.sql.push(')');
+                }
+                BlockValue::CountStar => self.sql.push_str("count(*)::integer"),
+            }
             write!(self.sql, r#" AS "v{i}""#).unwrap();
         }
         self.sql.push_str(" FROM ");
@@ -102,8 +109,18 @@ impl Emitter<'_> {
             self.sql.push_str(" = ");
             self.field(join.to)?;
         }
+        let correlated = if let BlockRole::First(edge) | BlockRole::Count(edge) = block.role {
+            self.budget.clauses(0, None, true)?;
+            self.sql.push_str(" WHERE ");
+            self.field(BlockField::Base(edge.from.0, edge.from.1))?;
+            self.sql.push_str(" = ");
+            self.field(BlockField::Base(edge.to.0, edge.to.1))?;
+            true
+        } else {
+            false
+        };
         for (i, &predicate) in block.predicates.iter().enumerate() {
-            if i == 0 {
+            if !correlated && i == 0 {
                 self.sql.push_str(" WHERE ");
             } else {
                 self.budget.charge(1)?;
