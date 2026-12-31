@@ -89,7 +89,7 @@ async fn ordinal_labels_nulls_and_done_count_survive_both_rpc_options() {
         for (mut command, case) in inputs() {
             assert_eq!(command["id"], case["id"]);
             let code = &case["id"].as_str().unwrap()[..3];
-            if !matches!(code, "R55" | "R56" | "R60" | "R61") {
+            if matches!(code, "R59" | "R62") {
                 continue;
             }
             let mut args = case["args"].as_array().unwrap().clone();
@@ -99,16 +99,34 @@ async fn ordinal_labels_nulls_and_done_count_survive_both_rpc_options() {
             if code == "R62" {
                 args.insert(0, json!(1));
             }
-            backend.slots.push_back(
-                args.iter()
-                    .map(|v| BindValue::Int(Some(v.as_i64().unwrap().try_into().unwrap())))
-                    .collect(),
-            );
+            let slots: Vec<_> = args
+                .iter()
+                .map(|v| BindValue::Int(Some(v.as_i64().unwrap().try_into().unwrap())))
+                .collect();
+            // Replay the same projection as a literal SQLBatch too. Substitute
+            // the longer placeholder first, so @p never consumes part of @p1.
+            let mut sql = command["sql"].as_str().unwrap().to_owned();
+            let mut binds = command["binds"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .collect::<Vec<_>>();
+            binds.sort_by_key(|b| std::cmp::Reverse(b["name"].as_str().unwrap().len()));
+            for bind in binds {
+                sql = sql.replace(bind["name"].as_str().unwrap(), &bind["value"].to_string());
+            }
+            let values = flat(code, &case["rows"]);
+            requests_and_answers.push((
+                catalog_frame(&sql, None),
+                expected(code, &values, false, nocount),
+            ));
+            backend.slots.push_back(slots.clone());
+            backend.replies.0.push_back(values.clone());
+            backend.slots.push_back(slots);
             if nocount {
                 // Reverse the declaration, independently of argument order on the wire.
                 command["binds"].as_array_mut().unwrap().reverse();
             }
-            let values = flat(code, &case["rows"]);
             requests_and_answers.push((
                 frame(&command, nocount),
                 expected(code, &values, true, nocount),
@@ -129,6 +147,51 @@ async fn ordinal_labels_nulls_and_done_count_survive_both_rpc_options() {
     });
     result.unwrap();
     assert_eq!(metrics.queries_rejected.get(), 0);
-    assert_eq!(metrics.queries_started.get(), 32);
-    assert_eq!(metrics.rows.get(), 98);
+    assert_eq!(metrics.queries_started.get(), 96);
+    assert_eq!(metrics.rows.get(), 324);
+}
+
+#[tokio::test(start_paused = true)]
+async fn shared_page_argument_must_meet_both_domains_before_any_pg_call() {
+    let (mut cmd, _) = inputs()
+        .into_iter()
+        .find(|(cmd, _)| cmd["id"] == "R58.02")
+        .unwrap();
+    cmd["sql"] = json!(cmd["sql"].as_str().unwrap().replace("@p1", "@p"));
+    cmd["binds"].as_array_mut().unwrap().pop();
+    let pinned = reload::fixture(QuerySurface::Catalog(
+        CatalogSnapshot::parse(V8).unwrap().into(),
+    ));
+    let metrics = Metrics::default();
+    let (mut client, server) = duplex(8192);
+    let backend = Checked {
+        slots: VecDeque::from(vec![vec![BindValue::Int(Some(2))]; 4]),
+        replies: Executor(VecDeque::from([vec![], vec![], vec![], vec![]])),
+    };
+    let (result, ()) = tokio::join!(requests(server, backend, 1, pinned, &metrics), async {
+        for (i, bad) in [json!(null), json!(-1), json!(0), json!(1001)]
+            .into_iter()
+            .enumerate()
+        {
+            cmd["binds"][0]["value"] = bad;
+            exchange(
+                &mut client,
+                &frame(&cmd, false),
+                &posql_tds::error(50001, true),
+            )
+            .await;
+            assert_eq!(metrics.queries_started.get(), i as u64);
+            cmd["binds"][0]["value"] = json!(2);
+            exchange(
+                &mut client,
+                &frame(&cmd, true),
+                &expected("R58", &[], true, false),
+            )
+            .await;
+        }
+        client.shutdown().await.unwrap();
+    });
+    result.unwrap();
+    assert_eq!(metrics.queries_rejected.get(), 4);
+    assert_eq!(metrics.queries_started.get(), 4);
 }
