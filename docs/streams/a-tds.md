@@ -30,17 +30,47 @@
 | A95.1–A95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [TDS và vòng đời lệnh](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | A96.1–A96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Bind và vòng đời](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | A97.1–A97.5 | [Đã kiểm trên nhánh A](#bàn-giao-g97) | D97.1 và [48 DbCommand](../g9.7/commands.jsonl) | Lệnh trên dây, metadata, hủy và kết thúc phiên | RPC-97, META-97, LIFE-97 |
-| A98.1–A98.5 | [Đề xuất](#kế-hoạch-g98) | D98.1 và [lệnh EF](../g9.8/commands.jsonl) | Cột theo vị trí, bind, trạng thái cuối | RPC-98, META-98, LIFE-98 |
+| A98.1–A98.5 | [Đã kiểm trên nhánh A](#bàn-giao-g98) | D98.1 và [lệnh EF](../g9.8/commands.jsonl) | Cột theo vị trí, bind, trạng thái cuối | RPC-98, META-98, LIFE-98 |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Kế hoạch G9.8
 
-`g98/a-tds` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [A98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Chưa tách nhánh triển khai.
+`g98/a-tds` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [A98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). [Kết quả trên nhánh A](#bàn-giao-g98).
 
 Trước khi bật v8, so lệnh giải mã với DbCommand và ghi nhận RPC thực tế cho từng driver. Giao B tên, vị trí, kiểu và miền giá trị từng slot, đặc biệt R58/59/62. Kiểm byte COLMETADATA, ROW, DONE khi tên trùng, trang rỗng và phía phải thiếu bản ghi. Quan sát số hàng trước ORM trong bản lab. Không ghi giá trị ứng dụng vào log Release.
 
 Đối chiếu với C khi hủy giữa nhóm hoặc mất kết nối. Giao D trạng thái phiên, số hàng, lỗi, tiến độ từng client và kiểm quay lui v7.
+
+## Bàn giao G9.8
+
+**Phạm vi.** Luồng `g98/a-tds` từ `plan/g9.8@a5db713`. Nhận core D `d3aed8d`, snapshot B `412b079`, ứng dụng D `9e025f3`, xác minh PG C `d829c87` và compiler B đến `cfb2230`. Kết quả dưới đây thuộc nhánh A, binary Rust ở profile `dev` trong lab. D kiểm lại trên [bản ghép](../status.md#bàn-giao-g98) với binary Release, khôi phục bằng binary G9.7 đã ghim và lưu hồ sơ S6.
+
+| Việc | Đầu ra và phép kiểm |
+|---|---|
+| A98.1 | `fc33af0`, `97de034`. Format 8 nhận bind có kiểu, `SET NOCOUNT` và reload tường minh. [Bộ quan sát](../../tests/clients/orm/observe98.py) trên v7 kiểm 96 RPC của ba client, 12 lần vào PG, 84 lỗi 50001, 33 hàng. Mỗi client chỉ thành công R61.01–04 |
+| A98.2 | `bd6f5ec`, `bf7134e`. [Phát lại lệnh qua TDS](../../crates/posql-server/src/typed_rpc/orm/graphs.rs) với executor giả dùng hàng đã ghim. 32 ca × SQLBatch/RPC × NOCOUNT OFF/ON. So đúng byte của 128 phản hồi, 424 hàng, hai hoặc ba cột Id, tên và thứ tự khi rỗng, bit false, NULL, DONE_COUNT theo hàng phẳng và chuỗi token cuối RPC |
+| A98.3 | `674d523`, `1056ca3`. Đảo khai báo RPC, giữ `@floor → $1`, `@n → $2` của R59. Với R58 cùng slot cho OFFSET và FETCH, bốn cận NULL, −1, 0, 1.001 đều bị chặn trước PG. Sau mỗi lỗi, thử cận 2 trên cùng phiên. R62 có một slot hằng 1 trước `@n` |
+| A98.4 | `9eb1e48`, `ae66f5b`. [LIFE-98](../../tests/clients/orm/life98.py) dùng [Tedious qua TLS](../../tests/clients/orm/tedious/life98.mjs) với PG tạm. Kiểm chờ khóa Orders, hết hạn, ATTENTION và reset TCP. Kiểm một khách có 1.000/1.001 đơn, JOIN rộng với 1 MiB − 1, đúng 1 MiB và 1 MiB + 1 byte ROW. Quá trần trả 50002, không DONE thành công, đóng phiên |
+| A98.5 | Khi còn khóa Customers và Orders, từ chối ba reload gồm v7, đổi cột và sai chính sách, công bố hai lần ở v8. Phiên cũ hoàn tất nhóm sau reload, phiên mới đọc được cột bổ sung. SIGTERM riêng cho phép trả đủ nhóm rồi thoát. Sau mỗi ca không còn phiên, giao dịch hoặc khóa của reader |
+
+**Đối chiếu ở `a7aa955`.** [Observer](../../crates/posql-server/src/orm_lab.rs) chỉ biên dịch với `catalog-lab` và chỉ so sánh khi bật `POSQL_PROFILE=1` cùng `POSQL_LAB_ORM` trong lab tuần tự. Không ghi SQL, tên hoặc giá trị bind, nội dung hàng vào log. Ở v8 kiểm 96 lệnh ứng dụng và 22 lệnh T98 gồm 18 lượt SQL-98 cộng hai chiều khóa nullable trên cả hai driver. Tổng 102 RPC, 16 SQLBatch, 132 tham số trên dây, 164 slot PG và 418 hàng. So lệnh trước compiler, vị trí slot và vai trò sau phân giải, từng ô theo thứ tự khi chuyển cho bộ ghi TDS, rồi so số hàng với kết quả thực gửi. Cả ba client nhận đúng 106 hàng ứng dụng mỗi client trước khi gom.
+
+**Hủy trên dây.** Tedious có thể báo `ECONNRESET` khi phiên đóng và không phát sự kiện DONE cho ứng dụng. Client thử đọc riêng phần phản hồi sau đăng nhập tại đầu nhận TLS, ghép theo độ dài gói, kiểm các hàng trọn vẹn và đúng một DONE với cờ ATTN, số lệnh và số hàng bằng 0. Kiểm cả khi chưa có hàng vì chờ khóa và sau khi ứng dụng đã thấy hàng đầu trong nhóm. Số hàng tới đầu nhận có thể lớn hơn số đã giao cho ứng dụng. Không lưu byte phản hồi vào báo cáo.
+
+**COMPOSE-98 và REJ-98.** `58073fb`, `1d3b611`, `19615d9`. [Một phiên Tedious](../../tests/clients/orm/compose98.py) dùng catalog đổi ID, tên logic và vật lý cùng dữ liệu khác. Sáu phép đối chứng PG riêng, đủ 80 yêu cầu, 34 lỗi 50001 với bộ đếm executor đứng yên và 34 lệnh hợp lệ ngay sau lỗi. Để kiểm 32/33 tham số, dùng hai danh sách IN, tránh chạm trần độ sâu của chuỗi AND trước. T98.05 theo ItemNo giảm dần chọn số lượng 2 cho đơn 101. B và C kiểm riêng ngân sách cấu trúc Rust.
+
+**Kiểm báo cáo ngoại tuyến.** Trên bốn tệp kết quả của nhánh A, các hàm `verify(report)` đã phát hiện 52/52 thay đổi thử riêng trong bộ nhớ. Gồm 8 ở RPC v7, 17 ở RPC v8, 10 ở COMPOSE và 17 ở LIFE. Đã thử sai SHA nguồn, phiên, loại gói, vai trò slot, số hàng, giá trị, metadata, token kết thúc và trạng thái hủy. D đối chiếu thêm SHA commit và binary khi ghép bằng chứng.
+
+**Chạy lại.** Sau khi dựng client, `labgw` có feature `catalog-lab`, `gw` không bật feature này, `out` là thư mục trống. TDS và server đạt 117 test mặc định, 121 test với mọi feature. Ba ca cần đồng bộ PG chạy theo harness G4/G7 riêng. Fmt và Clippy với cảnh báo thành lỗi đều đạt ở hai crate.
+
+```bash
+cargo test --locked -p posql-server -p posql-tds --all-features
+python3 -B tests/clients/orm/observe98.py --binary "$labgw" --format7 --out "$out/rpc98-v7.json"
+python3 -B tests/clients/orm/observe98.py --binary "$labgw" --out "$out/rpc98.json"
+python3 -B tests/clients/orm/compose98.py --binary "$gw" --out "$out/compose98.json"
+python3 -B tests/clients/orm/life98.py --binary "$gw" --out "$out/life98.json"
+```
 
 ## Bàn giao G9.7
 
