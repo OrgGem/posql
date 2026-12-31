@@ -238,3 +238,148 @@ def verify_sql(observed, stage):
                 require(stage, f"baseline drift {mode} {key}")
                 expected.update(rows=case["rows"], metadata=schema(key[:6]))
             require(same(expected, item), f"{mode} {key} mismatch: {item}")
+
+
+def verify_flows(observed, matrix):
+    specs = json.loads((SPEC / "flows.json").read_text())
+    cases = inventory()
+    require(set(observed) == set(MODES), "client missing from workflows")
+    for mode, runs in observed.items():
+        require(list(runs) == [f["id"] for f in specs], "missing or reordered workflow")
+        for flow in specs:
+            steps = runs[flow["id"]]
+            require([r["id"] for r in steps] == flow["steps"], "missing or reordered workflow step")
+            previous = {}
+            for step in steps:
+                key = step["id"]
+                expected = next(x for x in matrix[mode] if x["id"] == key)
+                require("rows" in expected and json.dumps(step, sort_keys=True) == json.dumps(expected, sort_keys=True),
+                        f"workflow result changed {mode} {key}")
+                for link in flow["links"]:
+                    if link["call"] == key:
+                        value = pointer(previous[link["read"]]["rows"], link["path"])
+                        require(json.dumps(value) == json.dumps(cases[key]["args"][link["arg"]]),
+                                f"bad link {mode} {key}")
+                previous[key] = step
+
+
+def workflows(execute):
+    """Stop only the failed session. Keep blocked and unattempted steps visible."""
+    specs = json.loads((SPEC / "flows.json").read_text())
+    results = {mode: {} for mode in MODES}
+    failures = []
+    for mode in MODES:
+        for flow in specs:
+            partial = {}
+            try:
+                steps = execute(mode, flow, partial)
+            except (RuntimeError, OSError, sp.SubprocessError, ValueError, LookupError, TypeError) as error:
+                remaining = flow["steps"][len(partial):]
+                failures.append([mode, flow["id"], type(error).__name__])
+                steps = list(partial.values()) + [
+                    dict(id=key, status="blocked" if i else "failed") for i, key in enumerate(remaining)
+                ]
+            results[mode][flow["id"]] = steps
+    return results, failures
+
+
+def run(args):
+    require(not args.out.exists(), "use a fresh report path")
+    catalog = g97.CATALOG if args.format7 else CATALOG
+    stage = 0 if args.format7 else args.stage
+    image = docker("image", "inspect", "--format", "{{.Id}}", args.image) if args.image else None
+    binary = args.binary or g91.GATEWAY
+    files = dict(independent=INDEPENDENT, catalog=catalog, client=CLIENT, tedious=TEDIOUS, harness=__file__,
+                 tsql=SPEC/"tsql.json", graph=SPEC/"lab.py",
+                 cases=SPEC/"cases.json", flows=SPEC/"flows.json", commands=SPEC/"commands.jsonl",
+                 dotnet_lock=g91.FILES["dotnet_lock"], node_lock=g91.FILES["node_lock"])
+    if not image:
+        files["gateway"] = binary
+    legacy = {mode: [] for mode in MODES}
+    report = dict(started=g93.utc(), revision=sp.check_output(["git","rev-parse","HEAD"], text=True).strip(),
+                  dirty=bool(sp.check_output(["git","status","--porcelain"])), image=image,
+                  format=7 if args.format7 else 8, stage=stage, sha256=hashes(files), legacy=legacy, flows={})
+    for small in ([False] if args.focus else [True, False]):
+        with tempfile.TemporaryDirectory() as tmp, postgres(publish_tds=bool(image)) as (cid, pg):
+            folder = Path(tmp)
+            pg, cert, tds, login = g7_lab.secure_pg(cid, pg, folder)
+            report["postgres"] = admin(cid, "SHOW server_version")
+            g96.fx.install(cid, small=small)
+            pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(catalog))
+            ctx = (image_gateway(image, cid, folder, tds, pg, login, cert, catalog)
+                   if image else g4.gateway(cert, pg, tds, login, binary=binary))
+            with ctx as gw:
+                service = None if image else gw
+                if service:
+                    service.get("/ready")
+                client = (gw[1] if image else gw.client) | {"TZ": "UTC"}
+                if not args.focus:
+                    path = folder / "previous.json"
+                    cte = g96.previous(cid, client, small, path, legacy)
+                    if not small:
+                        report["cte"] = cte
+                        pages = g96.paged(cid, client, g96.recheck.inventory(), path, False)
+                        for mode, rows in pages.items():
+                            legacy[mode].extend(rows)
+                            counts = [x["verifiedRows"] for x in legacy[mode]]
+                            require((len(counts), sum(counts), counts.count(0)) == (172, 340, 43),
+                                    "incomplete R01–R42")
+                        require(sum(map(len, cte.values())) == 16, "CTE missing")
+                        old = report["previous"] = {}
+                        old["matrix"] = data = g97.measure(cid, client, folder, service)
+                        g97.verify_reads(data, 6)
+                        if stage >= 5 or args.format7:
+                            old["replay"] = {
+                                mode: g97.run_client(cid, client, mode, folder, service=service, replay=True)
+                                for mode in ("dapper", "tedious")
+                            }
+                            g97.verify_replay(old["replay"], data)
+                            def execute(mode, flow, partial):
+                                return g97.run_client(cid, client, mode, folder, flow=flow, service=service, partial=partial)
+                            old["flows"], failed = g97.workflows(execute)
+                            if failed:
+                                report["failed"] = failed
+                                save(args.out.with_suffix(".failed.json"), report)
+                                raise RuntimeError(f"failed workflows {failed}")
+                            g97.verify_flows(old["flows"], data)
+
+                if not small:
+                    report["matrix"] = data = {}
+                    for mode in MODES:
+                        data[mode] = run_client(cid, client, mode, folder, service=service)
+                        print(mode, sum("rows" in x for x in data[mode]), "of 32", flush=True)
+                    verify_reads(data, stage)
+                    report["sql"] = {m: run_sql(cid, client, m, folder, service) for m in DRIVERS}
+                    verify_sql(report["sql"], stage)
+                    if stage >= 5:
+                        report["tracking"] = run_client(cid, client, "linq", folder, tracking=True, service=service)
+                        verify_reads({"linq": report["tracking"]}, stage, tracking=True)
+                        def execute(mode, flow, partial):
+                            return run_client(cid, client, mode, folder, flow=flow, service=service, partial=partial)
+                        report["flows"], failed = workflows(execute)
+                        if failed:
+                            report["failed"] = failed
+                            save(args.out.with_suffix(".failed.json"), report)
+                            raise RuntimeError(f"failed workflows {failed}")
+                        verify_flows(report["flows"], data)
+                g4.connections(cid, 0, seconds=5)
+                if service:
+                    service.get("/ready")
+    require(report["sha256"] == hashes(files), "fixture drift")
+    report.update(finished=g93.utc(), sessions_after=0)
+    save(args.out, report)
+    print("PASS G9.8", "format", report["format"], "stage", stage, "legacy", sum(map(len, legacy.values())),
+          "new", sum("rows" in item for reads in data.values() for item in reads),
+          "workflows", sum(map(len, report["flows"].values())))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--stage", type=int, choices=range(7), default=6)
+    parser.add_argument("--format7", action="store_true")
+    parser.add_argument("--focus", action="store_true", help="run only R55–R62 and enabled workflows")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--binary", type=Path)
+    source.add_argument("--image")
+    run(parser.parse_args())
