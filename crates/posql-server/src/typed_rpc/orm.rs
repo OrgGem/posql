@@ -1,5 +1,6 @@
 //! META-97. Replay the provider commands with real framing, decode, compile
 //! and response encoding. The executor only supplies the frozen PG rows.
+mod graphs;
 use super::{relational::exchange, *};
 use serde_json::{Value as Json, json};
 use std::collections::VecDeque;
@@ -125,6 +126,21 @@ fn columns(code: &str) -> &'static [&'static str] {
         "R52" => &["OrderId", "LineNo", "ProductId"],
         "R53" => &["OrderId", "PreviousOrderId?"],
         "R54" => &["Id", "Name?", "RegionId?"],
+        "R55" => &["Id", "CustomerId", "PreviousOrderId?", "Id", "RegionId?"],
+        "R56" | "R57" | "R58" | "R59" => {
+            &["Id", "RegionId?", "Id?", "CustomerId?", "PreviousOrderId?"]
+        }
+        "R60" => &[
+            "Id",
+            "CustomerId",
+            "PreviousOrderId?",
+            "Id",
+            "RegionId?",
+            "Id?",
+            "Active?",
+        ],
+        "R61" => &["Id", "OrderCount?"],
+        "R62" => &["Id", "FirstOrderId?"],
         _ => panic!("unknown result set"),
     }
 }
@@ -138,6 +154,7 @@ fn expected(code: &str, rows: &[Vec<Value>], rpc: bool, nocount: bool) -> Vec<u8
         match col {
             "Name?" => out.extend([0xe7, 100, 0, 9, 4, 0xd0, 0, 0x34]),
             "" => out.push(0x32),
+            "Active?" => out.extend([0x68, 1]),
             n if n.ends_with('?') => out.extend([0x26, 4]),
             _ => out.push(0x38),
         }
@@ -149,6 +166,7 @@ fn expected(code: &str, rows: &[Vec<Value>], rpc: bool, nocount: bool) -> Vec<u8
         assert_eq!(columns.len(), row.len());
         for (&col, value) in columns.iter().zip(row) {
             match value {
+                Value::Bit(b) if col == "Active?" => out.extend([1, u8::from(*b)]),
                 Value::Bit(b) => out.push(u8::from(*b)),
                 Value::Int(n) => {
                     if col.ends_with('?') {

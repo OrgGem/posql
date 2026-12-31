@@ -29,10 +29,12 @@ pub(in crate::catalog) fn applies(query: &Query) -> bool {
     if query.with.is_some() || !s.from.iter().any(|t| !t.joins.is_empty()) {
         return false;
     }
-    if s.from
-        .iter()
-        .any(|t| matches!(t.relation, TableFactor::Derived { .. }))
-    {
+    if s.from.iter().any(|t| {
+        matches!(t.relation, TableFactor::Derived { .. })
+            || t.joins
+                .iter()
+                .any(|j| matches!(j.relation, TableFactor::Derived { .. }))
+    }) {
         return true;
     }
     let mut labels: Vec<&str> = Vec::new();
@@ -96,7 +98,7 @@ impl<'a> Resolver<'a, '_> {
         {
             return Err(UNSUPPORTED);
         }
-        let mut scope = Scope::new(self.input(relation)?);
+        let mut scope = Scope::new(self.input(relation, BlockRole::Parent)?);
         for join in joins {
             let (kind, constraint) = match &join.join_operator {
                 JoinOperator::Join(c) | JoinOperator::Inner(c) => (JoinKind::Inner, c),
@@ -111,7 +113,11 @@ impl<'a> Resolver<'a, '_> {
             else {
                 return Err(UNSUPPORTED);
             };
-            let input = self.base(&join.relation)?;
+            let input = if kind == JoinKind::Left {
+                self.input(&join.relation, BlockRole::Filtered)?
+            } else {
+                self.base(&join.relation)?
+            };
             if join.global || scope.inputs.iter().any(|old| old.conflicts(&input)) {
                 return Err(UNSUPPORTED);
             }
@@ -153,7 +159,7 @@ impl<'a> Resolver<'a, '_> {
         })
     }
 
-    fn input(&mut self, factor: &TableFactor) -> Result<Input<'a>> {
+    fn input(&mut self, factor: &TableFactor, role: BlockRole) -> Result<Input<'a>> {
         let TableFactor::Derived {
             lateral: false,
             subquery,
@@ -174,26 +180,37 @@ impl<'a> Resolver<'a, '_> {
         let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
             return Err(UNSUPPORTED);
         };
-        if !columns.is_empty() || !joins.is_empty() || self.children.len() == 2 {
+        if !columns.is_empty()
+            || !joins.is_empty()
+            || self.children.len() == 2
+            || self.children.iter().any(|b| b.role == role)
+        {
             return Err(UNSUPPORTED);
         }
         let mut scope = Scope::new(self.base(relation)?);
         // TOP precedes local predicates, OFFSET/FETCH follow them. Resolve the
         // entire child before entering the next input or the outer WHERE.
         let top = paging::begin(self.catalog, subquery, select, &mut self.binds)?;
-        let mut child = self.local(subquery, select, &scope, BlockRole::Parent)?;
+        let mut child = self.local(subquery, select, &scope, role)?;
         child.bounds = paging::bounds(subquery, top, &mut self.binds)?;
-        if child.bounds.is_none()
-            || child.order.iter().any(|o| {
-                !child
-                    .outputs
-                    .iter()
-                    .any(|v| v.value == BlockValue::Field(o.field))
-            })
-        {
-            return Err(UNSUPPORTED);
+        match role {
+            BlockRole::Parent
+                if child.bounds.is_some()
+                    && child.order.iter().all(|o| {
+                        child
+                            .outputs
+                            .iter()
+                            .any(|v| v.value == BlockValue::Field(o.field))
+                    }) =>
+            {
+                scope.check_order(&child, &[])?;
+            }
+            BlockRole::Filtered
+                if child.bounds.is_none()
+                    && child.order.is_empty()
+                    && !child.predicates.is_empty() => {}
+            _ => return Err(UNSUPPORTED),
         }
-        scope.check_order(&child, &[])?;
         let mut input = scope.inputs.remove(0);
         input.qualifier = alias.to_owned();
         input.aliased = true;
