@@ -1,0 +1,204 @@
+//! Format 8. Assign each base occurrence and each bind once per statement.
+//! Local names cease to exist after resolution. Only exported ordinals cross
+//! a SELECT boundary, and the same fields feed verification and SQL emission.
+mod emit;
+mod names;
+mod predicates;
+
+use super::{Bindings, Relation, identifier, relational};
+use crate::catalog::{Budget, profile::Profile};
+use crate::{Result, UNSUPPORTED, select_shape};
+use names::{Field, Input, Scope};
+use posql_catalog::{CatalogSnapshot, Table};
+use posql_core::{
+    BindValue, BlockAtom, BlockField, BlockJoin, BlockOrder, BlockOutput, BlockPlan,
+    BlockPredicate, BlockRole, BlockSource, BlockValue, Column, JoinKind, Kind, QueryPlan, ReadCmp,
+    ReadField, RelationPlan, SelectBlock,
+};
+use sqlparser::ast::{
+    BinaryOperator, Expr, JoinConstraint, JoinOperator, Query, Select, SetExpr, TableFactor,
+    TableWithJoins,
+};
+
+/// No retry on rejection. A flat join with distinct output names belongs to
+/// the existing relational grammars, including their result-level paging.
+pub(in crate::catalog) fn applies(query: &Query) -> bool {
+    let SetExpr::Select(s) = query.body.as_ref() else {
+        return false;
+    };
+    if query.with.is_some() || !s.from.iter().any(|t| !t.joins.is_empty()) {
+        return false;
+    }
+    let mut labels: Vec<&str> = Vec::new();
+    for item in &s.projection {
+        let Ok((expr, None)) = relational::projection(item) else {
+            continue;
+        };
+        let Expr::CompoundIdentifier(ids) = expr else {
+            continue;
+        };
+        if let Some(label) = ids.last()
+            && labels.iter().any(|n| n.eq_ignore_ascii_case(&label.value))
+        {
+            return true;
+        }
+        if let Some(label) = ids.last() {
+            labels.push(&label.value);
+        }
+    }
+    false
+}
+
+pub(in crate::catalog) fn compile(
+    catalog: &CatalogSnapshot,
+    query: &Query,
+    params: &[(String, BindValue)],
+    timer: Profile,
+) -> Result<QueryPlan> {
+    let mut resolver = Resolver {
+        catalog,
+        binds: Bindings::new(params, true),
+        tables: Vec::new(),
+    };
+    let root = resolver.root(query)?;
+    let params = resolver.binds.finish()?;
+    let plan = BlockPlan {
+        tables: resolver.tables.iter().map(|t| t.id).collect(),
+        blocks: vec![root],
+    };
+    timer.emit(|| emit::query(catalog, &resolver.tables, plan, params))
+}
+
+struct Resolver<'a, 'p> {
+    catalog: &'a CatalogSnapshot,
+    binds: Bindings<'p>,
+    tables: Vec<&'a Table>,
+}
+
+impl<'a> Resolver<'a, '_> {
+    fn root(&mut self, query: &Query) -> Result<SelectBlock> {
+        let select = select_shape(query)?;
+        let [TableWithJoins { relation, joins }] = select.from.as_slice() else {
+            return Err(UNSUPPORTED);
+        };
+        if select.top.is_some()
+            || query.fetch.is_some()
+            || query.limit_clause.is_some()
+            || !(1..=2).contains(&joins.len())
+        {
+            return Err(UNSUPPORTED);
+        }
+        let mut scope = Scope::new(self.base(relation)?);
+        for join in joins {
+            let (kind, constraint) = match &join.join_operator {
+                JoinOperator::Join(c) | JoinOperator::Inner(c) => (JoinKind::Inner, c),
+                JoinOperator::Left(c) | JoinOperator::LeftOuter(c) => (JoinKind::Left, c),
+                _ => return Err(UNSUPPORTED),
+            };
+            let JoinConstraint::On(Expr::BinaryOp {
+                left,
+                op: BinaryOperator::Eq,
+                right,
+            }) = constraint
+            else {
+                return Err(UNSUPPORTED);
+            };
+            let input = self.base(&join.relation)?;
+            if join.global || scope.inputs.iter().any(|old| old.conflicts(&input)) {
+                return Err(UNSUPPORTED);
+            }
+            // Each ON sees just the prefix through its newly introduced input.
+            let next = input.occurrence;
+            scope.inputs.push(input);
+            self.binds.budget.clauses(0, None, true)?;
+            let a = scope.field(left)?;
+            let b = scope.field(right)?;
+            if a.base.0.max(b.base.0) != next || a.base.0 == b.base.0 {
+                return Err(UNSUPPORTED);
+            }
+            let (from, to) = match (self.fk(&a, &b), self.fk(&b, &a)) {
+                (true, false) => (a.key, b.key),
+                (false, true) => (b.key, a.key),
+                _ => return Err(UNSUPPORTED),
+            };
+            scope.joins.push(BlockJoin { kind, from, to });
+        }
+        let block = self.local(query, select, &scope, BlockRole::Root)?;
+        scope.check_order(&block)?;
+        Ok(block)
+    }
+
+    fn base(&mut self, factor: &TableFactor) -> Result<Input<'a>> {
+        if self.tables.len() >= RelationPlan::MAX_SOURCES {
+            return Err(UNSUPPORTED);
+        }
+        let relation = Relation::parse(self.catalog, factor)?;
+        let occurrence = self.tables.len() as u8;
+        self.tables.push(relation.table);
+        Ok(Input {
+            table: relation.table,
+            qualifier: relation.qualifier().to_owned(),
+            aliased: relation.alias.is_some(),
+            occurrence,
+            source: BlockSource::Base(occurrence),
+        })
+    }
+
+    fn fk(&self, a: &Field, b: &Field) -> bool {
+        let id = |f: &Field| [self.tables[f.base.0 as usize].id, f.base.1];
+        self.catalog.joins().contains(&(id(a), id(b)))
+    }
+
+    fn local(
+        &mut self,
+        query: &Query,
+        select: &Select,
+        scope: &Scope<'_>,
+        role: BlockRole,
+    ) -> Result<SelectBlock> {
+        let mut outputs: Vec<BlockOutput> = Vec::new();
+        let mut implicit = Vec::new();
+        for item in &select.projection {
+            self.binds.budget.charge(1)?;
+            let (expr, alias) = relational::projection(item)?;
+            let Field {
+                key,
+                base,
+                mut column,
+            } = scope.field(expr)?;
+            if let Some(label) = alias {
+                column.name = label.to_owned();
+            }
+            let origin = (role == BlockRole::Root
+                && alias.is_none()
+                && matches!(expr, Expr::CompoundIdentifier(_)))
+            .then_some(base.0);
+            for (prior, old) in outputs.iter().zip(&implicit) {
+                if column.name.eq_ignore_ascii_case(&prior.column.name)
+                    && !matches!((origin,old),(Some(a),Some(b)) if a!=*b)
+                {
+                    return Err("Ambiguous output label");
+                }
+            }
+            implicit.push(origin);
+            outputs.push(BlockOutput {
+                column,
+                value: BlockValue::Field(key),
+            });
+        }
+        let mut predicates = Vec::new();
+        if let Some(filter) = &select.selection {
+            predicates::resolve(scope, filter, &mut self.binds, &mut predicates, 1)?;
+        }
+        let order = scope.order(query, &outputs, &mut self.binds)?;
+        Ok(SelectBlock {
+            role,
+            sources: scope.inputs.iter().map(|input| input.source).collect(),
+            joins: scope.joins.clone(),
+            outputs,
+            predicates,
+            order,
+            bounds: None,
+        })
+    }
+}
