@@ -25,6 +25,11 @@ if (args is ["bench94", .. var benchArgs])
     await Bench94.Run(benchArgs, settings.ConnectionString);
     return;
 }
+if (args is ["g98", var client98])
+{
+    await new GraphReads().Run(client98, settings.ConnectionString);
+    return;
+}
 if (args is ["g97", var client97])
 {
     await new WorkflowReads().Run(client97, settings.ConnectionString);

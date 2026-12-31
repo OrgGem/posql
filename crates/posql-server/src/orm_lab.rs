@@ -1,8 +1,11 @@
-//! RPC-97. Only the sequential synthetic lab enables this module. Compare
+//! RPC-97/98. Only the sequential synthetic lab enables this module. Compare
 //! values before compilation and after lowering. No names, SQL or values
 //! from the request or the lab oracle are written to the event sink.
 use crate::PROFILE;
-use posql_core::{BindValue, CatalogPlan, Kind, PageBounds, QueryPlan, ReadOp, Value, emit_event};
+use posql_core::{
+    BindValue, BlockAtom, BlockPredicate, BlockRole, CatalogPlan, Kind, PageBounds, QueryPlan,
+    ReadOp, Value, emit_event,
+};
 use posql_tds::Request;
 use serde_json::{Value as Json, json};
 use std::sync::{
@@ -41,7 +44,7 @@ pub fn before_compile(
 }
 
 impl Observation {
-    pub fn after_compile(self, plan: Option<&QueryPlan>) {
+    pub fn after_compile(self, plan: Option<&QueryPlan>) -> Option<Rows> {
         let Self { index, expected } = self;
         let compiled = plan.is_some();
         // A refused query still emits a pair of events. The external oracle
@@ -53,6 +56,52 @@ impl Observation {
         });
         emit_event(format_args!(
             "profile=orm_plan index={index} compiled={compiled} matched={matched}"
+        ));
+        let rows = expected.get("rows")?.as_array()?;
+        Some(Rows {
+            index,
+            expected: rows,
+            seen: 0,
+            matched: true,
+        })
+    }
+}
+
+/// Compare batches only after the TDS writer accepts them. The fixture stays
+/// in the lab process. No values are logged, copied into the report or sorted.
+pub struct Rows {
+    index: usize,
+    expected: &'static [Json],
+    seen: usize,
+    matched: bool,
+}
+
+impl Rows {
+    pub fn observe(&mut self, batch: &[Vec<Value>]) {
+        for row in batch {
+            self.matched &= self
+                .expected
+                .get(self.seen)
+                .and_then(Json::as_array)
+                .is_some_and(|cells| {
+                    cells.len() == row.len()
+                        && row.iter().zip(cells).all(|(v, e)| match v {
+                            Value::Null => e.is_null(),
+                            Value::Bit(b) => e.as_bool() == Some(*b),
+                            Value::Int(n) => e.as_i64() == Some(i64::from(*n)),
+                            Value::Text(s) => e.as_str() == Some(s.as_str()),
+                            _ => false,
+                        })
+                });
+            self.seen += 1;
+        }
+    }
+
+    pub fn finish(self, delivered: usize) {
+        let matched = self.matched && self.seen == self.expected.len() && self.seen == delivered;
+        emit_event(format_args!(
+            "profile=orm_rows index={} rows={} matched={matched}",
+            self.index, self.seen
         ));
     }
 }
@@ -123,6 +172,34 @@ fn matches_pg(plan: &CatalogPlan, expected: &Json) -> bool {
             PageBounds::Top { take } => json!(["top", take]),
             PageBounds::OffsetFetch { skip, take } => json!(["page", skip, take]),
         });
+    }
+    if let Some(proof) = &plan.blocks {
+        for block in &proof.blocks {
+            let role = match block.role {
+                BlockRole::Root => "root",
+                BlockRole::Parent => "parent",
+                BlockRole::Filtered => "filtered",
+                BlockRole::Count(_) => "count",
+                BlockRole::First(_) => "first",
+            };
+            if let Some(bounds) = block.bounds {
+                roles.push(match bounds {
+                    PageBounds::Top { take } => json!([role, "top", take]),
+                    PageBounds::OffsetFetch { skip, take } => json!([role, "page", skip, take]),
+                });
+            }
+            for predicate in &block.predicates {
+                if let BlockPredicate::Compare(_, left, right) = predicate {
+                    for atom in [left, right] {
+                        match atom {
+                            BlockAtom::Slot(slot) => roles.push(json!([role, "slot", slot])),
+                            BlockAtom::Literal(slot) => roles.push(json!([role, "literal", slot])),
+                            BlockAtom::Field(_) => {}
+                        }
+                    }
+                }
+            }
+        }
     }
     expected["roles"].as_array() == Some(&roles)
 }
@@ -196,4 +273,52 @@ fn role_mismatch_fails_even_with_equal_bind_values() {
         &plan,
         &json!({"pg":[3,3],"roles":[["page",1,1]]})
     ));
+}
+
+#[test]
+fn ordinal_rows_distinguish_empty_null_false_and_lost_columns() {
+    static EXPECTED: LazyLock<Json> =
+        LazyLock::new(|| json!([[7, 3, null, false], [7, 4, 1, true]]));
+    let start = || Rows {
+        index: 0,
+        expected: EXPECTED.as_array().unwrap(),
+        seen: 0,
+        matched: true,
+    };
+    let first = vec![Value::Int(7), Value::Int(3), Value::Null, Value::Bit(false)];
+    let last = vec![
+        Value::Int(7),
+        Value::Int(4),
+        Value::Int(1),
+        Value::Bit(true),
+    ];
+    let mut rows = start();
+    rows.observe(&[]);
+    rows.observe(std::slice::from_ref(&first));
+    rows.observe(std::slice::from_ref(&last));
+    assert!(rows.matched && rows.seen == 2);
+    rows.observe(&[last]);
+    assert!(!rows.matched);
+    for bad in [
+        vec![Value::Int(7)],
+        {
+            let mut swapped = first.clone();
+            swapped.swap(0, 1);
+            swapped
+        },
+        {
+            let mut zero = first.clone();
+            zero[3] = Value::Int(0);
+            zero
+        },
+        {
+            let mut absent = first;
+            absent[3] = Value::Null;
+            absent
+        },
+    ] {
+        let mut rows = start();
+        rows.observe(&[bad]);
+        assert!(!rows.matched);
+    }
 }

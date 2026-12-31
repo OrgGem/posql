@@ -162,14 +162,16 @@ async fn requests(
             decoded = (*PROFILE).then(Instant::now);
         };
         let init = |rpc: bool, sql: &str| request == 1 && !rpc && tds::is_catalog_init(sql);
+        #[cfg(feature = "catalog-lab")]
+        let mut observed_rows = None;
         let command = match surface {
             QuerySurface::Legacy(profile) => tds::decode(kind, &packet).and_then(|q| {
                 compiled();
                 posql_compiler::classify(*profile, q.rpc, &q.sql, &q.params)
             }),
             QuerySurface::Catalog(catalog) if surface.uses_typed_binds() => {
-                // Formats 4 through 7 extend SQL, keeping the format 3 TDS scalar contract.
-                let scalar = matches!(catalog.format(), 3..=7);
+                // Formats 4 through 8 extend SQL, keeping the format 3 TDS scalar contract.
+                let scalar = matches!(catalog.format(), 3..=8);
                 let decode = if scalar {
                     tds::decode_catalog_v3
                 } else {
@@ -191,7 +193,7 @@ async fn requests(
                     let result = posql_compiler::compile_catalog_typed(catalog, &q.sql, &q.params);
                     #[cfg(feature = "catalog-lab")]
                     if let Some(check) = observation {
-                        check.after_compile(result.as_ref().ok());
+                        observed_rows = check.after_compile(result.as_ref().ok());
                     }
                     let plan = result?;
                     #[cfg(feature = "catalog-lab")]
@@ -265,6 +267,8 @@ async fn requests(
                         request,
                         no_count,
                         generation: Some(&pinned),
+                        #[cfg(feature = "catalog-lab")]
+                        observed_rows,
                         metrics,
                     },
                 )
