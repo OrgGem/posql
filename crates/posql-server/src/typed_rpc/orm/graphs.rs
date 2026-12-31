@@ -89,7 +89,7 @@ async fn ordinal_labels_nulls_and_done_count_survive_both_rpc_options() {
         for (mut command, case) in inputs() {
             assert_eq!(command["id"], case["id"]);
             let code = &case["id"].as_str().unwrap()[..3];
-            if matches!(code, "R59" | "R62") {
+            if code == "R62" {
                 continue;
             }
             let mut args = case["args"].as_array().unwrap().clone();
@@ -147,8 +147,8 @@ async fn ordinal_labels_nulls_and_done_count_survive_both_rpc_options() {
     });
     result.unwrap();
     assert_eq!(metrics.queries_rejected.get(), 0);
-    assert_eq!(metrics.queries_started.get(), 96);
-    assert_eq!(metrics.rows.get(), 324);
+    assert_eq!(metrics.queries_started.get(), 112);
+    assert_eq!(metrics.rows.get(), 380);
 }
 
 #[tokio::test(start_paused = true)]
