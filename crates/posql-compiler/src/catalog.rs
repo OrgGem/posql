@@ -36,7 +36,7 @@ pub fn compile_catalog(
     compile(catalog, tokens, &inputs, start)
 }
 
-/// Format 2 through 7 binds are typed even for NULL. Format 1 remains integer-only.
+/// Format 2 through 8 binds are typed even for NULL. Format 1 remains integer-only.
 pub fn compile_catalog_typed(
     catalog: &CatalogSnapshot,
     sql: &str,
@@ -61,13 +61,13 @@ fn compile(
     {
         return Err("Invalid catalog parameter");
     }
-    if matches!(catalog.format(), 3..=7) {
+    if matches!(catalog.format(), 3..=8) {
         normalize_less_than_param(&mut tokens)?;
     }
     normalize_fetch(&mut tokens)?;
     // Dispatch before the flat planner. A parenthesized SELECT is a
     // subquery (or an unsupported derived source), never a flat UNION arm.
-    let nested = matches!(catalog.format(), 5..=7) && resolve::scoped::nested(&tokens);
+    let nested = matches!(catalog.format(), 5..=8) && resolve::scoped::nested(&tokens);
     let statements = parse(tokens)?;
     let [Statement::Query(query)] = statements.as_slice() else {
         return Err(UNSUPPORTED);
@@ -80,13 +80,13 @@ fn compile(
     }
     // Format seven extends only a closed subset of SELECT. The AST picks a
     // single planner, never a sequence of attempts after a rejection.
-    if catalog.format() == 7 && resolve::relational::read::applies(catalog, query) {
+    if catalog.format() >= 7 && resolve::relational::read::applies(catalog, query) {
         return resolve::relational::read::compile(catalog, query, params, timer);
     }
-    if nested || (matches!(catalog.format(), 5..=7) && query.with.is_some()) {
+    if nested || (matches!(catalog.format(), 5..=8) && query.with.is_some()) {
         return resolve::scoped::compile(catalog, query, params, timer);
     }
-    if matches!(catalog.format(), 4..=7) && resolve::relational::applies(query) {
+    if matches!(catalog.format(), 4..=8) && resolve::relational::applies(query) {
         return resolve::relational::compile(catalog, query, params, timer);
     }
     let plan = resolve::resolve(catalog, query, params)?;
@@ -461,3 +461,6 @@ mod paging_tests;
 
 #[cfg(test)]
 mod read_tests;
+
+#[cfg(test)]
+mod block_tests;

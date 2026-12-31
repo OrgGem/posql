@@ -30,7 +30,7 @@ static ENABLED: LazyLock<bool> =
     LazyLock::new(|| std::env::var("POSQL_PROFILE").as_deref() == Ok("1"));
 
 pub(super) fn start(format: u32) -> Option<Instant> {
-    (matches!(format, 3..=7) && *ENABLED).then(Instant::now)
+    (matches!(format, 3..=8) && *ENABLED).then(Instant::now)
 }
 
 pub(super) struct Profile(Option<(Instant, Instant)>);
@@ -48,7 +48,9 @@ impl Profile {
             && let Some(spec) = &plan.catalog
         {
             let end = Instant::now();
-            let sources = if let Some(plan) = &spec.scoped {
+            let sources = if let Some(plan) = &spec.blocks {
+                plan.tables.len()
+            } else if let Some(plan) = &spec.scoped {
                 plan.tables.len()
             } else if let Some(relation) = &spec.relation {
                 relation.tables.len()

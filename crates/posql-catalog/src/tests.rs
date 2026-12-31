@@ -44,7 +44,7 @@ fn digest_identifies_the_policy_and_ignores_declaration_order() {
 #[test]
 fn rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches() {
     for (old, new) in [
-        ("format = 1", "format = 8"),
+        ("format = 1", "format = 9"),
         ("catalog-v1", "sales-v2"),
         ("Sales", "Other"),
         ("select", "insert"),
@@ -437,7 +437,7 @@ fn scoped_catalog_keeps_graph_constraints_and_separates_versions() {
     assert!(v4.reload(&six).is_err());
     assert_eq!(lab.reload(V5).unwrap().epoch(), 1);
     for (old, new) in [
-        ("format = 5", "format = 8"),
+        ("format = 5", "format = 9"),
         ("id = 703", "id = 70"),
         ("id = 703", "id = 2"),
         ("id = 70\n", "id = 603\n"),
@@ -484,7 +484,7 @@ fn paging_is_opt_in_and_preserves_the_verified_schema() {
         assert!(lab.reload(&changed).is_err());
     }
     for (from, to) in [
-        ("format = 6", "format = 8"),
+        ("format = 6", "format = 9"),
         ("id = 703", "id = 2"),
         ("[40, 403]", "[40, 401]"),
         (r#"["select"]"#, r#"["update"]"#),
@@ -524,5 +524,41 @@ fn ordinal_prefix_is_opt_in_and_changes_the_format_seven_digest() {
         v7.replace("[40, 403]", "[40, 401]"),
     ] {
         assert!(CatalogSnapshot::parse(&change).is_err());
+    }
+}
+
+#[test]
+fn blocks_require_a_new_digest_and_a_restart_but_keep_the_same_mapping() {
+    let v7 = include_str!("lab-v7.toml");
+    let v8 = include_str!("lab-v8.toml");
+    assert_eq!(v7.replace("format = 7", "format = 8"), v8);
+    let old = CatalogSnapshot::parse(v7).unwrap();
+    let lab = CatalogSnapshot::parse(v8).unwrap();
+    assert_eq!(lab.format(), 8);
+    assert_eq!(lab.joins(), old.joins());
+    assert_ne!(old.digest(), lab.digest());
+    assert!(old.reload(v8).is_err());
+    assert!(lab.reload(v7).is_err());
+    assert_eq!(lab.reload(v8).unwrap().epoch(), 1);
+    for change in [
+        v8.replace(r#", prefix = "ordinal""#, ""),
+        v8.replace("shipment_id", "shipment_number"),
+        v8.replace("[501, 502]", "[502, 501]"),
+        v8.rsplit_once("[[joins]]").unwrap().0.to_owned(),
+    ] {
+        assert_ne!(
+            lab.digest(),
+            CatalogSnapshot::parse(&change).unwrap().digest()
+        );
+        assert!(lab.reload(&change).is_err());
+    }
+    for invalid in [
+        v8.replace("format = 8", "format = 9"),
+        v8.replace("ordinal", "other"),
+        v8.replace("eq_cs_as_space", "project"),
+        v8.replace("id = 703", "id = 2"),
+        v8.replace("[40, 403]", "[40, 401]"),
+    ] {
+        assert!(CatalogSnapshot::parse(&invalid).is_err());
     }
 }
