@@ -4,6 +4,7 @@
 mod emit;
 mod names;
 mod predicates;
+mod scalar;
 
 use super::{Bindings, Relation, identifier, paging, relational};
 use crate::catalog::{Budget, profile::Profile};
@@ -13,7 +14,7 @@ use posql_catalog::{CatalogSnapshot, Table};
 use posql_core::{
     BindValue, BlockAtom, BlockField, BlockJoin, BlockOrder, BlockOutput, BlockPlan,
     BlockPredicate, BlockRole, BlockSource, BlockValue, Column, JoinKind, Kind, QueryPlan, ReadCmp,
-    ReadField, RelationPlan, SelectBlock,
+    ReadField, RelationPlan, ScopeEdge, SelectBlock,
 };
 use sqlparser::ast::{
     BinaryOperator, Expr, JoinConstraint, JoinOperator, Query, Select, SetExpr, TableAlias,
@@ -26,7 +27,16 @@ pub(in crate::catalog) fn applies(query: &Query) -> bool {
     let SetExpr::Select(s) = query.body.as_ref() else {
         return false;
     };
-    if query.with.is_some() || !s.from.iter().any(|t| !t.joins.is_empty()) {
+    if query.with.is_some() {
+        return false;
+    }
+    if s.projection.iter().any(|item| {
+        matches!(relational::projection(item), Ok((Expr::Subquery(q), _))
+            if matches!(q.body.as_ref(),SetExpr::Select(inner) if inner.top.is_some()))
+    }) {
+        return true;
+    }
+    if !s.from.iter().any(|t| !t.joins.is_empty()) {
         return false;
     }
     if s.from.iter().any(|t| {
@@ -94,11 +104,15 @@ impl<'a> Resolver<'a, '_> {
         if select.top.is_some()
             || query.fetch.is_some()
             || query.limit_clause.is_some()
-            || !(1..=2).contains(&joins.len())
+            || joins.len() > 2
         {
             return Err(UNSUPPORTED);
         }
-        let mut scope = Scope::new(self.input(relation, BlockRole::Parent)?);
+        let mut scope = Scope::new(if joins.is_empty() {
+            self.base(relation)?
+        } else {
+            self.input(relation, BlockRole::Parent)?
+        });
         for join in joins {
             let (kind, constraint) = match &join.join_operator {
                 JoinOperator::Join(c) | JoinOperator::Inner(c) => (JoinKind::Inner, c),
@@ -237,34 +251,45 @@ impl<'a> Resolver<'a, '_> {
         for item in &select.projection {
             self.binds.budget.charge(1)?;
             let (expr, alias) = relational::projection(item)?;
-            let Field {
-                key,
-                base,
-                mut column,
-            } = scope.field(expr)?;
-            if let Some(label) = alias {
-                column.name = label.to_owned();
-            }
-            let origin = (role == BlockRole::Root
-                && alias.is_none()
-                && matches!(expr, Expr::CompoundIdentifier(_)))
-            .then_some(base.0);
+            let (output, origin) = if let Expr::Subquery(child) = expr {
+                if role != BlockRole::Root || !scope.joins.is_empty() {
+                    return Err(UNSUPPORTED);
+                }
+                (self.scalar(child, scope, alias.ok_or(UNSUPPORTED)?)?, None)
+            } else {
+                let Field {
+                    key,
+                    base,
+                    mut column,
+                } = scope.field(expr)?;
+                if let Some(label) = alias {
+                    column.name = label.to_owned();
+                }
+                let origin = (role == BlockRole::Root
+                    && alias.is_none()
+                    && matches!(expr, Expr::CompoundIdentifier(_)))
+                .then_some(base.0);
+                (
+                    BlockOutput {
+                        column,
+                        value: BlockValue::Field(key),
+                    },
+                    origin,
+                )
+            };
             for (prior, old) in outputs.iter().zip(&implicit) {
-                if column.name.eq_ignore_ascii_case(&prior.column.name)
+                if output.column.name.eq_ignore_ascii_case(&prior.column.name)
                     && !matches!((origin,old),(Some(a),Some(b)) if a!=*b)
                 {
                     return Err("Ambiguous output label");
                 }
             }
             implicit.push(origin);
-            outputs.push(BlockOutput {
-                column,
-                value: BlockValue::Field(key),
-            });
+            outputs.push(output);
         }
         let mut predicates = Vec::new();
         if let Some(filter) = &select.selection {
-            predicates::resolve(scope, filter, &mut self.binds, &mut predicates, 1)?;
+            predicates::resolve(scope, None, filter, &mut self.binds, &mut predicates, 1)?;
         }
         let order = scope.order(query, &outputs, &mut self.binds)?;
         Ok(SelectBlock {
