@@ -17,6 +17,7 @@ fn ensure(valid: bool) -> Result<()> {
 }
 
 pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
+    const MAX_NODES: usize = 128;
     let Some(rel) = &spec.relation else {
         return false;
     };
@@ -28,7 +29,7 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
             .joins
             .iter()
             .all(|j| matches!(j.kind, JoinKind::Inner | JoinKind::Left))
-        || !(1..=128).contains(&read.nodes.len())
+        || !(1..=MAX_NODES).contains(&read.nodes.len())
         || read.outputs.len() != spec.outputs.len()
         || read.groups.len() > 8
         || !distinct(&read.groups)
@@ -60,8 +61,9 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
     }
     // Every node has exactly one parent or is a root. Repeated named
     // parameters use separate leaf nodes referencing a common slot.
-    let mut used = [false; 128];
-    let mut depths = [0u8; 128];
+    // The MAX_NODES guard above must precede all indexing of these arrays.
+    let mut used = [false; MAX_NODES];
+    let mut depths = [0u8; MAX_NODES];
     for (i, node) in read.nodes.iter().enumerate() {
         let mut depth = 1;
         let mut child = |id: usize| {

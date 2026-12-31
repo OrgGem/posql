@@ -204,9 +204,8 @@ impl<'a> Scope<'a> {
             if fk.0 == right.occurrence {
                 // FK -> PK in the reverse direction can multiply each row.
                 // Only the joining FK is fixed within a parent group.
-                if collection
-                    || !first.covers_pk(&keys[..prefix], None)
-                    || !right.covers_pk(&keys[prefix..], Some(fk))
+                let (parent, child) = keys.split_at_checked(prefix).ok_or(UNSUPPORTED)?;
+                if collection || !first.covers_pk(parent, None) || !right.covers_pk(child, Some(fk))
                 {
                     return Err(UNSUPPORTED);
                 }

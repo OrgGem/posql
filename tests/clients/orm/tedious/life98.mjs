@@ -9,14 +9,58 @@ const state = {metadata:false, rows:0, rowBytes:0, done:[], callback:null, error
 session.on('errorMessage', e => state.errors.push(e.number));
 session.on('error', e => assert.ok(['ESOCKET','ECONNRESET'].includes(e.code)));
 await new Promise((resolve,reject) => session.connect(err => err ? reject(err) : resolve()));
+// Tedious consumes ATTENTION internally, and may report ECONNRESET at EOF.
+// Observe only the post-login response of the interrupted request. Reassemble
+// TDS packet bodies across TLS records. Do not save or log response bytes.
+const chunks = [];
+let cancelling = false;
+function acknowledgement() {
+  const raw = Buffer.concat(chunks), bodies = [];
+  let end = false;
+  for (let pos = 0; pos < raw.length;) {
+    assert.ok(!end && pos + 8 <= raw.length);
+    assert.equal(raw[pos], 4);
+    const size = raw.readUInt16BE(pos+2);
+    assert.ok(size > 8 && pos + size <= raw.length);
+    end = Boolean(raw[pos+1] & 1);
+    bodies.push(raw.subarray(pos+8, pos+size));
+    pos += size;
+  }
+  assert.ok(end);
+  const payload = Buffer.concat(bodies);
+  let pos = 0, rows = 0;
+  if (state.metadata) {
+    assert.deepEqual([...payload.subarray(0,3)],[0x81,4,0]);
+    // Known COLMETADATA (Id, Id?, N0?, N1?), then complete 214-byte ROWs.
+    pos = 3 + 12 + 13 + 19 + 19;
+    while (payload[pos] === 0xd1) {
+      pos += 214;
+      rows++;
+    }
+    assert.ok(rows >= state.rows && rows < 1000);
+  }
+  // Exactly one DONE with ATTN, zero command and count, no other terminal.
+  const ack = Buffer.alloc(13);
+  ack[0] = 0xfd;
+  ack[1] = 0x20;
+  assert.deepEqual(payload.subarray(pos),ack);
+  return {rows,done:[['DONE',0x20,0,0]]};
+}
+
 const commands = createInterface({input:process.stdin});
 session.on('end', () => {
   commands.close();
   process.stdin.pause();
-  setImmediate(() => emit(state));
+  setImmediate(() => {
+    if (cancelling) state.attention = acknowledgement();
+    emit(state);
+  });
 });
 
 function start(key) {
+  if (key === 'lock' || key === 'stream') {
+    session.messageIo.securePair.cleartext.on('data', chunk => chunks.push(chunk));
+  }
   const wide = key.startsWith('bytes');
   const names = Array.from({length:wide ? 11 : 2}, (_,i) => 'N' + i);
   const text = names.map(n => 'c.Name AS ' + n).join(',');
@@ -70,7 +114,10 @@ function start(key) {
 let active;
 commands.on('line', key => {
   if (key === 'resume') active.resume();
-  else if (key === 'cancel') session.cancel();
+  else if (key === 'cancel') {
+    cancelling = true;
+    session.cancel();
+  }
   else if (key === 'disconnect') session.socket.resetAndDestroy();
   else if (['stream','late','lock','bytes21','bytes22','bytes23'].includes(key)) active = start(key);
   else assert.fail('unexpected LIFE-98 action');

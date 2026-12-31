@@ -1,31 +1,5 @@
 use super::*;
 
-fn renumber(mut text: String) -> CatalogSnapshot {
-    // Keep logical names, but move every relation and column. A hidden
-    // dependency on fixture IDs must not survive this second mapping.
-    for table in LAB.tables() {
-        let id = table.id;
-        text = text.replace(&format!("id = {id}\n"), &format!("id = {}\n", id + 1000));
-        for column in &table.columns {
-            let id = column.id;
-            text = text.replace(&format!("id = {id},"), &format!("id = {},", id + 1000));
-        }
-        let pk = table
-            .primary_key
-            .iter()
-            .map(|id| id + 1000)
-            .collect::<Vec<_>>();
-        text = text.replace(&format!("{:?}", table.primary_key), &format!("{pk:?}"));
-    }
-    for (from, to) in LAB.joins() {
-        for endpoint in [from, to] {
-            let moved = endpoint.map(|id| id + 1000);
-            text = text.replace(&format!("{endpoint:?}"), &format!("{moved:?}"));
-        }
-    }
-    CatalogSnapshot::parse(&text).unwrap()
-}
-
 #[test]
 fn all_ef_domains_follow_quoted_physical_names_and_alternate_ids() {
     let mapped = V6
@@ -35,7 +9,7 @@ fn all_ef_domains_follow_quoted_physical_names_and_alternate_ids() {
         )
         .replace(r#"column = ""#, r#"column = "PG \""#);
     let physical = CatalogSnapshot::parse(&mapped).unwrap();
-    let alternate = renumber(mapped);
+    let alternate = crate::catalog::tests::renumber(&LAB, mapped);
     for sql in [R35, R36, R37, R38, R39, R40, R41, R42] {
         let sql = sql
             .replace("[o0]", "[ChildAlias]")

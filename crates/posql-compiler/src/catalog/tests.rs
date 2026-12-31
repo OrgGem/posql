@@ -633,3 +633,29 @@ fn reload_changes_logical_names_and_epoch_without_remapping_the_physical_column(
     assert!(compile_catalog_typed(&first, new, &[]).is_err());
     assert!(compile_catalog_typed(&next, old, &[]).is_err());
 }
+
+pub(super) fn renumber(lab: &CatalogSnapshot, mut text: String) -> CatalogSnapshot {
+    // Keep logical names, but move every relation and column. A hidden
+    // dependency on fixture IDs must not survive this second mapping.
+    for table in lab.tables() {
+        let id = table.id;
+        text = text.replace(&format!("id = {id}\n"), &format!("id = {}\n", id + 1000));
+        for column in &table.columns {
+            let id = column.id;
+            text = text.replace(&format!("id = {id},"), &format!("id = {},", id + 1000));
+        }
+        let pk = table
+            .primary_key
+            .iter()
+            .map(|id| id + 1000)
+            .collect::<Vec<_>>();
+        text = text.replace(&format!("{:?}", table.primary_key), &format!("{pk:?}"));
+    }
+    for (from, to) in lab.joins() {
+        for endpoint in [from, to] {
+            let moved = endpoint.map(|id| id + 1000);
+            text = text.replace(&format!("{endpoint:?}"), &format!("{moved:?}"));
+        }
+    }
+    CatalogSnapshot::parse(&text).unwrap()
+}

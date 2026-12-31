@@ -27,17 +27,47 @@
 | C95.1–C95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Kiểm nguồn và thực thi PostgreSQL](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | C96.1–C96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Nguồn và cache](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | C97.1–C97.5 | Đã kiểm adapter `58e49ca` ghép với B `ffeaa4d` | D97.1, B97.1–5 và [đối chứng PG](../g9.7/recheck.py) | [Xác minh dưới khóa, cache và vòng đời PG](#bàn-giao-g97) | PG-97, CACHE-97, LIFE-97 |
-| C98.1–C98.5 | [Đề xuất](#kế-hoạch-g98) | D98.1, B98.1 và [đối chứng](../g9.8/origins.rs) | Kiểm chứng, cache, khóa, quyền và rollback | PG-98, CACHE-98, LIFE-98 |
+| C98.1–C98.5 | [Đã kiểm adapter trong lab](#bàn-giao-g98) | D98.1, B98.1 và [đối chứng](../g9.8/origins.rs) | Kiểm chứng, cache, khóa, quyền và rollback | PG-98, CACHE-98, LIFE-98 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Kế hoạch G9.8
 
-`g98/c-postgres` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [C98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Chưa tách nhánh triển khai.
+`g98/c-postgres` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [C98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98).
 
-Chạy lại phép thử nguồn qua tokio-postgres, sau đó xác minh trên SQL do B phát. Kiểm từ đầu trên cache nóng và lạnh khi thiếu mô tả khối, sai ordinal, lệch FK/PK hoặc bị thu quyền trên nguồn ẩn. Dựng lại phụ thuộc vật lý từ catalog kể cả khi trang rỗng. Không coi COUNT con là đếm toàn bộ truy vấn.
+## Bàn giao G9.8
 
-Phối hợp A khi hủy hoặc chạm trần hàng và byte. Giao D mô tả cột, lỗi, số lần prepare, trạng thái transaction, khóa và phiên sau từng thay đổi và sau quay lui.
+**Ngày 31-12-2026, đã kiểm luồng C trong lab.** Nền `plan/g9.8@a5db713`, kiểu D `d3aed8d`. Đã nhận catalog và compiler B theo từng bước S0–S4 qua `412b079`, `06b67ab`, `2c7ecf6`, `8ba2160` và `cfb2230`, tiếp theo là kiểm phân tuyến và độ sâu tại `6787b9a`. Đối chiếu theo [ADR 0014](../decisions/0014-g98.md).
+
+| Việc và commit C | Kết quả kiểm |
+|---|---|
+| C98.1 · `7075073` | Giữ các đường cũ trên v8. [Cache một statement](../../crates/posql-postgres/src/prepared.rs) so toàn bộ chứng cứ, kiểu, thứ tự occurrence và cặp OID/attnum của từng phụ thuộc v8. Chỉ giữ kiểu của bind. |
+| C98.2 · `d829c87` | [Trước I/O](../../crates/posql-postgres/src/catalog/blocks/shape.rs) kiểm topology, thứ tự dùng slot, cận, phạm vi và ordinal. [Dưới khóa](../../crates/posql-postgres/src/catalog/blocks.rs) kiểm lại nguồn thật, chiều FK, khóa đủ phân biệt, kiểu và cờ NULL. Giữ hai lần xuất hiện cùng OID khi tự nối. Xác nhận ba cột Id, NULL và bit false khi đi qua hai cạnh. |
+| C98.3 · `6ff7b86` | Kiểm nguồn dẫn xuất qua ordinal, ràng buộc khóa cha trước khóa con, hướng sắp xếp và PK ghép. Trên cùng statement, thay cận trang, chuyển đơn 105 sang khách khác rồi trả lại. PG ghi bốn lượt dùng generic plan. Thay OID hoặc riêng attnum của Quantity ẩn từ 4 sang 6 đều buộc prepare mới. |
+| C98.4 · `fb3f552`, `32459da` | [Lab TLS](../../crates/posql-postgres/src/catalog_lab/blocks.rs) kiểm T98.02 theo Id và DeliveredDay cả hai chiều. Với đơn 101, ASC theo ngày rồi Id cho NULL, DESC theo ngày rồi Id cho 5. COUNT nhận 0 và 1.001, kiểm ép kiểu ở 2.147.483.647 và SQLSTATE 22003 khi vượt một đơn vị. Giữ 21000 cho scalar cũ nhiều hàng. |
+| C98.5 · `32459da` | Thử thêm cột, kiểm hai epoch không nhận plan của nhau, từ chối reload chéo format. Mở phiên mới bằng catalog v7 trên cùng fixture, đọc đúng câu cũ và từ chối dạng mới. D kiểm quay lui bằng binary G9.7 đã ghim ở bản ghép. |
+
+**PG-98 và CACHE-98.** [Bộ kiểm Rust](../../crates/posql-postgres/src/catalog/blocks/tests.rs) có mẫu tạo độc lập với compiler. Trên PG 17.12 với bảy bảng tổng hợp, 12 biến đổi trang rỗng bị chặn mỗi ca hai lần, gồm tráo hai Id trong chính SQL đích để kiểm RowDescription. Bảy thay đổi quyền và cấu trúc gồm thu SELECT, đổi typmod, thu quyền trên nguồn scalar, cấp quyền ghi cột ẩn, đảo PK, FK chưa validated và đổi nullable. Mỗi thay đổi phải làm probe và hai lần đọc thất bại, sau khôi phục phải đọc đúng.
+
+**LIFE-98.** Đạt 1.000 hàng sau nối. Dòng 1.001 gây lỗi dù chỉ có một cha. 512 hàng × 2.048 byte vừa đúng 1 MiB, hàng 513 gây lỗi. Khi bên nhận bỏ kênh đang đầy, adapter dừng và giải phóng khóa. [Chủ fixture](../../tests/clients/orm/pg98.py) xác nhận hai lần chờ khóa bảng con trước hủy và timeout, 32 lần một reader TLS rỗi không giữ khóa hoặc giao dịch, cuối cùng còn 0 phiên. A kiểm hủy, đóng kết nối và token cuối trên TDS. Kết quả đọc dở phải bỏ toàn bộ nếu có lỗi muộn.
+
+**Xử lý review.** [Báo cáo kế hoạch a41478b](https://github.com/OrgGem/posql/blob/a41478b32db45c1ea6077f718b04be43f557c55b/REVIEW.md), góp ý 2. `Checked.scoped_counts` đã có trong [read_rows ở nền](https://github.com/OrgGem/posql/blob/a5db7130dcec62b4dd35f54f2ff4a7da55ae93fd/crates/posql-postgres/src/lib.rs#L420-L458). C dùng lại cho COUNT theo cha. Ca `count_routes` ở `32459da` chạy BlockPlan → ScopedPlan → COUNT toàn câu → ScopedPlan → BlockPlan cùng phiên. Số hàng lần lượt 6, 6, 1, 6, 6. Lặp ngay mỗi lệnh cho cùng tên statement, đổi đường tạo tên mới, tổng cộng năm lần prepare và năm lần dùng lại.
+
+[Báo cáo G9.7 73a98d1](https://github.com/OrgGem/posql/blob/73a98d1c73a44d156c6942890c05ab7b9236f68f/REVIEW.md), góp ý 1–2. [Bộ kiểm ReadProof](../../crates/posql-postgres/src/catalog/read.rs) dùng chung hằng kích thước mảng và cận kiểm trước truy cập tại `a461c71`. Bổ sung [hai ca tại 7075073](../../crates/posql-postgres/src/catalog/read/tests.rs) cho hai nút cha khác nhau dùng chung con và biên 128/129 nút, sâu 16/17.
+
+**Chạy lại** từ gốc checkout sạch với cache Cargo và image PostgreSQL đã ghim. Luồng C chạy 68 test Rust ở mỗi cấu hình. Trong 11 test cần fixture riêng khi bật đủ feature, lệnh dưới chạy test G9.8. D điều phối các test mốc trước trên bản ghép. [Kiểm ngoại tuyến](../../tests/clients/orm/verify_c98.py) so SHA, hash đầu vào và các mốc đồng bộ. Đã thử sửa riêng mười trường hợp gồm trộn SHA, sai kiểu, lặp khóa JSON, mất mốc, sai attnum, thứ tự NULL và số hàng.
+
+```bash
+cargo fmt -p posql-postgres --check
+cargo clippy --locked --offline -p posql-postgres --all-features --all-targets --no-deps -- -D warnings
+cargo test --locked --offline -p posql-postgres --lib
+cargo test --locked --offline -p posql-postgres --lib --all-features
+out=$(mktemp -d)
+POSQL_LAB_PIN_PG=1 python3 -B tests/clients/orm/pg98.py --out "$out/pg98.json"
+python3 -B tests/clients/orm/verify_c98.py --sha "$(git rev-parse HEAD)" "$out/pg98.json"
+```
+
+**Giới hạn.** C kiểm cấu trúc từ B và đối chiếu với PostgreSQL. Compiler vẫn chịu trách nhiệm phát đúng SQL cho từng biểu thức. Giữ hoãn PERF-08 và 207 đường, staging mở 0/11.
 
 ## Bàn giao G9.7
 

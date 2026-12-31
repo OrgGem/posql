@@ -157,7 +157,11 @@ def cases():
         else:
             check("33-columns", sql)
         binds = [[f"p{i}", 1] for i in range(n)]
-        query = "SELECT Id FROM dbo.Buyers WHERE " + " AND ".join(f"Id=@{p}" for p,_ in binds)
+        # Two 16-element lists reach the parameter boundary without first
+        # breaching the expression depth cap of a long AND chain.
+        groups = [binds[start:start+16] for start in range(0, n, 16)]
+        query = "SELECT Id FROM dbo.Buyers WHERE " + " AND ".join(
+            "Id IN (" + ",".join("@" + p for p, _ in group) + ")" for group in groups)
         if n == 32:
             check("32-rpc", query, "Id", [[1]], binds)
             check("33-slots", query + " AND Id=1", params=binds)
@@ -197,10 +201,19 @@ def expected(request, labels, reference):
     return dict(reply=result, delta=[0,1,0] if reference is None else [1,0,0])
 
 
+def source_files():
+    return dict(catalog=g98.CATALOG, observer=Path(__file__), client=g98.TEDIOUS, runner=Path(g98.__file__),
+                fixture=Path(fx.__file__), renumber=Path(map96.__file__), guards=Path(guards96.__file__),
+                connection=g98.TEDIOUS.with_name("connection92.mjs"),
+                node_lock=g98.TEDIOUS.with_name("package-lock.json"))
+
+
 def verify(report):
     require(report["format"] == 8 and report["sessions_after"] == 0, "COMPOSE-98 manifest")
-    require(report["sha256"]["alternate"] == sha256(alternate().encode()).hexdigest(),
-            "COMPOSE-98 changed alternate catalog")
+    digests = report["sha256"]
+    require(digests == hashes(source_files()) | dict(gateway=digests["gateway"],
+                                                      alternate=sha256(alternate().encode()).hexdigest()),
+            "COMPOSE-98 changed source inputs or alternate catalog")
     for actual, (request, labels, reference) in zip(report["checks"], cases(), strict=True):
         require(g98.same(actual, expected(request, labels, reference)), f"COMPOSE-98 {request['id']}")
 
@@ -236,11 +249,7 @@ def run(args):
         admin(cid, DDL)
         catalog = folder / "renamed.toml"
         catalog.write_text(alternate())
-        inputs = dict(gateway=args.binary.resolve(), alternate=catalog, catalog=g98.CATALOG,
-                      observer=Path(__file__), client=g98.TEDIOUS, runner=Path(g98.__file__),
-                      fixture=Path(fx.__file__), renumber=Path(map96.__file__),
-                      connection=g98.TEDIOUS.with_name("connection92.mjs"),
-                      node_lock=g98.TEDIOUS.with_name("package-lock.json"))
+        inputs = source_files() | dict(gateway=args.binary.resolve(), alternate=catalog)
         report = dict(revision=sp.check_output(["git","rev-parse","HEAD"], cwd=ROOT, text=True).strip(),
                       format=8, sha256=hashes(inputs))
         pg.update(POSQL_SQL_PROFILE="catalog-v1", POSQL_CATALOG_FILE=str(catalog))

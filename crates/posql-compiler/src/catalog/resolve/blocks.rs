@@ -55,12 +55,10 @@ pub(in crate::catalog) fn applies(query: &Query) -> bool {
         let Expr::CompoundIdentifier(ids) = expr else {
             continue;
         };
-        if let Some(label) = ids.last()
-            && labels.iter().any(|n| n.eq_ignore_ascii_case(&label.value))
-        {
-            return true;
-        }
         if let Some(label) = ids.last() {
+            if labels.iter().any(|n| n.eq_ignore_ascii_case(&label.value)) {
+                return true;
+            }
             labels.push(&label.value);
         }
     }
@@ -248,8 +246,9 @@ impl<'a> Resolver<'a, '_> {
     ) -> Result<SelectBlock> {
         let mut outputs: Vec<BlockOutput> = Vec::new();
         let mut implicit = Vec::new();
+        let depth = if role == BlockRole::Root { 1 } else { 2 };
         for item in &select.projection {
-            self.binds.budget.charge(1)?;
+            self.binds.budget.charge(depth)?;
             let (expr, alias) = relational::projection(item)?;
             let (output, origin) = if let Expr::Subquery(child) = expr {
                 if role != BlockRole::Root || !scope.joins.is_empty() {
@@ -279,7 +278,7 @@ impl<'a> Resolver<'a, '_> {
             };
             for (prior, old) in outputs.iter().zip(&implicit) {
                 if output.column.name.eq_ignore_ascii_case(&prior.column.name)
-                    && !matches!((origin,old),(Some(a),Some(b)) if a!=*b)
+                    && !matches!((origin, old), (Some(a), Some(b)) if a != *b)
                 {
                     return Err("Ambiguous output label");
                 }
@@ -289,7 +288,7 @@ impl<'a> Resolver<'a, '_> {
         }
         let mut predicates = Vec::new();
         if let Some(filter) = &select.selection {
-            predicates::resolve(scope, None, filter, &mut self.binds, &mut predicates, 1)?;
+            predicates::resolve(scope, None, filter, &mut self.binds, &mut predicates, depth)?;
         }
         let order = scope.order(query, &outputs, &mut self.binds)?;
         Ok(SelectBlock {
@@ -301,5 +300,32 @@ impl<'a> Resolver<'a, '_> {
             order,
             bounds: None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn slot_allocator_shares_names_but_never_values_or_top_literals() {
+        let params = (0..32)
+            .map(|i| (format!("@p{i}"), BindValue::Int(Some(1))))
+            .collect::<Vec<_>>();
+        let mut all = Bindings::new(&params, true);
+        for i in 0..32 {
+            assert_eq!(all.named(&format!("@P{i}")).unwrap().0, i + 1);
+        }
+        assert_eq!(all.named("@p1").unwrap().0, 2);
+        assert!(all.push(BindValue::Int(Some(1))).is_err());
+        assert_eq!(all.finish().unwrap().len(), 32);
+
+        let mut mixed = Bindings::new(&params[..31], true);
+        assert_eq!(mixed.push(BindValue::Int(Some(1))).unwrap().0, 1);
+        for (i, (name, _)) in params[..31].iter().enumerate() {
+            assert_eq!(mixed.named(name).unwrap().0, i + 2);
+        }
+        assert!(mixed.push(BindValue::Int(Some(1))).is_err());
+        assert_eq!(mixed.finish().unwrap().len(), 32);
     }
 }

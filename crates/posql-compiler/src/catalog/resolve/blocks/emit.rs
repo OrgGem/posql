@@ -29,11 +29,7 @@ pub(super) fn query(
         inputs,
         ..
     } = emitter;
-    let mut dependencies = inputs.columns;
-    if dependencies.len() > 256 {
-        return Err(UNSUPPORTED);
-    }
-    dependencies.sort_unstable();
+    let dependencies = dependencies(inputs)?;
     let columns = root.outputs.iter().map(|o| o.column.clone()).collect();
     let outputs = (0..root.outputs.len())
         .map(|i| OutputOrigin::Block { ordinal: i as u8 })
@@ -63,6 +59,14 @@ pub(super) fn query(
         },
         budget,
     ))
+}
+
+fn dependencies(mut inputs: Inputs) -> Result<Vec<ReadField>> {
+    if inputs.columns.len() > 256 {
+        return Err(UNSUPPORTED);
+    }
+    inputs.columns.sort_unstable();
+    Ok(inputs.columns)
 }
 
 struct Emitter<'a> {
@@ -163,32 +167,32 @@ impl Emitter<'_> {
     }
 
     fn source(&mut self, source: BlockSource) -> Result<()> {
-        if let BlockSource::Derived(id) = source {
-            self.sql.push('(');
-            self.select(&self.blocks[id as usize])?;
-            write!(self.sql, ") AS d{id}").unwrap();
-            return Ok(());
+        match source {
+            BlockSource::Derived(id) => {
+                self.sql.push('(');
+                self.select(&self.blocks[id as usize])?;
+                write!(self.sql, ") AS d{id}").unwrap();
+            }
+            BlockSource::Base(i) => {
+                write!(
+                    self.sql,
+                    "ONLY {} AS t{i}",
+                    self.tables[i as usize].quoted()
+                )
+                .unwrap();
+            }
         }
-        let BlockSource::Base(i) = source else {
-            return Err(UNSUPPORTED);
-        };
-        write!(
-            self.sql,
-            "ONLY {} AS t{i}",
-            self.tables[i as usize].quoted()
-        )
-        .unwrap();
         Ok(())
     }
 
     fn field(&mut self, field: BlockField) -> Result<(BlockSource, bool)> {
-        if let BlockField::Derived(id, ordinal) = field {
-            let output = &self.blocks[id as usize].outputs[ordinal as usize];
-            write!(self.sql, r#"d{id}."v{ordinal}""#).unwrap();
-            return Ok((BlockSource::Derived(id), output.column.nullable));
-        }
-        let BlockField::Base(occurrence, id) = field else {
-            return Err(UNSUPPORTED);
+        let (occurrence, id) = match field {
+            BlockField::Derived(id, ordinal) => {
+                let output = &self.blocks[id as usize].outputs[ordinal as usize];
+                write!(self.sql, r#"d{id}."v{ordinal}""#).unwrap();
+                return Ok((BlockSource::Derived(id), output.column.nullable));
+            }
+            BlockField::Base(i, id) => (i, id),
         };
         let column = self.tables[occurrence as usize]
             .columns
@@ -235,5 +239,33 @@ impl Emitter<'_> {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The normal query grammar reaches its node limit first. Exercise the
+    // independent dependency ceiling without inventing oversized T-SQL.
+    #[test]
+    fn physical_dependencies_are_unique_and_bounded_across_occurrences() {
+        for count in [256, 257] {
+            let mut inputs = Inputs::default();
+            for i in (0..count).rev() {
+                let key = ((i / 128) as u8, i % 128 + 1);
+                inputs.column(key.0, key.1);
+                inputs.column(key.0, key.1);
+            }
+            let result = dependencies(inputs);
+            if count == 256 {
+                let fields = result.unwrap();
+                assert_eq!(fields.len(), 256);
+                assert_eq!(fields[0], (0, 1));
+                assert_eq!(fields[255], (1, 128));
+            } else {
+                assert!(result.is_err());
+            }
+        }
     }
 }

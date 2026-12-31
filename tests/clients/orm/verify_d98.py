@@ -49,7 +49,7 @@ def verify(report, revision, stage, fmt, *, complete=True, image=None):
 
 def compare(a, b, fields):
     for key in fields:
-        require(same(a[key], b[key]), f"{key} differs on {b['revision']}")
+        require(same(a[key], b[key]), f"{key} differs on {b.get('revision', 'nested report')}")
 
 
 def summary(matrix, baseline):

@@ -2,7 +2,7 @@
 
 **Phụ trách** `crates/posql-compiler`, mô hình của `crates/posql-catalog` và các ca kiểm thử liên quan. Người nhận việc ghi tên và mã việc ở mục bàn giao.
 
-**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số. Hai hồ sơ tĩnh và format 1 nhận số nguyên. Format 2–7 nhận giá trị có kiểu, kể cả NULL. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
+**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số. Hai hồ sơ tĩnh và format 1 nhận số nguyên. Format 2–8 nhận giá trị có kiểu, kể cả NULL. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
 
 **Đầu ra** B trả `Command` cho A. C nhận `QueryPlan` gồm nguồn, phiên bản ánh xạ, SQL PostgreSQL, tham số theo thứ tự sử dụng và kiểu cột. D nhận các mẫu đối chiếu và danh sách ca từ chối.
 
@@ -27,17 +27,42 @@
 | B95.1–B95.5 | [Chức năng S6 đạt trong lab](../g9.5/results.md) | [CHG-012](../coordination.md#chg-012) | [Catalog và phân giải tên](#bàn-giao-g95) | [G9.5](../g9.5/acceptance.md) · [BENCH-95](../g9.5/comparisons.md) |
 | B96.1–B96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Khóa và phân trang](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | B97.1–B97.5 | [Đã kiểm tại `ffeaa4d`](#bàn-giao-g97) | D97.1, [lỗi v6](../g9.7/compiler-v6.jsonl) và bind A97.1 | Biểu thức, nguồn, vai trò slot và khóa trang | R43–R54, COMPOSE-97, REJ-97 |
-| B98.1–B98.5 | [Đề xuất](#kế-hoạch-g98) | D98.1 và [mốc v7](../g9.8/compiler-v7.jsonl) | Nguồn, khối, thứ tự, SQL có bind | R55–R62, SQL-98, REJ-98 |
+| B98.1–B98.5 | [Đã kiểm compiler tại `6787b9a`](#bàn-giao-g98) | D98.1 và [mốc v7](../g9.8/compiler-v7.jsonl) | Nguồn, khối, thứ tự, SQL có bind | R55–R62, SQL-98, REJ-98 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
 ## Kế hoạch G9.8
 
-`g98/b-compiler` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [B98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Chưa tách nhánh triển khai.
+`g98/b-compiler` · [Giới hạn](../g9.8.md#giới-hạn-kế-hoạch-và-review) · [B98.1–5](../g9.8.md#công-việc-theo-luồng) · [CHG-015](../coordination.md#chg-015) · [Nghiệm thu](../g9.8/acceptance.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g98). Đã tách từ `plan/g9.8@a5db713`.
 
 Giữ riêng đường DISTINCT, CTE, scalar cũ, EXISTS và trang ở gốc. Thêm format 8 và kiểm FETCH ở đúng độ sâu. Giao C bảng nguồn theo occurrence, cột xuất và các tham chiếu của từng khối vào **một bảng slot cho toàn câu**. R59 cấp `@floor → $1` ở khối con rồi `@n → $2` ở khối ngoài, kể cả khi đảo khai báo RPC. Kiểm phản ví dụ đặt lại số slot từ đầu khi đổi khối. Chứng minh thứ tự trước và sau khi mở rộng collection. Phân biệt nhãn lặp theo vị trí với tên mơ hồ khi phân giải.
 
 Giao A/D từng nhóm R55–R62 và [T98](../g9.8/tsql.json) kèm lệnh, kiểu, trật tự tham số, SQL PG, giới hạn và phản ví dụ. Kiểm mapping độc lập trước ghép cuối.
+
+## Bàn giao G9.8
+
+**31-12-2026 · Compiler Rust trên `g98/b-compiler@6787b9a`.** Nền `plan/g9.8@a5db7130dcec62b4dd35f54f2ff4a7da55ae93fd`. Nhận [kiểu chung của D](../../crates/posql-core/src/blocks.rs) và các điểm khởi tạo liên crate tại `d3aed8d` trước S0. C kiểm độc lập dưới khóa. A và D đối chiếu kết quả TDS và ứng dụng trên bản ghép.
+
+| Bước | Commit B | Kết quả giao |
+|---|---|---|
+| B98.1 · S0 | `412b079` | [Catalog v8](../../crates/posql-catalog/src/lab-v8.toml) cùng bảy bảng và bảy FK với v7. Tách miền digest, giữ chính sách prefix, cấm reload chéo phiên bản |
+| B98.2 · S1 | `06b67ab` | [Phân giải tên và khóa](../../crates/posql-compiler/src/catalog/resolve/blocks/names.rs) theo từng lần xuất hiện của bảng. R55/56/60 và T98.03/.06 giữ từng vị trí Id, kiểu và cờ NULL sau LEFT |
+| B98.3 · S2 | `2c7ecf6` | [Kiểm FETCH](../../crates/posql-compiler/src/catalog.rs) theo độ sâu và vị trí SELECT trong AST. R57 đặt LIMIT trong khối cha. R58 và T98.01 phát `LIMIT $2 OFFSET $1` trước JOIN và kiểm lại thứ tự cha ở ngoài |
+| B98.4 · S3 | `8ba2160` | [Khối dẫn xuất](../../crates/posql-compiler/src/catalog/resolve/blocks.rs) chỉ để lộ cột đã xuất. R59 giữ bộ lọc trong nguồn phải và cấp `$1` cho floor, `$2` cho n. T98.04 cấp lần lượt skip, take rồi ngưỡng dù hai khối cùng dùng alias x |
+| B98.5 · S4 | `cfb2230` | [Scalar](../../crates/posql-compiler/src/catalog/resolve/blocks/scalar.rs) R62 dùng `$1` cho hằng 1 và `$2` cho n. T98.02 chỉ có một slot TOP. T98.05 dùng LineNo vì OrderId đã cố định trong nhóm. COUNT đứng riêng ở R61 vẫn qua scoped |
+| B98.5 · S5 | `6787b9a` | [Biên theo tầng](../../crates/posql-compiler/src/catalog/block_tests/limits.rs) và [sáu cặp truy vấn đúng/sai trên mapping khác](../../crates/posql-compiler/src/catalog/block_tests/mapping.rs). Kiểm cả nút, độ sâu và slot dùng chung giữa các khối |
+
+**Review kế hoạch [a41478b](https://github.com/OrgGem/posql/blob/a41478b32db45c1ea6077f718b04be43f557c55b/REVIEW.md) khớp `a5db713`, góp ý 1.** B đã thêm [một bảng phân tuyến](../../crates/posql-compiler/src/catalog/block_tests/dispatch.rs) tại `6787b9a`. Trong 35 câu, 17 câu cũ giữ đúng đường, SQL PG, metadata và chứng cứ. Có đủ R35–38, COUNT R31/R61, DISTINCT phẳng và bọc, CTE, EXISTS, CASE không FROM, TOP(2) và phép tập hợp. Chín câu mới chỉ qua blocks trên v8. Chín phản ví dụ bị từ chối ở cả hai format. Góp ý 2 thuộc C, kiểm đếm trong cùng phiên.
+
+**Kiểm tại đầu nhánh B.** Đạt 9 test core, 17 test catalog và 159 test compiler. Giữ một phép đo chẩn đoán G5/G8.1 ở trạng thái bỏ qua. Chạy lại từ gốc checkout bằng ba lệnh sau.
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --offline --locked -p posql-core -p posql-catalog -p posql-compiler --all-targets --all-features -- -D warnings
+cargo test --offline --locked -p posql-core -p posql-catalog -p posql-compiler --all-features --quiet
+```
+
+Một phép thử Rust riêng gọi `compile_catalog_typed` trên [32 lệnh EF](../g9.8/commands.jsonl) với danh sách tham số đảo chiều và [6 lệnh T98](../g9.8/tsql.json). Cả 38 lệnh trên v8 khớp tên, kiểu, cờ NULL và giá trị từng slot. Trên v7 chỉ bốn R61 dịch được và 34 lỗi khớp đối chứng. [Bộ test Rust](../../crates/posql-compiler/src/catalog/block_tests.rs) kiểm thêm sắp xếp T98.02 theo DeliveredDay cả hai chiều với Id phân xử hòa. Đầu ra SQL dùng `ASC NULLS FIRST` hoặc `DESC NULLS LAST`. Kết quả ở đây chỉ xác minh compiler. Kết quả PG, TLS và đối tượng do từng luồng báo riêng theo [nghiệm thu](../g9.8/acceptance.md).
 
 ## Bàn giao G9.7
 

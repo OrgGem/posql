@@ -108,26 +108,36 @@ def running(cid, service, relay, path, docs, action):
                     fresh.expect("closed")
             elif action == "cancel":
                 reload.hup(service, path, docs.renamed, "published", 3)
-            else:
+            elif action == "shutdown":
                 service.process.terminate()
                 g4.eventually(lambda: service.metric("draining") == 1, "SIGTERM did not drain")
             overlap.in_flight(cid, True)
-            client.send(action)
-            if action == "resume":
+            client.send("resume" if action == "shutdown" else action)
+            if action in ("resume", "shutdown"):
                 hold.release.set()
             result = client.receive()
         finally:
             hold.release.set()
-    if action == "disconnect":
+    if action == "shutdown":
         require(service.process.wait(timeout=12) == 0, "unclean SIGTERM")
-    if action != "resume":
+    if action in ("cancel", "disconnect"):
         cancelled(service, offset, action)
     overlap.drained(cid)
     print("PASS stream", action, result, flush=True)
     return result
 
 
+def source_files():
+    return dict(catalog=CATALOG, previous=PREVIOUS, client=CLIENT, script=Path(__file__),
+                connection=CLIENT.with_name("connection92.mjs"), node_lock=CLIENT.with_name("package-lock.json"),
+                relay=Path(overlap.__file__), reload=Path(reload.__file__), session=reload.JS, fixture=Path(fx.__file__))
+
+
 def verify(report):
+    digests = report["sha256"]
+    require(digests == hashes(source_files()) | dict(gateway=digests["gateway"]), "LIFE-98 changed source inputs")
+    require(set(report["stream"]) == {"resume", "cancel", "disconnect", "shutdown"}
+            and set(report["locks"]) == {"cancel", "disconnect", "timeout"}, "LIFE-98 wrong action set")
     require(report["format"] == 8 and report["sessions_after"] == 0
             and report["rejected_reloads"] == 3 and report["published_reloads"] == 2, "LIFE-98 reload")
     success = [["in", 1000, True], ["proc", None, False, 0]]
@@ -144,6 +154,15 @@ def verify(report):
     completed(above, 999, 1048577 - (32 + 22*46), True)
     completed(report["late"], 1000, 214000, True)
     completed(report["stream"]["resume"], 1000, 214000)
+    completed(report["stream"]["shutdown"], 1000, 214000)
+    for group in ("locks", "stream"):
+        response = report[group]["cancel"]
+        ack = response["attention"]
+        require(ack["done"] == [["DONE", 32, 0, 0]]
+                and (ack["rows"] == 0 if group == "locks" else response["rows"] <= ack["rows"] < 1000),
+                "missing or duplicate DONE_ATTN")
+        require(response["callback"] in ("ECANCEL", "ECONNRESET")
+                and report[group]["disconnect"]["callback"] == "ECLOSE", "missing driver cancellation")
     for action in ("cancel", "disconnect", "timeout"):
         result = report["locks"][action]
         require(result["rows"] == result["rowBytes"] == 0 and not result["metadata"]
@@ -162,10 +181,7 @@ def verify(report):
 def run(args):
     require(not args.out.exists(), "choose a fresh output path")
     require(not sp.check_output(["git", "status", "--porcelain"], cwd=ROOT), "dirty candidate")
-    inputs = dict(gateway=args.binary.resolve(), catalog=CATALOG, previous=PREVIOUS,
-                  client=CLIENT, script=Path(__file__), connection=CLIENT.with_name("connection92.mjs"),
-                  node_lock=CLIENT.with_name("package-lock.json"), relay=Path(overlap.__file__),
-                  reload=Path(reload.__file__), session=reload.JS, fixture=Path(fx.__file__))
+    inputs = source_files() | dict(gateway=args.binary.resolve())
     report = dict(format=8, revision=sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT,
                                                     text=True).strip(), sha256=hashes(inputs))
     docs = reload.Documents.read(CATALOG)
@@ -190,10 +206,10 @@ def run(args):
                 report["late"] = client.receive()
             overlap.drained(cid)
             report["stream"] = {act: running(cid, service, relay, path, docs, act)
-                                for act in ("resume", "cancel")}
+                                for act in ("resume", "cancel", "disconnect")}
             report["published_reloads"] = int(service.metric("catalog_reload_published_total"))
             report["rejected_reloads"] = int(service.metric("catalog_reload_rejected_total"))
-            report["stream"]["disconnect"] = running(cid, service, relay, path, docs, "disconnect")
+            report["stream"]["shutdown"] = running(cid, service, relay, path, docs, "shutdown")
     report["sessions_after"] = 0
     require(report["sha256"] == hashes(inputs), "changed LIFE-98 inputs")
     verify(report)

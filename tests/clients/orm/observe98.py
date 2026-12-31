@@ -83,10 +83,22 @@ def expected_record(sid, mode, i, index, item, version):
                 rows=len(item["rows"]) if compiled else None)
 
 
+def source_files(version):
+    return dict(catalog98=fx.CATALOG.with_name(f"lab-v{version}.toml"), observer=Path(__file__),
+                cases98=SPEC/"cases.json", commands98=SPEC/"commands.jsonl", tsql98=SPEC/"tsql.json",
+                graph=SPEC/"lab.py", manual=HERE/"commands98.json", runner98=HERE/"g98.py",
+                fixture95=Path(fx.__file__), shipments=fx.DDL, tedious98=HERE/"tedious/g98.mjs",
+                dotnet_lock=g92.FILES["dotnet_lock"], node_lock=g92.FILES["node_lock"])
+
+
 def verify(report):
     version = report["format"]
+    require(version in (7, 8), "unexpected RPC-98 version")
+    digests = report["sha256"]
+    require(digests == hashes(source_files(version)) | dict(gateway=digests["gateway"], client=digests["client"]),
+            "RPC-98 changed source inputs")
     groups = fixtures(version)
-    require(version in (7, 8) and set(report["clients"]) == set(groups)
+    require(set(report["clients"]) == set(groups)
             and report["sessions_after"] == 0 and report["build_feature"] == "posql-server/catalog-lab",
             "RPC-98 incomplete manifest")
     index = started = rows = 0
@@ -163,10 +175,7 @@ def run(args):
     require(not sp.check_output(["git", "status", "--porcelain"], cwd=ROOT), "dirty candidate")
     version = 7 if args.format7 else 8
     catalog = fx.CATALOG.with_name(f"lab-v{version}.toml")
-    files = g92.FILES | dict(gateway=args.binary.resolve(), catalog98=catalog, observer=Path(__file__),
-                            cases98=SPEC/"cases.json", commands98=SPEC/"commands.jsonl", tsql98=SPEC/"tsql.json",
-                            graph=SPEC/"lab.py", manual=HERE/"commands98.json", runner98=HERE/"g98.py",
-                            fixture95=Path(fx.__file__), shipments=fx.DDL, tedious98=HERE/"tedious/g98.mjs")
+    files = source_files(version) | dict(gateway=args.binary.resolve(), client=g92.FILES["client"])
     report = dict(revision=sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                   format=version, build_feature="posql-server/catalog-lab", sha256=hashes(files), clients={})
     groups = fixtures(version)
