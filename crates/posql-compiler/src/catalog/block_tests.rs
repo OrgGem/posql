@@ -172,3 +172,98 @@ fn self_join_occurrences_do_not_collapse_even_with_equal_column_ids() {
         reject(&sql);
     }
 }
+
+use posql_core::{BlockSource, PageBounds};
+
+const TOP: &str = "SELECT p.Id,p.RegionId,o.Id,o.CustomerId,o.PreviousOrderId FROM (SELECT TOP(@p) c.Id,c.RegionId FROM dbo.Customers c ORDER BY c.Id) p LEFT JOIN dbo.Orders o ON p.Id=o.CustomerId ORDER BY p.Id,o.Id DESC";
+const FETCH: &str = "SELECT p.Id,p.RegionId,o.Id,o.CustomerId,o.PreviousOrderId FROM (SELECT c.Id,c.RegionId FROM dbo.Customers c ORDER BY c.Id OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY) p LEFT JOIN dbo.Orders o ON p.Id=o.CustomerId ORDER BY p.Id,o.Id DESC";
+const LINES: &str = "SELECT p.K, d.LineNo, d.Quantity FROM (SELECT a.Id AS K FROM dbo.Orders a ORDER BY a.Id OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY) p LEFT JOIN dbo.OrderLines d ON d.OrderId = p.K ORDER BY p.K, d.LineNo";
+
+#[test]
+fn page_cuts_parent_before_expansion_and_keeps_ordered_exports() {
+    for take in [0, 1, 2, 5, 12, 1000] {
+        let top = check(TOP, &[("@p", take)], &[take]);
+        assert!(
+            top.sql
+                .contains(r#"ORDER BY t0."customer_id" ASC LIMIT $1) AS d1 LEFT JOIN"#)
+        );
+        assert_eq!(
+            blocks(&top).blocks[1].bounds,
+            Some(PageBounds::Top { take: 1 })
+        );
+    }
+    for (skip, take) in [(0, 1), (1, 2), (4, 3), (9, 2), (i32::MAX, 1000)] {
+        let page = check(FETCH, &[("@p1", take), ("@P", skip)], &[skip, take]);
+        assert!(page.sql.contains("LIMIT $2 OFFSET $1) AS d1 LEFT JOIN"));
+        let graph = blocks(&page);
+        assert_eq!(graph.blocks.len(), 2);
+        assert_eq!(
+            graph.blocks[0].sources,
+            [BlockSource::Derived(1), BlockSource::Base(1)]
+        );
+        assert_eq!(graph.blocks[1].role, BlockRole::Parent);
+        assert_eq!(
+            graph.blocks[1].bounds,
+            Some(PageBounds::OffsetFetch { skip: 1, take: 2 })
+        );
+        assert_eq!(
+            graph.blocks[0].outputs[1].value,
+            BlockValue::Field(BlockField::Derived(1, 1))
+        );
+        assert_eq!(
+            graph.blocks[1].outputs[1].value,
+            BlockValue::Field(BlockField::Base(0, 103))
+        );
+    }
+    let shared = FETCH.replace("@p1", "@p");
+    let page = check(&shared, &[("@p", 2)], &[2]);
+    assert!(page.sql.contains("LIMIT $1 OFFSET $1)"));
+    for bad in [None, Some(-1), Some(0), Some(1001)] {
+        assert!(compile_catalog(&LAB, &shared, &[("@p".into(), bad)]).is_err());
+    }
+    let page = check(LINES, &[], &[2, 2]);
+    assert_eq!(blocks(&page).tables, [40, 50]);
+    assert_eq!(page.columns[0].name, "K");
+    assert!(page.sql.contains(r#"ON t1."order_id" = d1."v0""#));
+    assert!(
+        page.sql
+            .ends_with(r#"ORDER BY d1."v0" ASC, t1."line_no" ASC NULLS FIRST LIMIT 1001"#)
+    );
+    check(
+        &LINES.replace("NEXT 2 ROWS ONLY", "FIRST 2 ROW ONLY /* end */"),
+        &[],
+        &[2, 2],
+    );
+}
+
+#[test]
+fn fetch_requires_a_complete_clause_in_the_parent_and_a_total_outer_order() {
+    for sql in [
+        LINES.replace("NEXT ",""),
+        LINES.replace("2 ROWS ONLY","2 ONLY"),
+        LINES.replace(" ONLY",""),
+        LINES.replace(" ONLY"," ONLY;"),
+        LINES.replace(" ONLY"," ONLY extra"),
+        LINES.replace(" ONLY"," ONLY FETCH NEXT 1 ROW ONLY"),
+        LINES.replace(" ONLY)"," ONLY))"),
+        LINES.replace(" ONLY)"," ONLY"),
+        LINES.replace("NEXT 2","NEXT 0"),
+        LINES.replace("OFFSET 2","OFFSET -1"),
+        LINES.replace("SELECT a.Id","SELECT TOP(1) a.Id"),
+        LINES.replace("SELECT a.Id","SELECT DISTINCT a.Id"),
+        LINES.replace("a.Id AS K","a.Id AS K,a.CustomerId AS k"),
+        LINES.replace("a.Id AS K","a.CustomerId AS K"),
+        LINES.replace("BY a.Id","BY a.CustomerId"),
+        LINES.replace("BY a.Id","BY a.Id DESC"),
+        LINES.replace("BY p.K","BY p.K DESC"),
+        LINES.replace(", d.LineNo",""),
+        LINES.replace("p.K, d.LineNo","p.K, d.OrderId"),
+        LINES.replace("d.Quantity","a.Id"),
+        LINES.replace("d.Quantity","p.CustomerId"),
+        format!("{LINES}; SELECT 1"),
+        format!("{LINES} OFFSET 1 ROW FETCH FIRST 1 ROW ONLY"),
+        "SELECT o.Id, (SELECT l.Quantity FROM dbo.OrderLines l WHERE o.Id=l.OrderId ORDER BY l.LineNo OFFSET 0 ROWS FETCH NEXT 1 ROW ONLY) AS Q FROM dbo.Orders o ORDER BY o.Id".into(),
+    ] {
+        reject(&sql);
+    }
+}
