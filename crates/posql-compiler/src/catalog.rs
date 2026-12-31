@@ -402,6 +402,7 @@ impl ResolvedPlan<'_> {
             Some(epoch) => (
                 Vec::new(),
                 Some(Box::new(CatalogPlan {
+                    blocks: None,
                     read: None,
                     page: None,
                     scoped: None,

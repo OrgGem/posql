@@ -36,6 +36,8 @@ pub enum Command {
     Session(SessionCommand),
 }
 
+mod blocks;
+pub use blocks::*;
 mod read;
 pub use read::*;
 mod paging;
@@ -56,6 +58,10 @@ pub struct Column {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OutputOrigin {
+    /// Format 8 final output identified by position, even for repeated labels.
+    Block {
+        ordinal: u8,
+    },
     /// Format 5 root output ordinal, interpreted through ScopedPlan.
     Scoped {
         ordinal: u8,
@@ -84,17 +90,18 @@ pub struct CatalogJoin {
     pub left: bool,
 }
 
-/// Format 2–7 binds and logical dependencies, independent of physical lock order.
+/// Format 2–8 binds and logical dependencies, independent of physical lock order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogPlan {
-    /// Format 7 typed expressions only. Old paths always leave this absent.
+    pub blocks: Option<BlockPlan>,
+    /// Format 7 and 8 typed expressions only. Old paths always leave this absent.
     pub read: Option<ReadProof>,
     /// Format 6 and later. Applies to the ordered root after relational operations.
     pub page: Option<PageSpec>,
     pub scoped: Option<ScopedPlan>,
-    /// Present only for format 4–7 relational queries, mutually exclusive with join.
+    /// Present only for format 4–8 relational queries, mutually exclusive with join.
     pub relation: Option<RelationPlan>,
-    /// Formats 3–7 collect every referenced (table occurrence, column ID).
+    /// Formats 3–8 collect every referenced (table occurrence, column ID).
     pub dependencies: Vec<(u8, u32)>,
     pub epoch: u64,
     pub join: Option<CatalogJoin>,
@@ -107,7 +114,7 @@ pub struct QueryPlan {
     pub mapping_version: &'static str,
     pub sql: String,
     pub source: Source,
-    /// Present only for formats 2–7. Its typed params replace the integer list.
+    /// Present only for formats 2–8. Its typed params replace the integer list.
     pub catalog: Option<Box<CatalogPlan>>,
     /// Integer-only profiles, ordered by PG bind position starting at $1.
     pub params: Vec<Option<i32>>,

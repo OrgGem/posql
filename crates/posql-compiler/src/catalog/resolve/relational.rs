@@ -500,6 +500,7 @@ impl Emitter {
                 columns: self.columns,
                 params: Vec::new(),
                 catalog: Some(Box::new(CatalogPlan {
+                    blocks: None,
                     read: None,
                     page,
                     scoped: None,

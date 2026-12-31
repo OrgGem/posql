@@ -44,6 +44,7 @@ fn plan(
             digest: catalog.digest(),
         },
         catalog: Some(Box::new(CatalogPlan {
+            blocks: None,
             read: None,
             page: None,
             scoped: Some(graph),

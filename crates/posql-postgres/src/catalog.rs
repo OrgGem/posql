@@ -253,6 +253,8 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
         (Some(snapshot), Some(spec)) => {
             let typed = matches!(snapshot.format(), 3..=7);
             matches!(snapshot.format(), 2..=7)
+                && spec.blocks.is_none()
+                && !spec.outputs.iter().any(|o| matches!(o, OutputOrigin::Block { .. }))
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
                 && match &spec.scoped {
@@ -454,7 +456,7 @@ fn outputs(
     let mut origins = Vec::with_capacity(plan.columns.len());
     for (output, column) in spec.outputs.iter().zip(&plan.columns) {
         match *output {
-            OutputOrigin::Scoped { .. } => return Err(MISMATCH),
+            OutputOrigin::Scoped { .. } | OutputOrigin::Block { .. } => return Err(MISMATCH),
             OutputOrigin::Computed { kind, nullable, .. } => {
                 if !typed_rows
                     || second.is_some()

@@ -265,6 +265,7 @@ mod tests {
         };
         let text = |units| BindValue::NVarChar { units, value: None };
         plan.catalog = Some(Box::new(CatalogPlan {
+            blocks: None,
             read: None,
             page: None,
             scoped: None,
