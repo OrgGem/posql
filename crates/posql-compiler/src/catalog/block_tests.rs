@@ -38,3 +38,137 @@ fn new_format_preserves_unrelated_planners_and_their_rejections() {
         assert_eq!(compile_catalog(&LAB, sql, &[]).unwrap_err(), err);
     }
 }
+
+use posql_core::{BlockField, BlockPlan, BlockRole, BlockValue, JoinKind};
+
+fn check(sql: &str, args: &[(&str, i32)], slots: &[i32]) -> QueryPlan {
+    let inputs: Vec<_> = args
+        .iter()
+        .map(|&(name, v)| (name.to_owned(), Some(v)))
+        .collect();
+    assert!(compile_catalog(&OLD, sql, &inputs).is_err(), "{sql}");
+    let plan = compile_catalog(&LAB, sql, &inputs).unwrap_or_else(|e| panic!("{e}: {sql}"));
+    let cat = plan.catalog.as_deref().unwrap();
+    assert!(
+        cat.read.is_none()
+            && cat.scoped.is_none()
+            && cat.page.is_none()
+            && cat.relation.is_none()
+            && cat.join.is_none()
+    );
+    assert!(plan.params.is_empty());
+    assert_eq!(
+        cat.params,
+        slots
+            .iter()
+            .map(|&n| BindValue::Int(Some(n)))
+            .collect::<Vec<_>>()
+    );
+    let graph = blocks(&plan);
+    assert_eq!(graph.blocks[0].role, BlockRole::Root);
+    assert_eq!(graph.blocks[0].outputs.len(), plan.columns.len());
+    assert_eq!(cat.outputs.len(), plan.columns.len());
+    for (i, col) in plan.columns.iter().enumerate() {
+        assert_eq!(col, &graph.blocks[0].outputs[i].column);
+        assert_eq!(cat.outputs[i], OutputOrigin::Block { ordinal: i as u8 });
+    }
+    assert_eq!(graph.tables.len(), plan.sql.matches("ONLY ").count());
+    assert!(plan.sql.ends_with(" LIMIT 1001"));
+    assert!(!plan.sql.contains('@'));
+    plan
+}
+
+fn blocks(plan: &QueryPlan) -> &BlockPlan {
+    plan.catalog.as_deref().unwrap().blocks.as_ref().unwrap()
+}
+
+fn reject(sql: &str) {
+    assert!(compile_catalog(&LAB, sql, &[]).is_err(), "{sql}");
+}
+
+const REFERENCE: &str = "SELECT o.Id,o.CustomerId,o.PreviousOrderId,c.Id,c.RegionId FROM dbo.Orders o INNER JOIN dbo.Customers c ON o.CustomerId=c.Id WHERE o.Id<=@n ORDER BY o.Id";
+const COLLECTION: &str = "SELECT c.Id,c.RegionId,o.Id,o.CustomerId,o.PreviousOrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY c.Id,o.Id DESC";
+const CHAIN: &str = "SELECT o.Id,o.CustomerId,o.PreviousOrderId,c.Id,c.RegionId,r.Id,r.Active FROM dbo.Orders o INNER JOIN dbo.Customers c ON o.CustomerId=c.Id LEFT JOIN dbo.Regions r ON c.RegionId=r.Id WHERE o.Id<=@n ORDER BY o.Id";
+const SELF_JOIN: &str = "SELECT cur.Id, prev.Id, prev.PreviousOrderId FROM dbo.Orders cur LEFT JOIN dbo.Orders prev ON prev.Id = cur.PreviousOrderId ORDER BY cur.Id";
+const OPTIONAL: &str = "SELECT x.Id, x.Name, y.Id, y.Active FROM dbo.Customers x LEFT JOIN dbo.Regions y ON y.Id = x.RegionId WHERE x.Id <= 4 ORDER BY x.Id";
+
+#[test]
+fn directed_joins_preserve_repeated_labels_and_extend_only_the_right_side() {
+    for (sql, nullable) in [
+        (REFERENCE, &[false, false, true, false, true][..]),
+        (COLLECTION, &[false, true, true, true, true]),
+        (CHAIN, &[false, false, true, false, true, true, true]),
+    ] {
+        for n in [0, 1, 4, 106] {
+            let plan = check(sql, &[("@n", n)], &[n]);
+            assert_eq!(
+                plan.columns.iter().map(|c| c.nullable).collect::<Vec<_>>(),
+                nullable
+            );
+            assert_eq!(
+                plan.columns.iter().filter(|c| c.name == "Id").count(),
+                blocks(&plan).tables.len()
+            );
+        }
+    }
+    let plan = check(COLLECTION, &[("@n", 4)], &[4]);
+    assert!(
+        plan.sql.ends_with(
+            r#"ORDER BY t0."customer_id" ASC, t1."order_id" DESC NULLS LAST LIMIT 1001"#
+        )
+    );
+    let edge = blocks(&plan).blocks[0].joins[0];
+    assert_eq!(edge.from, BlockField::Base(1, 402));
+    assert_eq!(edge.to, BlockField::Base(0, 101));
+    assert_eq!(edge.kind, JoinKind::Left);
+    let plan = check(OPTIONAL, &[], &[4]);
+    assert_eq!(plan.columns[1].kind, Kind::NVarChar);
+    assert_eq!(plan.columns[3].kind, Kind::Bit);
+    assert!(plan.columns[3].nullable);
+    assert_eq!(
+        plan.catalog.unwrap().dependencies,
+        [(0, 101), (0, 102), (0, 103), (1, 201), (1, 203)]
+    );
+}
+
+#[test]
+fn self_join_occurrences_do_not_collapse_even_with_equal_column_ids() {
+    let plan = check(SELF_JOIN, &[], &[]);
+    let graph = blocks(&plan);
+    assert_eq!(graph.tables, [40, 40]);
+    for i in 0..2 {
+        assert_eq!(
+            graph.blocks[0].outputs[i].value,
+            BlockValue::Field(BlockField::Base(i as u8, 401))
+        );
+        assert_eq!(plan.columns[i].nullable, i == 1);
+    }
+    assert_eq!(
+        plan.catalog.unwrap().dependencies,
+        [(0, 401), (0, 403), (1, 401), (1, 403)]
+    );
+    for sql in [
+        SELF_JOIN.replace("cur.Id,", "Id,"),
+        SELF_JOIN.replace("ORDER BY cur.Id", "ORDER BY Id"),
+        SELF_JOIN.replace("prev.Id,", "cur.Id,"),
+        SELF_JOIN.replace("prev.Id =", "prev.CustomerId ="),
+        SELF_JOIN.replace("LEFT JOIN", "RIGHT JOIN"),
+        SELF_JOIN.replace("LEFT JOIN", "FULL JOIN"),
+        SELF_JOIN.replace("cur.Id,", "cur.Id AS Id,"),
+        SELF_JOIN.replace("prev", "CUR"),
+        OPTIONAL.replace("x.Id, x.Name, y.Id", "x.Id AS K, x.Name, y.Id AS k"),
+        OPTIONAL.replace("x.Name", "*"),
+        OPTIONAL.replace("x.Id <= 4", "x.Id <= 4 OR x.Name IS NULL"),
+        OPTIONAL.replace("x.Id <= 4", "x.Name <= 4"),
+        OPTIONAL.replace("x.Id <= 4", "y.Active = 1"),
+        COLLECTION.replace("@n", "4").replace(",o.Id DESC", ""),
+        COLLECTION
+            .replace("@n", "4")
+            .replace("c.Id,o.Id DESC", "o.Id,c.Id"),
+        COLLECTION
+            .replace("@n", "4")
+            .replace("SELECT", "SELECT TOP 1"),
+    ] {
+        reject(&sql);
+    }
+}

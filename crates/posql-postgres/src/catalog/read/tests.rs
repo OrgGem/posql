@@ -338,3 +338,54 @@ fn conditional_count_uses_only_its_own_guarded_field_and_one_slot() {
     rejected(&p, |s| s.read.as_mut().unwrap().nodes[1].nullable = false);
     rejected(&p, |s| s.dependencies.retain(|&f| f != (1, 401)));
 }
+
+#[test]
+fn independent_parents_must_not_share_a_child() {
+    let p = plan("SELECT Id FROM dbo.Customers WHERE 0=1 ORDER BY Id", &[]);
+    let mut spec = *p.catalog.unwrap();
+    let mut proof = spec.read.take().unwrap();
+    // The original comparison (3) is reachable from two different nodes.
+    // All indices are backward and no node is orphaned.
+    for op in [Op::Not(3), Op::Not(3), Op::And(4, 5)] {
+        proof.nodes.push(ReadNode {
+            op,
+            kind: Kind::Bit,
+            nullable: false,
+        });
+    }
+    proof.filter = Some(6);
+    assert!(!valid_shape(&spec, &proof));
+}
+
+#[test]
+fn size_is_checked_before_indexing_the_fixed_depth_and_visit_arrays() {
+    let p = plan("SELECT Id FROM dbo.Customers WHERE 0=1 ORDER BY Id", &[]);
+    let mut spec = *p.catalog.unwrap();
+    let mut proof = spec.read.take().unwrap();
+    proof.filter = None;
+    // Isolate the two shape limits, independent of types or logical origins.
+    for (depths, expected) in [
+        (vec![16; 8], true),
+        (vec![16, 16, 16, 16, 16, 16, 16, 16, 1], false),
+        (vec![16, 16, 16, 16, 16, 16, 15, 17], false),
+    ] {
+        spec.outputs.resize(depths.len(), OutputOrigin::CountStar);
+        proof.outputs.clear();
+        proof.nodes.clear();
+        for depth in depths {
+            for level in 0..depth {
+                proof.nodes.push(ReadNode {
+                    op: if level == 0 {
+                        Op::Field((0, 101))
+                    } else {
+                        Op::Not(proof.nodes.len() - 1)
+                    },
+                    kind: Kind::Bit,
+                    nullable: false,
+                });
+            }
+            proof.outputs.push(proof.nodes.len() - 1);
+        }
+        assert_eq!(valid_shape(&spec, &proof), expected);
+    }
+}

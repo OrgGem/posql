@@ -143,6 +143,7 @@ fn metadata(sources: &[&Verified<'_>], graph: &ScopedPlan, plan: &QueryPlan) -> 
     }
     Ok(Checked {
         ids: Relations::ordered(sources.iter().map(|s| s.oid)).ok_or(MISMATCH)?,
+        physical: Vec::new(),
         typed_rows: true,
         scoped_counts,
         origins: Some(origins),
