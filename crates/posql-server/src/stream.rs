@@ -32,6 +32,8 @@ pub struct Context<'a> {
     pub no_count: bool,
     pub metrics: &'a Metrics,
     pub generation: Option<&'a crate::reload::Generation>,
+    #[cfg(feature = "catalog-lab")]
+    pub observed_rows: Option<crate::orm_lab::Rows>,
 }
 
 #[derive(Default)]
@@ -39,6 +41,8 @@ struct RowTiming {
     first: Duration,
     total: Duration,
     wait: Duration,
+    #[cfg(feature = "catalog-lab")]
+    observed_rows: Option<crate::orm_lab::Rows>,
 }
 
 enum Delivery {
@@ -136,6 +140,10 @@ async fn pump<'a>(
                 if !available.is_empty() {
                     writer.write_batch(&plan.columns, available).await?;
                 }
+                #[cfg(feature = "catalog-lab")]
+                if let Some(rows) = timing.as_mut().and_then(|t| t.observed_rows.as_mut()) {
+                    rows.observe(&batch);
+                }
                 batch.clear();
                 *slot = Some(writer);
                 if timing.is_some() {
@@ -172,10 +180,16 @@ pub async fn run(
         request,
         no_count,
         generation,
+        #[cfg(feature = "catalog-lab")]
+        observed_rows,
         metrics,
     }: Context<'_>,
 ) -> io::Result<Next> {
     let mut timing = (*crate::PROFILE).then(RowTiming::default);
+    #[cfg(feature = "catalog-lab")]
+    if let Some(t) = &mut timing {
+        t.observed_rows = observed_rows;
+    }
     let mut stats = ResponseStats::default();
     let mut response = ResponseWriter::new(output, rpc).with_no_count(no_count);
     if timing.is_some() {
@@ -204,6 +218,10 @@ pub async fn run(
         delivery = timeout(RESPONSE_TIMEOUT, pump(&mut writer, pg, plan, metrics, &mut timing)) => match delivery {
             Ok(Ok(Delivery::Complete(count))) => {
                 if let Some(t) = timing {
+                    #[cfg(feature = "catalog-lab")]
+                    if let Some(rows) = t.observed_rows {
+                        rows.finish(count);
+                    }
                     emit_event(format_args!(
                         "session={id} request={request} profile=tds rows={count} packets={} bytes={} first_us={} total_us={} encode_us={} write_us={} row_wait_us={}",
                         stats.packets, stats.bytes, t.first.as_micros(), t.total.as_micros(),
@@ -423,6 +441,8 @@ mod tests {
             posql_core::SqlProfile::CustomersV1,
         ));
         let context = Context {
+            #[cfg(feature = "catalog-lab")]
+            observed_rows: None,
             generation: Some(&pinned),
             id: 1,
             request: 1,
@@ -469,6 +489,8 @@ mod tests {
         let plan = posql_compiler::compile("SELECT 1 AS [Value]", &[]).unwrap();
         let metrics = Metrics::default();
         let context = Context {
+            #[cfg(feature = "catalog-lab")]
+            observed_rows: None,
             generation: None,
             id: 1,
             request: 2,
@@ -668,6 +690,8 @@ mod tests {
             pending: Some(signal),
         };
         let context = Context {
+            #[cfg(feature = "catalog-lab")]
+            observed_rows: None,
             generation: None,
             id: 3,
             request: 4,
