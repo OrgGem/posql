@@ -202,11 +202,21 @@ fn dispatch_across_versions_preserves_the_proof_or_explicitly_opens_one_new_path
             Reject,
         ),
     ];
+    let v9 =
+        CatalogSnapshot::parse(include_str!("../../../../posql-catalog/src/lab-v9.toml")).unwrap();
     for &(sql, v7, v8) in cases {
         let old = compile_catalog(&OLD, sql, &[]);
         let new = compile_catalog(&LAB, sql, &[]);
         assert_eq!(route(&old), v7, "v7 {sql}: {old:?}");
         assert_eq!(route(&new), v8, "v8 {sql}: {new:?}");
+        let inherited = compile_catalog(&v9, sql, &[]);
+        assert_eq!(route(&inherited), v8, "v9 {sql}: {inherited:?}");
+        if let (Ok(a), Ok(b)) = (&new, &inherited) {
+            assert_eq!(a.sql, b.sql, "{sql}");
+            assert_eq!(a.columns, b.columns);
+            assert_eq!(a.catalog, b.catalog);
+            assert_ne!(a.source, b.source);
+        }
         if let (Ok(a), Ok(b)) = (&old, &new) {
             assert_eq!(a.sql, b.sql, "{sql}");
             assert_eq!(a.columns, b.columns);
