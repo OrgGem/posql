@@ -456,3 +456,56 @@ fn paging_intn_preserves_wire_order_names_and_little_endian_extremes() {
         }
     }
 }
+
+#[test]
+fn invoice_metadata_and_exact_decimal_coefficients_cross_the_js_integer_limit() {
+    // Independent little-endian vectors for R67, T99.04 and the product 5
+    // boundary that is deliberately outside the Tedious business matrix.
+    for (precision, scale, coefficient, payload) in [
+        (
+            13,
+            2,
+            1_999_999_999_998_i128,
+            &[9, 1, 0xfe, 0x1f, 0x4a, 0xa9, 0xd1, 1, 0, 0][..],
+        ),
+        (
+            23,
+            2,
+            -1_050,
+            &[13, 0, 0x1a, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        ),
+        (
+            25,
+            4,
+            999_999_999_998_000_000_000_001,
+            &[
+                13, 1, 1, 0xe0, 0xb5, 0xf7, 0x1b, 0xcb, 0xce, 0x1b, 0xc2, 0xd3, 0, 0,
+            ],
+        ),
+    ] {
+        expect(
+            &format!("decimal({precision},{scale})"),
+            Kind::Decimal { precision, scale },
+            Value::Decimal(coefficient),
+            &[0x6a, payload[0], precision, scale],
+            payload,
+        );
+    }
+}
+
+#[test]
+fn calendar_wire_preserves_adjacent_milliseconds_without_client_timezone_conversion() {
+    for ms in [122, 123] {
+        // 2024-02-29, counted from 0001-01-01.
+        expect(
+            "datetime2(3)",
+            Kind::DateTime2(3),
+            Value::DateTime2 {
+                days: 738_944,
+                ticks: u64::from(ms),
+            },
+            &[0x2a, 3],
+            &[7, ms, 0, 0, 0, 0x80, 0x46, 0x0b],
+        );
+    }
+}

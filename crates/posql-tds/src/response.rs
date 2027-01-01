@@ -896,6 +896,42 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn attention_with_all_bytes_written_but_failed_flush_is_not_success() {
+        use std::{
+            pin::Pin,
+            task::{Context, Poll},
+        };
+
+        struct BrokenFlush(Vec<u8>);
+        impl AsyncWrite for BrokenFlush {
+            fn poll_write(
+                mut self: Pin<&mut Self>,
+                _: &mut Context<'_>,
+                bytes: &[u8],
+            ) -> Poll<io::Result<usize>> {
+                self.0.extend_from_slice(bytes);
+                Poll::Ready(Ok(bytes.len()))
+            }
+            fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+                Poll::Ready(Err(io::ErrorKind::BrokenPipe.into()))
+            }
+            fn poll_shutdown(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+                panic!("unexpected shutdown")
+            }
+        }
+        let mut writer = BrokenFlush(Vec::new());
+        let err = ResponseWriter::new(&mut writer, true)
+            .attention()
+            .await
+            .unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::BrokenPipe);
+        assert_eq!(
+            packets(&writer.0).concat(),
+            [DONE, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        );
+    }
+
+    #[tokio::test]
     async fn attention_always_ends_in_a_single_done_attn() {
         for rpc in [false, true] {
             for started in [false, true] {
