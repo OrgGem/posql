@@ -486,3 +486,101 @@ fn temporal_slots_keep_tsql_input_order_and_cannot_claim_a_non_nullable_rpc() {
         read.nodes[read.outputs[0]].op = Op::DateDiffDay(0, 0);
     });
 }
+
+#[test]
+fn decimal_provenance_is_checked_even_when_nulls_are_filled() {
+    let plan = scalar_plan(
+        "SELECT COALESCE(Amount,0.0)+COALESCE(Amount,0.0) AS Twice
+        FROM dbo.Payments ORDER BY Id",
+        &[],
+    );
+    corrupt(&plan, |s| {
+        let OutputOrigin::Computed { slots, .. } = &mut s.outputs[0] else {
+            panic!()
+        };
+        slots.reverse();
+    });
+    corrupt(&plan, |s| {
+        let zero = s.params[0].kind();
+        s.params[1] = BindValue::new(zero, Value::Decimal(1)).unwrap();
+    });
+    corrupt(&plan, |s| {
+        let zero = s.params[0].kind();
+        s.params[1] = BindValue::new(zero, Value::Null).unwrap();
+    });
+    corrupt(&plan, |s| {
+        let nodes = &mut s.read.as_mut().unwrap().nodes;
+        nodes
+            .iter_mut()
+            .find(|n| n.op == Op::DecimalZero(2))
+            .unwrap()
+            .op = Op::DecimalZero(1);
+        s.params.pop();
+        let OutputOrigin::Computed { slots, .. } = &mut s.outputs[0] else {
+            panic!()
+        };
+        slots.pop();
+    });
+    corrupt(&plan, |s| {
+        let nodes = &mut s.read.as_mut().unwrap().nodes;
+        nodes
+            .iter_mut()
+            .find(|n| matches!(n.op, Op::DecimalCoalesce(..)))
+            .unwrap()
+            .nullable = true;
+    });
+    corrupt(&plan, |s| {
+        let read = s.read.as_mut().unwrap();
+        let Op::DecimalAdd(a, b) = read.nodes[read.outputs[0]].op else {
+            panic!()
+        };
+        read.nodes[read.outputs[0]].op = Op::DecimalMul(a, b);
+        let OutputOrigin::Computed { op, .. } = &mut s.outputs[0] else {
+            panic!()
+        };
+        *op = ComputeOp::DecimalMul;
+    });
+}
+
+#[test]
+fn numeric_precision_is_recomputed_in_both_projection_and_filter() {
+    for (operand, p, s) in [("Id", 23, 2), ("CAST(Id AS decimal(12,2))", 25, 4)] {
+        let q = scalar_plan(
+            &format!(
+                "SELECT {operand}*Price AS Product FROM dbo.Products WHERE Price+Price<=Price ORDER BY Id"
+            ),
+            &[],
+        );
+        assert_eq!(
+            q.columns[0].kind,
+            Kind::Decimal {
+                precision: p,
+                scale: s
+            }
+        );
+        corrupt(&q, |spec| {
+            let nodes = &mut spec.read.as_mut().unwrap().nodes;
+            nodes
+                .iter_mut()
+                .find(|n| matches!(n.op, Op::DecimalAdd(..)))
+                .unwrap()
+                .kind = Kind::Decimal {
+                precision: 12,
+                scale: 2,
+            };
+        });
+        let mut wrong = q.clone();
+        let spec = wrong.catalog.as_mut().unwrap();
+        let read = spec.read.as_mut().unwrap();
+        let OutputOrigin::Computed { kind, .. } = &mut spec.outputs[0] else {
+            panic!()
+        };
+        *kind = Kind::Decimal {
+            precision: p - 1,
+            scale: s,
+        };
+        read.nodes[read.outputs[0]].kind = *kind;
+        wrong.columns[0].kind = *kind;
+        assert!(!accepts(&CatalogSnapshot::parse(LAB9).unwrap(), &wrong));
+    }
+}
