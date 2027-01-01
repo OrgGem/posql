@@ -1,5 +1,6 @@
 //! META-97. Replay the provider commands with real framing, decode, compile
 //! and response encoding. The executor only supplies the frozen PG rows.
+mod expressions;
 mod graphs;
 use super::{relational::exchange, *};
 use serde_json::{Value as Json, json};
@@ -112,6 +113,28 @@ impl Backend for Executor {
     }
 }
 
+struct Checked {
+    slots: VecDeque<Vec<BindValue>>,
+    replies: Executor,
+}
+
+impl Backend for Checked {
+    async fn execute(
+        &mut self,
+        plan: &QueryPlan,
+        tx: mpsc::Sender<Vec<Value>>,
+    ) -> Result<usize, &'static str> {
+        assert_eq!(
+            plan.catalog.as_ref().unwrap().params,
+            self.slots.pop_front().unwrap()
+        );
+        self.replies.execute(plan, tx).await
+    }
+    async fn send_cancel(&mut self) -> bool {
+        panic!("unexpected cancellation")
+    }
+}
+
 // Fixed labels, TDS layouts and nullability, independent of the compiled plan.
 fn columns(code: &str) -> &'static [&'static str] {
     match code {
@@ -141,6 +164,18 @@ fn columns(code: &str) -> &'static [&'static str] {
         ],
         "R61" => &["Id", "OrderCount?"],
         "R62" => &["Id", "FirstOrderId?"],
+        "T98.02" => &["Id", "N?", "LatestDay?"],
+        "R63" => &["Id", "Price"],
+        "R64" => &["Id", "Y?", "M?", "D?"],
+        "R65" => &["Id", "DayValue"],
+        "dates" => &["Days?"],
+        "R66" => &["Id", "Days?"],
+        "R67" => &["Id", "Twice"],
+        "R68" => &["Id", "Squared"],
+        "R69" => &["OrderId", "LineNo", "Total"],
+        "R70" => &["Id", "Net"],
+        "R71" => &["Id", "PaymentId?", "Net"],
+        "R72" => &["OrderId", "LineNo", "Difference"],
         _ => panic!("unknown result set"),
     }
 }
@@ -152,6 +187,10 @@ fn expected(code: &str, rows: &[Vec<Value>], rpc: bool, nocount: bool) -> Vec<u8
         let label = col.trim_end_matches('?');
         out.extend([0, 0, 0, 0, u8::from(col.ends_with('?')), 0]);
         match col {
+            "DayValue" => out.push(0x28),
+            "Price" | "Net" => out.extend([0x6a, 9, 12, 2]),
+            "Twice" | "Difference" => out.extend([0x6a, 9, 13, 2]),
+            "Squared" | "Total" => out.extend([0x6a, 13, 25, 4]),
             "Name?" => out.extend([0xe7, 100, 0, 9, 4, 0xd0, 0, 0x34]),
             "" => out.push(0x32),
             "Active?" => out.extend([0x68, 1]),
@@ -166,6 +205,19 @@ fn expected(code: &str, rows: &[Vec<Value>], rpc: bool, nocount: bool) -> Vec<u8
         assert_eq!(columns.len(), row.len());
         for (&col, value) in columns.iter().zip(row) {
             match value {
+                Value::Date(days) => {
+                    out.push(3);
+                    out.extend(&days.to_le_bytes()[..3]);
+                }
+                Value::Decimal(n) => {
+                    let width = if matches!(col, "Squared" | "Total") {
+                        13
+                    } else {
+                        9
+                    };
+                    out.extend([width, u8::from(*n >= 0)]);
+                    out.extend(&n.unsigned_abs().to_le_bytes()[..usize::from(width - 1)]);
+                }
                 Value::Bit(b) if col == "Active?" => out.extend([1, u8::from(*b)]),
                 Value::Bit(b) => out.push(u8::from(*b)),
                 Value::Int(n) => {
