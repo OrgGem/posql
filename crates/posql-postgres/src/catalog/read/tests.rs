@@ -389,3 +389,198 @@ fn size_is_checked_before_indexing_the_fixed_depth_and_visit_arrays() {
         assert_eq!(valid_shape(&spec, &proof), expected);
     }
 }
+
+const LAB9: &str = include_str!("../../../../posql-catalog/src/lab-v9.toml");
+
+fn scalar_plan(sql: &str, args: &[(String, BindValue)]) -> QueryPlan {
+    let catalog = CatalogSnapshot::parse(LAB9).unwrap();
+    let query = posql_compiler::compile_catalog_typed(&catalog, sql, args).unwrap();
+    assert!(accepts(&catalog, &query), "{sql}");
+    let older =
+        CatalogSnapshot::parse(include_str!("../../../../posql-catalog/src/lab-v8.toml")).unwrap();
+    assert!(!valid_plan(Some(&older), &query));
+    query
+}
+
+fn corrupt(plan: &QueryPlan, mutate: impl FnOnce(&mut CatalogPlan)) {
+    let mut invalid = plan.clone();
+    mutate(invalid.catalog.as_mut().unwrap());
+    assert!(!accepts(&CatalogSnapshot::parse(LAB9).unwrap(), &invalid));
+}
+
+#[test]
+fn temporal_inputs_have_ordered_sources_nullable_dates_and_complete_keys() {
+    let plan = scalar_plan(
+        "SELECT p.Id, DATEDIFF(day,p.Published,CAST(p.Updated AS date)) AS Days
+        FROM dbo.Products p WHERE DATEPART(year,p.Updated)=@n ORDER BY p.Id",
+        &[("@n".into(), BindValue::Int(Some(2024)))],
+    );
+    corrupt(&plan, |s| s.read = None);
+    corrupt(&plan, |s| s.read.as_mut().unwrap().order.clear());
+    corrupt(&plan, |s| {
+        s.read.as_mut().unwrap().order[0].field = (0, 308)
+    });
+    corrupt(&plan, |s| s.dependencies.retain(|&f| f != (0, 307)));
+    corrupt(&plan, |s| {
+        let OutputOrigin::Computed { columns, .. } = &mut s.outputs[1] else {
+            panic!()
+        };
+        columns.reverse();
+    });
+    corrupt(&plan, |s| {
+        let read = s.read.as_mut().unwrap();
+        let id = read.outputs[1];
+        let Op::DateDiffDay(a, b) = read.nodes[id].op else {
+            panic!()
+        };
+        read.nodes[id].op = Op::DateDiffDay(b, a);
+    });
+    corrupt(&plan, |s| {
+        let read = s.read.as_mut().unwrap();
+        let node = read
+            .nodes
+            .iter_mut()
+            .find(|n| matches!(n.op, Op::ToDate(_)))
+            .unwrap();
+        node.kind = Kind::DateTime2(3);
+    });
+    corrupt(&plan, |s| {
+        let read = s.read.as_mut().unwrap();
+        read.nodes[read.filter.unwrap()].nullable = false;
+    });
+    let hidden = scalar_plan(
+        "SELECT Id FROM dbo.Products WHERE DATEPART(month,Published) IS NOT NULL ORDER BY Id",
+        &[],
+    );
+    corrupt(&hidden, |s| s.dependencies.retain(|&f| f != (0, 307)));
+    corrupt(&hidden, |s| {
+        let read = s.read.as_mut().unwrap();
+        let id = read.filter.unwrap();
+        read.nodes[id].op = Op::Not(id - 1);
+    });
+}
+
+#[test]
+fn temporal_slots_keep_tsql_input_order_and_cannot_claim_a_non_nullable_rpc() {
+    let date = |v| BindValue::new(Kind::Date, v).unwrap();
+    let plan = scalar_plan(
+        "SELECT DATEDIFF(day,@a,@b) AS Days FROM dbo.Products
+        WHERE DATEPART(month,@b)=Id ORDER BY Id",
+        &[
+            ("@b".into(), date(Value::Date(0))),
+            ("@a".into(), date(Value::Null)),
+        ],
+    );
+    corrupt(&plan, |s| {
+        let OutputOrigin::Computed { slots, .. } = &mut s.outputs[0] else {
+            panic!()
+        };
+        slots.reverse();
+    });
+    corrupt(&plan, |s| s.params[1] = BindValue::Int(Some(5)));
+    corrupt(&plan, |s| {
+        s.read.as_mut().unwrap().nodes[0].nullable = false
+    });
+    corrupt(&plan, |s| {
+        let read = s.read.as_mut().unwrap();
+        read.nodes[read.outputs[0]].op = Op::DateDiffDay(0, 0);
+    });
+}
+
+#[test]
+fn decimal_provenance_is_checked_even_when_nulls_are_filled() {
+    let plan = scalar_plan(
+        "SELECT COALESCE(Amount,0.0)+COALESCE(Amount,0.0) AS Twice
+        FROM dbo.Payments ORDER BY Id",
+        &[],
+    );
+    corrupt(&plan, |s| {
+        let OutputOrigin::Computed { slots, .. } = &mut s.outputs[0] else {
+            panic!()
+        };
+        slots.reverse();
+    });
+    corrupt(&plan, |s| {
+        let zero = s.params[0].kind();
+        s.params[1] = BindValue::new(zero, Value::Decimal(1)).unwrap();
+    });
+    corrupt(&plan, |s| {
+        let zero = s.params[0].kind();
+        s.params[1] = BindValue::new(zero, Value::Null).unwrap();
+    });
+    corrupt(&plan, |s| {
+        let nodes = &mut s.read.as_mut().unwrap().nodes;
+        nodes
+            .iter_mut()
+            .find(|n| n.op == Op::DecimalZero(2))
+            .unwrap()
+            .op = Op::DecimalZero(1);
+        s.params.pop();
+        let OutputOrigin::Computed { slots, .. } = &mut s.outputs[0] else {
+            panic!()
+        };
+        slots.pop();
+    });
+    corrupt(&plan, |s| {
+        let nodes = &mut s.read.as_mut().unwrap().nodes;
+        nodes
+            .iter_mut()
+            .find(|n| matches!(n.op, Op::DecimalCoalesce(..)))
+            .unwrap()
+            .nullable = true;
+    });
+    corrupt(&plan, |s| {
+        let read = s.read.as_mut().unwrap();
+        let Op::DecimalAdd(a, b) = read.nodes[read.outputs[0]].op else {
+            panic!()
+        };
+        read.nodes[read.outputs[0]].op = Op::DecimalMul(a, b);
+        let OutputOrigin::Computed { op, .. } = &mut s.outputs[0] else {
+            panic!()
+        };
+        *op = ComputeOp::DecimalMul;
+    });
+}
+
+#[test]
+fn numeric_precision_is_recomputed_in_both_projection_and_filter() {
+    for (operand, p, s) in [("Id", 23, 2), ("CAST(Id AS decimal(12,2))", 25, 4)] {
+        let q = scalar_plan(
+            &format!(
+                "SELECT {operand}*Price AS Product FROM dbo.Products WHERE Price+Price<=Price ORDER BY Id"
+            ),
+            &[],
+        );
+        assert_eq!(
+            q.columns[0].kind,
+            Kind::Decimal {
+                precision: p,
+                scale: s
+            }
+        );
+        corrupt(&q, |spec| {
+            let nodes = &mut spec.read.as_mut().unwrap().nodes;
+            nodes
+                .iter_mut()
+                .find(|n| matches!(n.op, Op::DecimalAdd(..)))
+                .unwrap()
+                .kind = Kind::Decimal {
+                precision: 12,
+                scale: 2,
+            };
+        });
+        let mut wrong = q.clone();
+        let spec = wrong.catalog.as_mut().unwrap();
+        let read = spec.read.as_mut().unwrap();
+        let OutputOrigin::Computed { kind, .. } = &mut spec.outputs[0] else {
+            panic!()
+        };
+        *kind = Kind::Decimal {
+            precision: p - 1,
+            scale: s,
+        };
+        read.nodes[read.outputs[0]].kind = *kind;
+        wrong.columns[0].kind = *kind;
+        assert!(!accepts(&CatalogSnapshot::parse(LAB9).unwrap(), &wrong));
+    }
+}

@@ -259,6 +259,14 @@ pub async fn run(
     interrupt?;
     if let Some(writer) = writer {
         timeout(CANCEL_TIMEOUT, writer.attention()).await??;
+        // Separate from sending the PG cancel. No event when the writer was
+        // interrupted mid-packet, or even if only its final flush failed.
+        #[cfg(feature = "catalog-lab")]
+        if *crate::PROFILE {
+            emit_event(format_args!(
+                "session={id} request={request} profile=done_attn flushed=true rpc={rpc} nocount={no_count}"
+            ));
+        }
         return Ok(Next::Cancelled);
     }
     Ok(Next::Close)

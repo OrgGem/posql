@@ -269,7 +269,8 @@ mod tests {
         let v6 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v6.toml")).unwrap();
         let v7 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v7.toml")).unwrap();
         let v8 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v8.toml")).unwrap();
-        for current in [v2, v3, v4, v5, v6, v7, v8] {
+        let v9 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v9.toml")).unwrap();
+        for current in [v2, v3, v4, v5, v6, v7, v8, v9] {
             assert!(current.uses_typed_binds());
             assert_eq!(reload_enabled(Some("1"), &current).is_ok(), cfg!(unix));
             assert!(!reload_enabled(None, &current).unwrap());
