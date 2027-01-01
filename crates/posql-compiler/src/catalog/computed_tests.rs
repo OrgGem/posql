@@ -288,3 +288,25 @@ fn scalar_joins_require_unchanged_edges_and_all_multiplying_keys() {
         reject(&sql.replace("@n", "101"));
     }
 }
+
+mod composition;
+mod limits;
+
+#[test]
+fn dispatch_preserves_flat_integer_and_decimal_aggregates() {
+    for sql in [
+        "SELECT Id,Price FROM dbo.Products WHERE Id<=1 ORDER BY Id",
+        "SELECT Id,COALESCE(Amount,Amount) AS Paid FROM dbo.Payments",
+        "SELECT Id,Id+Id AS Twice FROM dbo.Products",
+        "SELECT CAST(Price AS decimal(8,1)) AS Cost FROM dbo.Products",
+        "SELECT COALESCE(SUM(LineTotal),0.0) AS Total FROM dbo.OrderLines",
+        "SELECT Id,Id-COALESCE(Stock,0) AS Diff FROM dbo.Products",
+    ] {
+        let old = compile_catalog(&OLD, sql, &[]).unwrap_or_else(|e| panic!("{e} for {sql}"));
+        let new = compile_catalog(&LAB, sql, &[]).unwrap_or_else(|e| panic!("{e} for {sql}"));
+        assert_eq!(old.sql, new.sql);
+        assert_eq!(old.columns, new.columns);
+        assert_eq!(old.catalog, new.catalog);
+        assert_ne!(old.source, new.source);
+    }
+}
