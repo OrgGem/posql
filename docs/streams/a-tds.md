@@ -31,7 +31,7 @@
 | A96.1–A96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Bind và vòng đời](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | A97.1–A97.5 | [Đã kiểm trên nhánh A](#bàn-giao-g97) | D97.1 và [48 DbCommand](../g9.7/commands.jsonl) | Lệnh trên dây, metadata, hủy và kết thúc phiên | RPC-97, META-97, LIFE-97 |
 | A98.1–A98.5 | [Đã kiểm trên nhánh A](#bàn-giao-g98) | D98.1 và [lệnh EF](../g9.8/commands.jsonl) | Cột theo vị trí, bind, trạng thái cuối | RPC-98, META-98, LIFE-98 |
-| A99.1–A99.5 | [Đề xuất](#kế-hoạch-g99) | D99.1 và B99.1 | Kiểu trên dây, ACK, CI | META-99, RPC-99, LIFE-99 |
+| A99.1–A99.5 | [Đã kiểm trên nhánh A](#bàn-giao-g99) | D99.1 và B99.1 | Kiểu trên dây, ACK, CI | META-99, RPC-99, LIFE-99 |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -41,7 +41,31 @@ Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu m�
 
 Dựng trước codec ngày và decimal, kiểm byte dấu, p/s, NULL và ordinal. Nhận đường scalar của B rồi chạy R61/R62 và T98.02 cùng bộ mới. Kiểm R69 khác T99.04 và số rộng ngoài miền JS. Giao sự kiện sau flush, đối chiếu một DONE_ATTN với C/D. A1–2 cần job đủ feature trong workflow hiện có và ca lỗi ghi. Báo kết quả CI độc lập với test lab.
 
-Chưa triển khai. Ghi SHA thật, lệnh kiểm, phần đạt và còn thiếu theo [CHG-016](../coordination.md#chg-016) khi giao. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
+## Bàn giao G9.9
+
+Nhánh `g99/a-tds` từ `plan/g9.9@8a3941d`. Nhận D `dff0d84` và `a7069c7`, B `4bc7c8f` đến `8dd9ea4`, C `97f53f6`. Đã kiểm Rust ở `f8eac1f`. Các lần thử dưới đây dùng binary Rust profile `dev`, PostgreSQL 17.12 tạm, luồng TLS trên loopback. D kiểm lại cùng SHA bản ghép và binary Release ở S6 theo [CHG-016](../coordination.md#chg-016).
+
+| Việc | Chứng cứ trên nhánh A |
+|---|---|
+| A99.1 | `a7ed3fb`, `a76cd5a` mở tường minh format 9 trên cùng đường scalar và reload. [RPC-99](../../tests/clients/orm/observe99.py) với v8 ở `e28847d` đo 120 lệnh, 12 lần vào PG cho R63, 33 hàng và 108 lỗi 50001. Cả ba client giữ phiên sau khi bị từ chối |
+| A99.2 | `44eb8cf`, [phát lại bằng Rust](../../crates/posql-server/src/typed_rpc/orm/expressions.rs) ở `f8eac1f`. So byte COLMETADATA, ROW và token cuối trên một phiên, dùng executor giả lập. 40 lệnh × SQLBatch/RPC × NOCOUNT OFF/ON và 20 lượt R61/R62, T98.02 với hai chiều sắp xếp. Bốn RPC ngày hỏng bị chặn, bốn RPC kế tiếp cùng phiên phân biệt đúng thứ tự đối số, giá trị bằng nhau và NULL |
+| A99.3 | [Bộ quan sát](../../crates/posql-server/src/orm_lab/expressions.rs) `e28847d` đối chiếu kiểu, precision, scale, thứ tự cột và từng vị trí dùng slot. Trên `4c2c5cb`, 120 lượt ORM trả 345 hàng, 24 lượt T99 trả 96 hàng. So đúng cả hai slot hằng T99.08 và thứ tự điều kiện R68 khác nhau giữa EF với hai client còn lại |
+| A99.4 | [LIFE-99](../../tests/clients/orm/life99.py) `3c30fca` đo hai binary có và không có `catalog-lab`. JOIN OrderLines với Products trả 1.000 hàng, lỗi muộn 50002 ở hàng 1.001. Dùng lại bộ chuỗi rộng của LIFE-98 để thử đúng 1 MiB và lệch một byte. Kiểm timeout, reset, từ chối reload từ v9 sang v8, epoch 1 → 2 và SIGTERM khi đang đọc |
+| A99.5 | `f8eac1f` đạt fmt, Clippy với cảnh báo thành lỗi và hai bộ Rust của `posql-server`, `posql-tds`. Mặc định đạt 122 test, đủ feature đạt 128. Mỗi lượt còn ba test cần PG/TLS của `tests/g4.py` và `tests/g7_stall.py`, giao D chạy ở REG-99 |
+
+**Số rộng ngoài ma trận.** Sản phẩm 5 bình phương trả hệ số `999999999998000000000001` với scale 4 qua cả hai binary. [Bộ đọc TLS](../../tests/clients/orm/tedious/life99.mjs) dùng BigInt kiểm từng byte. Tedious 18.6.1 qua Number trả `99999999999800000512.0000` thay cho `99999999999800000000.0001`. Không dùng giá trị JS này làm đối chứng. D kiểm thêm decimal .NET.
+
+**Hai điểm review G9.8.** A1 thêm job `rust-all-features` vào [gateway.yml](../../.github/workflows/gateway.yml), đã qua actionlint 1.7.9. Chưa có kết quả GitHub Actions cho nhánh này. A2 tách sự kiện đã flush khỏi yêu cầu hủy PG. Chờ khóa và đang gửi × SQLBatch/RPC × hai trạng thái NOCOUNT tạo 8 ACK trên mỗi binary. Bản lab có đúng 8 sự kiện ghép theo phiên và yêu cầu. Bản thường có 0 sự kiện. Không mất log. Thử riêng khi flush lỗi, hết hạn và ghi dở bằng Rust. Kiểm ngoại tuyến phát hiện 6/6 thay đổi mất hoặc lặp ACK và 3/3 thay đổi vai trò slot, thứ tự metadata, kiểu trên dây.
+
+Chạy lại với client đã build, `labgw` bật `catalog-lab`, `gw` là binary mặc định và `out` là thư mục trống. D đối chiếu SHA, trạng thái CI thực tế và quay lui bằng cặp binary và catalog v8. Giữ PERF-08 cùng 207 đường ở trạng thái hoãn. Staging mở 0/11.
+
+```bash
+cargo test --locked --offline -p posql-server -p posql-tds --all-targets
+cargo test --locked --offline -p posql-server -p posql-tds --all-targets --all-features
+python3 -B tests/clients/orm/observe99.py --binary "$labgw" --format8 --out "$out/rpc99v8.json"
+python3 -B tests/clients/orm/observe99.py --binary "$labgw" --out "$out/rpc99.json"
+python3 -B tests/clients/orm/life99.py --binary "$gw" --lab "$labgw" --out "$out/life99.json"
+```
 
 ## Kế hoạch G9.8
 
