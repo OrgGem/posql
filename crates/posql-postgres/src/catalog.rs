@@ -252,12 +252,12 @@ pub(super) async fn probe(
 pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -> bool {
     match (snapshot, plan.catalog.as_deref()) {
         (Some(snapshot), Some(spec)) => {
-            let typed = matches!(snapshot.format(), 3..=8);
-            matches!(snapshot.format(), 2..=8)
+            let typed = matches!(snapshot.format(), 3..=9);
+            matches!(snapshot.format(), 2..=9)
                 && plan.columns.iter().all(|c| c.kind.valid())
                 && snapshot.epoch() == spec.epoch
                 && match &spec.scoped {
-                    Some(graph) => matches!(snapshot.format(), 5..=8)
+                    Some(graph) => matches!(snapshot.format(), 5..=9)
                         && spec.relation.is_none()
                         && spec.join.is_none()
                         && graph.valid_shape()
@@ -267,9 +267,9 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                 }
                 // v4 and newer joins always carry occurrence dependencies, including
                 // R06. Never downgrade an occurrence join to the older two-source path.
-                && (!matches!(snapshot.format(), 4..=8) || spec.join.is_none())
+                && (!matches!(snapshot.format(), 4..=9) || spec.join.is_none())
                 && spec.relation.as_ref().is_none_or(|r| {
-                    matches!(snapshot.format(), 4..=8)
+                    matches!(snapshot.format(), 4..=9)
                         && r.valid_shape()
                         && matches!(plan.source, Source::Catalog { table_id, .. }
                             if r.tables.first() == Some(&table_id))
@@ -285,13 +285,13 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                 && (1..=posql_core::MAX_COLUMNS).contains(&plan.columns.len())
                 && spec.outputs.len() == plan.columns.len()
                 && match &spec.blocks {
-                    Some(graph) => snapshot.format() == 8 && blocks::valid_shape(graph, spec, plan),
+                    Some(graph) => matches!(snapshot.format(), 8 | 9) && blocks::valid_shape(graph, spec, plan),
                     None => !spec.outputs.iter().any(|o| matches!(o, OutputOrigin::Block { .. })),
                 }
                 && match &spec.read {
-                    Some(proof) => matches!(snapshot.format(), 7 | 8) && read::valid_shape(spec, proof),
+                    Some(proof) => matches!(snapshot.format(), 7..=9) && read::valid_shape(spec, proof),
                     None => spec.page.as_ref().is_none_or(|page| {
-                        matches!(snapshot.format(), 6..=8) && paging::valid_shape(page, spec)
+                        matches!(snapshot.format(), 6..=9) && paging::valid_shape(page, spec)
                     }),
                 }
         }
@@ -309,7 +309,7 @@ pub(super) struct Checked {
     pub typed_rows: bool,
     // Scalar and CTE counts are not global aggregates of the outer SELECT.
     pub scoped_counts: Vec<usize>,
-    // Formats 2–8 declare a logical origin per column.
+    // Formats 2–9 declare a logical origin per column.
     origins: Option<Vec<Origin>>,
 }
 
@@ -330,7 +330,7 @@ impl Checked {
         plan: &QueryPlan,
         sources: &[&Verified<'_>],
     ) -> Result<Self, &'static str> {
-        if snapshot.format() == 8 {
+        if matches!(snapshot.format(), 8 | 9) {
             let spec = plan.catalog.as_deref().ok_or(MISMATCH)?;
             for &(occ, id) in &spec.dependencies {
                 let source = sources.get(usize::from(occ)).ok_or(MISMATCH)?;
@@ -579,7 +579,7 @@ pub(super) async fn begin_locked(
     // These expressions may also occur inside WHERE or another expression,
     // so inspecting just the projection is insufficient. The compiler binds
     // all literals. Retain them as Params until the executor selects an arm.
-    if (matches!(snapshot.format(), 4..=8) || (snapshot.format() == 3 && joined.is_none()))
+    if (matches!(snapshot.format(), 4..=9) || (snapshot.format() == 3 && joined.is_none()))
         && plan.catalog.as_ref().is_some_and(|s| !s.params.is_empty())
     {
         batch.push_str("; SET LOCAL plan_cache_mode = force_generic_plan");
@@ -637,7 +637,7 @@ pub(super) async fn begin_locked(
     };
     profile.catalog = profile.elapsed() - profile.lock;
     outputs(
-        matches!(snapshot.format(), 3..=8),
+        matches!(snapshot.format(), 3..=9),
         plan,
         &first,
         second.as_ref(),
