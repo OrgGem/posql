@@ -1,12 +1,15 @@
-//! Format 7. Before taking locks, establish a bounded forest of expressions.
+//! Formats 7–9. Before taking locks, establish a bounded forest of expressions.
 //! After checking physical columns and FK edges, derive types, dependencies,
 //! slot uses, null-extension, order and cardinality without parsing emitted SQL.
+mod scalar;
+
 use super::{MISMATCH, Origin, Verified, distinct, paging};
 use posql_core::{
     BindValue, CatalogPlan, Column, ComputeOp, JoinKind, Kind, OutputOrigin, PageBounds,
     PageDomain, ReadCmp, ReadField as Field, ReadId as Id, ReadNode, ReadOp as Op, ReadProof,
     RelationPlan,
 };
+pub(super) use scalar::valid_route;
 use std::collections::HashSet;
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -21,7 +24,8 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
     let Some(rel) = &spec.relation else {
         return false;
     };
-    if spec.join.is_some()
+    if spec.blocks.is_some()
+        || spec.join.is_some()
         || spec.scoped.is_some()
         || rel.distinct
         || rel.set.is_some()
@@ -140,6 +144,9 @@ struct Check<'a> {
     spec: &'a CatalogPlan,
     fields: HashSet<Field>,
     roles: Vec<Option<Role>>,
+    // Format 9 scalar dependencies follow first occurrence in logical
+    // SELECT, ON, WHERE, ORDER BY order, regardless of emitted PG order.
+    ordered_inputs: bool,
     // Accumulate a projection independently of sibling expressions.
     inputs: Inputs,
 }
@@ -152,7 +159,10 @@ impl<'a> Check<'a> {
     fn field(&mut self, field: Field) -> Result<(&'a posql_catalog::MappedColumn, Origin)> {
         let table = *self.sources.get(usize::from(field.0)).ok_or(MISMATCH)?;
         let (column, attnum) = table.column(field.1)?;
-        self.fields.insert(field);
+        let index = self.fields.len();
+        if self.fields.insert(field) && self.ordered_inputs {
+            ensure(self.spec.dependencies.get(index) == Some(&field))?;
+        }
         if !self.inputs.fields.contains(&field) {
             self.inputs.fields.push(field);
         }
@@ -171,6 +181,9 @@ impl<'a> Check<'a> {
             ensure(first == role && role != Role::Literal)?;
         } else {
             *used = Some(role);
+            if self.ordered_inputs {
+                ensure(self.roles[..index].iter().all(Option::is_some))?;
+            }
         }
         if !self.inputs.slots.contains(&slot) {
             self.inputs.slots.push(slot);
@@ -472,7 +485,9 @@ pub(super) fn verify(
     sources: &[&Verified<'_>],
     columns: &[Column],
 ) -> Result<Vec<Origin>> {
+    let scalar = scalar::uses_expressions(proof);
     let mut check = Check {
+        ordered_inputs: scalar,
         proof,
         spec,
         rel,
@@ -481,25 +496,37 @@ pub(super) fn verify(
         fields: HashSet::new(),
         inputs: Inputs::default(),
     };
-    for edge in &rel.joins {
-        check.fields.extend([edge.from, edge.to]);
-    }
     let mut origins = Vec::new();
     let mut count = 0;
     for ((&id, origin), column) in proof.outputs.iter().zip(&spec.outputs).zip(columns) {
-        origins.push(check.projection(id, origin, column)?);
+        origins.push(if scalar {
+            check.scalar_projection(id, origin, column)?
+        } else {
+            check.projection(id, origin, column)?
+        });
         if matches!(check.node(id)?.op, Op::CountStar | Op::CountIf(..)) {
             count += 1;
         }
+    }
+    for edge in &rel.joins {
+        check.field(edge.from)?;
+        check.field(edge.to)?;
     }
     if !rel.grouped && count != 0 {
         ensure(count == origins.len() && proof.order.is_empty() && spec.page.is_none())?;
     }
     if let Some(id) = proof.filter {
-        check.predicate(id, true, false)?;
+        if scalar {
+            check.scalar_filter(id)?;
+        } else {
+            check.predicate(id, true, false)?;
+        }
     }
     if let Some(id) = proof.having {
         check.having(id)?;
+    }
+    if scalar {
+        check.scalar_order()?;
     }
     check.group_order()?;
     ensure(

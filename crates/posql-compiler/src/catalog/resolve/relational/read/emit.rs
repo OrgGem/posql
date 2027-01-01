@@ -3,7 +3,7 @@ use super::super::Emitter;
 use super::{Budget, CatalogSnapshot, QueryPlan, Read, ReadField, ReadId, ReadOp};
 use crate::catalog::{FieldRef, Slot, expr::pg_type};
 use crate::{Result, UNSUPPORTED};
-use posql_core::{ComputeOp, JoinKind, OutputOrigin, ReadCmp};
+use posql_core::{ComputeOp, DateUnit, JoinKind, OutputOrigin, ReadCmp};
 use std::fmt::Write;
 
 impl Read<'_> {
@@ -72,21 +72,25 @@ impl Read<'_> {
                     column_id,
                 },
                 ReadOp::CountStar => OutputOrigin::CountStar,
-                ReadOp::CountIf(..) => OutputOrigin::Computed {
-                    op: ComputeOp::Count,
+                _ => OutputOrigin::Computed {
+                    op: match node.op {
+                        ReadOp::CountIf(..) => ComputeOp::Count,
+                        ReadOp::Case { .. } => ComputeOp::Case,
+                        ReadOp::DatePart(unit, _) => ComputeOp::DatePart(unit),
+                        ReadOp::ToDate(_) => ComputeOp::ToDate,
+                        ReadOp::DateDiffDay(..) => ComputeOp::DateDiffDay,
+                        ReadOp::ToDecimal(_) => ComputeOp::ToDecimal,
+                        ReadOp::DecimalAdd(..) => ComputeOp::DecimalAdd,
+                        ReadOp::DecimalSub(..) => ComputeOp::DecimalSub,
+                        ReadOp::DecimalMul(..) => ComputeOp::DecimalMul,
+                        ReadOp::DecimalCoalesce(..) => ComputeOp::DecimalCoalesce,
+                        _ => return Err(UNSUPPORTED),
+                    },
                     kind: node.kind,
                     nullable: node.nullable,
                     columns: inputs.columns,
                     slots: inputs.slots,
                 },
-                ReadOp::Case { .. } => OutputOrigin::Computed {
-                    op: ComputeOp::Case,
-                    kind: node.kind,
-                    nullable: node.nullable,
-                    columns: inputs.columns,
-                    slots: inputs.slots,
-                },
-                _ => return Err(UNSUPPORTED),
             });
             write!(out.sql, r#" AS "v{i}""#).unwrap();
         }
@@ -147,7 +151,7 @@ impl Read<'_> {
         let node = &self.proof.nodes[id];
         match &node.op {
             ReadOp::Field(key) => self.field(*key)?.emit(&mut out.sql, &mut out.inputs),
-            ReadOp::Slot(slot) | ReadOp::Literal(slot) => {
+            ReadOp::Slot(slot) | ReadOp::Literal(slot) | ReadOp::DecimalZero(slot) => {
                 out.inputs.slot(Slot(*slot));
                 write!(out.sql, "${slot}::").unwrap();
                 pg_type(&mut out.sql, node.kind);
@@ -225,16 +229,53 @@ impl Read<'_> {
                 self.expression(*otherwise, out, next)?;
                 out.sql.push_str(" END");
             }
-            ReadOp::Exists { .. }
-            | ReadOp::DatePart(..)
-            | ReadOp::ToDate(_)
-            | ReadOp::DateDiffDay(..)
-            | ReadOp::ToDecimal(_)
-            | ReadOp::DecimalAdd(..)
-            | ReadOp::DecimalSub(..)
-            | ReadOp::DecimalMul(..)
-            | ReadOp::DecimalCoalesce(..)
-            | ReadOp::DecimalZero(_) => return Err(UNSUPPORTED),
+            ReadOp::DatePart(unit, x) => {
+                out.sql.push_str(match unit {
+                    DateUnit::Year => "EXTRACT(YEAR FROM ",
+                    DateUnit::Month => "EXTRACT(MONTH FROM ",
+                    DateUnit::Day => "EXTRACT(DAY FROM ",
+                });
+                self.expression(*x, out, next)?;
+                out.sql.push_str(")::integer");
+            }
+            ReadOp::ToDate(x) => {
+                self.expression(*x, out, next)?;
+                out.sql.push_str("::date");
+            }
+            ReadOp::DateDiffDay(start, end) => {
+                // Record fields and slots in logical input order. Reverse only
+                // rendered operands to count midnight boundaries, not durations.
+                out.sql.push('(');
+                let offset = out.sql.len();
+                self.expression(*start, out, next)?;
+                let first = out.sql.split_off(offset);
+                self.expression(*end, out, next)?;
+                write!(out.sql, "::date - {first}::date)").unwrap();
+            }
+            ReadOp::ToDecimal(x) => {
+                self.expression(*x, out, next)?;
+                out.sql.push_str("::");
+                pg_type(&mut out.sql, node.kind);
+            }
+            ReadOp::DecimalAdd(a, b)
+            | ReadOp::DecimalSub(a, b)
+            | ReadOp::DecimalMul(a, b)
+            | ReadOp::DecimalCoalesce(a, b) => {
+                let (prefix, sep) = match node.op {
+                    ReadOp::DecimalAdd(..) => ("(", " + "),
+                    ReadOp::DecimalSub(..) => ("(", " - "),
+                    ReadOp::DecimalMul(..) => ("(", " * "),
+                    ReadOp::DecimalCoalesce(..) => ("COALESCE(", ", "),
+                    _ => return Err(UNSUPPORTED),
+                };
+                out.sql.push_str(prefix);
+                self.expression(*a, out, next)?;
+                out.sql.push_str(sep);
+                self.expression(*b, out, next)?;
+                out.sql.push_str(")::");
+                pg_type(&mut out.sql, node.kind);
+            }
+            ReadOp::Exists { .. } => return Err(UNSUPPORTED),
         }
         Ok(())
     }

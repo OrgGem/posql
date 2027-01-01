@@ -13,7 +13,7 @@ impl Resolver<'_, '_, '_, '_> {
         Ok(self.push(ReadOp::Field(field.id()), field.column.kind, nullable))
     }
 
-    fn scalar(&mut self, expr: &Expr, depth: usize) -> Result<ReadId> {
+    pub(super) fn scalar(&mut self, expr: &Expr, depth: usize) -> Result<ReadId> {
         let (op, kind, nullable) = match expr {
             Expr::Identifier(id) if id.quote_style.is_none() && id.value.starts_with('@') => {
                 // Keep the same metadata across repeated executions.

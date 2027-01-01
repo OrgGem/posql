@@ -161,7 +161,7 @@ impl ColumnSpec {
         ) {
             ("int4", "int", None, None) => Kind::Int,
             ("bool", "bit", None, None) => Kind::Bit,
-            (pg, tds, collation, ops) if matches!(format, 3..=8) => {
+            (pg, tds, collation, ops) if matches!(format, 3..=9) => {
                 types::parse(pg, tds, collation, ops)?
             }
             ("varchar(50)", "nvarchar(50)", Some("pg_catalog.default"), Some("project")) => {
@@ -178,7 +178,7 @@ impl ColumnSpec {
         // New format-3 text mappings require a PG width constraint even at
         // n=50. An explicit compatibility marker preserves the old policy.
         let kind = match (format, self.legacy_nvarchar, kind) {
-            (3..=8, Some(true), Kind::NVarCharN(50)) => Kind::NVarChar,
+            (3..=9, Some(true), Kind::NVarCharN(50)) => Kind::NVarChar,
             (_, None, kind) => kind,
             _ => return Err(INVALID),
         };
@@ -259,7 +259,7 @@ impl CatalogSnapshot {
             return Err(INVALID);
         }
         let file: File = toml::from_str(input).map_err(|_| INVALID)?;
-        if !matches!(file.format, 1..=8)
+        if !matches!(file.format, 1..=9)
             || (file.format == 1 && file.joins.is_some())
             || file.profile != CATALOG_MAPPING_VERSION
             || file.database.id == 0
@@ -286,7 +286,7 @@ impl CatalogSnapshot {
             tables.push(table);
         }
         // Versions four and later use a single ID namespace for all dependencies.
-        if matches!(file.format, 4..=8)
+        if matches!(file.format, 4..=9)
             && (!table_ids.is_disjoint(&column_ids)
                 || file.database.id == file.role.id
                 || [file.database.id, file.role.id]
@@ -298,7 +298,7 @@ impl CatalogSnapshot {
         tables.sort_by(|a, b| a.physical.cmp(&b.physical));
         let mut joins = Vec::new();
         for JoinSpec { from, to } in file.joins.unwrap_or_default() {
-            if (from[0] == to[0] && (!matches!(file.format, 4..=8) || from[1] == to[1]))
+            if (from[0] == to[0] && (!matches!(file.format, 4..=9) || from[1] == to[1]))
                 || !tables.iter().any(|t| {
                     t.id == from[0]
                         && t.columns
@@ -380,6 +380,10 @@ fn fingerprint(
     let mut hash = Sha256::new();
     if format == 1 {
         hash.update(b"catalog-v1:1:select:int4:bool:varchar50:default:project");
+    } else if format == 9 {
+        hash.update(
+            b"catalog-v1:9:select:typed:default:project:eq_cs_as_space:directed-fk:scoped:paged:ordinal-prefix:read:blocks:date-decimal",
+        );
     } else if format == 8 {
         hash.update(
             b"catalog-v1:8:select:typed:default:project:eq_cs_as_space:directed-fk:scoped:paged:ordinal-prefix:read:blocks",
@@ -423,7 +427,7 @@ fn fingerprint(
             string(&mut hash, &c.name);
             string(&mut hash, &c.column);
             let tag = types::tag(c.kind);
-            if matches!(format, 3..=8) {
+            if matches!(format, 3..=9) {
                 hash.update(tag);
             } else {
                 hash.update([tag[0]]);
