@@ -134,3 +134,101 @@ fn date_grammar_is_closed_and_order_is_required() {
         .is_err()
     );
 }
+
+const fn decimal(precision: u8, scale: u8) -> Kind {
+    Kind::Decimal { precision, scale }
+}
+
+#[test]
+fn exact_decimal_types_and_roles_come_from_operands() {
+    let r67 = query("SELECT Id, Price+Price AS Twice FROM dbo.Products WHERE Id<=@n ORDER BY Id");
+    assert_eq!(r67.columns[1].kind, decimal(13, 2));
+    assert!(!r67.columns[1].nullable);
+    assert!(
+        r67.sql
+            .contains(r#"(t0."price" + t0."price")::numeric(13,2)"#)
+    );
+    let r68 = query(
+        "SELECT Id, Price*Price AS Squared FROM dbo.Products WHERE Id<=@n AND Id<>5 ORDER BY Id",
+    );
+    assert_eq!(r68.columns[1].kind, decimal(25, 4));
+    assert_eq!(
+        r68.catalog.unwrap().params,
+        [BindValue::Int(Some(1)), BindValue::Int(Some(5))]
+    );
+    let r70 =
+        query("SELECT Id, COALESCE(Amount,0.0) AS Net FROM dbo.Payments WHERE Id<=@n ORDER BY Id");
+    assert_eq!(r70.columns[1].kind, decimal(12, 2));
+    assert!(!r70.columns[1].nullable);
+    assert!(
+        r70.sql
+            .contains(r#"COALESCE(t0."amount", $1::numeric(1,1))::numeric(12,2)"#)
+    );
+    assert_eq!(
+        r70.catalog.unwrap().params,
+        [
+            BindValue::new(decimal(1, 1), Value::Decimal(0)).unwrap(),
+            BindValue::Int(Some(1))
+        ]
+    );
+}
+
+#[test]
+fn arithmetic_composes_but_does_not_infer_from_values() {
+    let p = query(
+        "SELECT Id,Amount+Amount AS Twice, COALESCE(Amount, CAST(Id AS decimal(12,2))) AS Net, Id*Amount AS A, Amount*Id AS B, COALESCE(Amount,Amount)*Amount AS C FROM dbo.Payments WHERE (Amount+Amount) IS NULL ORDER BY Id",
+    );
+    assert_eq!(p.columns[1].kind, decimal(13, 2));
+    assert!(p.columns[1].nullable);
+    assert_eq!(p.columns[2].kind, decimal(12, 2));
+    assert!(!p.columns[2].nullable);
+    for c in &p.columns[3..5] {
+        assert_eq!(c.kind, decimal(23, 2));
+        assert!(c.nullable);
+    }
+    assert_eq!(p.columns[5].kind, decimal(25, 4));
+    assert!(p.columns[5].nullable);
+    let p = query(
+        "SELECT CAST(Id AS decimal(12,2))*Price AS Total FROM dbo.Products WHERE Price+Price<=Price ORDER BY Id",
+    );
+    assert_eq!(p.columns[0].kind, decimal(25, 4));
+    assert!(
+        p.sql
+            .contains(r#"(t0."product_id"::numeric(12,2) * t0."price")::numeric(25,4)"#)
+    );
+    assert!(
+        p.sql
+            .contains(r#"(t0."price" + t0."price")::numeric(13,2) <= t0."price""#)
+    );
+}
+
+#[test]
+fn disallow_lossy_or_unproved_decimal_shapes() {
+    for expr in [
+        "Price / Price",
+        "Price + 1",
+        "Price * 1.0",
+        "Price + Weight",
+        "Price * Ratio",
+        "Price * Sku",
+        "CAST(Id AS decimal(11,2))",
+        "CAST(Id AS decimal(12,3))",
+        "CAST(Id AS decimal(18,2))",
+        "CAST(Price+Price AS decimal(12,2))",
+        "COALESCE(Price,1.0)",
+        "COALESCE(Price,0.00)",
+        "COALESCE(Price,0.0,0.0)",
+        "(Price+Price)*Price",
+        "Price*Price+Price*Price",
+        "CAST(Id AS decimal(12,2))/Price",
+    ] {
+        reject(&format!(
+            "SELECT {expr} AS Total FROM dbo.Products ORDER BY Id"
+        ));
+    }
+    reject("SELECT Id FROM dbo.Products WHERE Price*Price>Price ORDER BY Id");
+    reject("SELECT Id FROM dbo.Products WHERE Price+Price>Id ORDER BY Id");
+    reject("SELECT DISTINCT Price+Price AS Amount FROM dbo.Products ORDER BY Id");
+    reject("SELECT TOP(1) Price+Price AS Amount FROM dbo.Products ORDER BY Id");
+    reject("SELECT Price+Price AS Amount FROM dbo.Products GROUP BY Price ORDER BY Id");
+}
