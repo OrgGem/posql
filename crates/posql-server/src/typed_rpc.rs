@@ -155,6 +155,7 @@ async fn scalar_nocount_is_local_to_sqlbatch_and_rpc_mismatch_never_reaches_pg()
         (6, include_str!("../../posql-catalog/src/lab-v6.toml")),
         (7, include_str!("../../posql-catalog/src/lab-v7.toml")),
         (8, include_str!("../../posql-catalog/src/lab-v8.toml")),
+        (9, include_str!("../../posql-catalog/src/lab-v9.toml")),
     ] {
         let catalog = CatalogSnapshot::parse(contents).unwrap();
         let pinned = reload::fixture(QuerySurface::Catalog(catalog.into()));

@@ -4,7 +4,7 @@ use super::*;
 
 const V8: &str = include_str!("../../../../posql-catalog/src/lab-v8.toml");
 
-fn inputs() -> Vec<(Json, Json)> {
+pub(super) fn inputs() -> Vec<(Json, Json)> {
     let source: Json =
         serde_json::from_str(include_str!("../../../../../docs/g9.8/cases.json")).unwrap();
     let cases = source["cases"].as_array().unwrap();
@@ -49,28 +49,6 @@ fn flat(code: &str, rows: &Json) -> Vec<Vec<Value>> {
         }
     }
     result
-}
-
-struct Checked {
-    slots: VecDeque<Vec<BindValue>>,
-    replies: Executor,
-}
-
-impl Backend for Checked {
-    async fn execute(
-        &mut self,
-        plan: &QueryPlan,
-        tx: mpsc::Sender<Vec<Value>>,
-    ) -> Result<usize, &'static str> {
-        assert_eq!(
-            plan.catalog.as_ref().unwrap().params,
-            self.slots.pop_front().unwrap()
-        );
-        self.replies.execute(plan, tx).await
-    }
-    async fn send_cancel(&mut self) -> bool {
-        panic!("unexpected cancellation")
-    }
 }
 
 #[tokio::test(start_paused = true)]
