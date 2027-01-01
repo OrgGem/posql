@@ -74,6 +74,21 @@ pub(in crate::catalog) fn valid_route(format: u32, spec: &CatalogPlan, columns: 
             })
 }
 
+const MONEY: Kind = decimal(12, 2);
+const ZERO: Kind = decimal(1, 1);
+
+const fn decimal(precision: u8, scale: u8) -> Kind {
+    Kind::Decimal { precision, scale }
+}
+
+fn comparable(x: Kind, y: Kind) -> bool {
+    match (x, y) {
+        (Kind::Int, Kind::Int) => true,
+        (Kind::Decimal { scale: a, .. }, Kind::Decimal { scale: b, .. }) => a == b,
+        _ => false,
+    }
+}
+
 fn temporal(k: Kind) -> bool {
     matches!(k, Kind::Date | Kind::DateTime2(3))
 }
@@ -106,7 +121,7 @@ impl Check<'_> {
         let ty = match node.op {
             Op::Field(_) | Op::Slot(_) | Op::Literal(_) => {
                 let ty = self.term(id)?;
-                ensure(temporal(ty.0) || ty.0 == Kind::Int)?;
+                ensure(temporal(ty.0) || matches!(ty.0, Kind::Int | MONEY))?;
                 ty
             }
             Op::DatePart(_, child) => {
@@ -126,6 +141,51 @@ impl Check<'_> {
                 ensure(temporal(start) && temporal(end))?;
                 (Kind::Int, left || right)
             }
+            Op::ToDecimal(child) => {
+                let (kind, nullable) = self.scalar_term(child)?;
+                ensure(kind == Kind::Int)?;
+                (MONEY, nullable)
+            }
+            Op::DecimalAdd(a, b) | Op::DecimalSub(a, b) => {
+                let (x, left) = self.scalar_term(a)?;
+                let (y, right) = self.scalar_term(b)?;
+                ensure(x == MONEY && y == MONEY)?;
+                (decimal(13, 2), left || right)
+            }
+            Op::DecimalMul(a, b) => {
+                let (x, left) = self.scalar_term(a)?;
+                let (y, right) = self.scalar_term(b)?;
+                // SQL Server uses (10,0) for implicit int, in contrast to
+                // explicit CAST(int AS decimal(12,2)) in an EF projection.
+                let kind = match (x, y) {
+                    (MONEY, MONEY) => decimal(25, 4),
+                    (MONEY, Kind::Int) | (Kind::Int, MONEY) => decimal(23, 2),
+                    _ => return Err(MISMATCH),
+                };
+                (kind, left || right)
+            }
+            Op::DecimalCoalesce(a, b) => {
+                let (x, left) = self.scalar_term(a)?;
+                ensure(x == MONEY)?;
+                let other = self.node(b)?;
+                let right = if let Op::DecimalZero(slot) = other.op {
+                    // Zero is legal only in this position. A literal uses
+                    // its own slot and cannot be substituted by a named RPC.
+                    let value = self.slot(slot, Role::Literal)?;
+                    ensure(
+                        other.kind == ZERO
+                            && !other.nullable
+                            && value.kind() == ZERO
+                            && matches!(value, BindValue::Typed(v) if *v.value() == posql_core::Value::Decimal(0)),
+                    )?;
+                    false
+                } else {
+                    let (y, right) = self.scalar_term(b)?;
+                    ensure(y == MONEY)?;
+                    right
+                };
+                (MONEY, left && right)
+            }
             _ => return Err(MISMATCH),
         };
         ensure(ty == (node.kind, node.nullable))?;
@@ -138,7 +198,7 @@ impl Check<'_> {
             Op::Compare(_, a, b) => {
                 let (x, left) = self.scalar_term(a)?;
                 let (y, right) = self.scalar_term(b)?;
-                ensure(x == Kind::Int && y == Kind::Int)?;
+                ensure(comparable(x, y))?;
                 left || right
             }
             Op::IsNull(a) | Op::IsNotNull(a) => {

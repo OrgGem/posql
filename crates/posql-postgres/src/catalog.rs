@@ -357,6 +357,8 @@ impl Checked {
 /// Check every column's storage type and modifier before reading the stream.
 /// Computed text deliberately uses TEXT. CASE/COALESCE can lose typmod
 /// in PostgreSQL, so their numeric/date precision is rechecked per value.
+/// Format 9 arithmetic and DecimalCoalesce have explicit final casts.
+/// Never relax their NUMERIC modifier check, even with no result rows.
 pub(super) fn check_types(plan: &QueryPlan, statement: &Statement) -> bool {
     plan.columns.len() == statement.columns().len()
         && plan
