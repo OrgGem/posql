@@ -1,4 +1,4 @@
-//! Format 7. A bounded postorder arena, no SQL, aliases or bound values.
+//! Format 7 and later. A bounded postorder arena, no SQL, aliases or bound values.
 //! Node IDs start at zero. Parameter slots start at one, as in PageBounds.
 use crate::Kind;
 
@@ -34,9 +34,28 @@ pub enum ReadCmp {
     Ge,
 }
 
+/// Closed DATEPART unit, never emitted from client text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DateUnit {
+    Year,
+    Month,
+    Day,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ReadOp {
     Field(ReadField),
+    // Format 9. Child order matches T-SQL, even for end - start in PG.
+    DatePart(DateUnit, ReadId),
+    ToDate(ReadId),
+    DateDiffDay(ReadId, ReadId),
+    ToDecimal(ReadId),
+    DecimalAdd(ReadId, ReadId),
+    DecimalSub(ReadId, ReadId),
+    DecimalMul(ReadId, ReadId),
+    DecimalCoalesce(ReadId, ReadId),
+    /// A separate, non-null numeric(1,1) zero slot for each 0.0 fallback.
+    DecimalZero(usize),
     /// Named RPC parameter. Nullable regardless of the current value.
     Slot(usize),
     /// Non-null int literal, still passed to PostgreSQL as a 1-based bind.

@@ -225,7 +225,16 @@ impl Read<'_> {
                 self.expression(*otherwise, out, next)?;
                 out.sql.push_str(" END");
             }
-            ReadOp::Exists { .. } => return Err(UNSUPPORTED),
+            ReadOp::Exists { .. }
+            | ReadOp::DatePart(..)
+            | ReadOp::ToDate(_)
+            | ReadOp::DateDiffDay(..)
+            | ReadOp::ToDecimal(_)
+            | ReadOp::DecimalAdd(..)
+            | ReadOp::DecimalSub(..)
+            | ReadOp::DecimalMul(..)
+            | ReadOp::DecimalCoalesce(..)
+            | ReadOp::DecimalZero(_) => return Err(UNSUPPORTED),
         }
         Ok(())
     }
