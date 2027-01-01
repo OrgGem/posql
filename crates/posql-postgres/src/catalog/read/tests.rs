@@ -584,3 +584,51 @@ fn numeric_precision_is_recomputed_in_both_projection_and_filter() {
         assert!(!accepts(&CatalogSnapshot::parse(LAB9).unwrap(), &wrong));
     }
 }
+
+#[test]
+fn scalar_join_order_requires_each_key_and_the_true_order_of_hidden_sources() {
+    let many = scalar_plan(
+        "SELECT o.Id,p.Id AS PaymentId,COALESCE(p.Amount,0.0) AS Net
+        FROM dbo.Orders o LEFT JOIN dbo.Payments p ON p.OrderId=o.Id ORDER BY o.Id,p.Id",
+        &[],
+    );
+    corrupt(&many, |s| {
+        s.read.as_mut().unwrap().order.pop();
+    });
+    corrupt(&many, |s| {
+        s.relation.as_mut().unwrap().joins[0].kind = JoinKind::Inner
+    });
+    let lines = scalar_plan(
+        "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*p.Price AS Total
+        FROM dbo.OrderLines l JOIN dbo.Products p ON p.Id=l.ProductId
+        WHERE p.Price+p.Price<=l.LineTotal ORDER BY l.OrderId,l.LineNo",
+        &[],
+    );
+    corrupt(&lines, |s| {
+        s.read.as_mut().unwrap().order.remove(1);
+    });
+    corrupt(&lines, |s| s.dependencies.reverse());
+    corrupt(&lines, |s| {
+        let last = s.dependencies.len() - 1;
+        s.dependencies.swap(last - 1, last);
+    });
+    corrupt(&lines, |s| {
+        s.dependencies.pop();
+    });
+}
+
+#[test]
+fn declared_dependencies_are_capped_before_any_io_then_checked_for_membership() {
+    let mut plan = scalar_plan(
+        "SELECT DATEPART(year,Published) AS Y FROM dbo.Products ORDER BY Id",
+        &[],
+    );
+    let catalog = CatalogSnapshot::parse(LAB9).unwrap();
+    // Artificial inputs isolate the structural budget. Even 256 claimed
+    // dependencies must be rejected under locks if not present in the proof.
+    plan.catalog.as_mut().unwrap().dependencies = (1..=256).map(|n| (0, n)).collect();
+    assert!(valid_plan(Some(&catalog), &plan));
+    assert!(!accepts(&catalog, &plan));
+    plan.catalog.as_mut().unwrap().dependencies.push((0, 257));
+    assert!(!valid_plan(Some(&catalog), &plan));
+}
