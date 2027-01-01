@@ -1,0 +1,12 @@
+{
+  "R63": "SELECT x.Id,x.Price FROM dbo.Products x WHERE x.Id<=@n ORDER BY x.Id",
+  "R64": "SELECT t.Id,DATEPART(year,t.Published) AS Y,DATEPART(month,t.Published) AS M,DATEPART(day,t.Published) AS D FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+  "R65": "SELECT x.Id,CAST(x.Updated AS date) AS DayValue FROM dbo.Products x WHERE DATEPART(year,x.Updated)=@n ORDER BY x.Id",
+  "R66": "SELECT p.Id,DATEDIFF(day,p.Published,CONVERT(date,p.Updated)) AS Days FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+  "R67": "SELECT t.Id,t.Price+t.Price AS Twice FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+  "R68": "SELECT t.Id,t.Price*t.Price AS Squared FROM dbo.Products t WHERE t.Id<>5 AND t.Id<=@n ORDER BY t.Id",
+  "R69": "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*x.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products x ON x.Id=l.ProductId WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+  "R70": "SELECT t.Id,COALESCE(t.Amount,0.0) AS Net FROM dbo.Payments t WHERE t.Id<=@n ORDER BY t.Id",
+  "R71": "SELECT a.Id,b.Id AS PaymentId,COALESCE(b.Amount,0.0) AS Net FROM dbo.Orders a LEFT JOIN dbo.Payments b ON b.OrderId=a.Id WHERE a.Id<=@n ORDER BY a.Id,b.Id",
+  "R72": "SELECT x.OrderId,x.LineNo,x.LineTotal-b.Price AS Difference FROM dbo.OrderLines x JOIN dbo.Products b ON b.Id=x.ProductId WHERE b.Price+b.Price<=x.LineTotal AND x.OrderId<=@n ORDER BY x.OrderId,x.LineNo"
+}
