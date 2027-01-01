@@ -47,6 +47,20 @@ jobs:
           python3 tests/g7_lab.py --quick
           python3 tests/g8_lab.py --quick
 
+  rust-all-features:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate Rust with lab observers enabled
+        run: |
+          cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+          cargo test --locked --workspace --all-targets --all-features
+          cargo test --locked --workspace --doc --all-features
+
   image:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
