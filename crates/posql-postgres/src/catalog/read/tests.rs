@@ -632,3 +632,46 @@ fn declared_dependencies_are_capped_before_any_io_then_checked_for_membership() 
     plan.catalog.as_mut().unwrap().dependencies.push((0, 257));
     assert!(!valid_plan(Some(&catalog), &plan));
 }
+
+#[test]
+fn where_only_expressions_and_their_route_marker_must_survive_together() {
+    let catalog = CatalogSnapshot::parse(LAB9).unwrap();
+    for predicate in ["DATEPART(year,Published) = 2024", "Price + Price > Price"] {
+        let query = scalar_plan(
+            &format!("SELECT Id FROM dbo.Products WHERE {predicate} ORDER BY Id"),
+            &[],
+        );
+        let spec = query.catalog.as_ref().unwrap();
+        assert!(matches!(
+            spec.outputs.as_slice(),
+            [OutputOrigin::Mapped { .. }]
+        ));
+        assert!(spec.relation.as_ref().unwrap().expression_read);
+        let mut missing = query.clone();
+        missing.catalog.as_mut().unwrap().read = None;
+        assert!(!valid_plan(Some(&catalog), &missing));
+        let mut wrong = query;
+        wrong
+            .catalog
+            .as_mut()
+            .unwrap()
+            .relation
+            .as_mut()
+            .unwrap()
+            .expression_read = false;
+        assert!(!valid_plan(Some(&catalog), &wrong));
+    }
+
+    // Also reject a legacy expression forest marked as a new scalar read.
+    let mut prior = posql_compiler::compile_catalog(
+        &catalog,
+        "SELECT Id FROM dbo.Products WHERE 0=1 ORDER BY Id",
+        &[],
+    )
+    .unwrap();
+    assert!(valid_plan(Some(&catalog), &prior));
+    let spec = prior.catalog.as_mut().unwrap();
+    assert!(spec.read.is_some());
+    spec.relation.as_mut().unwrap().expression_read = true;
+    assert!(!valid_plan(Some(&catalog), &prior));
+}
