@@ -442,6 +442,14 @@ fn scalar(
         | ComputeOp::Max
         | ComputeOp::Count
         | ComputeOp::SumOrZero
+        | ComputeOp::DatePart(_)
+        | ComputeOp::ToDate
+        | ComputeOp::DateDiffDay
+        | ComputeOp::ToDecimal
+        | ComputeOp::DecimalAdd
+        | ComputeOp::DecimalSub
+        | ComputeOp::DecimalMul
+        | ComputeOp::DecimalCoalesce
         | ComputeOp::Set => false,
     }
 }
