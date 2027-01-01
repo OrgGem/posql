@@ -1,6 +1,7 @@
 //! Format 7 composable reads. AST enters the resolver only. PostgreSQL text
 //! and typed output provenance are both derived from the same bounded arena.
 mod aggregate;
+pub(in crate::catalog) mod computed;
 mod emit;
 mod expressions;
 mod prefix;
