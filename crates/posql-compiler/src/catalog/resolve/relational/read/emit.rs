@@ -79,6 +79,11 @@ impl Read<'_> {
                         ReadOp::DatePart(unit, _) => ComputeOp::DatePart(unit),
                         ReadOp::ToDate(_) => ComputeOp::ToDate,
                         ReadOp::DateDiffDay(..) => ComputeOp::DateDiffDay,
+                        ReadOp::ToDecimal(_) => ComputeOp::ToDecimal,
+                        ReadOp::DecimalAdd(..) => ComputeOp::DecimalAdd,
+                        ReadOp::DecimalSub(..) => ComputeOp::DecimalSub,
+                        ReadOp::DecimalMul(..) => ComputeOp::DecimalMul,
+                        ReadOp::DecimalCoalesce(..) => ComputeOp::DecimalCoalesce,
                         _ => return Err(UNSUPPORTED),
                     },
                     kind: node.kind,
@@ -146,7 +151,7 @@ impl Read<'_> {
         let node = &self.proof.nodes[id];
         match &node.op {
             ReadOp::Field(key) => self.field(*key)?.emit(&mut out.sql, &mut out.inputs),
-            ReadOp::Slot(slot) | ReadOp::Literal(slot) => {
+            ReadOp::Slot(slot) | ReadOp::Literal(slot) | ReadOp::DecimalZero(slot) => {
                 out.inputs.slot(Slot(*slot));
                 write!(out.sql, "${slot}::").unwrap();
                 pg_type(&mut out.sql, node.kind);
@@ -247,13 +252,30 @@ impl Read<'_> {
                 self.expression(*end, out, next)?;
                 write!(out.sql, "::date - {first}::date)").unwrap();
             }
-            ReadOp::Exists { .. }
-            | ReadOp::ToDecimal(_)
-            | ReadOp::DecimalAdd(..)
-            | ReadOp::DecimalSub(..)
-            | ReadOp::DecimalMul(..)
-            | ReadOp::DecimalCoalesce(..)
-            | ReadOp::DecimalZero(_) => return Err(UNSUPPORTED),
+            ReadOp::ToDecimal(x) => {
+                self.expression(*x, out, next)?;
+                out.sql.push_str("::");
+                pg_type(&mut out.sql, node.kind);
+            }
+            ReadOp::DecimalAdd(a, b)
+            | ReadOp::DecimalSub(a, b)
+            | ReadOp::DecimalMul(a, b)
+            | ReadOp::DecimalCoalesce(a, b) => {
+                let (prefix, sep) = match node.op {
+                    ReadOp::DecimalAdd(..) => ("(", " + "),
+                    ReadOp::DecimalSub(..) => ("(", " - "),
+                    ReadOp::DecimalMul(..) => ("(", " * "),
+                    ReadOp::DecimalCoalesce(..) => ("COALESCE(", ", "),
+                    _ => return Err(UNSUPPORTED),
+                };
+                out.sql.push_str(prefix);
+                self.expression(*a, out, next)?;
+                out.sql.push_str(sep);
+                self.expression(*b, out, next)?;
+                out.sql.push_str(")::");
+                pg_type(&mut out.sql, node.kind);
+            }
+            ReadOp::Exists { .. } => return Err(UNSUPPORTED),
         }
         Ok(())
     }
