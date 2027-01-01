@@ -175,6 +175,14 @@ impl BindValue {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ComputeOp {
+    DatePart(crate::DateUnit),
+    ToDate,
+    DateDiffDay,
+    ToDecimal,
+    DecimalAdd,
+    DecimalSub,
+    DecimalMul,
+    DecimalCoalesce,
     Cast,
     Case,
     Coalesce,

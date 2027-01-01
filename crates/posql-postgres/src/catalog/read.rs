@@ -74,7 +74,15 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
             depth <= 16
         };
         let ok = match &node.op {
-            Op::And(a, b) | Op::Or(a, b) | Op::Compare(_, a, b) => child(*a) && child(*b),
+            Op::DatePart(_, a) | Op::ToDate(a) | Op::ToDecimal(a) => child(*a),
+            Op::DateDiffDay(a, b)
+            | Op::DecimalAdd(a, b)
+            | Op::DecimalSub(a, b)
+            | Op::DecimalMul(a, b)
+            | Op::DecimalCoalesce(a, b)
+            | Op::And(a, b)
+            | Op::Or(a, b)
+            | Op::Compare(_, a, b) => child(*a) && child(*b),
             Op::Not(a) | Op::IsNull(a) | Op::IsNotNull(a) => child(*a),
             Op::In(a, args) => {
                 (1..=20).contains(&args.len()) && child(*a) && args.iter().copied().all(child)
@@ -87,6 +95,7 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
             Op::Field(_)
             | Op::Slot(_)
             | Op::Literal(_)
+            | Op::DecimalZero(_)
             | Op::CountStar
             | Op::CountIf(..)
             | Op::Prefix(..)
