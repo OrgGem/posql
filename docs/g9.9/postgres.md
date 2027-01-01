@@ -2,70 +2,47 @@
 
 ## Giới hạn kế hoạch và review
 
-- **Trạng thái** — Đề xuất C99.1–5 theo [giới hạn G9.9](../g9.9.md#giới-hạn-kế-hoạch-và-review). Review thiết kế và khả năng kiểm chứng. Chưa có kết quả triển khai.
-- **Nhánh** — `plan/g9.9` từ `g98/integration@278d42c3d705f7eb1d6cfd6b6fd980cb219fb92d`. Khi chốt kế hoạch, tách `g99/c-postgres` từ SHA chung, đọc `review/g99/c-postgres` và giao D ghép vào `g99/integration`.
-- **Phạm vi** — Rust trong `crates/posql-postgres`, kiểm độc lập catalog v9, một SELECT với biểu thức trên một bảng hoặc một INNER/LEFT JOIN theo FK. Python chỉ điều phối lab ngoài dịch vụ.
-- **Loại trừ** — Giữ biên khối của v8. Chưa mở ghi, thêm tầng Include, SQL tùy ý hoặc kiểu số gần đúng cho phép toán mới. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
-- **Điều kiện** — Kế hoạch cần liên kết từng việc với đối chứng và ca bác bỏ. Khi triển khai, dùng kiểu từ D và [ADR 0015](../decisions/0015-g99.md) của B, giao A metadata, D bằng chứng trên đúng SHA.
+- **Phạm vi** — C99.1–5 theo [G9.9](../g9.9.md#giới-hạn-kế-hoạch-và-review) và [ADR 0015](../decisions/0015-g99.md). Adapter Rust kiểm một SELECT trên một bảng hoặc một INNER/LEFT JOIN theo FK đã khai báo. Giữ các đường v8 và giới hạn độ sâu khối cũ.
+- **Nhánh** — `g99/c-postgres` từ `plan/g9.9@8a3941d5f40a4b7530a546b4856f6c9014294303`. Đọc `review/g99/c-postgres`. Xem [bàn giao C](../streams/c-postgres.md#bàn-giao-g99) để phân biệt kết quả riêng của C với nghiệm thu trên `g99/integration` do D phụ trách.
+- **Giới hạn** — Bảy bảng tổng hợp trên PostgreSQL 17.12 qua TLS, quyền `posql_reader`. Chưa đối chiếu SQL Server hoặc ứng dụng thật. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
-## Trình tự và đường dẫn dự kiến
+## PG-99 · Kiểm tra theo giai đoạn
 
-Các đường dẫn Rust bên dưới tính từ `crates/posql-postgres/src`.
-
-| Việc | Bước | Thay đổi và tiêu chí để ghép |
-|---|---|---|
-| C99.1 | S0 | `catalog.rs`, `catalog/read.rs`. Dựng bảy bảng trên PostgreSQL 17.12 tạm qua TLS với `posql_reader`. Giữ truy vấn v8 trên v9, chặn bằng chứng thiếu, sai phiên bản hoặc trộn đường thực thi. |
-| C99.2 | S1 | `catalog/read/`, `codec.rs`. R63–66 kiểm cột gốc, toán tử ngày trong SELECT và WHERE, kết quả trống và NULL. Giao A thứ tự, kiểu, nullable trước hàng đầu tiên. |
-| C99.3 | S2–S3 | `catalog.rs`, `codec/numeric.rs`, `prepared.rs`. R67/68/70 rồi R69/71/72 kiểm phép tính, JOIN và bội số, so cả kiểu cột và hệ số nhị phân. |
-| C99.4 | S4–S5 | `catalog_lab/expressions.rs`, `lib.rs`, `transaction.rs`. Chạy T99, đổi ánh xạ, kiểm quyền, cache, quy trình nhiều lần đọc và dọn giao dịch cùng A. |
-| C99.5 | S6 | `tests/clients/orm/pg99.py` và `verify_c99.py` tại gốc repo. Kiểm đổi snapshot, quay lui v8 và hồ sơ ngoại tuyến. Giao D chạy lại trên bản ghép. |
-
-## PG-99 · Chứng cứ độc lập và dữ liệu
-
-C kiểm lại từ kiểu lõi và catalog, không dùng hàm suy kiểu hay SQL do B sinh để tính đáp án.
-
-1. Trước BEGIN, kiểm `ReadProof` theo thứ tự nút và gốc SELECT/WHERE. Tự suy số đối số, kiểu, nullable, vị trí bind, `ReadOp` và `ComputeOp` của từng gốc. Chặn nút mồ côi, chu trình, con chung trái phép, slot sai kiểu, gốc mâu thuẫn với toán tử và thiếu phụ thuộc ẩn. Khi hai toán tử cùng kiểu bị tráo nhất quán, dùng đối chứng giá trị để phát hiện. Giữ ca 128/129 nút, sâu 16/17 và hai cha chung con.
-2. Kiểm phân tuyến `RelationPlan` và các đường kế thừa, từ chối gắn phép mới lên v8, `BlockPlan` hoặc khối ngoài hợp đồng. Giữ hồi quy đếm theo cha và toàn câu trên một phiên, số hàng lần lượt `[6,6,1,6,6]`.
-3. Trong `begin_locked`, khóa bảng theo thứ tự cố định và xác minh lại quyền đọc tối thiểu, PK/FK đã xác thực, miền giá trị, nullable, kiểu và typmod. Dựng lại danh sách OID/attnum kể cả cột chỉ dùng trong WHERE và ON. Bật `Checked::with_dependencies` cho v9, giữ `force_generic_plan` cho truy vấn có bind như v8.
-4. Với dữ liệu cố định của D, tính kỳ vọng riêng bằng số nguyên Rust, lịch Gregorian và danh sách khóa theo thứ tự. Dùng [lệnh EF](commands.jsonl) làm đầu vào. Đối chiếu thêm bằng SELECT PG viết riêng với bind có kiểu. Đổi dữ liệu bằng phiên chủ lab, kiểm kết quả thay đổi rồi khôi phục.
-
-## META-99 · Điều kiện tương thích
-
-Đối chiếu RowDescription trước khi đọc, kể cả khi không có hàng. Cột trực tiếp phải khớp OID và attnum. Biểu thức mới phải có cả hai trường nguồn trống. Suy nullable từ cột và phép toán sau khi bù NULL bên phải LEFT JOIN.
-
-| Đầu vào | Kết quả bắt buộc và ca phân biệt |
+| Thời điểm | Kiểm tra tại `crates/posql-postgres/src` |
 |---|---|
-| R63–65 | `Price` trực tiếp giữ `numeric(12,2)`. DATEPART năm/tháng/ngày trả `int4`, CONVERT hoặc CAST từ `timestamp(3)` sang `date` giữ ngày địa phương. Thử NULL, năm 1 và 9999, 29/02/2024 và 23:59:59.999. |
-| R66 và T99 | DATEDIFF(day) trả `int4` bằng ngày cuối trừ ngày đầu. Kiểm cùng ngày, chênh 1 ms qua nửa đêm theo hai chiều, NULL. Đổi múi giờ phiên PG phải giữ nguyên kết quả. |
-| R67/68/72 | Hai `decimal(12,2)` cộng hoặc trừ cho `(13,2)`, nhân cho `(25,4)`. Kiểm số âm, số 0, ngưỡng bằng trong WHERE. Thử riêng bình phương `9999999999.99` bằng hệ số `i128` ở Rust/PG vì R68 loại sản phẩm 5. |
-| R69 và T99 | CAST Quantity sang `decimal(12,2)` rồi nhân Price cho `(25,4)`. Nhân trực tiếp `int` với Price cho `(23,2)`. Cùng giá trị `0.10 × 3` phải phân biệt `0.3000` và `0.30`. Kiểm cả hai biên int4. |
-| R70/71 và T99 | COALESCE với `0.0` bind `numeric(1,1)`, kết quả `(12,2)` luôn có giá trị. Hai toán hạng `(12,2)` chỉ có thể cho NULL nếu cả hai nullable. Phân biệt PaymentId vắng, Amount NULL và hai thanh toán cùng đơn. Phép cộng truyền NULL. |
+| Trước BEGIN mới | [Session::execute](../../crates/posql-postgres/src/lib.rs) chờ dọn giao dịch trước. [valid_plan](../../crates/posql-postgres/src/catalog.rs) kiểm snapshot, epoch, hình dạng quan hệ, miền bind và giới hạn 32 slot, 32 cột, 256 phụ thuộc. |
+| Trước BEGIN mới | [read::valid_shape](../../crates/posql-postgres/src/catalog/read.rs) giới hạn 128 nút, sâu 16 và 8 khóa sắp xếp. Mỗi nút con phải đứng trước cha, chỉ được dùng một lần. [valid_route](../../crates/posql-postgres/src/catalog/read/scalar.rs) so `RelationPlan::expression_read` với sự hiện diện của phép mới trong `ReadProof`, kể cả khi chỉ WHERE có phép tính. Kiểm gốc chiếu và nhãn, chặn trộn đường mới với v8, phân trang hay khối con. |
+| Trong giao dịch chỉ đọc | `begin_locked` lấy khóa theo thứ tự cố định. Kiểm quyền, PK/FK, miền giá trị, kiểu, typmod và khả năng NULL của cột thật. Với bind, dùng `force_generic_plan` như v8. |
+| Sau khi xác minh nguồn dưới khóa | [read::verify](../../crates/posql-postgres/src/catalog/read.rs) tự suy lại kiểu, khả năng NULL và vai trò slot theo từng toán hạng. Kiểm thứ tự gặp đầu tiên qua SELECT, ON, WHERE, ORDER BY. Đối chiếu cả cột ẩn, bù NULL sau LEFT JOIN và đủ PK của nguồn gốc cùng phía có thể nhân hàng. |
+| Trước khi đọc hàng PG | Đối chiếu RowDescription theo vị trí kể cả tập rỗng. Cột trực tiếp cần đúng OID và attnum. Biểu thức cần hai trường nguồn trống. `check_types` kiểm kiểu và typmod. [Codec](../../crates/posql-postgres/src/codec/numeric.rs) kiểm thêm scale, miền hệ số và chữ số dư khi có dữ liệu. |
 
-PG có thể trả typmod `-1` cho biểu thức số. B ép kiểu cuối về đúng `numeric(p,s)` sau khi chứng minh phép tính chính xác. C yêu cầu `4 + (p << 16) + s` cho **mọi biểu thức số thập phân mới**, kể cả COALESCE. Khoanh ngoại lệ `-1` của `check_types` cho đường cũ. Thử bỏ cast, đổi scale hoặc đổi kiểu đầu ra khi tập rỗng. Với mỗi hàng, kiểm thêm `dscale`, miền hệ số và chữ số thừa trong codec. Không dựa vào ép kiểu PG để làm tròn giá trị sai.
+C suy kiểu độc lập với B nhưng dùng chung mô hình lõi và catalog. Kiểm cây không chứng minh SQL bất kỳ tương đương cây. Nếu thay đồng thời phép toán và chứng cứ mà vẫn giữ đúng kiểu, cần đối chiếu giá trị. [Lab Rust của C](../../crates/posql-postgres/src/catalog_lab/expressions.rs) dùng truy vấn riêng qua compiler và so với các hàng kỳ vọng viết tay hoặc tính bằng số nguyên. [Đối chứng PG viết riêng](reference.rs), [40 lệnh EF](commands.jsonl) và [tám câu T99](tsql.json) thuộc bộ kiểm của D.
 
-Đối chiếu thêm [tám câu T99](tsql.json) bằng dữ liệu thật của fixture và các biến thể RPC do D chốt.
+## META-99 · Kiểu và giá trị
 
-- T99.01/02/07 đảo thứ tự ngày, lọc trên ngày NULL và lồng CAST trong DATEPART. Đòi chênh lệch âm cho T99.01 và đúng khóa 3 cho T99.07.
-- T99.03/04 xác nhận phép cộng trên Payment 103 ra NULL và giá dòng (103,1) cho hệ số 30 ở scale 2.
-- T99.05/06 dùng CAST của Id hoặc cột bảng bên kia làm nhánh dự phòng. T99.08 kết hợp hai COALESCE, giữ dòng của đơn 103 với PaymentId NULL và tổng 0.00.
+- R63–66 giữ Price gốc, DATEPART và DATEDIFF(day) trả `int4`, CONVERT hoặc CAST từ `timestamp(3)` trả `date`. C kiểm năm 1 và 9999, ngày nhuận, NULL và hai thời điểm cách 1 ms qua nửa đêm theo cả hai chiều ở UTC và Asia/Ho_Chi_Minh.
+- R67–69, R72 và T99 dùng `decimal(12,2)`. Cộng hoặc trừ hai giá trị cho `(13,2)`, nhân cho `(25,4)`. Nhân trực tiếp với int cho `(23,2)`. Ca `3 × 0.10` phân biệt `0.3000` khi CAST tường minh với `0.30` khi nhân int. C kiểm hai biên int32 và bình phương `9999999999.99` bằng hệ số `i128`.
+- R70–71 dùng COALESCE với hằng `0.0` có slot riêng `numeric(1,1)`. Kết quả `(12,2)` luôn có giá trị. C phân biệt đơn thiếu thanh toán, Amount NULL và nhiều thanh toán cùng đơn bằng khóa.
+- B ép kiểu tại từng phép decimal mới. C yêu cầu typmod đầu ra `4 + (p << 16) + s`. Ngoại lệ `-1` của COALESCE cũ không áp dụng cho `DecimalCoalesce`. Chín ca bỏ cast, đổi scale hoặc đổi kiểu phải bị chặn ngay cả khi không có hàng.
 
 ## CACHE-99 và SNAP-99
 
-- Lặp từng ca trên phiên lạnh rồi nóng. Cùng hình dạng, đổi giá trị bind phải tái sử dụng statement và thấy dữ liệu mới. Đổi toán tử, kiểu, thứ tự nguồn, bằng chứng, digest, epoch, OID hoặc attnum ẩn phải loại khả năng dùng nhầm. Giữ một ô SELECT, không lưu giá trị hoặc quyết định quyền.
-- Dùng lại `pg98.py` làm mẫu. Thu hồi SELECT, cấp thừa quyền ghi, đổi `numeric(12,2)` thành `numeric(13,2)`, đổi `timestamp(3)` thành `timestamp(6)`, làm FK mất xác thực. Mỗi lần đổi phải bị chặn trước dữ liệu dù bộ lọc loại hết hàng. Khôi phục và thử lại.
-- Chạy với tên vật lý khác, thay bảng cùng tên và chuyển vị trí cột ẩn. Ghi rõ lần prepare, hit và lần loại bỏ. Cùng A kiểm từ chối epoch cũ, nạp chéo phiên bản và khởi động lại bằng v8. Truy vấn v8 cũ phải chạy lại, phép riêng của v9 bị chặn.
+[Cache](../../crates/posql-postgres/src/prepared.rs) giữ tối đa một SELECT mỗi phiên. C kiểm đổi giá trị bind và đổi dữ liệu trên cùng statement, ghi nhận bốn lượt generic và 0 custom cho truy vấn thanh toán. Thay OID bảng hoặc riêng attnum của Quantity ẩn từ 4 sang 6 buộc prepare lại. Quyền và nguồn được kiểm lại cả khi trúng cache.
+
+[Phiên chủ lab](../../tests/clients/orm/pg99.py) lần lượt thu SELECT, cấp thừa quyền ghi, đổi typmod số, đổi độ chính xác thời gian, đặt FK chưa xác thực và đảo PK. Mỗi thay đổi phải làm probe và hai lần đọc rỗng thất bại. Khôi phục xong phải đọc lại được.
+
+C kiểm epoch sai và chặn nạp nóng khác định dạng hoặc khác tên bảng vật lý. Khi đổi bảng thành `"Lines99"`, tạo snapshot và phiên mới. Hai phiên bác kế hoạch của nhau. Mở lại phiên v8 trên cùng dữ liệu, kiểm đọc Price và từ chối R69. D kiểm quay lui bằng binary trên bản ghép.
 
 ## LIFE-99 · Kiểm theo vòng đời
 
-[Review C98](https://github.com/OrgGem/posql/blob/cf8d9d10a14171bcc65ac3e221bee31d71135240/REVIEW.md) ghi nhận quan sát lúc idle có thể bỏ sót khóa ngắn. Giữ kiểm cuối phiên, thêm các điểm đồng bộ trong Rust chỉ dưới `cfg(test)` và tính năng `catalog-lab`. Dùng kênh hữu hạn, xác nhận từng bước theo mã phiên và lệnh, hạn chờ riêng. Hết hạn hoặc mất sự kiện làm hỏng ca kiểm.
+[Review C98](https://github.com/OrgGem/posql/blob/cf8d9d10a14171bcc65ac3e221bee31d71135240/REVIEW.md) nêu giới hạn khi chỉ quan sát lúc rỗi. [Chốt đồng bộ Rust](../../crates/posql-postgres/src/transaction.rs) chỉ có trong test bật `catalog-lab`. Toàn bài PG-99 có 53 mốc, gồm cả thay dữ liệu và kiểm quyền.
 
-1. Chặn sau khi có khóa và khi kênh gửi hàng đầy. Phiên chủ kiểm đúng PID và thử `ACCESS EXCLUSIVE NOWAIT` trong giao dịch riêng trên từng bảng nguồn, đòi SQLSTATE `55P03` rồi rollback. Thử chiều ngược lại khi reader chờ khóa do chủ giữ.
-2. Chạy thành công, hủy TLS, timeout, mất consumer, drop future và biên 1.000/1.001 hàng. Ghi đường `ReadTransaction::finish` hoặc `Drop`, xác nhận COMMIT hay ROLLBACK hoàn tất. Ghép với ca ATTENTION của A trên TDS, tách dấu vết nội bộ khỏi phép thử client.
-3. Giữ tác vụ rollback trước khi hoàn tất. Lần `Session::execute` kế tiếp phải chờ ở `Cleanup::wait`, kể cả sau khi hủy một lần chờ. Thả chốt rollback nhưng giữ chốt ngay trước BEGIN mới. Kiểm rollback đã xong và lấy được khóa độc quyền, nhả khóa rồi cho lệnh kế tiếp chạy. Lỗi dọn phải cấm dùng lại phiên.
-4. Kiểm không còn giao dịch, khóa hay phiên reader sau đóng. Bộ kiểm phải bác dấu vết thiếu kết thúc, kết thúc hai lần hoặc BEGIN mới quá sớm. Phạm vi bằng chứng là các thứ tự đã cưỡng bức trong lab.
+1. Khi đã khóa hoặc kênh hàng đầy, phiên chủ kiểm đúng PID và thử `ACCESS EXCLUSIVE NOWAIT` riêng trên Orders và Payments. Cần nhận `55P03` lúc reader giữ khóa và lấy được khóa sau khi dọn.
+2. Khi phiên chủ giữ khóa, thử hủy truy vấn qua TLS với timeout PG đã tắt. Chạy riêng ca timeout 2 giây. Kiểm 1.000/1.001 hàng, mất bên nhận và hủy future khi kênh đầy.
+3. Giữ tác vụ rollback tại `PENDING`. Hai lần chờ đọc tiếp bị hủy khi lệnh vẫn chưa thể bắt đầu. Nhả chốt, đợi `CLEANED` trước BEGIN kế tiếp. Kết thúc bài phải còn 0 phiên reader.
+
+[Hồ sơ ngoại tuyến](../../tests/clients/orm/verify_c99.py) ghi SHA, băm đầu vào, kết quả tổng hợp và thứ tự mốc. Hàng và metadata được kiểm trực tiếp trong Rust. Cờ `--mutations` thử bỏ hoặc lặp CLEANED, đưa BEGIN lên sớm, sửa băm và bỏ ca quyền. Bằng chứng chỉ bao phủ các thứ tự đã ép trong lab. A kiểm riêng ATTENTION, ACK và token trên TDS.
 
 ## Bàn giao và LOAD-01
 
-- Giao D hồ sơ PG-99, CACHE-99, LIFE-99, SNAP-99 theo SHA, phiên bản PG, TLS, băm fixture, mã kiểm, metadata, hàng, thứ tự sự kiện và số phiên cuối. Bác hồ sơ thiếu ca, trùng khóa, sai nguồn hoặc sai thứ tự. Ghi kết quả vào [bàn giao C](../streams/c-postgres.md).
-- [REG-98 đang đạt 52/53 bước](../g9.8/results.md#load-01). C hỗ trợ D đối chiếu đường trực tiếp và gateway cùng điều kiện. Chẩn đoán riêng thời gian khóa, catalog, prepare, đọc hàng và kết thúc giao dịch cùng A. Tắt chẩn đoán khi chấm, giữ mọi lần đo, không suy nguyên nhân từ riêng p95.
-- D giữ cấu hình mặc định 1/4 giây làm nóng/đo, ba lượt cho từng mức 1/5/10 client, chênh lệch p95 truy vấn nhỏ tối đa 10 ms **từng lượt**. CI 3/8 giây ghi riêng. Nếu trượt, ghi rõ bước mở. Không đổi ngưỡng hoặc thêm bộ đo dài.
+D chạy lại theo [lệnh bàn giao](../streams/c-postgres.md#bàn-giao-g99) trên SHA tích hợp. [REG-98 còn mở ở cấu hình mặc định](../g9.8/results.md#load-01). Giữ phép đo mặc định 1/4 giây làm nóng/đo, ba lượt cho mỗi mức 1/5/10 client, chênh lệch p95 truy vấn nhỏ tối đa 10 ms từng lượt. Ghi riêng CI 3/8 giây. Bộ kiểm chức năng PG-99 không chấm hiệu năng.
