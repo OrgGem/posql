@@ -2,66 +2,55 @@
 
 ## Giới hạn kế hoạch và review
 
-[Kế hoạch G9.9](../g9.9.md#giới-hạn-kế-hoạch-và-review), A99.1–5 và phần bàn giao B/C/D. Mục tiêu là SELECT qua TLS, khả năng khôi phục phiên và hai việc A1/A2 từ review G9.8. Chưa có kết quả G9.9. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
+[A99.1–5](../g9.9.md#giới-hạn-kế-hoạch-và-review) gồm SELECT qua TLS, kiểm kiểu và thứ tự trên dây, khôi phục phiên, A1 và A2 từ review G9.8. Tài liệu mô tả mã tích hợp `4d7da84`. [Kết quả phát triển của A](../streams/a-tds.md#bàn-giao-g99) dùng binary `dev`. D chốt S6 riêng trên cùng SHA sạch. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 ## A99.1 · S0 · Chốt giao diện trước khi mở format 9
 
-- Cùng D đối chiếu [40 lệnh EF](commands.jsonl) với kiểu khai báo, giá trị và thứ tự gửi thực qua TLS. Ghi riêng thành công và lỗi trên v8 gốc cho R63–R72, tổng 120 lượt ORM gồm 40 EF Core, 40 Dapper và 40 Tedious. Hai client .NET dùng chung SqlClient.
-- Chốt với B kiểu đầu vào, kiểu kết quả theo vị trí, khả năng NULL, phép ép kiểu thực tế, slot PG và các vị trí dùng mỗi slot. Với C chốt hàng phẳng cùng kiểu từng ô. D giữ đáp án độc lập với compiler.
-- Dùng fixture Rust tự dựng để thử codec trước khi ghép B. Chỉ thêm v9 vào `crates/posql-server/src/config.rs::QuerySurface::uses_typed_binds` và nhánh scalar trong `src/main.rs` khi có snapshot và plan của B. Tiếp tục dùng `tds::decode_catalog_v3` cho v3–9. Giữ đường cũ cho legacy, v1 và v2.
-- Kiểm khởi động v9 có chủ ý, format lạ, reload cùng format đổi epoch và reload chéo 8↔9 bị từ chối. Kiểm `src/reload.rs::Generation` giữ đúng cặp catalog/backend trong lúc phiên cũ thoát. Không đổi mặc định.
+- `QuerySurface::uses_typed_binds` trong `crates/posql-server/src/config.rs` nhận format 2–9. `main.rs` dùng `tds::decode_catalog_v3` cho 3–9. Giữ đường cũ cho legacy, v1 và v2. Chỉ bật v9 khi chỉ định catalog tương ứng.
+- [RPC-99](../../tests/clients/orm/observe99.py) so [40 lệnh EF](commands.jsonl) và truy vấn riêng của Dapper, Tedious với yêu cầu đã giải mã. EF Core và Dapper dùng chung SqlClient. Với `--format8` trên binary mới, mỗi client chạy được 4 ca R63 và nhận 36 lỗi 50001. D đo riêng binary v8 gốc.
+- LIFE-99 thử reload v9 sang v8 và mapping hỏng, cả hai giữ epoch 1. Khi công bố v9 hợp lệ, phiên mới thấy cột bổ sung ở epoch 2, phiên cũ đọc hết kết quả đang gửi. D quay lui bằng cặp binary và catalog v8 gốc.
 
 ## A99.2 · S1 · R63–R66 · RPC-99 và META-99
 
-Đối chiếu `crates/posql-tds/src/rpc/declaration.rs::declarations` và `rpc/scalar.rs::{data,scalar}` với `src/scalar.rs::{type_info,encode}` và `posql_core::Kind::accepts`. Kiểm cả byte và giá trị, kể cả khi driver trả về đối tượng đã chuẩn hóa.
+[Kiểm codec Rust](../../crates/posql-tds/src/rpc/tests/v3.rs) so byte khai báo, dữ liệu RPC và ROW. [Kiểm phiên Rust](../../crates/posql-server/src/typed_rpc/orm/expressions.rs) phát lại 40 lệnh qua SQLBatch và RPC với NOCOUNT ON/OFF. Executor giả lập cấp hàng đã ghim. So COLMETADATA theo vị trí, kể cả khi rỗng, cùng ROW và token cuối. RPC-99 ghi nhận `RPC_NOMETADATA` theo từng driver.
 
-| Kiểu | Kiểm độc lập trên TDS |
+| Kiểu | Hợp đồng trên dây |
 |---|---|
-| DateOnly / date | `0x28`, 3 byte little-endian tính ngày từ 0001-01-01. Thử 0, 2024-02-29, 3.652.058. Chặn 3.652.059 |
-| datetime2(3) | `0x2a`, scale 3, dài 7, bốn byte mili giây rồi ba byte ngày. Thử 0, 122/123, 86.399.999. Chặn 86.400.000 và scale khác khai báo |
-| int | DATEPART(year/month/day), DATEDIFF(day) là số nguyên có dấu. `0x38` khi bắt buộc, `0x26` rộng 4 khi nullable. Kiểm hai chiều qua nửa đêm cách nhau 1 ms và cùng ngày |
-| decimal(p,s) | Trả `0x6a` với chiều rộng gồm byte dấu, p, s. Đầu vào `0x6a/0x6c` đúng rộng, ngoại lệ `0x6c` rộng 17 của SqlClient vẫn kiểm p, s và trị tuyệt đối hệ số nhỏ hơn 10^p |
-| NULL | Các kiểu có tiền tố độ dài ở trên dùng dài 0. Phân biệt NULL với số 0, ngày đầu tiên và hệ số 0. Từ chối mã dấu ngoài 0/1, dữ liệu thiếu hoặc dài sai |
+| date | `0x28`, ba byte little-endian, từ 0 đến 3.652.058 ngày kể từ 0001-01-01 |
+| datetime2(3) | `0x2a`, scale 3, bốn byte mili giây 0–86.399.999 rồi ba byte ngày. Hai mẫu 122 và 123 ms phải phân biệt được |
+| int | `0x38` khi bắt buộc, `0x26` rộng 4 khi nullable. DATEPART và DATEDIFF trả số nguyên có dấu |
+| decimal(p,s) | Đầu ra `0x6a`, độ rộng, p, s. Độ rộng dữ liệu gồm một byte dấu và trị tuyệt đối little-endian. Dấu 0 âm, 1 không âm. Nhận `0x6a/0x6c` đúng rộng, riêng `0x6c` của SqlClient có thể rộng 17. Vẫn kiểm p, s và trị tuyệt đối hệ số nhỏ hơn 10^p |
+| NULL | Dữ liệu của các kiểu có tiền tố độ dài ở trên dùng dài 0. Phân biệt ngày đầu tiên, số 0 và NULL |
 
-R63 kiểm giá gốc. R64 kiểm ngày tách từ Published. R65 kiểm CONVERT(date, Updated) và DATEPART ở WHERE. R66 kiểm CAST(Updated AS date) bên trong DATEDIFF. Đối chiếu COLMETADATA theo thứ tự, tên, kiểu và cờ NULL với hợp đồng B, kể cả khi không có ROW. Kiểm `RPC_NOMETADATA` theo đường driver.
+R63 đọc giá gốc. R64 tách năm, tháng, ngày từ Published. R65 chuyển Updated sang date và lọc theo năm. R66 tính chênh lệch ngày lịch. Bốn RPC ngày hỏng bị chặn trước PG. Bốn RPC hợp lệ kế tiếp cùng phiên kiểm đảo thứ tự gửi, giá trị bằng nhau, NULL và dấu của hiệu.
 
 ## A99.3 · S2–S3 · Tham số, biểu thức và số chính xác
 
-- Mở rộng `crates/posql-server/src/orm_lab.rs::{before_compile,same,matches_wire,matches_pg}` và `Observation::after_compile` dưới `catalog-lab`. Hiện `same` mới so được một số bind int, nvarchar(50) và decimal(12,2). So cả kiểu của NULL, ngày, ticks, scale và hệ số i128 dạng chuỗi nguyên.
-- Theo dõi từ khai báo RPC đến slot PG rồi từng vị trí trong projection, predicate và toán hạng trái/phải. Thử đổi thứ tự khai báo, lặp một tham số, hai tham số bằng nhau, đảo vế trừ và DATEDIFF. Đột biến nhãn, kiểu, giá trị hoặc vai trò phải làm bộ so sánh thất bại.
-- S2 dùng `d = decimal(12,2)`. R67 kiểm `d + d → (13,2)` rộng 9, R68 kiểm `d × d → (25,4)` rộng 13. So dấu 0 âm, 1 không âm và trị tuyệt đối little-endian, giữ đủ số lẻ. R70 kiểm `COALESCE(Amount,0.0)` trả d, riêng slot hằng có kiểu numeric(1,1).
-- S3 kiểm R69 có CAST Quantity từ int sang d trước phép nhân với Price, kết quả (25,4). R71 phân biệt NULL thật ở Payments với hàng thiếu sau LEFT JOIN qua PaymentId, dù Net cùng bằng 0. R72 kiểm `d − d → (13,2)` và tổng ở WHERE trên INNER JOIN OrderLines với Products.
-- Cùng D giới hạn bình phương trong ma trận bằng `p.Id <> 5` ngay ở SQL. Kiểm từng hệ số trong miền an toàn của JS và khả năng khôi phục đúng theo scale. So ngày giờ theo trường lịch dưới UTC và UTC+7, giữ mili giây, không tự đổi múi giờ.
-- Ngoài ma trận, thử riêng `9999999999.99 × 9999999999.99 = 99999999999800000000.0001`. So hệ số nguyên từ ROW trên dây bằng bộ đọc Rust độc lập với encoder và chuỗi bất biến từ .NET decimal/SqlDecimal. Ghi sai số của Tedious nếu có. `Number.toFixed` không chứng minh độ chính xác vượt 53 bit.
-- Giữ B2 từ review G9.8 bằng ca tích hợp R61/R62 và T98.02 hai chiều. Đổi dữ liệu cùng phiên, kiểm COUNT 0 và TOP(1) NULL, hai cột scalar đúng ordinal và kiểu.
+[Observer Rust](../../crates/posql-server/src/orm_lab/expressions.rs) dưới `catalog-lab` đối chiếu kiểu cột, NULL, hệ số i128 dạng chuỗi và đường đến từng slot từ SELECT hoặc WHERE. R68 đảo thứ tự hai điều kiện giữa EF và hai client còn lại. T99.08 dùng hai slot riêng cho hai hằng `0.0`. [Bộ ứng dụng](../../tests/clients/orm/g99.py) kiểm lại 120 lượt ở `Asia/Ho_Chi_Minh` so với UTC.
+
+- Với `d = decimal(12,2)`, R67 và R72 cộng trừ cho `(13,2)` rộng 9. R72 còn so tổng ở WHERE. R68 và R69 nhân `d × d` cho `(25,4)` rộng 13 vì R69 ép Quantity sang d. T99.04 nhân trực tiếp `int × d` cho `(23,2)` rộng 13.
+- R70/R71 trả d cho `COALESCE(Amount,0.0)`, hằng dùng `numeric(1,1)`. PaymentId phân biệt Amount NULL thật với hàng thiếu sau LEFT JOIN.
+- R68 loại `Id = 5` ngay ở SQL. Ngoài ma trận, W73 kiểm EF và Dapper với kết quả `99999999999800000000.0001`. Rust kiểm vector byte cố định. [Bộ đọc TLS](../../tests/clients/orm/tedious/life99.mjs) dùng BigInt đọc trực tiếp hệ số `999999999998000000000001`. Tedious 18.6.1 qua Number cho `99999999999800000512.0000`. Khi nâng driver cần đối chiếu lại sai số này.
 
 ## A99.4 · S4–S5 · T99, LIFE-99 và A2
 
-- S4 đối chiếu T99 riêng cho Dapper và Tedious, mỗi client 8 SQLBatch và 4 biến thể RPC, tổng 24 lượt. Kiểm `int × d → (23,2)` rộng 13 khi không có CAST và đối chiếu với R69.
-- Tách kiểm giới hạn parser 8.192/8.193 byte, 256/257 token, 32/33 bind, slot và cột khỏi giới hạn RPC 128 KiB. Nếu không cô lập được qua dây thì thử trực tiếp trong Rust. Với lệnh hợp lệ trên dây bị từ chối, đòi 50001, `posql_queries_started_total` không tăng, đọc tiếp cùng phiên. Khung hỏng theo quy tắc đóng phiên hiện hành.
-- Kiểm SQLBatch kết thúc DONE, RPC thành công có DONEINPROC, RETURNSTATUS 0 rồi DONEPROC. NOCOUNT ON/OFF chỉ đổi phần đếm. Thử 1.000/1.001 hàng sau JOIN và 1 MiB ±1 byte cùng đúng ngưỡng. Khi vượt trần, hủy toàn bộ kết quả, 50002, không DONE thành công, C xác nhận rollback, đăng nhập lại.
-- Giữ `crates/posql-tds/src/response.rs::attention_always_ends_in_a_single_done_attn` và test mất kết nối giữa gói trong `crates/posql-server/src/stream.rs`. Trong `stream.rs::run` thêm dấu xác nhận riêng của bản lab theo session/request **chỉ sau** `writer.attention()` ghi và flush thành công. Đếm riêng lần gửi cancel tới PG.
-- Cùng D bổ sung ca cho `tests/clients/orm/life98.py` ở bộ G9.9. Giao cắt chờ khóa và đang gửi hàng với SQLBatch/RPC và hai trạng thái NOCOUNT. Cho từng ca còn nguyên đường ghi, cần đúng một xác nhận phía server và đúng một DONE `0xfd`, cờ `0x0020`, command và rowcount bằng 0 ở cuối thông điệp trên dây.
-- Tách gói, ghép lại và đọc đúng biên token độc lập với callback Tedious. Kiểm mất hoặc lặp ACK làm phép thử thất bại. Khi reset, ghi dở, lỗi flush hoặc phiên bị thu hồi trước ACK, kiểm không có xác nhận thành công. Kiểm không còn khóa hoặc transaction rỗi với C.
-- Lặp kiểm trên dây bằng Release không gắn observer và mỗi lần thay Tedious. Log hủy PG, `ECANCEL` hoặc `ECONNRESET` riêng lẻ chưa đủ chứng minh DONE_ATTN.
+Dapper và Tedious mỗi client chạy 8 SQLBatch và 4 RPC [T99](tsql.json). Cộng với 120 lượt ORM, RPC-99 v9 kiểm 144 yêu cầu và 441 hàng. Kiểm phiên Rust giữ đối chứng R61, R62 và T98.02 cả hai chiều sắp xếp cho B2.
+
+| Tầng kiểm | Giới hạn và xử lý |
+|---|---|
+| Decoder Rust | Tối đa 32 tham số trên đường scalar. Thử trực tiếp thân RPC đúng 128 KiB và thêm một byte. Tầng vận chuyển còn tính ALL_HEADERS |
+| Compiler và adapter | B kiểm SQL 8.192 byte, 256 token, 32 slot gồm hằng, 32 cột, 8 khóa sắp xếp, 16 mức sâu và 128 nút. C kiểm 256 phụ thuộc trên plan. Các biên nội bộ được thử riêng bằng Rust |
+| Phiên | [Ca từ chối của D](../../tests/clients/orm/compose99.py) yêu cầu 50001, `posql_queries_started_total` không tăng, câu hợp lệ kế tiếp chạy cùng phiên. Khung TDS hỏng đóng phiên |
+| Kết quả | [LIFE-99](../../tests/clients/orm/life99.py) thử 1.000/1.001 hàng sau JOIN OrderLines với Products. Dùng lại `life98.boundaries` cho số byte ROW đúng 1 MiB và lệch một byte. Vượt trần trả lỗi muộn 50002, đóng phiên, client phải bỏ cả các hàng đã nhận |
+
+Khi thành công, SQLBatch kết thúc bằng DONE. RPC có DONEINPROC, RETURNSTATUS 0 rồi DONEPROC. NOCOUNT chỉ đổi phần đếm. LIFE-99 còn kiểm timeout chờ khóa, reset, SIGTERM khi đang truyền và hết phiên PG sau từng ca.
+
+**A2.** [`stream.rs::run`](../../crates/posql-server/src/stream.rs) ghi `profile=done_attn flushed=true` khi bật `catalog-lab` và `POSQL_PROFILE=1`, chỉ sau `writer.attention()` ghi và flush thành công. Ghép theo session/request với sự kiện gửi cancel tới PG và kiểm đúng RPC, NOCOUNT. Bộ đọc TLS ghép gói, kiểm metadata và từng ROW trước khi đòi đúng một DONE `0xfd` ở cuối, cờ `0x0020`, command và rowcount bằng 0.
+
+Hai thời điểm hủy (chờ khóa, đang truyền) × SQLBatch/RPC × NOCOUNT ON/OFF cho **8 ACK trên dây mỗi binary**. Bản lab cần 8 sự kiện sau flush, bản thường cần 0. Reset khi chờ và đang truyền không được có ACK. Rust thử riêng ghi dở, thu hồi phiên và lỗi flush. Callback Tedious hay log hủy PG riêng lẻ chưa đủ chứng minh ACK.
 
 ## A99.5 · S6 · CI và bàn giao
 
-**A1** — Ở `278d42c`, `.github/workflows/gateway.yml` kiểm Rust mặc định. `g8.yml` chạy thủ công. Cả hai thiếu `--all-features`. Kết quả lab [G9.8](../g9.8/results.md) không thay cho CI.
+**A1.** [`gateway.yml`](../../.github/workflows/gateway.yml) thêm job độc lập `rust-all-features` chạy Clippy với cảnh báo thành lỗi, test mọi target và doctest toàn workspace với `--all-features --locked`. Giữ job mặc định, quyền đọc, checkout ghim SHA và `g8.yml`. Job mới chạy khi push main, mở hoặc cập nhật PR và kích hoạt thủ công. Push nhánh g99 và lịch tuần không kích hoạt job này.
 
-Thêm job Rust độc lập trong `gateway.yml` cho các sự kiện ngoài lịch hiện có, giữ job mặc định, checkout ghim SHA, `persist-credentials: false` và `contents: read`. Không thêm workflow review hay trigger mới. Giữ `g8.yml` và tải cũ. Chạy riêng tại S6 vì push nhánh g99 không tự chạy job này.
-
-```sh
-cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
-cargo test --locked --workspace --all-targets --all-features
-cargo test --locked --workspace --doc --all-features
-```
-
-Giao D hồ sơ trên cùng SHA sạch, tách binary lab và Release bằng checksum. Chỉ lưu dữ liệu tổng hợp, mã ca, phiên bản driver và số đo cần thiết. Không ghi bí mật, SQL hoặc giá trị ứng dụng vào log.
-
-| Hồ sơ | Điều kiện bàn giao |
-|---|---|
-| BASE/SNAP | So từng ca S0 với v9, từ chối chéo format, epoch, drain và quay lui bằng binary cùng catalog v8 gốc |
-| RPC/META | Lệnh, kiểu, slot, vai trò, metadata và hàng theo ordinal khớp đáp án. Tách ca số rộng, sai khác driver và ca âm khỏi tỷ lệ ORM |
-| LIFE | Kết quả từng ca hủy, ACK server và trên dây, token cuối, lỗi, phiên kế tiếp và đối chiếu PG. Dấu xác nhận thiếu hoặc thừa đều phải điều tra |
-| REG | Liệt kê test mặc định và đủ feature, test bị bỏ qua cùng lần chạy có fixture, trạng thái CI thực tế và kiểm Release không bật `catalog-lab`. Ghi rõ việc còn mở |
+D dùng [lệnh chạy lại](../streams/a-tds.md#bàn-giao-g99), đối chiếu SHA và checksum binary cho RPC-99 v8/v9 cùng LIFE-99, kiểm ngoại tuyến bằng `verify(report)`. Báo riêng test cần fixture PG/TLS, kết quả lab, trạng thái GitHub Actions và phần còn mở.
