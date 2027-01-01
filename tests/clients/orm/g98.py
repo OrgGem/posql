@@ -128,9 +128,9 @@ def pointer(graph, path):
     return graph
 
 
-def worker(cid, client, mode, folder, requests, service):
-    cmd = ["node", TEDIOUS] if mode == "tedious" else ["dotnet", CLIENT, "g98", mode]
-    with sp.Popen(cmd, env=lab_env() | client | {"TZ": "UTC"}, text=True, stdin=sp.PIPE,
+def worker(cid, client, mode, folder, requests, service, *, program="g98", zone="UTC"):
+    cmd = ["node", TEDIOUS.with_name(program+".mjs")] if mode == "tedious" else ["dotnet", CLIENT, program, mode]
+    with sp.Popen(cmd, env=lab_env() | client | {"TZ": zone}, text=True, stdin=sp.PIPE,
                   stdout=sp.PIPE, cwd=folder) as process:
         try:
             for req in requests:
@@ -283,9 +283,9 @@ def workflows(execute):
     return results, failures
 
 
-def run(args):
+def run(args, *, catalog_override=None):
     require(not args.out.exists(), "use a fresh report path")
-    catalog = g97.CATALOG if args.format7 else CATALOG
+    catalog = catalog_override or (g97.CATALOG if args.format7 else CATALOG)
     stage = 0 if args.format7 else args.stage
     image = docker("image", "inspect", "--format", "{{.Id}}", args.image) if args.image else None
     binary = args.binary or g91.GATEWAY
@@ -298,7 +298,7 @@ def run(args):
     legacy = {mode: [] for mode in MODES}
     report = dict(started=g93.utc(), revision=sp.check_output(["git","rev-parse","HEAD"], text=True).strip(),
                   dirty=bool(sp.check_output(["git","status","--porcelain"])), image=image,
-                  format=7 if args.format7 else 8, stage=stage, sha256=hashes(files), legacy=legacy, flows={})
+                  format=9 if catalog_override else 7 if args.format7 else 8, stage=stage, sha256=hashes(files), legacy=legacy, flows={})
     for small in ([False] if args.focus else [True, False]):
         with tempfile.TemporaryDirectory() as tmp, postgres(publish_tds=bool(image)) as (cid, pg):
             folder = Path(tmp)
