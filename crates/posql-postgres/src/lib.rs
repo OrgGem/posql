@@ -43,6 +43,8 @@ pub struct Session {
     client: Arc<Client>,
     runtime: Handle,
     cleanup: Cleanup,
+    #[cfg(all(test, feature = "catalog-lab"))]
+    lifecycle: Option<transaction::Lifecycle>,
     driver: JoinHandle<()>,
     sql_profile: SqlProfile,
     catalog: Option<Arc<CatalogSnapshot>>,
@@ -75,6 +77,8 @@ impl Session {
             client: Arc::new(client),
             runtime: Handle::current(),
             cleanup: Cleanup::Idle,
+            #[cfg(all(test, feature = "catalog-lab"))]
+            lifecycle: None,
             driver,
             sql_profile: backend.sql_profile,
             catalog: backend.catalog.clone(),
@@ -135,6 +139,8 @@ impl Session {
             let (tx, relations) = self
                 .checked_tables(Some(plan), &mut prepared.catalog, &mut profile)
                 .await?;
+            #[cfg(all(test, feature = "catalog-lab"))]
+            tx.gate("LOCKED").await;
             let count = read_rows(
                 tx.client(),
                 plan,
@@ -173,6 +179,8 @@ impl Session {
         let snapshot = self.catalog.clone();
         let sql_profile = self.sql_profile;
         let tx = ReadTransaction::new(self);
+        #[cfg(all(test, feature = "catalog-lab"))]
+        tx.gate("BEGIN").await;
         let result = match (snapshot.as_deref(), plan) {
             (Some(snapshot), Some(plan)) => {
                 catalog::begin_locked(tx.client(), snapshot, plan, catalog, profile).await

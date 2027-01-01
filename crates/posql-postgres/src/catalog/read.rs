@@ -144,6 +144,9 @@ struct Check<'a> {
     spec: &'a CatalogPlan,
     fields: HashSet<Field>,
     roles: Vec<Option<Role>>,
+    // Format 9 scalar dependencies follow first occurrence in logical
+    // SELECT, ON, WHERE, ORDER BY order, regardless of emitted PG order.
+    ordered_inputs: bool,
     // Accumulate a projection independently of sibling expressions.
     inputs: Inputs,
 }
@@ -156,7 +159,10 @@ impl<'a> Check<'a> {
     fn field(&mut self, field: Field) -> Result<(&'a posql_catalog::MappedColumn, Origin)> {
         let table = *self.sources.get(usize::from(field.0)).ok_or(MISMATCH)?;
         let (column, attnum) = table.column(field.1)?;
-        self.fields.insert(field);
+        let index = self.fields.len();
+        if self.fields.insert(field) && self.ordered_inputs {
+            ensure(self.spec.dependencies.get(index) == Some(&field))?;
+        }
         if !self.inputs.fields.contains(&field) {
             self.inputs.fields.push(field);
         }
@@ -175,6 +181,9 @@ impl<'a> Check<'a> {
             ensure(first == role && role != Role::Literal)?;
         } else {
             *used = Some(role);
+            if self.ordered_inputs {
+                ensure(self.roles[..index].iter().all(Option::is_some))?;
+            }
         }
         if !self.inputs.slots.contains(&slot) {
             self.inputs.slots.push(slot);
@@ -476,7 +485,9 @@ pub(super) fn verify(
     sources: &[&Verified<'_>],
     columns: &[Column],
 ) -> Result<Vec<Origin>> {
+    let scalar = scalar::uses_expressions(proof);
     let mut check = Check {
+        ordered_inputs: scalar,
         proof,
         spec,
         rel,
@@ -485,10 +496,6 @@ pub(super) fn verify(
         fields: HashSet::new(),
         inputs: Inputs::default(),
     };
-    for edge in &rel.joins {
-        check.fields.extend([edge.from, edge.to]);
-    }
-    let scalar = scalar::uses_expressions(proof);
     let mut origins = Vec::new();
     let mut count = 0;
     for ((&id, origin), column) in proof.outputs.iter().zip(&spec.outputs).zip(columns) {
@@ -500,6 +507,10 @@ pub(super) fn verify(
         if matches!(check.node(id)?.op, Op::CountStar | Op::CountIf(..)) {
             count += 1;
         }
+    }
+    for edge in &rel.joins {
+        check.field(edge.from)?;
+        check.field(edge.to)?;
     }
     if !rel.grouped && count != 0 {
         ensure(count == origins.len() && proof.order.is_empty() && spec.page.is_none())?;
