@@ -85,6 +85,19 @@ def cases():
     yield ("wide-filter", "e.OrderId,e.LineNo,e.LineTotal-i.Cost AS Difference FROM dbo.Entries e "
            "JOIN dbo.Items i ON e.ProductId=i.Id WHERE e.OrderId<=101 AND i.Cost+i.Cost<=e.LineTotal "
            "ORDER BY e.OrderId,e.LineNo", g99.schema("R72"), [[101,1,"0.00"]])
+    key_only = [["Id","int",False,0,0]]
+    yield ("predicate-only", "i.Id FROM dbo.Items i WHERE DATEDIFF(day,i.Published,i.Updated)=1 ORDER BY i.Id",
+           key_only, [[4]])
+    yield ("null-fallback", "r.Id FROM dbo.Receipts r WHERE COALESCE(r.Paid,r.Paid) IS NULL ORDER BY r.Id",
+           key_only, [[102],[103],[108]])
+    yield ("not-null-fallback", "r.Id FROM dbo.Receipts r WHERE COALESCE(r.Paid,r.Paid) IS NOT NULL ORDER BY r.Id",
+           key_only, [[101],[104],[105],[106],[107]])
+    yield ("parentheses", "(i.Cost) AS Cost,DATEPART(day,i.Updated) AS D FROM dbo.Items i WHERE i.Id=3 ORDER BY i.Id",
+           [["Cost","decimal",False,12,2],["D","int",False,0,0]], [["9.99",29]])
+    yield ("mixed-difference", "e.OrderId,e.LineNo,(i.Cost+i.Cost)-e.LineTotal AS Difference "
+           "FROM dbo.Entries e JOIN dbo.Items i ON i.Id=e.ProductId ORDER BY e.OrderId,e.LineNo", None, None)
+    yield ("invalid-filter", "i.Id FROM dbo.Items i WHERE DATEDIFF(hour,i.Published,i.Updated)=1 ORDER BY i.Id",
+           None, None)
     for key, expr in [
         ("bad-unit", "DATEPART(week,i.Updated)"), ("bad-style", "CONVERT(date,i.Updated,101)"),
         ("bad-date", "DATEDIFF(day,i.Cost,i.Published)"), ("unknown", "ABS(i.Cost)"),
