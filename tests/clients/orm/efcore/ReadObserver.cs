@@ -22,7 +22,7 @@ abstract class ReadObserver : DbCommandInterceptor
         command = new { sql = cmd.CommandText.ReplaceLineEndings("\n"), binds };
     }
 
-    protected void Schema(DbDataReader reader)
+    protected virtual void Schema(DbDataReader reader)
     {
         var rows = reader.GetSchemaTable()?.Rows ?? throw new InvalidOperationException("Missing metadata");
         metadata = Enumerable.Range(0,reader.FieldCount).Select(i => new object[] {
