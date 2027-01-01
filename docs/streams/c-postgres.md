@@ -63,6 +63,8 @@ python3 -B tests/clients/orm/pg99.py --out "$out/pg99.json"
 python3 -B tests/clients/orm/verify_c99.py "$out/pg99.json" --sha "$(git rev-parse HEAD)" --mutations
 ```
 
+**Kiểm chéo sau bàn giao**. B phát hiện trường hợp chỉ WHERE chứa phép mới còn mọi đầu ra là cột trực tiếp. Nếu mất `read`, riêng metadata đầu ra không phân biệt được đường truy vấn. D thêm `RelationPlan::expression_read` tại `bdb57e6`. C đối chiếu dấu này với cây thực trước I/O tại `0bf882b`. Kiểm cả hai chiều sai dấu và bỏ cây ở bộ lọc DATEPART hoặc Price + Price. Đã chạy lại 76 test Rust đạt, 12 ca yêu cầu fixture riêng. D chạy lại bài TLS trên bản ghép mới.
+
 **Giao D** chạy lại trên SHA tích hợp, giữ báo cáo PG riêng và kết hợp với các ca hủy trên dây của A. LOAD-01 mặc định của G9.8 còn mở trong [REG-98](../g9.8/results.md#load-01). D chấm trên bản ghép, tắt chẩn đoán và giữ giới hạn 10 ms từng lượt. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 ## Kế hoạch G9.8
