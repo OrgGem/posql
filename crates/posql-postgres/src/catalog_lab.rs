@@ -1,6 +1,7 @@
 //! PG-92, CACHE-92, COUNT-92. The Python fixture owner performs all DDL.
 //! This session only has the reader's grants and uses the production adapter.
 mod blocks;
+mod expressions;
 mod paging;
 mod reads;
 mod relational;

@@ -7,6 +7,28 @@ use tokio_postgres::Client;
 
 const FAILED: &str = "PostgreSQL transaction failed";
 
+// A test harness may gate transaction boundaries while a second connection
+// observes the exact reader PID. No hooks are compiled into the gateway.
+#[cfg(all(test, feature = "catalog-lab"))]
+pub(super) type Lifecycle =
+    tokio::sync::mpsc::Sender<(&'static str, tokio::sync::oneshot::Sender<()>)>;
+
+#[cfg(all(test, feature = "catalog-lab"))]
+async fn checkpoint(probe: &Option<Lifecycle>, event: &'static str) {
+    if let Some(probe) = probe {
+        tokio::time::timeout(std::time::Duration::from_secs(20), async {
+            let (ack, wait) = tokio::sync::oneshot::channel();
+            probe
+                .send((event, ack))
+                .await
+                .expect("lifecycle receiver dropped");
+            wait.await.expect("lifecycle acknowledgment missing");
+        })
+        .await
+        .expect("transaction checkpoint timeout");
+    }
+}
+
 #[derive(Default)]
 pub(super) enum Cleanup {
     #[default]
@@ -47,6 +69,11 @@ impl<'a> ReadTransaction<'a> {
         }
     }
 
+    #[cfg(all(test, feature = "catalog-lab"))]
+    pub(super) async fn gate(&self, event: &'static str) {
+        checkpoint(&self.session.lifecycle, event).await;
+    }
+
     pub fn client(&self) -> &Client {
         &self.session.client
     }
@@ -58,6 +85,8 @@ impl<'a> ReadTransaction<'a> {
             return Err(FAILED);
         }
         self.finished = true;
+        #[cfg(all(test, feature = "catalog-lab"))]
+        self.gate(sql).await;
         result
     }
 }
@@ -69,10 +98,18 @@ impl Drop for ReadTransaction<'_> {
             // PG serializes ROLLBACK after any requests already in flight.
             // The independent cancel channel remains usable while it waits.
             let client = Arc::clone(&self.session.client);
-            let task = self
-                .session
-                .runtime
-                .spawn(async move { client.batch_execute("ROLLBACK").await.is_ok() });
+            #[cfg(all(test, feature = "catalog-lab"))]
+            let probe = self.session.lifecycle.clone();
+            let task = self.session.runtime.spawn(async move {
+                #[cfg(all(test, feature = "catalog-lab"))]
+                checkpoint(&probe, "PENDING").await;
+                let ok = client.batch_execute("ROLLBACK").await.is_ok();
+                #[cfg(all(test, feature = "catalog-lab"))]
+                if ok {
+                    checkpoint(&probe, "CLEANED").await;
+                }
+                ok
+            });
             self.session.cleanup = Cleanup::Pending(task);
         }
     }
