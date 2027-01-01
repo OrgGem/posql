@@ -193,6 +193,7 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
         self.validate_groups()?;
         let tables: Vec<_> = sources.list.iter().map(|r| r.table).collect();
         let relation = RelationPlan {
+            expression_read: false,
             tables: tables.iter().map(|t| t.id).collect(),
             joins,
             set: None,

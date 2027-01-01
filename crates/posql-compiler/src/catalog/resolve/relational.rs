@@ -370,6 +370,7 @@ impl<'a> BoundSelect<'a> {
         page: Option<PageSpec>,
     ) -> Result<(QueryPlan, Budget)> {
         let relation = RelationPlan {
+            expression_read: false,
             tables: self.tables.iter().map(|t| t.id).collect(),
             joins: self.joins.iter().map(|(edge, _)| *edge).collect(),
             set: None,

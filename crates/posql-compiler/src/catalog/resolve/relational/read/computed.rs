@@ -91,6 +91,7 @@ pub(in crate::catalog) fn compile(
         }
     }
     let relation = RelationPlan {
+        expression_read: true,
         tables: tables.iter().map(|t| t.id).collect(),
         joins,
         set: None,
