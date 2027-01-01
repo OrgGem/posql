@@ -27,6 +27,9 @@ pub struct RelationJoin {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RelationPlan {
+    /// Format 9 scalar route, including a computed WHERE with only mapped outputs.
+    /// The adapter also checks this discriminator against the read proof.
+    pub expression_read: bool,
     /// Index = occurrence. Self joins and set operands can repeat a table.
     pub tables: Vec<u32>,
     /// Each edge introduces the next occurrence in logical order.
@@ -75,6 +78,7 @@ mod tests {
     #[test]
     fn self_join_uses_occurrence_and_a_later_right_join_extends_the_prefix() {
         let mut root = RelationPlan {
+            expression_read: false,
             tables: vec![40, 40],
             joins: vec![RelationJoin {
                 kind: JoinKind::Left,

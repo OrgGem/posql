@@ -90,18 +90,18 @@ pub struct CatalogJoin {
     pub left: bool,
 }
 
-/// Format 2–8 binds and logical dependencies, independent of physical lock order.
+/// Format 2–9 binds and logical dependencies, independent of physical lock order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogPlan {
     pub blocks: Option<BlockPlan>,
-    /// Format 7 and 8 typed expressions only. Old paths always leave this absent.
+    /// Format 7 and later typed expressions only. Old paths always leave this absent.
     pub read: Option<ReadProof>,
     /// Format 6 and later. Applies to the ordered root after relational operations.
     pub page: Option<PageSpec>,
     pub scoped: Option<ScopedPlan>,
-    /// Present only for format 4–8 relational queries, mutually exclusive with join.
+    /// Present only for format 4–9 relational queries, mutually exclusive with join.
     pub relation: Option<RelationPlan>,
-    /// Formats 3–8 collect every referenced (table occurrence, column ID).
+    /// Formats 3–9 collect every referenced (table occurrence, column ID).
     pub dependencies: Vec<(u8, u32)>,
     pub epoch: u64,
     pub join: Option<CatalogJoin>,
@@ -114,7 +114,7 @@ pub struct QueryPlan {
     pub mapping_version: &'static str,
     pub sql: String,
     pub source: Source,
-    /// Present only for formats 2–8. Its typed params replace the integer list.
+    /// Present only for formats 2–9. Its typed params replace the integer list.
     pub catalog: Option<Box<CatalogPlan>>,
     /// Integer-only profiles, ordered by PG bind position starting at $1.
     pub params: Vec<Option<i32>>,
