@@ -294,6 +294,7 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                         matches!(snapshot.format(), 6..=9) && paging::valid_shape(page, spec)
                     }),
                 }
+                && read::valid_route(snapshot.format(), spec, &plan.columns)
         }
         (None, Some(_)) => false,
         (snapshot, None) => snapshot.is_none_or(|s| s.format() == 1),
