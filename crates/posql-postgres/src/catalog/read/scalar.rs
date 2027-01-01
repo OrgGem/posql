@@ -25,7 +25,13 @@ pub(super) fn uses_expressions(proof: &ReadProof) -> bool {
 }
 
 pub(in crate::catalog) fn valid_route(format: u32, spec: &CatalogPlan, columns: &[Column]) -> bool {
-    let Some(proof) = spec.read.as_ref().filter(|p| uses_expressions(p)) else {
+    // A scalar may occur only inside WHERE. In that case every output can
+    // be Mapped, so output origins alone cannot detect a missing proof.
+    let scalar = spec.read.as_ref().filter(|p| uses_expressions(p));
+    if spec.relation.as_ref().is_some_and(|r| r.expression_read) != scalar.is_some() {
+        return false;
+    }
+    let Some(proof) = scalar else {
         // A forged origin cannot bypass the expression proof on any format.
         return !spec.outputs.iter().any(|o| {
             matches!(
