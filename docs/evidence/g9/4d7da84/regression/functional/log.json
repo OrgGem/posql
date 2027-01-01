@@ -1,0 +1,40 @@
+{
+  "revision": "4d7da84d11bdc92ad60c90d0b28e104861a05a62",
+  "criteria": "d601ffd30f1efee84bd48c2fef3efdb4b839f529",
+  "sha256": {
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "f45ef395e39bf298ce6734097dfabd0514f09ed04da92cc090d618d0afbefc0f"
+  },
+  "profiles": {
+    "customers-v1": {
+      "rows": 256,
+      "clean_session_io_errors": 0.0,
+      "depth": 7,
+      "peak": 7,
+      "rss_kib": 14224,
+      "cancellations": 1,
+      "depth_after": 0,
+      "attempted": 11,
+      "written": 11,
+      "errors": 0,
+      "dropped": 0,
+      "drained_ms": 3.2825080006659846,
+      "paused_shutdown_ms": 215.41882600013196
+    },
+    "sales-v2": {
+      "rows": 256,
+      "clean_session_io_errors": 0.0,
+      "depth": 7,
+      "peak": 7,
+      "rss_kib": 14308,
+      "cancellations": 1,
+      "depth_after": 0,
+      "attempted": 11,
+      "written": 11,
+      "errors": 0,
+      "dropped": 0,
+      "drained_ms": 3.2936240004346473,
+      "paused_shutdown_ms": 215.19040900057007
+    }
+  }
+}

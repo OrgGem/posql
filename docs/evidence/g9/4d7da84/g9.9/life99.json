@@ -1,0 +1,950 @@
+{
+  "format": 9,
+  "revision": "4d7da84d11bdc92ad60c90d0b28e104861a05a62",
+  "sha256": {
+    "catalog": "95834a8d360460ab79d1c2e89ef892b2e2092b4650bb1e7f56a9de683f3edf07",
+    "previous": "24cab722e4e2d210087a57294e2d738a95020fdccc7768715a81bb37e1506c65",
+    "client": "c24cd0df40cad1bd2d549eb3a9e1349fcb02994ae60dfe66d593a23a998383ae",
+    "script": "0169f947419500ed950f3510ae574b32bd8b381a7b7c52fe63a2a434f5788c34",
+    "connection": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "relay": "dbcf12b6b9e358c628ee54ee3097f030e4d8c8859889ef26ba556db4a9924f05",
+    "reload": "d85e6fd17a2c0b53850d7e2457d2b91a00e00c4a1d3cc60e3b1819c4ac6eb62f",
+    "session": "51ae4c8780e15ae1bf6256b2d48308910eb30cdd5f95d3dbec8f03ae6d26db11",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "life99": "e6f2649bc8a72982e77e364387adb679af74ebeefd9a80bae32135c7604f83d9",
+    "joined": "3439cb2a41353c42883cb115c2f90e05af4908e4f1387a73d945b1aa2c0ff0fd",
+    "v9": "3ca0bad7a6be30dd228d1b9dfec9d4bd740f3c98f4feaea4d09f9550010e4b6f",
+    "release": "f45ef395e39bf298ce6734097dfabd0514f09ed04da92cc090d618d0afbefc0f",
+    "lab": "c9c7d782dba30a6b272f8055fbe86185f682e1fc3b49f807b6a5e8cff90a7a12"
+  },
+  "lab": {
+    "bytes": [
+      {
+        "metadata": true,
+        "rows": 1000,
+        "rowBytes": 1048575,
+        "done": [
+          [
+            "in",
+            1000,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "callback": "ok",
+        "errors": []
+      },
+      {
+        "metadata": true,
+        "rows": 1000,
+        "rowBytes": 1048576,
+        "done": [
+          [
+            "in",
+            1000,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "callback": "ok",
+        "errors": []
+      },
+      {
+        "metadata": true,
+        "rows": 999,
+        "rowBytes": 1047533,
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "callback": 50002,
+        "errors": [
+          50002
+        ]
+      }
+    ],
+    "wide": {
+      "rows": 1,
+      "done": [
+        [
+          "plain",
+          1,
+          false
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true,
+      "js": "99999999999800000512.0000",
+      "coefficient": "999999999998000000000001"
+    },
+    "late": {
+      "rows": 1000,
+      "done": [
+        [
+          "proc",
+          null,
+          false,
+          null
+        ]
+      ],
+      "errors": [
+        50002
+      ],
+      "callback": 50002,
+      "metadata": true
+    },
+    "timeout": {
+      "rows": 0,
+      "done": [
+        [
+          "proc",
+          null,
+          false,
+          null
+        ]
+      ],
+      "errors": [
+        50002
+      ],
+      "callback": 50002,
+      "metadata": false
+    },
+    "interrupts": {
+      "lock-cancel-batch-on": {
+        "session": 7,
+        "request": 3,
+        "cause": "attention",
+        "writer": [
+          [
+            "7",
+            "3",
+            "false",
+            "true"
+          ]
+        ],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": false,
+          "ack": {
+            "rows": 0,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "lock-cancel-batch-off": {
+        "session": 8,
+        "request": 3,
+        "cause": "attention",
+        "writer": [
+          [
+            "8",
+            "3",
+            "false",
+            "false"
+          ]
+        ],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": false,
+          "ack": {
+            "rows": 0,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "lock-cancel-rpc-on": {
+        "session": 9,
+        "request": 3,
+        "cause": "attention",
+        "writer": [
+          [
+            "9",
+            "3",
+            "true",
+            "true"
+          ]
+        ],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": false,
+          "ack": {
+            "rows": 0,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "lock-cancel-rpc-off": {
+        "session": 10,
+        "request": 3,
+        "cause": "attention",
+        "writer": [
+          [
+            "10",
+            "3",
+            "true",
+            "false"
+          ]
+        ],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": false,
+          "ack": {
+            "rows": 0,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "stream-cancel-batch-on": {
+        "session": 11,
+        "request": 3,
+        "cause": "attention",
+        "writer": [
+          [
+            "11",
+            "3",
+            "false",
+            "true"
+          ]
+        ],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": true,
+          "ack": {
+            "rows": 379,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "stream-cancel-batch-off": {
+        "session": 12,
+        "request": 3,
+        "cause": "attention",
+        "writer": [
+          [
+            "12",
+            "3",
+            "false",
+            "false"
+          ]
+        ],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": true,
+          "ack": {
+            "rows": 379,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "stream-cancel-rpc-on": {
+        "session": 13,
+        "request": 3,
+        "cause": "attention",
+        "writer": [
+          [
+            "13",
+            "3",
+            "true",
+            "true"
+          ]
+        ],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": true,
+          "ack": {
+            "rows": 379,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "stream-cancel-rpc-off": {
+        "session": 14,
+        "request": 3,
+        "cause": "attention",
+        "writer": [
+          [
+            "14",
+            "3",
+            "true",
+            "false"
+          ]
+        ],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": true,
+          "ack": {
+            "rows": 379,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "lock-disconnect-rpc-off": {
+        "session": 15,
+        "request": 3,
+        "cause": "disconnect",
+        "writer": [],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECLOSE",
+          "metadata": false
+        }
+      },
+      "stream-disconnect-rpc-off": {
+        "session": 16,
+        "request": 3,
+        "cause": "disconnect",
+        "writer": [],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECLOSE",
+          "metadata": true
+        }
+      }
+    },
+    "batch-on": {
+      "rows": 1000,
+      "done": [
+        [
+          "plain",
+          null,
+          false
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "batch-off": {
+      "rows": 1000,
+      "done": [
+        [
+          "plain",
+          1000,
+          false
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "rpc-on": {
+      "rows": 1000,
+      "done": [
+        [
+          "in",
+          null,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "rpc-off": {
+      "rows": 1000,
+      "done": [
+        [
+          "in",
+          1000,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "reload": {
+      "rows": 1000,
+      "done": [
+        [
+          "in",
+          1000,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "published": 1,
+    "rejected": 2,
+    "epoch": 2,
+    "log_dropped": 0,
+    "log_errors": 0,
+    "shutdown": {
+      "rows": 1000,
+      "done": [
+        [
+          "in",
+          1000,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "flushed": 8
+  },
+  "release": {
+    "bytes": [
+      {
+        "metadata": true,
+        "rows": 1000,
+        "rowBytes": 1048575,
+        "done": [
+          [
+            "in",
+            1000,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "callback": "ok",
+        "errors": []
+      },
+      {
+        "metadata": true,
+        "rows": 1000,
+        "rowBytes": 1048576,
+        "done": [
+          [
+            "in",
+            1000,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "callback": "ok",
+        "errors": []
+      },
+      {
+        "metadata": true,
+        "rows": 999,
+        "rowBytes": 1047533,
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "callback": 50002,
+        "errors": [
+          50002
+        ]
+      }
+    ],
+    "wide": {
+      "rows": 1,
+      "done": [
+        [
+          "plain",
+          1,
+          false
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true,
+      "js": "99999999999800000512.0000",
+      "coefficient": "999999999998000000000001"
+    },
+    "late": {
+      "rows": 1000,
+      "done": [
+        [
+          "proc",
+          null,
+          false,
+          null
+        ]
+      ],
+      "errors": [
+        50002
+      ],
+      "callback": 50002,
+      "metadata": true
+    },
+    "timeout": {
+      "rows": 0,
+      "done": [
+        [
+          "proc",
+          null,
+          false,
+          null
+        ]
+      ],
+      "errors": [
+        50002
+      ],
+      "callback": 50002,
+      "metadata": false
+    },
+    "interrupts": {
+      "lock-cancel-batch-on": {
+        "session": 7,
+        "request": 3,
+        "cause": "attention",
+        "writer": [],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": false,
+          "ack": {
+            "rows": 0,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "lock-cancel-batch-off": {
+        "session": 8,
+        "request": 3,
+        "cause": "attention",
+        "writer": [],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": false,
+          "ack": {
+            "rows": 0,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "lock-cancel-rpc-on": {
+        "session": 9,
+        "request": 3,
+        "cause": "attention",
+        "writer": [],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": false,
+          "ack": {
+            "rows": 0,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "lock-cancel-rpc-off": {
+        "session": 10,
+        "request": 3,
+        "cause": "attention",
+        "writer": [],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": false,
+          "ack": {
+            "rows": 0,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "stream-cancel-batch-on": {
+        "session": 11,
+        "request": 3,
+        "cause": "attention",
+        "writer": [],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": true,
+          "ack": {
+            "rows": 379,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "stream-cancel-batch-off": {
+        "session": 12,
+        "request": 3,
+        "cause": "attention",
+        "writer": [],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": true,
+          "ack": {
+            "rows": 379,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "stream-cancel-rpc-on": {
+        "session": 13,
+        "request": 3,
+        "cause": "attention",
+        "writer": [],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": true,
+          "ack": {
+            "rows": 379,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "stream-cancel-rpc-off": {
+        "session": 14,
+        "request": 3,
+        "cause": "attention",
+        "writer": [],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECONNRESET",
+          "metadata": true,
+          "ack": {
+            "rows": 379,
+            "done": [
+              [
+                "DONE",
+                32,
+                0,
+                0
+              ]
+            ]
+          }
+        }
+      },
+      "lock-disconnect-rpc-off": {
+        "session": 15,
+        "request": 3,
+        "cause": "disconnect",
+        "writer": [],
+        "response": {
+          "rows": 0,
+          "done": [],
+          "errors": [],
+          "callback": "ECLOSE",
+          "metadata": false
+        }
+      },
+      "stream-disconnect-rpc-off": {
+        "session": 16,
+        "request": 3,
+        "cause": "disconnect",
+        "writer": [],
+        "response": {
+          "rows": 1,
+          "done": [],
+          "errors": [],
+          "callback": "ECLOSE",
+          "metadata": true
+        }
+      }
+    },
+    "batch-on": {
+      "rows": 1000,
+      "done": [
+        [
+          "plain",
+          null,
+          false
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "batch-off": {
+      "rows": 1000,
+      "done": [
+        [
+          "plain",
+          1000,
+          false
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "rpc-on": {
+      "rows": 1000,
+      "done": [
+        [
+          "in",
+          null,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "rpc-off": {
+      "rows": 1000,
+      "done": [
+        [
+          "in",
+          1000,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "reload": {
+      "rows": 1000,
+      "done": [
+        [
+          "in",
+          1000,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "published": 1,
+    "rejected": 2,
+    "epoch": 2,
+    "log_dropped": 0,
+    "log_errors": 0,
+    "shutdown": {
+      "rows": 1000,
+      "done": [
+        [
+          "in",
+          1000,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "errors": [],
+      "callback": "ok",
+      "metadata": true
+    },
+    "flushed": 0
+  },
+  "sessions_after": 0
+}

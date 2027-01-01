@@ -1,0 +1,7252 @@
+{
+  "started": "2027-01-01T03:09:13.457172+00:00",
+  "revision": "55b3ec167d694640f79a871699caccea71def720",
+  "dirty": false,
+  "image": null,
+  "format": 9,
+  "stage": 3,
+  "sha256": {
+    "independent": "8b898c1859c254a53341753f87155ea636301f319ff9edcf34d3253a44ff9306",
+    "catalog": "3ca0bad7a6be30dd228d1b9dfec9d4bd740f3c98f4feaea4d09f9550010e4b6f",
+    "client": "dc3def7efc2b223a2b6f3071868e55476b3ef446ac211f37458307bf82fcc525",
+    "tedious": "607d9f5a8809e0eef1738a96ca46685810fb53a7776a1599e0ceb924c4d71834",
+    "harness": "bc8bc27df53b89cdc627b4b086bd94bf77ae7f13559e1b137966fb3c8c2a6e05",
+    "shared": "7b067162eda9f46b6757a696dc79ba610cd604b3de0419413dd04a76797cfc6c",
+    "tsql": "481e6bd417d3834380f6c44f86533310114626a0aca9ace5a9f143ea6502cc05",
+    "cases": "dfcb26d5a51fdd1333b958cafd480dc6a0f74cf9630d12b18ebcd6d307c5023c",
+    "flows": "dc03d0fdd3f97b6c2de7c3e08e6d41daa08c27258085cfffe099bf0d2aa8ec1d",
+    "commands": "020ee9ddb6407aa4d7fa92b9af7ed0567159b80b088ad3042dbd6b352d95a219",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "gateway": "3345cb64f8ebb56dcf37fd9972d3ab5721b696a4e12bce3f3826a0dc4af2f285"
+  },
+  "flows": {},
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "matrix": {
+    "linq": [
+      {
+        "id": "R63.01",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R63.02",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R63.03",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.10"
+          ],
+          [
+            3,
+            "9.99"
+          ],
+          [
+            4,
+            "10.00"
+          ]
+        ]
+      },
+      {
+        "id": "R63.04",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.10"
+          ],
+          [
+            3,
+            "9.99"
+          ],
+          [
+            4,
+            "10.00"
+          ],
+          [
+            5,
+            "9999999999.99"
+          ],
+          [
+            6,
+            "-10.50"
+          ]
+        ]
+      },
+      {
+        "id": "R64.01",
+        "command": {
+          "sql": "SELECT [p].[Id], DATEPART(year, [p].[Published]) AS [Y], DATEPART(month, [p].[Published]) AS [M], DATEPART(day, [p].[Published]) AS [D]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R64.02",
+        "command": {
+          "sql": "SELECT [p].[Id], DATEPART(year, [p].[Published]) AS [Y], DATEPART(month, [p].[Published]) AS [M], DATEPART(day, [p].[Published]) AS [D]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R64.03",
+        "command": {
+          "sql": "SELECT [p].[Id], DATEPART(year, [p].[Published]) AS [Y], DATEPART(month, [p].[Published]) AS [M], DATEPART(day, [p].[Published]) AS [D]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            1,
+            1,
+            1
+          ],
+          [
+            3,
+            2024,
+            2,
+            28
+          ],
+          [
+            4,
+            2024,
+            2,
+            29
+          ]
+        ]
+      },
+      {
+        "id": "R64.04",
+        "command": {
+          "sql": "SELECT [p].[Id], DATEPART(year, [p].[Published]) AS [Y], DATEPART(month, [p].[Published]) AS [M], DATEPART(day, [p].[Published]) AS [D]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            1,
+            1,
+            1
+          ],
+          [
+            3,
+            2024,
+            2,
+            28
+          ],
+          [
+            4,
+            2024,
+            2,
+            29
+          ],
+          [
+            5,
+            2024,
+            3,
+            1
+          ],
+          [
+            6,
+            9999,
+            12,
+            31
+          ]
+        ]
+      },
+      {
+        "id": "R65.01",
+        "command": {
+          "sql": "SELECT [p].[Id], CONVERT(date, [p].[Updated]) AS [DayValue]\nFROM [dbo].[Products] AS [p]\nWHERE DATEPART(year, [p].[Updated]) = @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2023
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R65.02",
+        "command": {
+          "sql": "SELECT [p].[Id], CONVERT(date, [p].[Updated]) AS [DayValue]\nFROM [dbo].[Products] AS [p]\nWHERE DATEPART(year, [p].[Updated]) = @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0001-01-01"
+          ]
+        ]
+      },
+      {
+        "id": "R65.03",
+        "command": {
+          "sql": "SELECT [p].[Id], CONVERT(date, [p].[Updated]) AS [DayValue]\nFROM [dbo].[Products] AS [p]\nWHERE DATEPART(year, [p].[Updated]) = @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2024
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3,
+            "2024-02-29"
+          ]
+        ]
+      },
+      {
+        "id": "R65.04",
+        "command": {
+          "sql": "SELECT [p].[Id], CONVERT(date, [p].[Updated]) AS [DayValue]\nFROM [dbo].[Products] AS [p]\nWHERE DATEPART(year, [p].[Updated]) = @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2025
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            4,
+            "2025-01-01"
+          ],
+          [
+            5,
+            "2025-01-01"
+          ]
+        ]
+      },
+      {
+        "id": "R66.01",
+        "command": {
+          "sql": "SELECT [p].[Id], DATEDIFF(day, [p].[Published], CAST([p].[Updated] AS date)) AS [Days]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R66.02",
+        "command": {
+          "sql": "SELECT [p].[Id], DATEDIFF(day, [p].[Published], CAST([p].[Updated] AS date)) AS [Days]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            730119
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R66.03",
+        "command": {
+          "sql": "SELECT [p].[Id], DATEDIFF(day, [p].[Published], CAST([p].[Updated] AS date)) AS [Days]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            730119
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            307
+          ]
+        ]
+      },
+      {
+        "id": "R66.04",
+        "command": {
+          "sql": "SELECT [p].[Id], DATEDIFF(day, [p].[Published], CAST([p].[Updated] AS date)) AS [Days]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            730119
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            307
+          ],
+          [
+            5,
+            306
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R67.01",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price] + [p].[Price] AS [Twice]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R67.02",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price] + [p].[Price] AS [Twice]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.20"
+          ],
+          [
+            3,
+            "19.98"
+          ]
+        ]
+      },
+      {
+        "id": "R67.03",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price] + [p].[Price] AS [Twice]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 5
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.20"
+          ],
+          [
+            3,
+            "19.98"
+          ],
+          [
+            4,
+            "20.00"
+          ],
+          [
+            5,
+            "19999999999.98"
+          ]
+        ]
+      },
+      {
+        "id": "R67.04",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price] + [p].[Price] AS [Twice]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.20"
+          ],
+          [
+            3,
+            "19.98"
+          ],
+          [
+            4,
+            "20.00"
+          ],
+          [
+            5,
+            "19999999999.98"
+          ],
+          [
+            6,
+            "-21.00"
+          ]
+        ]
+      },
+      {
+        "id": "R68.01",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price] * [p].[Price] AS [Squared]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n AND [p].[Id] <> 5\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R68.02",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price] * [p].[Price] AS [Squared]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n AND [p].[Id] <> 5\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.0000"
+          ],
+          [
+            2,
+            "0.0100"
+          ]
+        ]
+      },
+      {
+        "id": "R68.03",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price] * [p].[Price] AS [Squared]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n AND [p].[Id] <> 5\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.0000"
+          ],
+          [
+            2,
+            "0.0100"
+          ],
+          [
+            3,
+            "99.8001"
+          ]
+        ]
+      },
+      {
+        "id": "R68.04",
+        "command": {
+          "sql": "SELECT [p].[Id], [p].[Price] * [p].[Price] AS [Squared]\nFROM [dbo].[Products] AS [p]\nWHERE [p].[Id] <= @n AND [p].[Id] <> 5\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.0000"
+          ],
+          [
+            2,
+            "0.0100"
+          ],
+          [
+            3,
+            "99.8001"
+          ],
+          [
+            4,
+            "100.0000"
+          ],
+          [
+            6,
+            "110.2500"
+          ]
+        ]
+      },
+      {
+        "id": "R69.01",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], CAST([o].[Quantity] AS decimal(12,2)) * [p].[Price] AS [Total]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Products] AS [p] ON [o].[ProductId] = [p].[Id]\nWHERE [o].[OrderId] <= @n\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R69.02",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], CAST([o].[Quantity] AS decimal(12,2)) * [p].[Price] AS [Total]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Products] AS [p] ON [o].[ProductId] = [p].[Id]\nWHERE [o].[OrderId] <= @n\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.0000"
+          ],
+          [
+            101,
+            2,
+            "19.9800"
+          ]
+        ]
+      },
+      {
+        "id": "R69.03",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], CAST([o].[Quantity] AS decimal(12,2)) * [p].[Price] AS [Total]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Products] AS [p] ON [o].[ProductId] = [p].[Id]\nWHERE [o].[OrderId] <= @n\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 103
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.0000"
+          ],
+          [
+            101,
+            2,
+            "19.9800"
+          ],
+          [
+            102,
+            1,
+            "10.0000"
+          ],
+          [
+            103,
+            1,
+            "0.3000"
+          ],
+          [
+            103,
+            2,
+            "-10.5000"
+          ]
+        ]
+      },
+      {
+        "id": "R69.04",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], CAST([o].[Quantity] AS decimal(12,2)) * [p].[Price] AS [Total]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Products] AS [p] ON [o].[ProductId] = [p].[Id]\nWHERE [o].[OrderId] <= @n\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.0000"
+          ],
+          [
+            101,
+            2,
+            "19.9800"
+          ],
+          [
+            102,
+            1,
+            "10.0000"
+          ],
+          [
+            103,
+            1,
+            "0.3000"
+          ],
+          [
+            103,
+            2,
+            "-10.5000"
+          ],
+          [
+            105,
+            1,
+            "9.9900"
+          ],
+          [
+            106,
+            1,
+            "20.0000"
+          ]
+        ]
+      },
+      {
+        "id": "R70.01",
+        "command": {
+          "sql": "SELECT [p].[Id], COALESCE([p].[Amount], 0.0) AS [Net]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R70.02",
+        "command": {
+          "sql": "SELECT [p].[Id], COALESCE([p].[Amount], 0.0) AS [Net]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 102
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ]
+        ]
+      },
+      {
+        "id": "R70.03",
+        "command": {
+          "sql": "SELECT [p].[Id], COALESCE([p].[Amount], 0.0) AS [Net]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 103
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ],
+          [
+            103,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R70.04",
+        "command": {
+          "sql": "SELECT [p].[Id], COALESCE([p].[Amount], 0.0) AS [Net]\nFROM [dbo].[Payments] AS [p]\nWHERE [p].[Id] <= @n\nORDER BY [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 108
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ],
+          [
+            103,
+            "0.00"
+          ],
+          [
+            104,
+            "1.00"
+          ],
+          [
+            105,
+            "8.00"
+          ],
+          [
+            106,
+            "2.01"
+          ],
+          [
+            107,
+            "0.00"
+          ],
+          [
+            108,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R71.01",
+        "command": {
+          "sql": "SELECT [o].[Id], [p].[Id] AS [PaymentId], COALESCE([p].[Amount], 0.0) AS [Net]\nFROM [dbo].[Orders] AS [o]\nLEFT JOIN [dbo].[Payments] AS [p] ON [o].[Id] = [p].[OrderId]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id], [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R71.02",
+        "command": {
+          "sql": "SELECT [o].[Id], [p].[Id] AS [PaymentId], COALESCE([p].[Amount], 0.0) AS [Net]\nFROM [dbo].[Orders] AS [o]\nLEFT JOIN [dbo].[Payments] AS [p] ON [o].[Id] = [p].[OrderId]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id], [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "10.00"
+          ],
+          [
+            101,
+            102,
+            "9.98"
+          ]
+        ]
+      },
+      {
+        "id": "R71.03",
+        "command": {
+          "sql": "SELECT [o].[Id], [p].[Id] AS [PaymentId], COALESCE([p].[Amount], 0.0) AS [Net]\nFROM [dbo].[Orders] AS [o]\nLEFT JOIN [dbo].[Payments] AS [p] ON [o].[Id] = [p].[OrderId]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id], [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 102
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "10.00"
+          ],
+          [
+            101,
+            102,
+            "9.98"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R71.04",
+        "command": {
+          "sql": "SELECT [o].[Id], [p].[Id] AS [PaymentId], COALESCE([p].[Amount], 0.0) AS [Net]\nFROM [dbo].[Orders] AS [o]\nLEFT JOIN [dbo].[Payments] AS [p] ON [o].[Id] = [p].[OrderId]\nWHERE [o].[Id] <= @n\nORDER BY [o].[Id], [p].[Id]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "10.00"
+          ],
+          [
+            101,
+            102,
+            "9.98"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ],
+          [
+            103,
+            null,
+            "0.00"
+          ],
+          [
+            104,
+            105,
+            "8.00"
+          ],
+          [
+            104,
+            106,
+            "2.01"
+          ],
+          [
+            104,
+            107,
+            "0.00"
+          ],
+          [
+            105,
+            null,
+            "0.00"
+          ],
+          [
+            106,
+            null,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R72.01",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], [o].[LineTotal] - [p].[Price] AS [Difference]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Products] AS [p] ON [o].[ProductId] = [p].[Id]\nWHERE [o].[OrderId] <= @n AND [p].[Price] + [p].[Price] <= [o].[LineTotal]\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R72.02",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], [o].[LineTotal] - [p].[Price] AS [Difference]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Products] AS [p] ON [o].[ProductId] = [p].[Id]\nWHERE [o].[OrderId] <= @n AND [p].[Price] + [p].[Price] <= [o].[LineTotal]\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "9.99"
+          ]
+        ]
+      },
+      {
+        "id": "R72.03",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], [o].[LineTotal] - [p].[Price] AS [Difference]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Products] AS [p] ON [o].[ProductId] = [p].[Id]\nWHERE [o].[OrderId] <= @n AND [p].[Price] + [p].[Price] <= [o].[LineTotal]\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 103
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "9.99"
+          ],
+          [
+            103,
+            1,
+            "0.20"
+          ],
+          [
+            103,
+            2,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R72.04",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], [o].[LineTotal] - [p].[Price] AS [Difference]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Products] AS [p] ON [o].[ProductId] = [p].[Id]\nWHERE [o].[OrderId] <= @n AND [p].[Price] + [p].[Price] <= [o].[LineTotal]\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "9.99"
+          ],
+          [
+            103,
+            1,
+            "0.20"
+          ],
+          [
+            103,
+            2,
+            "0.00"
+          ],
+          [
+            106,
+            1,
+            "10.00"
+          ]
+        ]
+      }
+    ],
+    "dapper": [
+      {
+        "id": "R63.01",
+        "command": {
+          "sql": "SELECT x.Id,x.Price FROM dbo.Products x WHERE x.Id<=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R63.02",
+        "command": {
+          "sql": "SELECT x.Id,x.Price FROM dbo.Products x WHERE x.Id<=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R63.03",
+        "command": {
+          "sql": "SELECT x.Id,x.Price FROM dbo.Products x WHERE x.Id<=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.10"
+          ],
+          [
+            3,
+            "9.99"
+          ],
+          [
+            4,
+            "10.00"
+          ]
+        ]
+      },
+      {
+        "id": "R63.04",
+        "command": {
+          "sql": "SELECT x.Id,x.Price FROM dbo.Products x WHERE x.Id<=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.10"
+          ],
+          [
+            3,
+            "9.99"
+          ],
+          [
+            4,
+            "10.00"
+          ],
+          [
+            5,
+            "9999999999.99"
+          ],
+          [
+            6,
+            "-10.50"
+          ]
+        ]
+      },
+      {
+        "id": "R64.01",
+        "command": {
+          "sql": "SELECT t.Id,DATEPART(year,t.Published) AS Y,DATEPART(month,t.Published) AS M,DATEPART(day,t.Published) AS D FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R64.02",
+        "command": {
+          "sql": "SELECT t.Id,DATEPART(year,t.Published) AS Y,DATEPART(month,t.Published) AS M,DATEPART(day,t.Published) AS D FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R64.03",
+        "command": {
+          "sql": "SELECT t.Id,DATEPART(year,t.Published) AS Y,DATEPART(month,t.Published) AS M,DATEPART(day,t.Published) AS D FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            1,
+            1,
+            1
+          ],
+          [
+            3,
+            2024,
+            2,
+            28
+          ],
+          [
+            4,
+            2024,
+            2,
+            29
+          ]
+        ]
+      },
+      {
+        "id": "R64.04",
+        "command": {
+          "sql": "SELECT t.Id,DATEPART(year,t.Published) AS Y,DATEPART(month,t.Published) AS M,DATEPART(day,t.Published) AS D FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            1,
+            1,
+            1
+          ],
+          [
+            3,
+            2024,
+            2,
+            28
+          ],
+          [
+            4,
+            2024,
+            2,
+            29
+          ],
+          [
+            5,
+            2024,
+            3,
+            1
+          ],
+          [
+            6,
+            9999,
+            12,
+            31
+          ]
+        ]
+      },
+      {
+        "id": "R65.01",
+        "command": {
+          "sql": "SELECT x.Id,CAST(x.Updated AS date) AS DayValue FROM dbo.Products x WHERE DATEPART(year,x.Updated)=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2023
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R65.02",
+        "command": {
+          "sql": "SELECT x.Id,CAST(x.Updated AS date) AS DayValue FROM dbo.Products x WHERE DATEPART(year,x.Updated)=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0001-01-01"
+          ]
+        ]
+      },
+      {
+        "id": "R65.03",
+        "command": {
+          "sql": "SELECT x.Id,CAST(x.Updated AS date) AS DayValue FROM dbo.Products x WHERE DATEPART(year,x.Updated)=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2024
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3,
+            "2024-02-29"
+          ]
+        ]
+      },
+      {
+        "id": "R65.04",
+        "command": {
+          "sql": "SELECT x.Id,CAST(x.Updated AS date) AS DayValue FROM dbo.Products x WHERE DATEPART(year,x.Updated)=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2025
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            4,
+            "2025-01-01"
+          ],
+          [
+            5,
+            "2025-01-01"
+          ]
+        ]
+      },
+      {
+        "id": "R66.01",
+        "command": {
+          "sql": "SELECT p.Id,DATEDIFF(day,p.Published,CONVERT(date,p.Updated)) AS Days FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R66.02",
+        "command": {
+          "sql": "SELECT p.Id,DATEDIFF(day,p.Published,CONVERT(date,p.Updated)) AS Days FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            730119
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R66.03",
+        "command": {
+          "sql": "SELECT p.Id,DATEDIFF(day,p.Published,CONVERT(date,p.Updated)) AS Days FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            730119
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            307
+          ]
+        ]
+      },
+      {
+        "id": "R66.04",
+        "command": {
+          "sql": "SELECT p.Id,DATEDIFF(day,p.Published,CONVERT(date,p.Updated)) AS Days FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            730119
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            307
+          ],
+          [
+            5,
+            306
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R67.01",
+        "command": {
+          "sql": "SELECT t.Id,t.Price+t.Price AS Twice FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R67.02",
+        "command": {
+          "sql": "SELECT t.Id,t.Price+t.Price AS Twice FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.20"
+          ],
+          [
+            3,
+            "19.98"
+          ]
+        ]
+      },
+      {
+        "id": "R67.03",
+        "command": {
+          "sql": "SELECT t.Id,t.Price+t.Price AS Twice FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 5
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.20"
+          ],
+          [
+            3,
+            "19.98"
+          ],
+          [
+            4,
+            "20.00"
+          ],
+          [
+            5,
+            "19999999999.98"
+          ]
+        ]
+      },
+      {
+        "id": "R67.04",
+        "command": {
+          "sql": "SELECT t.Id,t.Price+t.Price AS Twice FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.20"
+          ],
+          [
+            3,
+            "19.98"
+          ],
+          [
+            4,
+            "20.00"
+          ],
+          [
+            5,
+            "19999999999.98"
+          ],
+          [
+            6,
+            "-21.00"
+          ]
+        ]
+      },
+      {
+        "id": "R68.01",
+        "command": {
+          "sql": "SELECT t.Id,t.Price*t.Price AS Squared FROM dbo.Products t WHERE t.Id<>5 AND t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R68.02",
+        "command": {
+          "sql": "SELECT t.Id,t.Price*t.Price AS Squared FROM dbo.Products t WHERE t.Id<>5 AND t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.0000"
+          ],
+          [
+            2,
+            "0.0100"
+          ]
+        ]
+      },
+      {
+        "id": "R68.03",
+        "command": {
+          "sql": "SELECT t.Id,t.Price*t.Price AS Squared FROM dbo.Products t WHERE t.Id<>5 AND t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.0000"
+          ],
+          [
+            2,
+            "0.0100"
+          ],
+          [
+            3,
+            "99.8001"
+          ]
+        ]
+      },
+      {
+        "id": "R68.04",
+        "command": {
+          "sql": "SELECT t.Id,t.Price*t.Price AS Squared FROM dbo.Products t WHERE t.Id<>5 AND t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 6
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.0000"
+          ],
+          [
+            2,
+            "0.0100"
+          ],
+          [
+            3,
+            "99.8001"
+          ],
+          [
+            4,
+            "100.0000"
+          ],
+          [
+            6,
+            "110.2500"
+          ]
+        ]
+      },
+      {
+        "id": "R69.01",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*x.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products x ON x.Id=l.ProductId WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R69.02",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*x.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products x ON x.Id=l.ProductId WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.0000"
+          ],
+          [
+            101,
+            2,
+            "19.9800"
+          ]
+        ]
+      },
+      {
+        "id": "R69.03",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*x.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products x ON x.Id=l.ProductId WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 103
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.0000"
+          ],
+          [
+            101,
+            2,
+            "19.9800"
+          ],
+          [
+            102,
+            1,
+            "10.0000"
+          ],
+          [
+            103,
+            1,
+            "0.3000"
+          ],
+          [
+            103,
+            2,
+            "-10.5000"
+          ]
+        ]
+      },
+      {
+        "id": "R69.04",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*x.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products x ON x.Id=l.ProductId WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.0000"
+          ],
+          [
+            101,
+            2,
+            "19.9800"
+          ],
+          [
+            102,
+            1,
+            "10.0000"
+          ],
+          [
+            103,
+            1,
+            "0.3000"
+          ],
+          [
+            103,
+            2,
+            "-10.5000"
+          ],
+          [
+            105,
+            1,
+            "9.9900"
+          ],
+          [
+            106,
+            1,
+            "20.0000"
+          ]
+        ]
+      },
+      {
+        "id": "R70.01",
+        "command": {
+          "sql": "SELECT t.Id,COALESCE(t.Amount,0.0) AS Net FROM dbo.Payments t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R70.02",
+        "command": {
+          "sql": "SELECT t.Id,COALESCE(t.Amount,0.0) AS Net FROM dbo.Payments t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 102
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ]
+        ]
+      },
+      {
+        "id": "R70.03",
+        "command": {
+          "sql": "SELECT t.Id,COALESCE(t.Amount,0.0) AS Net FROM dbo.Payments t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 103
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ],
+          [
+            103,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R70.04",
+        "command": {
+          "sql": "SELECT t.Id,COALESCE(t.Amount,0.0) AS Net FROM dbo.Payments t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 108
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ],
+          [
+            103,
+            "0.00"
+          ],
+          [
+            104,
+            "1.00"
+          ],
+          [
+            105,
+            "8.00"
+          ],
+          [
+            106,
+            "2.01"
+          ],
+          [
+            107,
+            "0.00"
+          ],
+          [
+            108,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R71.01",
+        "command": {
+          "sql": "SELECT a.Id,b.Id AS PaymentId,COALESCE(b.Amount,0.0) AS Net FROM dbo.Orders a LEFT JOIN dbo.Payments b ON b.OrderId=a.Id WHERE a.Id<=@n ORDER BY a.Id,b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R71.02",
+        "command": {
+          "sql": "SELECT a.Id,b.Id AS PaymentId,COALESCE(b.Amount,0.0) AS Net FROM dbo.Orders a LEFT JOIN dbo.Payments b ON b.OrderId=a.Id WHERE a.Id<=@n ORDER BY a.Id,b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "10.00"
+          ],
+          [
+            101,
+            102,
+            "9.98"
+          ]
+        ]
+      },
+      {
+        "id": "R71.03",
+        "command": {
+          "sql": "SELECT a.Id,b.Id AS PaymentId,COALESCE(b.Amount,0.0) AS Net FROM dbo.Orders a LEFT JOIN dbo.Payments b ON b.OrderId=a.Id WHERE a.Id<=@n ORDER BY a.Id,b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 102
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "10.00"
+          ],
+          [
+            101,
+            102,
+            "9.98"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R71.04",
+        "command": {
+          "sql": "SELECT a.Id,b.Id AS PaymentId,COALESCE(b.Amount,0.0) AS Net FROM dbo.Orders a LEFT JOIN dbo.Payments b ON b.OrderId=a.Id WHERE a.Id<=@n ORDER BY a.Id,b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "10.00"
+          ],
+          [
+            101,
+            102,
+            "9.98"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ],
+          [
+            103,
+            null,
+            "0.00"
+          ],
+          [
+            104,
+            105,
+            "8.00"
+          ],
+          [
+            104,
+            106,
+            "2.01"
+          ],
+          [
+            104,
+            107,
+            "0.00"
+          ],
+          [
+            105,
+            null,
+            "0.00"
+          ],
+          [
+            106,
+            null,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R72.01",
+        "command": {
+          "sql": "SELECT x.OrderId,x.LineNo,x.LineTotal-b.Price AS Difference FROM dbo.OrderLines x JOIN dbo.Products b ON b.Id=x.ProductId WHERE b.Price+b.Price<=x.LineTotal AND x.OrderId<=@n ORDER BY x.OrderId,x.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 100
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R72.02",
+        "command": {
+          "sql": "SELECT x.OrderId,x.LineNo,x.LineTotal-b.Price AS Difference FROM dbo.OrderLines x JOIN dbo.Products b ON b.Id=x.ProductId WHERE b.Price+b.Price<=x.LineTotal AND x.OrderId<=@n ORDER BY x.OrderId,x.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 101
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "9.99"
+          ]
+        ]
+      },
+      {
+        "id": "R72.03",
+        "command": {
+          "sql": "SELECT x.OrderId,x.LineNo,x.LineTotal-b.Price AS Difference FROM dbo.OrderLines x JOIN dbo.Products b ON b.Id=x.ProductId WHERE b.Price+b.Price<=x.LineTotal AND x.OrderId<=@n ORDER BY x.OrderId,x.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 103
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "9.99"
+          ],
+          [
+            103,
+            1,
+            "0.20"
+          ],
+          [
+            103,
+            2,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R72.04",
+        "command": {
+          "sql": "SELECT x.OrderId,x.LineNo,x.LineTotal-b.Price AS Difference FROM dbo.OrderLines x JOIN dbo.Products b ON b.Id=x.ProductId WHERE b.Price+b.Price<=x.LineTotal AND x.OrderId<=@n ORDER BY x.OrderId,x.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 106
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "9.99"
+          ],
+          [
+            103,
+            1,
+            "0.20"
+          ],
+          [
+            103,
+            2,
+            "0.00"
+          ],
+          [
+            106,
+            1,
+            "10.00"
+          ]
+        ]
+      }
+    ],
+    "tedious": [
+      {
+        "id": "R63.01",
+        "command": {
+          "sql": "SELECT x.Id,x.Price FROM dbo.Products x WHERE x.Id<=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R63.02",
+        "command": {
+          "sql": "SELECT x.Id,x.Price FROM dbo.Products x WHERE x.Id<=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R63.03",
+        "command": {
+          "sql": "SELECT x.Id,x.Price FROM dbo.Products x WHERE x.Id<=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.10"
+          ],
+          [
+            3,
+            "9.99"
+          ],
+          [
+            4,
+            "10.00"
+          ]
+        ]
+      },
+      {
+        "id": "R63.04",
+        "command": {
+          "sql": "SELECT x.Id,x.Price FROM dbo.Products x WHERE x.Id<=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 6,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Price",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.10"
+          ],
+          [
+            3,
+            "9.99"
+          ],
+          [
+            4,
+            "10.00"
+          ],
+          [
+            5,
+            "9999999999.99"
+          ],
+          [
+            6,
+            "-10.50"
+          ]
+        ]
+      },
+      {
+        "id": "R64.01",
+        "command": {
+          "sql": "SELECT t.Id,DATEPART(year,t.Published) AS Y,DATEPART(month,t.Published) AS M,DATEPART(day,t.Published) AS D FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R64.02",
+        "command": {
+          "sql": "SELECT t.Id,DATEPART(year,t.Published) AS Y,DATEPART(month,t.Published) AS M,DATEPART(day,t.Published) AS D FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R64.03",
+        "command": {
+          "sql": "SELECT t.Id,DATEPART(year,t.Published) AS Y,DATEPART(month,t.Published) AS M,DATEPART(day,t.Published) AS D FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            1,
+            1,
+            1
+          ],
+          [
+            3,
+            2024,
+            2,
+            28
+          ],
+          [
+            4,
+            2024,
+            2,
+            29
+          ]
+        ]
+      },
+      {
+        "id": "R64.04",
+        "command": {
+          "sql": "SELECT t.Id,DATEPART(year,t.Published) AS Y,DATEPART(month,t.Published) AS M,DATEPART(day,t.Published) AS D FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 6,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "D",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            2,
+            1,
+            1,
+            1
+          ],
+          [
+            3,
+            2024,
+            2,
+            28
+          ],
+          [
+            4,
+            2024,
+            2,
+            29
+          ],
+          [
+            5,
+            2024,
+            3,
+            1
+          ],
+          [
+            6,
+            9999,
+            12,
+            31
+          ]
+        ]
+      },
+      {
+        "id": "R65.01",
+        "command": {
+          "sql": "SELECT x.Id,CAST(x.Updated AS date) AS DayValue FROM dbo.Products x WHERE DATEPART(year,x.Updated)=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 2023,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R65.02",
+        "command": {
+          "sql": "SELECT x.Id,CAST(x.Updated AS date) AS DayValue FROM dbo.Products x WHERE DATEPART(year,x.Updated)=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0001-01-01"
+          ]
+        ]
+      },
+      {
+        "id": "R65.03",
+        "command": {
+          "sql": "SELECT x.Id,CAST(x.Updated AS date) AS DayValue FROM dbo.Products x WHERE DATEPART(year,x.Updated)=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 2024,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3,
+            "2024-02-29"
+          ]
+        ]
+      },
+      {
+        "id": "R65.04",
+        "command": {
+          "sql": "SELECT x.Id,CAST(x.Updated AS date) AS DayValue FROM dbo.Products x WHERE DATEPART(year,x.Updated)=@n ORDER BY x.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 2025,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "DayValue",
+            "date",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            4,
+            "2025-01-01"
+          ],
+          [
+            5,
+            "2025-01-01"
+          ]
+        ]
+      },
+      {
+        "id": "R66.01",
+        "command": {
+          "sql": "SELECT p.Id,DATEDIFF(day,p.Published,CONVERT(date,p.Updated)) AS Days FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R66.02",
+        "command": {
+          "sql": "SELECT p.Id,DATEDIFF(day,p.Published,CONVERT(date,p.Updated)) AS Days FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 3,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            730119
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R66.03",
+        "command": {
+          "sql": "SELECT p.Id,DATEDIFF(day,p.Published,CONVERT(date,p.Updated)) AS Days FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            730119
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            307
+          ]
+        ]
+      },
+      {
+        "id": "R66.04",
+        "command": {
+          "sql": "SELECT p.Id,DATEDIFF(day,p.Published,CONVERT(date,p.Updated)) AS Days FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 6,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Days",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            730119
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            307
+          ],
+          [
+            5,
+            306
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R67.01",
+        "command": {
+          "sql": "SELECT t.Id,t.Price+t.Price AS Twice FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R67.02",
+        "command": {
+          "sql": "SELECT t.Id,t.Price+t.Price AS Twice FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 3,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.20"
+          ],
+          [
+            3,
+            "19.98"
+          ]
+        ]
+      },
+      {
+        "id": "R67.03",
+        "command": {
+          "sql": "SELECT t.Id,t.Price+t.Price AS Twice FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 5,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.20"
+          ],
+          [
+            3,
+            "19.98"
+          ],
+          [
+            4,
+            "20.00"
+          ],
+          [
+            5,
+            "19999999999.98"
+          ]
+        ]
+      },
+      {
+        "id": "R67.04",
+        "command": {
+          "sql": "SELECT t.Id,t.Price+t.Price AS Twice FROM dbo.Products t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 6,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.00"
+          ],
+          [
+            2,
+            "0.20"
+          ],
+          [
+            3,
+            "19.98"
+          ],
+          [
+            4,
+            "20.00"
+          ],
+          [
+            5,
+            "19999999999.98"
+          ],
+          [
+            6,
+            "-21.00"
+          ]
+        ]
+      },
+      {
+        "id": "R68.01",
+        "command": {
+          "sql": "SELECT t.Id,t.Price*t.Price AS Squared FROM dbo.Products t WHERE t.Id<>5 AND t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R68.02",
+        "command": {
+          "sql": "SELECT t.Id,t.Price*t.Price AS Squared FROM dbo.Products t WHERE t.Id<>5 AND t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 2,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.0000"
+          ],
+          [
+            2,
+            "0.0100"
+          ]
+        ]
+      },
+      {
+        "id": "R68.03",
+        "command": {
+          "sql": "SELECT t.Id,t.Price*t.Price AS Squared FROM dbo.Products t WHERE t.Id<>5 AND t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 3,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.0000"
+          ],
+          [
+            2,
+            "0.0100"
+          ],
+          [
+            3,
+            "99.8001"
+          ]
+        ]
+      },
+      {
+        "id": "R68.04",
+        "command": {
+          "sql": "SELECT t.Id,t.Price*t.Price AS Squared FROM dbo.Products t WHERE t.Id<>5 AND t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 6,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Squared",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            "0.0000"
+          ],
+          [
+            2,
+            "0.0100"
+          ],
+          [
+            3,
+            "99.8001"
+          ],
+          [
+            4,
+            "100.0000"
+          ],
+          [
+            6,
+            "110.2500"
+          ]
+        ]
+      },
+      {
+        "id": "R69.01",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*x.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products x ON x.Id=l.ProductId WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 100,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R69.02",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*x.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products x ON x.Id=l.ProductId WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 101,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.0000"
+          ],
+          [
+            101,
+            2,
+            "19.9800"
+          ]
+        ]
+      },
+      {
+        "id": "R69.03",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*x.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products x ON x.Id=l.ProductId WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 103,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.0000"
+          ],
+          [
+            101,
+            2,
+            "19.9800"
+          ],
+          [
+            102,
+            1,
+            "10.0000"
+          ],
+          [
+            103,
+            1,
+            "0.3000"
+          ],
+          [
+            103,
+            2,
+            "-10.5000"
+          ]
+        ]
+      },
+      {
+        "id": "R69.04",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*x.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products x ON x.Id=l.ProductId WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 106,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            25,
+            4
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.0000"
+          ],
+          [
+            101,
+            2,
+            "19.9800"
+          ],
+          [
+            102,
+            1,
+            "10.0000"
+          ],
+          [
+            103,
+            1,
+            "0.3000"
+          ],
+          [
+            103,
+            2,
+            "-10.5000"
+          ],
+          [
+            105,
+            1,
+            "9.9900"
+          ],
+          [
+            106,
+            1,
+            "20.0000"
+          ]
+        ]
+      },
+      {
+        "id": "R70.01",
+        "command": {
+          "sql": "SELECT t.Id,COALESCE(t.Amount,0.0) AS Net FROM dbo.Payments t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 100,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R70.02",
+        "command": {
+          "sql": "SELECT t.Id,COALESCE(t.Amount,0.0) AS Net FROM dbo.Payments t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 102,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ]
+        ]
+      },
+      {
+        "id": "R70.03",
+        "command": {
+          "sql": "SELECT t.Id,COALESCE(t.Amount,0.0) AS Net FROM dbo.Payments t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 103,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ],
+          [
+            103,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R70.04",
+        "command": {
+          "sql": "SELECT t.Id,COALESCE(t.Amount,0.0) AS Net FROM dbo.Payments t WHERE t.Id<=@n ORDER BY t.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 108,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ],
+          [
+            103,
+            "0.00"
+          ],
+          [
+            104,
+            "1.00"
+          ],
+          [
+            105,
+            "8.00"
+          ],
+          [
+            106,
+            "2.01"
+          ],
+          [
+            107,
+            "0.00"
+          ],
+          [
+            108,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R71.01",
+        "command": {
+          "sql": "SELECT a.Id,b.Id AS PaymentId,COALESCE(b.Amount,0.0) AS Net FROM dbo.Orders a LEFT JOIN dbo.Payments b ON b.OrderId=a.Id WHERE a.Id<=@n ORDER BY a.Id,b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 100,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R71.02",
+        "command": {
+          "sql": "SELECT a.Id,b.Id AS PaymentId,COALESCE(b.Amount,0.0) AS Net FROM dbo.Orders a LEFT JOIN dbo.Payments b ON b.OrderId=a.Id WHERE a.Id<=@n ORDER BY a.Id,b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 101,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "10.00"
+          ],
+          [
+            101,
+            102,
+            "9.98"
+          ]
+        ]
+      },
+      {
+        "id": "R71.03",
+        "command": {
+          "sql": "SELECT a.Id,b.Id AS PaymentId,COALESCE(b.Amount,0.0) AS Net FROM dbo.Orders a LEFT JOIN dbo.Payments b ON b.OrderId=a.Id WHERE a.Id<=@n ORDER BY a.Id,b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 102,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "10.00"
+          ],
+          [
+            101,
+            102,
+            "9.98"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R71.04",
+        "command": {
+          "sql": "SELECT a.Id,b.Id AS PaymentId,COALESCE(b.Amount,0.0) AS Net FROM dbo.Orders a LEFT JOIN dbo.Payments b ON b.OrderId=a.Id WHERE a.Id<=@n ORDER BY a.Id,b.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 106,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "10.00"
+          ],
+          [
+            101,
+            102,
+            "9.98"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ],
+          [
+            103,
+            null,
+            "0.00"
+          ],
+          [
+            104,
+            105,
+            "8.00"
+          ],
+          [
+            104,
+            106,
+            "2.01"
+          ],
+          [
+            104,
+            107,
+            "0.00"
+          ],
+          [
+            105,
+            null,
+            "0.00"
+          ],
+          [
+            106,
+            null,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R72.01",
+        "command": {
+          "sql": "SELECT x.OrderId,x.LineNo,x.LineTotal-b.Price AS Difference FROM dbo.OrderLines x JOIN dbo.Products b ON b.Id=x.ProductId WHERE b.Price+b.Price<=x.LineTotal AND x.OrderId<=@n ORDER BY x.OrderId,x.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 100,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R72.02",
+        "command": {
+          "sql": "SELECT x.OrderId,x.LineNo,x.LineTotal-b.Price AS Difference FROM dbo.OrderLines x JOIN dbo.Products b ON b.Id=x.ProductId WHERE b.Price+b.Price<=x.LineTotal AND x.OrderId<=@n ORDER BY x.OrderId,x.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 101,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "9.99"
+          ]
+        ]
+      },
+      {
+        "id": "R72.03",
+        "command": {
+          "sql": "SELECT x.OrderId,x.LineNo,x.LineTotal-b.Price AS Difference FROM dbo.OrderLines x JOIN dbo.Products b ON b.Id=x.ProductId WHERE b.Price+b.Price<=x.LineTotal AND x.OrderId<=@n ORDER BY x.OrderId,x.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 103,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "9.99"
+          ],
+          [
+            103,
+            1,
+            "0.20"
+          ],
+          [
+            103,
+            2,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "R72.04",
+        "command": {
+          "sql": "SELECT x.OrderId,x.LineNo,x.LineTotal-b.Price AS Difference FROM dbo.OrderLines x JOIN dbo.Products b ON b.Id=x.ProductId WHERE b.Price+b.Price<=x.LineTotal AND x.OrderId<=@n ORDER BY x.OrderId,x.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 106,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Difference",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "9.99"
+          ],
+          [
+            103,
+            1,
+            "0.20"
+          ],
+          [
+            103,
+            2,
+            "0.00"
+          ],
+          [
+            106,
+            1,
+            "10.00"
+          ]
+        ]
+      }
+    ]
+  },
+  "sql": {
+    "dapper": [
+      {
+        "id": "T99.01",
+        "command": {
+          "sql": "SELECT p.Id, DATEDIFF(day, CONVERT(date,p.Updated), p.Published) AS Elapsed FROM dbo.Products p WHERE p.Id<=4 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Elapsed",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            -730119
+          ],
+          [
+            3,
+            -1
+          ],
+          [
+            4,
+            -307
+          ]
+        ]
+      },
+      {
+        "id": "T99.02",
+        "command": {
+          "sql": "SELECT p.Id, DATEPART(month,p.Updated) AS M FROM dbo.Products p WHERE DATEPART(day,p.Published)=29 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "T99.03",
+        "command": {
+          "sql": "SELECT p.Id, p.Amount+p.Amount AS Twice FROM dbo.Payments p WHERE p.Id<=104 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            true,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "20.00"
+          ],
+          [
+            102,
+            "19.96"
+          ],
+          [
+            103,
+            null
+          ],
+          [
+            104,
+            "2.00"
+          ]
+        ]
+      },
+      {
+        "id": "T99.04",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,l.Quantity*p.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products p ON l.ProductId=p.Id WHERE l.OrderId<=103 ORDER BY l.OrderId,l.LineNo",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            23,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "19.98"
+          ],
+          [
+            102,
+            1,
+            "10.00"
+          ],
+          [
+            103,
+            1,
+            "0.30"
+          ],
+          [
+            103,
+            2,
+            "-10.50"
+          ]
+        ]
+      },
+      {
+        "id": "T99.05",
+        "command": {
+          "sql": "SELECT p.Id,COALESCE(p.Amount,CAST(p.Id AS decimal(12,2))) AS Net FROM dbo.Payments p WHERE p.Id<=104 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ],
+          [
+            103,
+            "103.00"
+          ],
+          [
+            104,
+            "1.00"
+          ]
+        ]
+      },
+      {
+        "id": "T99.06",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,COALESCE(l.LineTotal,p.Price) AS Chosen FROM dbo.OrderLines l INNER JOIN dbo.Products p ON p.Id=l.ProductId WHERE l.OrderId<=106 AND p.Price+p.Price>l.LineTotal ORDER BY l.OrderId,l.LineNo",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Chosen",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            1,
+            "10.00"
+          ],
+          [
+            105,
+            1,
+            "9.99"
+          ]
+        ]
+      },
+      {
+        "id": "T99.07",
+        "command": {
+          "sql": "SELECT p.Id,DATEPART(year,CAST(p.Updated AS date)) AS Y FROM dbo.Products p WHERE DATEDIFF(day,p.Published,CAST(p.Updated AS date))=1 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3,
+            2024
+          ]
+        ]
+      },
+      {
+        "id": "T99.08",
+        "command": {
+          "sql": "SELECT o.Id,p.Id AS PaymentId,COALESCE(p.Amount,0.0)+COALESCE(p.Amount,0.0) AS Twice FROM dbo.Orders o LEFT JOIN dbo.Payments p ON p.OrderId=o.Id WHERE o.Id<=104 ORDER BY o.Id,p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "20.00"
+          ],
+          [
+            101,
+            102,
+            "19.96"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ],
+          [
+            103,
+            null,
+            "0.00"
+          ],
+          [
+            104,
+            105,
+            "16.00"
+          ],
+          [
+            104,
+            106,
+            "4.02"
+          ],
+          [
+            104,
+            107,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "T99.01-rpc",
+        "command": {
+          "sql": "SELECT p.Id, DATEDIFF(day, CONVERT(date,p.Updated), p.Published) AS Elapsed FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Elapsed",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            -730119
+          ],
+          [
+            3,
+            -1
+          ],
+          [
+            4,
+            -307
+          ]
+        ]
+      },
+      {
+        "id": "T99.03-rpc",
+        "command": {
+          "sql": "SELECT p.Id, p.Amount+p.Amount AS Twice FROM dbo.Payments p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 104
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            true,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "20.00"
+          ],
+          [
+            102,
+            "19.96"
+          ],
+          [
+            103,
+            null
+          ],
+          [
+            104,
+            "2.00"
+          ]
+        ]
+      },
+      {
+        "id": "T99.04-rpc",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,l.Quantity*p.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products p ON l.ProductId=p.Id WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 103
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            23,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "19.98"
+          ],
+          [
+            102,
+            1,
+            "10.00"
+          ],
+          [
+            103,
+            1,
+            "0.30"
+          ],
+          [
+            103,
+            2,
+            "-10.50"
+          ]
+        ]
+      },
+      {
+        "id": "T99.08-rpc",
+        "command": {
+          "sql": "SELECT o.Id,p.Id AS PaymentId,COALESCE(p.Amount,0.0)+COALESCE(p.Amount,0.0) AS Twice FROM dbo.Orders o LEFT JOIN dbo.Payments p ON p.OrderId=o.Id WHERE o.Id<=@n ORDER BY o.Id,p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 104
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "20.00"
+          ],
+          [
+            101,
+            102,
+            "19.96"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ],
+          [
+            103,
+            null,
+            "0.00"
+          ],
+          [
+            104,
+            105,
+            "16.00"
+          ],
+          [
+            104,
+            106,
+            "4.02"
+          ],
+          [
+            104,
+            107,
+            "0.00"
+          ]
+        ]
+      }
+    ],
+    "tedious": [
+      {
+        "id": "T99.01",
+        "command": {
+          "sql": "SELECT p.Id, DATEDIFF(day, CONVERT(date,p.Updated), p.Published) AS Elapsed FROM dbo.Products p WHERE p.Id<=4 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Elapsed",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            -730119
+          ],
+          [
+            3,
+            -1
+          ],
+          [
+            4,
+            -307
+          ]
+        ]
+      },
+      {
+        "id": "T99.02",
+        "command": {
+          "sql": "SELECT p.Id, DATEPART(month,p.Updated) AS M FROM dbo.Products p WHERE DATEPART(day,p.Published)=29 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "M",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "T99.03",
+        "command": {
+          "sql": "SELECT p.Id, p.Amount+p.Amount AS Twice FROM dbo.Payments p WHERE p.Id<=104 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            true,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "20.00"
+          ],
+          [
+            102,
+            "19.96"
+          ],
+          [
+            103,
+            null
+          ],
+          [
+            104,
+            "2.00"
+          ]
+        ]
+      },
+      {
+        "id": "T99.04",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,l.Quantity*p.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products p ON l.ProductId=p.Id WHERE l.OrderId<=103 ORDER BY l.OrderId,l.LineNo",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            23,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "19.98"
+          ],
+          [
+            102,
+            1,
+            "10.00"
+          ],
+          [
+            103,
+            1,
+            "0.30"
+          ],
+          [
+            103,
+            2,
+            "-10.50"
+          ]
+        ]
+      },
+      {
+        "id": "T99.05",
+        "command": {
+          "sql": "SELECT p.Id,COALESCE(p.Amount,CAST(p.Id AS decimal(12,2))) AS Net FROM dbo.Payments p WHERE p.Id<=104 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Net",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "10.00"
+          ],
+          [
+            102,
+            "9.98"
+          ],
+          [
+            103,
+            "103.00"
+          ],
+          [
+            104,
+            "1.00"
+          ]
+        ]
+      },
+      {
+        "id": "T99.06",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,COALESCE(l.LineTotal,p.Price) AS Chosen FROM dbo.OrderLines l INNER JOIN dbo.Products p ON p.Id=l.ProductId WHERE l.OrderId<=106 AND p.Price+p.Price>l.LineTotal ORDER BY l.OrderId,l.LineNo",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Chosen",
+            "decimal",
+            false,
+            12,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            1,
+            "10.00"
+          ],
+          [
+            105,
+            1,
+            "9.99"
+          ]
+        ]
+      },
+      {
+        "id": "T99.07",
+        "command": {
+          "sql": "SELECT p.Id,DATEPART(year,CAST(p.Updated AS date)) AS Y FROM dbo.Products p WHERE DATEDIFF(day,p.Published,CAST(p.Updated AS date))=1 ORDER BY p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Y",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3,
+            2024
+          ]
+        ]
+      },
+      {
+        "id": "T99.08",
+        "command": {
+          "sql": "SELECT o.Id,p.Id AS PaymentId,COALESCE(p.Amount,0.0)+COALESCE(p.Amount,0.0) AS Twice FROM dbo.Orders o LEFT JOIN dbo.Payments p ON p.OrderId=o.Id WHERE o.Id<=104 ORDER BY o.Id,p.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "20.00"
+          ],
+          [
+            101,
+            102,
+            "19.96"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ],
+          [
+            103,
+            null,
+            "0.00"
+          ],
+          [
+            104,
+            105,
+            "16.00"
+          ],
+          [
+            104,
+            106,
+            "4.02"
+          ],
+          [
+            104,
+            107,
+            "0.00"
+          ]
+        ]
+      },
+      {
+        "id": "T99.01-rpc",
+        "command": {
+          "sql": "SELECT p.Id, DATEDIFF(day, CONVERT(date,p.Updated), p.Published) AS Elapsed FROM dbo.Products p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Elapsed",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            -730119
+          ],
+          [
+            3,
+            -1
+          ],
+          [
+            4,
+            -307
+          ]
+        ]
+      },
+      {
+        "id": "T99.03-rpc",
+        "command": {
+          "sql": "SELECT p.Id, p.Amount+p.Amount AS Twice FROM dbo.Payments p WHERE p.Id<=@n ORDER BY p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 104,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            true,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            "20.00"
+          ],
+          [
+            102,
+            "19.96"
+          ],
+          [
+            103,
+            null
+          ],
+          [
+            104,
+            "2.00"
+          ]
+        ]
+      },
+      {
+        "id": "T99.04-rpc",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,l.Quantity*p.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products p ON l.ProductId=p.Id WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 103,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "Total",
+            "decimal",
+            false,
+            23,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            "0.00"
+          ],
+          [
+            101,
+            2,
+            "19.98"
+          ],
+          [
+            102,
+            1,
+            "10.00"
+          ],
+          [
+            103,
+            1,
+            "0.30"
+          ],
+          [
+            103,
+            2,
+            "-10.50"
+          ]
+        ]
+      },
+      {
+        "id": "T99.08-rpc",
+        "command": {
+          "sql": "SELECT o.Id,p.Id AS PaymentId,COALESCE(p.Amount,0.0)+COALESCE(p.Amount,0.0) AS Twice FROM dbo.Orders o LEFT JOIN dbo.Payments p ON p.OrderId=o.Id WHERE o.Id<=@n ORDER BY o.Id,p.Id",
+          "binds": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "value": 104,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PaymentId",
+            "int",
+            true,
+            0,
+            0
+          ],
+          [
+            "Twice",
+            "decimal",
+            false,
+            13,
+            2
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            101,
+            "20.00"
+          ],
+          [
+            101,
+            102,
+            "19.96"
+          ],
+          [
+            102,
+            103,
+            "0.00"
+          ],
+          [
+            103,
+            null,
+            "0.00"
+          ],
+          [
+            104,
+            105,
+            "16.00"
+          ],
+          [
+            104,
+            106,
+            "4.02"
+          ],
+          [
+            104,
+            107,
+            "0.00"
+          ]
+        ]
+      }
+    ]
+  },
+  "finished": "2027-01-01T03:09:47.799407+00:00",
+  "sessions_after": 0
+}

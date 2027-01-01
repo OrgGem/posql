@@ -1,0 +1,130 @@
+{
+  "PG-99": {
+    "invalid": [
+      "select",
+      "write",
+      "numeric",
+      "timestamp",
+      "fk",
+      "pk"
+    ],
+    "attempts": 2,
+    "empty_typmod_mutations": 9,
+    "zones": [
+      "UTC",
+      "Asia/Ho_Chi_Minh"
+    ],
+    "max_square": "99999999999800000000.0001"
+  },
+  "CACHE-99": {
+    "physical": [
+      [
+        16430,
+        4
+      ],
+      [
+        16495,
+        4
+      ],
+      [
+        16495,
+        6
+      ]
+    ],
+    "generic": 4,
+    "custom": 0
+  },
+  "LIFE-99": {
+    "reader": 258,
+    "events": [
+      "dates",
+      "move",
+      "undo",
+      "exact",
+      "typmods",
+      "select",
+      "restore",
+      "write",
+      "restore",
+      "numeric",
+      "restore",
+      "timestamp",
+      "restore",
+      "fk",
+      "restore",
+      "pk",
+      "restore",
+      "oid",
+      "attnum",
+      "remap",
+      "unmap",
+      "lock",
+      "BEGIN",
+      "cancel",
+      "ROLLBACK",
+      "unlock",
+      "lock",
+      "BEGIN",
+      "timeout",
+      "ROLLBACK",
+      "unlock",
+      "many",
+      "BEGIN",
+      "LOCKED",
+      "COMMIT",
+      "BEGIN",
+      "LOCKED",
+      "ROLLBACK",
+      "BEGIN",
+      "LOCKED",
+      "FULL",
+      "ROLLBACK",
+      "BEGIN",
+      "LOCKED",
+      "FULL",
+      "PENDING",
+      "waiting",
+      "CLEANED",
+      "BEGIN",
+      "LOCKED",
+      "COMMIT",
+      "idle",
+      "done"
+    ],
+    "nowait_sqlstate": "55P03",
+    "locked": [
+      "orders",
+      "payments"
+    ],
+    "row_cap": 1000,
+    "overflow": 1001
+  },
+  "SNAP-99": {
+    "stale_epoch_rejected": true,
+    "cross_format_rejected": true,
+    "rollback": 8
+  },
+  "sessions_after": 0,
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "rust": "catalog_lab::expressions::postgres_format_nine",
+  "sha": "4d7da84d11bdc92ad60c90d0b28e104861a05a62",
+  "sha256": {
+    "runner": "1ff37732630c25cfb27f68dd0312728b5c49763e829117ccaedb8d01d5a1e8dc",
+    "helpers": "591cfd68ecd23b27c345d24e057b4315ca3f68eb9140a7d10ed9bd3a2b507b89",
+    "move": "138d7d2a4b1d1ebb514734022e18b4c699ee5d0124f58b4c8e80b71497bd90c1",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "ddl": "8ea746e10405149f13feb7adf678b0d71b5089cbc131856814974671f42680cf",
+    "orders": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "rust": "c67d14b84dd6d35cb53eaebd2f82d8b43d5b3158e26adbd9e7c3142f999ba476",
+    "common": "cbb6c386a563495a810ff005e0702da96a8f3d00958ee67726056f19adb36e09",
+    "proof": "63318aa1a6de11863e421e7a95ea2b50bc0a4c757bc25fc2c2577dd0c05cc16f",
+    "scalar": "2f6e176c05bc42656f0d4ba5eca630749b2f5950eba37a7ca76e443542b44c3c",
+    "adapter": "799bfbd8fba0d1568dfcff81acb733f1b177262978dbb761652833fda237255e",
+    "cache": "1fab83bd939402860a61e75f9306cfa6dbeda115e66f2b3243ed26348b08abeb",
+    "lifecycle": "998cbb2b80b6ca82012df3987a0c02dfa2523710cb08b6c1a6ca54598188c7a3",
+    "session": "015267dc597f359debbbf896fc6d4b7562980bba649d64093f8660e7b983768e",
+    "numeric": "226fbc2580fa89dd7604f894f0b7d7689896fcc468c57b765cad2bdb4a37aeaf",
+    "catalog": "3ca0bad7a6be30dd228d1b9dfec9d4bd740f3c98f4feaea4d09f9550010e4b6f"
+  }
+}

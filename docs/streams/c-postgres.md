@@ -38,6 +38,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Bàn giao G9.9
 
+**[Kết quả S6 trên `4d7da84`](../g9.9/results.md).** Đạt 53 mốc PG-99 và năm đột biến bộ kiểm. Giữ đối chứng quyền, OID, attnum, khóa và thứ tự rollback. Phối hợp A theo dõi số phiên của G7 ở bước 20/32, đối chiếu thời điểm prepare với chênh p95 ở 10 client.
+
 **Ngày 01-01-2027, đã kiểm luồng C tại `da07aceadc0666d515b3726febbd348468540af5`.** Nền `plan/g9.9@8a3941d`, nhận core D `dff0d84` và các bước B `4bc7c8f`, `9df2ab1`, `7d73670`, `8dd9ea4` theo [CHG-016](../coordination.md#chg-016). Đã chạy [lab Rust](../../crates/posql-postgres/src/catalog_lab/expressions.rs) trên PostgreSQL 17.12 tạm, bảy bảng tổng hợp, phiên `posql_reader` qua TLS.
 
 | Việc và commit C | Kết quả |

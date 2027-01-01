@@ -40,6 +40,8 @@ Khóa 48 kết quả compiler v8 trước khi mở format 9. Phân giải đệ 
 
 ## Bàn giao G9.9
 
+**[Kết quả S6 trên `4d7da84`](../g9.9/results.md).** Cả ba client đạt 40/40 nhóm bổ sung và hai driver qua 24 lượt T99. Giữ giới hạn phép toán R72 và các ca chỉ có biểu thức ở WHERE. LOAD-01 chạy customers-v1, không dùng compiler format 9.
+
 **01-01-2027 · Mã B tại `1d870d3`, đã ghép vào `g99/integration@4d7da84`.** Nền `plan/g9.9@8a3941d`. Đã nhận [kiểu chung của D](../../crates/posql-core/src/read.rs) từ `dff0d84` trước S1. Giữ [hợp đồng CHG-016](../coordination.md#chg-016). Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 | Việc | Commit | Đã kiểm trong Rust |

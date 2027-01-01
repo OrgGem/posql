@@ -1,0 +1,216 @@
+{
+  "sha256": {
+    "gateway": "f45ef395e39bf298ce6734097dfabd0514f09ed04da92cc090d618d0afbefc0f",
+    "script": "3d07480ea1ed4b80c8fd9834add9e89d263614e0179effeb8d181aef087bac7a",
+    "catalog": "b2388ee20327d9ae74af1f2f77842719193b5a9e99e566bdbfd00beb7a1abe98"
+  },
+  "predicates": {
+    "mode": "predicates",
+    "observed": [
+      {
+        "name": "mixed-in",
+        "rows": 3,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "mixed-not-in",
+        "rows": 0,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "no-null-in",
+        "rows": 3,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "no-null-not-in",
+        "rows": 3,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "all-null-in",
+        "rows": 0,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "all-null-not-in",
+        "rows": 0,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "duplicates-in",
+        "rows": 1,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "duplicates-not-in",
+        "rows": 5,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "empty-in",
+        "rows": 0,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "empty-not-in",
+        "rows": 6,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "reuse-101",
+        "rows": 1,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "reuse-107",
+        "rows": 3,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "reuse-null",
+        "rows": 0,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "reuse-102",
+        "rows": 1,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "reverse-equality",
+        "rows": 4,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "sibling-alias",
+        "rows": 4,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "self-edge",
+        "rows": 4,
+        "columns": [
+          "Id"
+        ]
+      },
+      {
+        "name": "recovered",
+        "rows": 1,
+        "columns": [
+          "Id"
+        ]
+      }
+    ],
+    "rejected": [
+      "sibling",
+      "shadow",
+      "fk-under-or",
+      "missing-column",
+      "outer-fallback",
+      "missing-edge",
+      "literal-two",
+      "skip-parent",
+      "reverse-in",
+      "missing-param",
+      "extra-param",
+      "duplicate-param"
+    ],
+    "errors": [],
+    "counters": [
+      18.0,
+      12.0,
+      0.0
+    ]
+  },
+  "cardinality": {
+    "mode": "cardinality",
+    "observed": [
+      {
+        "name": "zero",
+        "rows": 1,
+        "columns": [
+          "Id",
+          "Qty?"
+        ]
+      },
+      {
+        "name": "one",
+        "rows": 1,
+        "columns": [
+          "Id",
+          "Qty?"
+        ]
+      }
+    ],
+    "rejected": [],
+    "errors": [
+      50002
+    ],
+    "counters": [
+      3.0,
+      0.0,
+      1.0
+    ]
+  },
+  "cte": {
+    "mode": "cte",
+    "observed": [
+      {
+        "name": "after-reject",
+        "rows": 6,
+        "columns": [
+          "Key1"
+        ]
+      }
+    ],
+    "rejected": [
+      "self",
+      "forward",
+      "duplicate-cte",
+      "duplicate-output",
+      "not-exported",
+      "unused",
+      "multiple",
+      "write"
+    ],
+    "errors": [],
+    "counters": [
+      1.0,
+      8.0,
+      0.0
+    ]
+  }
+}

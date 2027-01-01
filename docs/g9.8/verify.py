@@ -89,7 +89,6 @@ def applications(m, images):
     assert set(images) == {"source","offline"} and len(set(images.values())) == 2
     matrix = read("matrix98")
     assert g98.same(read("summary98"), verify_d98.check(HERE, REV, m["release"], BASE))
-    development()
     assert matrix["sha256"]["client"] == m["client"]
     controls = {"rpc98": observe98, "rpc98v7": observe98, "compose98": compose98,
                 "life98": life98}
@@ -220,7 +219,9 @@ def previous(m, lock):
     print("PASS application history and both images × eight formats")
 
 
-def regression(m):
+def regression(m, *, label="REG-98", totals=(382, 386, 86), more_tests=(), more_formats=(),
+               verify_failed_quick=None):
+    """Replay the same 53 checks for a release with an explicit Rust/Python inventory."""
     import g81_verify as lab
     folder = HERE.parent / "regression"
     report = load(folder/"checks.json")
@@ -229,7 +230,10 @@ def regression(m):
     schedule = dict(lab.g81_checks.checks())
     assert len(jobs) == 53 and jobs.keys() == schedule.keys()
     failed = sorted(k for k, attempts in jobs.items() if attempts[-1]["exit"] != 0)
-    assert failed == m["regression"]["failed"] and set(failed) <= {"default", "ci"}
+    allowed = {"default", "ci"}
+    if verify_failed_quick is not None:
+        allowed.add("quick")
+    assert failed == m["regression"]["failed"] and set(failed) <= allowed
     for name, attempts in jobs.items():
         for attempt in attempts:
             assert attempt["command"] == schedule[name] and attempt["seconds"] > 0
@@ -296,7 +300,11 @@ def regression(m):
             parsed = json.loads(row, object_pairs_hook=unique)
             assert all(parsed[k] == val for k, val in scheduled.items())
     quick = load(folder/"quick/result.json")
-    assert quick["passed"] and not quick["scored"]
+    if "quick" in failed:
+        assert not quick["passed"] and verify_failed_quick is not None
+        verify_failed_quick(folder/"quick", jobs["quick"], lock)
+    else:
+        assert quick["passed"] and not quick["scored"]
     plain = jobs["rust"][-1]
     full = read("features")
     assert full["revision"] == REV and full["failed"] == 0
@@ -304,21 +312,21 @@ def regression(m):
              "orm_lab::role_mismatch_fails_even_with_equal_bind_values",
              "orm_lab::ordinal_rows_distinguish_empty_null_false_and_lost_columns",
              "paging_lab::compare_each_wire_name_and_slot_even_when_values_match"}
-    assert full["passed"] == sorted(set(plain["passed"]) | extra)
+    assert full["passed"] == sorted(set(plain["passed"]) | extra | set(more_tests))
     assert full["commands"] == [
         "cargo fmt --all --check",
         "cargo clippy --locked --offline --workspace --all-targets --all-features -- -D warnings",
         "cargo test --locked --offline --workspace --all-targets --all-features",
         "cargo test --locked --offline --workspace --doc --all-features"]
-    assert len(full["ignored"]) == 15
+    assert len(full["ignored"]) == 15 + len(more_formats)
     assert all(re.fullmatch("[a-f0-9]{64}", h) for h in full["log_sha256"].values())
     assert sorted(plain["ignored"]) == sorted(lab.g81_checks.IGNORED)
     assert all(jobs[name][-1]["exit"] == 0 for name in lab.g81_checks.IGNORED.values())
     assert {name.split("::")[-1] for name in full["ignored"]} == set(plain["ignored"]) | {
-        "postgres_format_"+n for n in ("two","three","four","five","six","seven","eight")}
+        "postgres_format_"+n for n in ("two","three","four","five","six","seven","eight",*more_formats)}
     counts = [len(plain["passed"]), len(full["passed"]), jobs["python"][-1]["passed"]]
-    assert counts == [382,386,86]
-    print("Rust default, all features and Python", counts, "REG-98", 53-len(failed), "of 53")
+    assert tuple(counts) == totals, counts
+    print("Rust default, all features and Python", counts, label, 53-len(failed), "of 53")
     return lock
 
 
@@ -331,6 +339,7 @@ def main():
     previous(m, lock)
     # Each call rechecks the fixture inventory. Print a single summary for the bundle.
     with redirect_stdout(StringIO()):
+        development()
         applications(m, lock["images"])
     print("PASS 756 application reads, 16 CTEs, 18 flows, tracking, SQL, RPC, PG and rollback")
     if m["regression"]["failed"] and not args.evidence_only:

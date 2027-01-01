@@ -40,6 +40,8 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 ## Bàn giao G9.9
 
+**[Kết quả S6 trên `4d7da84`](../g9.9/results.md).** Đã kiểm 105 báo cáo ứng dụng, 18 lượt image và đủ 53 bước nền. REG-99 còn mở ở quick của G7 và LOAD-01 mặc định. Đã lưu lần g8-lab trượt và lần chạy riêng đạt. D kiểm lại hai bước còn mở cùng A/C, không dùng CI thay mặc định.
+
 `g99/d-integration` từ `plan/g9.9@8a3941d`. D giao giao diện đầu tiên ở `dff0d84` cùng nhánh từ chối an toàn ở B/C. `a7069c7` bổ sung bộ chạy ba client, `f48f6d6` kiểm mapping độc lập, `603bbee` kiểm kết quả và đột biến. Mã dịch vụ thuộc Cargo workspace. C# chỉ là client EF Core hoặc Dapper. Tedious là driver TDS độc lập. Python chuẩn bị lab, chạy lệnh và so dữ liệu.
 
 | Mốc ghép | Kết quả giao tại bước đó |

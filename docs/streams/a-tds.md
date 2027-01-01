@@ -43,6 +43,8 @@ Dựng trước codec ngày và decimal, kiểm byte dấu, p/s, NULL và ordina
 
 ## Bàn giao G9.9
 
+**[Kết quả S6 trên `4d7da84`](../g9.9/results.md).** Đã đối chiếu 144 lệnh với 441 hàng, đủ 16 ACK ở hai binary, 8 sự kiện sau flush ở bản lab. Theo dõi ca PRELOGIN khi host bận, mốc đóng phiên G7 và độ trễ chờ hàng của profile tĩnh. Chưa có kết quả Actions trên nhánh triển khai.
+
 Nhánh `g99/a-tds` từ `plan/g9.9@8a3941d`. Nhận D `dff0d84` và `a7069c7`, B `4bc7c8f` đến `8dd9ea4`, C `97f53f6`. Đã kiểm Rust ở `f8eac1f`. Các lần thử dưới đây dùng binary Rust profile `dev`, PostgreSQL 17.12 tạm, luồng TLS trên loopback. D kiểm lại cùng SHA bản ghép và binary Release ở S6 theo [CHG-016](../coordination.md#chg-016).
 
 | Việc | Chứng cứ trên nhánh A |

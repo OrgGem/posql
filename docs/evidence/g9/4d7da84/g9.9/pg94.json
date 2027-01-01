@@ -1,0 +1,84 @@
+{
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "sessions_after": 0,
+  "rust": "catalog_lab::relational::postgres_format_four",
+  "sha256": {
+    "runner": "8d1ee3388e47289c34b00da0a7c5195251d5d8a73fe198934611fcc66c86e9fa",
+    "fixture": "8bf8ad242840c4378fe887b67bc8c70915bf83347b1fbf1ea2dd7512cf171021",
+    "ddl": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "cases": "3fe061421febc4c3bdfc57ac959110c1ed9459e9bb313ff482faef2f5e94cbcd",
+    "rust": "3bea9754c3d0aacf10cdac18a68c1b6d17ea070012a62921651230c761eaa80f",
+    "catalog": "8b010d32d2be812dbcaf85570db080c7da3ca762b6414a0a8d9bc6d14cc06e8a"
+  },
+  "PG-94": {
+    "concurrent_reverse": true,
+    "self_reference": true,
+    "replaced": true,
+    "inherited_row_excluded": true,
+    "invalid_then_restored": [
+      "key_removed",
+      "key_order",
+      "not_valid",
+      "false_self",
+      "wrong_target",
+      "wrong_check",
+      "scale",
+      "select_revoked",
+      "inherited_write"
+    ],
+    "origin_rejections": true,
+    "empty_results": true
+  },
+  "CACHE-94": {
+    "reuse_with_null": true,
+    "changed_oid": true,
+    "oversized_bypass": true,
+    "stale_epoch_rejected": true,
+    "alternating_r12": 7,
+    "generic_plan_scoped": true,
+    "skipped_and_selected_case_overflow": true
+  },
+  "AGG-94": {
+    "null_group": true,
+    "empty_having": true,
+    "decimal_half_both_signs": 20000,
+    "integer_average_toward_zero": true,
+    "count_overflow": "simulated",
+    "real_overflows": [
+      "sum_int",
+      "avg_int",
+      "sum_bigint",
+      "avg_bigint",
+      "sum_decimal",
+      "avg_sum_decimal",
+      "avg_result_decimal"
+    ]
+  },
+  "SET-94": {
+    "integer_widening": true,
+    "repeated_table": true,
+    "left_labels": true,
+    "operators": [
+      "UNION",
+      "UNION ALL",
+      "EXCEPT",
+      "INTERSECT"
+    ],
+    "both_empty": true,
+    "asymmetric_nulls": true,
+    "large_operands": true
+  },
+  "STREAM-94": {
+    "adapter": [
+      "JOIN",
+      "UNION ALL"
+    ],
+    "rows": [
+      1000,
+      1001
+    ],
+    "saturated_consumer_disconnect": true,
+    "session_reused": true
+  }
+}

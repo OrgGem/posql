@@ -2,7 +2,7 @@
 
 **Hướng sản phẩm đã chốt ngày 25-12-2026.** PoSQL là dịch vụ độc lập bằng **Rust** nhận TDS và T‑SQL từ ứng dụng hiện có, dùng PostgreSQL làm nơi lưu trữ. Mục tiêu dài hạn là thay endpoint SQL Server theo phạm vi nghiệp vụ được chứng minh. Cần công bố rõ tính năng đã kiểm, tính năng khác ngữ nghĩa và phần còn thiếu. Chưa có căn cứ công bố tỷ lệ tương thích SQL Server tổng quát.
 
-**01-01-2027 · [G9.9](g9.9.md)**. Bốn luồng Rust đã ghép cây biểu thức có kiểu vào SELECT và WHERE. Mỗi client qua 40/40 lệnh về ngày và số tiền trên `4d7da84`, tăng 36 lượt so với [đối chứng v8](g9.9/acceptance.md). [Trạng thái hồi quy](status.md#bàn-giao-g99). Chỉ đọc trong lab, hoãn PERF-08 và 207 đường, staging mở 0/11.
+**01-01-2027 · [G9.9](g9.9.md)**. Bốn luồng Rust đã ghép cây biểu thức có kiểu vào SELECT và WHERE. Mỗi client qua 40/40 lệnh về ngày và số tiền trên `4d7da84`, tăng 36 lượt so với [đối chứng v8](g9.9/acceptance.md). [REG-99 đạt 51/53](g9.9/results.md#hồi-quy). D theo dõi đối chứng G7 với A/C và điều tra chênh p95 ở 10 client. Chỉ đọc trong lab, hoãn PERF-08 và 207 đường, staging mở 0/11.
 
 **31-12-2026 · [G9.8 trong lab](g9.8/results.md)**. Bốn luồng Rust đã ghép ở `71f3c4b`. Ba client đọc đúng 62 nghiệp vụ và 18 quy trình, gồm tải trang cha đủ con, quan hệ tùy chọn và scalar có thứ tự. [Hồi quy đạt 52/53](g9.8/results.md#hồi-quy). REG-98 còn mở ở LOAD-01 mặc định. G9 còn mở theo [ma trận](g9/coverage.md). Chưa chuyển sang ghi ở G10. Hoãn PERF-08 và 207 đường, staging mở 0/11.
 

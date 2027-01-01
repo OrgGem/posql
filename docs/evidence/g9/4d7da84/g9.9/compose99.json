@@ -1,0 +1,1191 @@
+{
+  "revision": "4d7da84d11bdc92ad60c90d0b28e104861a05a62",
+  "format": 9,
+  "sha256": {
+    "gateway": "f45ef395e39bf298ce6734097dfabd0514f09ed04da92cc090d618d0afbefc0f",
+    "alternate": "d029be3c015a16959d8270a48f7a7f8d18141cf27a41a966c2877a9e91cd266d",
+    "probe": "44004feed06a326f9781ffdf7f5a12c817d606462a324e31bbb1e9c9a53d3560",
+    "driver": "607d9f5a8809e0eef1738a96ca46685810fb53a7776a1599e0ceb924c4d71834"
+  },
+  "checks": [
+    {
+      "id": "T99.01",
+      "command": {
+        "sql": "SELECT i.Id,DATEDIFF(day,CAST(i.Updated AS date),i.Published) AS Elapsed FROM dbo.Items i WHERE i.Id<=4 ORDER BY i.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "Elapsed",
+          "int",
+          true,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1,
+          null
+        ],
+        [
+          2,
+          -730119
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          -1
+        ]
+      ]
+    },
+    {
+      "id": "T99.02",
+      "command": {
+        "sql": "SELECT i.Id,DATEPART(month,i.Updated) AS M FROM dbo.Items i WHERE DATEPART(day,i.Published)=29 ORDER BY i.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "M",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "T99.03",
+      "command": {
+        "sql": "SELECT r.Id,r.Paid+r.Paid AS Twice FROM dbo.Receipts r WHERE r.Id<=104 ORDER BY r.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "Twice",
+          "decimal",
+          true,
+          13,
+          2
+        ]
+      ],
+      "rows": [
+        [
+          101,
+          "20.00"
+        ],
+        [
+          102,
+          null
+        ],
+        [
+          103,
+          null
+        ],
+        [
+          104,
+          "2.00"
+        ]
+      ]
+    },
+    {
+      "id": "T99.04",
+      "command": {
+        "sql": "SELECT e.OrderId,e.LineNo,i.Cost*e.Quantity AS Total FROM dbo.Entries e JOIN dbo.Items i ON i.Id=e.ProductId WHERE e.OrderId<=103 ORDER BY e.OrderId,e.LineNo",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "OrderId",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "LineNo",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "Total",
+          "decimal",
+          false,
+          23,
+          2
+        ]
+      ],
+      "rows": [
+        [
+          101,
+          1,
+          "0.00"
+        ],
+        [
+          101,
+          2,
+          "19999999999.98"
+        ],
+        [
+          102,
+          1,
+          "10.00"
+        ],
+        [
+          103,
+          1,
+          "-3.75"
+        ],
+        [
+          103,
+          2,
+          "-10.50"
+        ]
+      ]
+    },
+    {
+      "id": "T99.05",
+      "command": {
+        "sql": "SELECT r.Id,COALESCE(r.Paid,CAST(r.Id AS decimal(12,2))) AS Net FROM dbo.Receipts r WHERE r.Id<=104 ORDER BY r.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "Net",
+          "decimal",
+          false,
+          12,
+          2
+        ]
+      ],
+      "rows": [
+        [
+          101,
+          "10.00"
+        ],
+        [
+          102,
+          "102.00"
+        ],
+        [
+          103,
+          "103.00"
+        ],
+        [
+          104,
+          "1.00"
+        ]
+      ]
+    },
+    {
+      "id": "T99.06",
+      "command": {
+        "sql": "SELECT e.OrderId,e.LineNo,COALESCE(e.LineTotal,i.Cost) AS Chosen FROM dbo.Entries e JOIN dbo.Items i ON e.ProductId=i.Id WHERE e.OrderId<=106 AND i.Cost+i.Cost>e.LineTotal ORDER BY e.OrderId,e.LineNo",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "OrderId",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "LineNo",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "Chosen",
+          "decimal",
+          false,
+          12,
+          2
+        ]
+      ],
+      "rows": [
+        [
+          101,
+          2,
+          "19.98"
+        ],
+        [
+          102,
+          1,
+          "10.00"
+        ],
+        [
+          105,
+          1,
+          "9.99"
+        ]
+      ]
+    },
+    {
+      "id": "T99.07",
+      "command": {
+        "sql": "SELECT i.Id,DATEPART(year,CONVERT(date,i.Updated)) AS Y FROM dbo.Items i WHERE DATEDIFF(day,i.Published,CONVERT(date,i.Updated))=1 ORDER BY i.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "Y",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          4,
+          2024
+        ]
+      ]
+    },
+    {
+      "id": "T99.08",
+      "command": {
+        "sql": "SELECT t.Id,r.Id AS PaymentId,COALESCE(r.Paid,0.0)+COALESCE(r.Paid,0.0) AS Twice FROM dbo.Tickets t LEFT JOIN dbo.Receipts r ON t.Id=r.OrderId WHERE t.Id<=104 ORDER BY t.Id,r.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "PaymentId",
+          "int",
+          true,
+          0,
+          0
+        ],
+        [
+          "Twice",
+          "decimal",
+          false,
+          13,
+          2
+        ]
+      ],
+      "rows": [
+        [
+          101,
+          101,
+          "20.00"
+        ],
+        [
+          101,
+          102,
+          "0.00"
+        ],
+        [
+          102,
+          103,
+          "0.00"
+        ],
+        [
+          103,
+          null,
+          "0.00"
+        ],
+        [
+          104,
+          105,
+          "16.00"
+        ],
+        [
+          104,
+          106,
+          "4.02"
+        ],
+        [
+          104,
+          107,
+          "0.00"
+        ]
+      ]
+    },
+    {
+      "id": "sum-null",
+      "command": {
+        "sql": "SELECT r.Id,r.Paid+r.Paid AS Twice FROM dbo.Receipts r WHERE r.Id<=104 AND (r.Paid+r.Paid) IS NULL ORDER BY r.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "Twice",
+          "decimal",
+          true,
+          13,
+          2
+        ]
+      ],
+      "rows": [
+        [
+          102,
+          null
+        ],
+        [
+          103,
+          null
+        ]
+      ]
+    },
+    {
+      "id": "two-null",
+      "command": {
+        "sql": "SELECT r.Id,COALESCE(r.Paid,r.Paid) AS Net FROM dbo.Receipts r WHERE r.Id<=104 AND (r.Paid+r.Paid) IS NULL ORDER BY r.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "Net",
+          "decimal",
+          true,
+          12,
+          2
+        ]
+      ],
+      "rows": [
+        [
+          102,
+          null
+        ],
+        [
+          103,
+          null
+        ]
+      ]
+    },
+    {
+      "id": "wide-filter",
+      "command": {
+        "sql": "SELECT e.OrderId,e.LineNo,e.LineTotal-i.Cost AS Difference FROM dbo.Entries e JOIN dbo.Items i ON e.ProductId=i.Id WHERE e.OrderId<=101 AND i.Cost+i.Cost<=e.LineTotal ORDER BY e.OrderId,e.LineNo",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "OrderId",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "LineNo",
+          "int",
+          false,
+          0,
+          0
+        ],
+        [
+          "Difference",
+          "decimal",
+          false,
+          13,
+          2
+        ]
+      ],
+      "rows": [
+        [
+          101,
+          1,
+          "0.00"
+        ]
+      ]
+    },
+    {
+      "id": "predicate-only",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE DATEDIFF(day,i.Published,i.Updated)=1 ORDER BY i.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          4
+        ]
+      ]
+    },
+    {
+      "id": "null-fallback",
+      "command": {
+        "sql": "SELECT r.Id FROM dbo.Receipts r WHERE COALESCE(r.Paid,r.Paid) IS NULL ORDER BY r.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          102
+        ],
+        [
+          103
+        ],
+        [
+          108
+        ]
+      ]
+    },
+    {
+      "id": "not-null-fallback",
+      "command": {
+        "sql": "SELECT r.Id FROM dbo.Receipts r WHERE COALESCE(r.Paid,r.Paid) IS NOT NULL ORDER BY r.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          101
+        ],
+        [
+          104
+        ],
+        [
+          105
+        ],
+        [
+          106
+        ],
+        [
+          107
+        ]
+      ]
+    },
+    {
+      "id": "parentheses",
+      "command": {
+        "sql": "SELECT (i.Cost) AS Cost,DATEPART(day,i.Updated) AS D FROM dbo.Items i WHERE i.Id=3 ORDER BY i.Id",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Cost",
+          "decimal",
+          false,
+          12,
+          2
+        ],
+        [
+          "D",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          "9.99",
+          29
+        ]
+      ]
+    },
+    {
+      "id": "mixed-difference",
+      "command": {
+        "sql": "SELECT e.OrderId,e.LineNo,(i.Cost+i.Cost)-e.LineTotal AS Difference FROM dbo.Entries e JOIN dbo.Items i ON i.Id=e.ProductId ORDER BY e.OrderId,e.LineNo",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "mixed-difference-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "invalid-filter",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE DATEDIFF(hour,i.Published,i.Updated)=1 ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "invalid-filter-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bad-unit",
+      "command": {
+        "sql": "SELECT i.Id,DATEPART(week,i.Updated) AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "bad-unit-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bad-style",
+      "command": {
+        "sql": "SELECT i.Id,CONVERT(date,i.Updated,101) AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "bad-style-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bad-date",
+      "command": {
+        "sql": "SELECT i.Id,DATEDIFF(day,i.Cost,i.Published) AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "bad-date-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "unknown",
+      "command": {
+        "sql": "SELECT i.Id,ABS(i.Cost) AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "unknown-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "narrow",
+      "command": {
+        "sql": "SELECT i.Id,CAST(i.Id AS decimal(10,2)) AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "narrow-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "divide",
+      "command": {
+        "sql": "SELECT i.Id,i.Cost/i.Cost AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "divide-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "literal",
+      "command": {
+        "sql": "SELECT i.Id,COALESCE(i.Cost,1.2) AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "literal-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "no-mapping",
+      "command": {
+        "sql": "SELECT i.Id,i.Price+i.Cost AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "no-mapping-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "wrong-p",
+      "command": {
+        "sql": "SELECT i.Id,CAST(i.Id AS decimal(11,2))*i.Cost AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "wrong-p-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "over-precision",
+      "command": {
+        "sql": "SELECT i.Id,i.Cost*i.Cost*i.Cost AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "over-precision-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "unsupported-day",
+      "command": {
+        "sql": "SELECT i.Id,DATEDIFF(hour,i.Published,i.Updated) AS X FROM dbo.Items i ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "unsupported-day-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "partial-pk",
+      "command": {
+        "sql": "SELECT e.OrderId,e.LineNo,i.Cost*e.Quantity AS Total FROM dbo.Entries e JOIN dbo.Items i ON i.Id=e.ProductId WHERE e.OrderId<=103 ORDER BY e.OrderId",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "partial-pk-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "no-order",
+      "command": {
+        "sql": "SELECT e.OrderId,e.LineNo,i.Cost*e.Quantity AS Total FROM dbo.Entries e JOIN dbo.Items i ON i.Id=e.ProductId WHERE e.OrderId<=103",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "no-order-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "bad-fk",
+      "command": {
+        "sql": "SELECT e.OrderId,e.LineNo,i.Cost*e.Quantity AS Total FROM dbo.Entries e JOIN dbo.Items i ON i.Id=e.LineNo WHERE e.OrderId<=103 ORDER BY e.OrderId,e.LineNo",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "bad-fk-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "extra-on",
+      "command": {
+        "sql": "SELECT e.OrderId,e.LineNo,i.Cost*e.Quantity AS Total FROM dbo.Entries e JOIN dbo.Items i ON i.Id=e.ProductId AND e.LineNo=1 WHERE e.OrderId<=103 ORDER BY e.OrderId,e.LineNo",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "extra-on-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "missing-child",
+      "command": {
+        "sql": "SELECT t.Id,r.Id AS PaymentId,COALESCE(r.Paid,0.0)+COALESCE(r.Paid,0.0) AS Twice FROM dbo.Tickets t LEFT JOIN dbo.Receipts r ON t.Id=r.OrderId WHERE t.Id<=104 ORDER BY t.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "missing-child-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "ambiguous",
+      "command": {
+        "sql": "SELECT Id,r.Id AS PaymentId,COALESCE(r.Paid,0.0)+COALESCE(r.Paid,0.0) AS Twice FROM dbo.Tickets t LEFT JOIN dbo.Receipts r ON t.Id=r.OrderId WHERE t.Id<=104 ORDER BY t.Id,r.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "ambiguous-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "scale",
+      "command": {
+        "sql": "SELECT i.Id,i.Cost*i.Cost AS X FROM dbo.Items i WHERE i.Cost*i.Cost>i.Cost ORDER BY i.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "scale-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "mixed",
+      "command": {
+        "sql": "SELECT t.Id,DATEPART(year,t.Updated) AS Y FROM (SELECT Id,Updated FROM dbo.Items) t ORDER BY t.Id",
+        "binds": []
+      },
+      "error": 50001
+    },
+    {
+      "id": "mixed-recover",
+      "command": {
+        "sql": "SELECT i.Id FROM dbo.Items i WHERE i.Id=1",
+        "binds": []
+      },
+      "metadata": [
+        [
+          "Id",
+          "int",
+          false,
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ]
+    }
+  ],
+  "sessions_after": 0
+}

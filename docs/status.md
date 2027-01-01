@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**01-01-2027 · [G9.9](g9.9.md)**. Bốn luồng Rust đã ghép format 9 ở `4d7da84`. Mỗi client qua 40/40 lệnh mới, tăng từ 4/40 ở v8. [Review và SHA](#đồng-bộ-review-g99) · [Bàn giao và hồi quy](#bàn-giao-g99).
+**01-01-2027 · [G9.9](g9.9/results.md)**. Bốn luồng Rust đã ghép format 9 ở `4d7da84`. APP-99 đạt 876/876, REG-99 còn mở ở 51/53. Mỗi client qua 40/40 lệnh mới, tăng từ 4/40 ở v8. [Review và SHA](#đồng-bộ-review-g99) · [Bàn giao và hồi quy](#bàn-giao-g99).
 
 **31-12-2026 · [G9.8 đã tích hợp, còn mở REG-98](#bàn-giao-g98).** Đã [push kế hoạch](#đồng-bộ-review-g98) và xử lý năm điểm trước khi tách nhánh. [S6 trên `71f3c4b`](g9.8/results.md) đạt 756/756 lượt đọc, 16 CTE, 18 quy trình và 24 ca tracking. Ba client cùng tăng từ 4 lên 32 ca bổ sung. Đã kiểm quay lui về v7. [Tái lập](g9.8/runbook.md) · [Phạm vi](g9.8/acceptance.md). [REG-98 đạt 52/53](g9.8/results.md#hồi-quy). LOAD-01 cấu hình CI đạt nhưng cả ba lần mặc định đều vượt ngưỡng. Hoãn PERF-08, 207 đường và giữ staging mở 0/11.
 
@@ -68,13 +68,13 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G9.6 · Phân trang nhiều bảng | [Kết quả đọc qua TDS](g9.6/results.md) | [516 + 16 đã đạt](g9.6/results.md#kết-quả-từng-nghiệp-vụ), [BENCH-96 mở](g9.6/comparisons.md), hoãn 207 đường và staging mở 0/11 |
 | G9.7 · ORM và T-SQL | [Bốn luồng](g9.7.md) | [Kết quả chức năng, 51/53 bước hồi quy](g9.7/results.md) · [Ma trận trên format 7](g9/coverage.md) |
 | G9.8 · Tải quan hệ và scalar có thứ tự | [Kế hoạch](g9.8.md) | [62 nghiệp vụ, 186 tổ hợp, 18 quy trình](g9.8/results.md) · [REG-98 còn mở ở LOAD-01 mặc định](g9.8/results.md#load-01) |
-| G9.9 · Biểu thức ngày và số tiền | [Format 9](g9.9.md) | [S0–S5 đã ghép, S6 đang kiểm](#bàn-giao-g99). R64–72 thêm 108 lượt đọc |
+| G9.9 · Biểu thức ngày và số tiền | [Format 9](g9.9.md) | [APP-99 đạt 876/876, REG-99 đạt 51/53](g9.9/results.md). R64–72 thêm 108 lượt đọc |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Đồng bộ review G9.9
 
-[Giới hạn](g9.9.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g98/integration@278d42c`](https://github.com/OrgGem/posql/commit/278d42c3d705f7eb1d6cfd6b6fd980cb219fb92d). Đã push [`plan/g9.9@8a3941d`](https://github.com/OrgGem/posql/commit/8a3941d5f40a4b7530a546b4856f6c9014294303) và kiểm SHA trước khi tách năm nhánh local. [Review `1207e5f`](https://github.com/OrgGem/posql/blob/1207e5f6145cbcc8fcd3edc7b64810c96965c61d/REVIEW.md) khớp nhánh và SHA của kế hoạch. Năm nhánh code chưa push, chưa có review tương ứng trên GitHub.
+[Giới hạn](g9.9.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g98/integration@278d42c`](https://github.com/OrgGem/posql/commit/278d42c3d705f7eb1d6cfd6b6fd980cb219fb92d). Đã push [`plan/g9.9@8a3941d`](https://github.com/OrgGem/posql/commit/8a3941d5f40a4b7530a546b4856f6c9014294303) và kiểm SHA trước khi tách năm nhánh local. [Review `1207e5f`](https://github.com/OrgGem/posql/blob/1207e5f6145cbcc8fcd3edc7b64810c96965c61d/REVIEW.md) khớp nhánh và SHA của kế hoạch. Đối chiếu GitHub lúc `2027-01-01T04:28:05Z`. Năm nhánh code chưa push, chưa có review tương ứng trên GitHub.
 
 **Xử lý phản hồi.** Đối chiếu [lệnh R72](g9.9/commands.jsonl) cho thấy phép cộng ở WHERE và phép trừ ở SELECT độc lập. Cả hai phép tính dùng hai cột (12,2). Giữ miền số đã thử, từ chối trừ (13,2) cho (12,2). [ADR 0015](decisions/0015-g99.md) ghi quy tắc chọn một đường xử lý cho cả câu và dừng khi bị từ chối. Kiểm chéo còn thấy lỗi ở COALESCE trong IS NULL, cột có ngoặc và kiểm chứng khi chỉ WHERE có biểu thức. D, C, B sửa ở `bdb57e6`, `0bf882b`, `1d870d3`. D thêm hồi quy ở `691387e`. Dừng S6 cũ tại `843ffb3` và chạy lại từ đầu tại `4d7da84`.
 
@@ -100,7 +100,7 @@ D kiểm đủ sáu cặp cùng G9.8 theo [lịch](branch-review.md#kiểm-tra-t
 | [C99](streams/c-postgres.md#bàn-giao-g99) | `7a842d7`, tài liệu `b273418`. [Nguồn ẩn, kiểu, khóa và rollback](g9.9/postgres.md) | Giữ kiểm tra cờ trước BEGIN và kiểm chứng dưới khóa trên cả cache nóng và tập rỗng. Đo theo chốt đồng bộ khi thay vòng đời |
 | [D99](streams/d-integration.md#bàn-giao-g99) | `691387e`, tài liệu `f1617c9`. [Bộ lệnh và cách chấm](g9.9/acceptance.md) | D giữ đối chứng v8, hồ sơ S0–S5, ứng viên S6 và kết quả review riêng. Không tính lượt image, CTE hay lần thử lại vào APP-99 |
 
-**S6 trên `4d7da84` đang chạy.** Đã qua 418 test Rust mặc định, 424 khi bật đủ feature, 91 test Python và 57 lượt trên mapping đổi tên. Có 21 lệnh ngoài hợp đồng được chặn trước executor và 21 lượt dùng lại phiên.
+**[S6 trên `4d7da84`](g9.9/results.md).** APP-99 đạt 876/876, 16 CTE, 24 quy trình, 24 lượt T99 và 57 lượt đổi mapping. Hai image qua cả chín format. Đã qua 418 test Rust mặc định, 424 khi bật đủ feature và 91 test Python. [REG-99 còn mở ở 51/53](g9.9/results.md#hồi-quy). `quick` dừng ở ca 20/32 trên G7 dù chạy riêng. [LOAD-01 mặc định](g9.9/results.md#load-01) có 1/9 lượt vượt 10 ms. CI đạt 9/9. D giữ bằng chứng và lịch sử thất bại. A/C cần xác định nguyên nhân mất phiên G7 và chênh p95 của profile tĩnh trước khi kiểm lại. [Lệnh tái lập](g9.9/runbook.md) · [Manifest](evidence/g9/4d7da84/g9.9/manifest.json).
 
 REG-98 vẫn 52/53. Không chạy 207 đường hoặc PERF-08. Staging mở 0/11.
 
