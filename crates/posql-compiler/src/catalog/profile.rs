@@ -30,7 +30,7 @@ static ENABLED: LazyLock<bool> =
     LazyLock::new(|| std::env::var("POSQL_PROFILE").as_deref() == Ok("1"));
 
 pub(super) fn start(format: u32) -> Option<Instant> {
-    (matches!(format, 3..=8) && *ENABLED).then(Instant::now)
+    (matches!(format, 3..=9) && *ENABLED).then(Instant::now)
 }
 
 pub(super) struct Profile(Option<(Instant, Instant)>);
