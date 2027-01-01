@@ -19,13 +19,13 @@
 | [G9.6](g9.6.md) | A kiểm RPC, B chứng minh thứ tự, C kiểm khóa và nguồn, D giữ kiểu dùng chung và ứng dụng | 516 ca, 16 CTE, 93 trang duyệt thêm, quay lui và [BENCH-96](g9.6/performance.md) |
 | [G9.7](g9.7.md) | D giao core và mẫu ứng dụng. A kiểm wire, B phân giải các biểu thức có kiểu, C kiểm nguồn và khóa | D xác nhận 660 lượt đọc + 16 CTE, 12 quy trình, thử mapping khác và quay lui |
 | [G9.8](g9.8.md) | D chốt core và đáp án, A kiểm vị trí, B phân giải khối, C xác minh nguồn và khóa | D kiểm riêng 756 lần đọc, 16 CTE, 18 quy trình, T98, quyền và rollback |
-| [G9.9 · đề xuất](g9.9.md) | D giao core và đối chứng, A kiểm TDS, B hạ biểu thức có kiểu, C kiểm lại kiểu và khóa | D kiểm 876 lượt, 16 CTE, 24 quy trình, 24 lượt T99 và các việc sau review G9.8 |
+| [G9.9 · tích hợp](g9.9.md) | D giao core và đối chứng, A kiểm TDS, B hạ biểu thức có kiểu, C kiểm lại kiểu và khóa | D kiểm 876 lượt, 16 CTE, 24 quy trình, 24 lượt T99 và các việc sau review G9.8 |
 
 Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
 
 ### CHG-016
 
-**G9.9 · Đề xuất** · [v0.16](contracts.md#v016--chg-016) · [ADR 0015](decisions/0015-g99.md) · [S0–S6](g9.9.md#thứ-tự-ghép-và-điều-kiện-chuyển-bước) · [Sổ nhánh và phụ thuộc](status.md#đồng-bộ-review-g99).
+**G9.9 · Đã ghép trên `4d7da84`** · [v0.16](contracts.md#v016--chg-016) · [ADR 0015](decisions/0015-g99.md) · [S0–S6](g9.9.md#thứ-tự-ghép-và-điều-kiện-chuyển-bước) · [Sổ nhánh và phụ thuộc](status.md#đồng-bộ-review-g99).
 
 - D chốt kiểu và dữ liệu trước. A và C có thể kiểm độc lập với gói TDS mẫu và SQL PG đối chứng trong khi B phân giải biểu thức. B báo riêng các thay đổi dispatcher và format cho A/C. A nhận B trước khi xác nhận scalar trên dây.
 - Khi giao, ghi SHA nền, SHA sở hữu, SHA phụ thuộc, thay đổi hợp đồng, mã ca, lệnh chạy, số đạt/tổng, phần chưa chạy và người nhận trong `docs/streams/` của luồng. Thay đổi ngữ nghĩa phải có ca cũ, ca mới, ca từ chối và ý kiến B/C về kiểu. D ghép từng bước vào `g99/integration` rồi chạy lại.

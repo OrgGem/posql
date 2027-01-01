@@ -6,12 +6,12 @@
 
 ## v0.16 · CHG-016
 
-**Đề xuất [G9.9](g9.9.md) cho format 9** · [ADR 0015](decisions/0015-g99.md) · [Điều phối](coordination.md#chg-016). Giữ định dạng cũ và profile mặc định. Nhánh mới nhận một SELECT phẳng chỉ đọc.
+**[G9.9](g9.9.md) · format 9 trên `4d7da84`** · [ADR 0015](decisions/0015-g99.md) · [Điều phối](coordination.md#chg-016). Giữ định dạng cũ và profile mặc định. Nhánh mới nhận một SELECT phẳng chỉ đọc.
 
 | Biên | Hợp đồng cần kiểm |
 |---|---|
 | A → B | Tên, kiểu, giá trị RPC và vị trí sau giải mã. Ngày, số nguyên, decimal giữ độ chính xác và NULL. Không suy kiểu từ giá trị |
-| D → A/B/C | `ReadProof` và `RelationPlan` mang ID nút, toán tử, kiểu, nullable, nguồn và slot. Trạng thái chưa hỗ trợ phải bị từ chối. Không lưu đoạn SQL trong cây |
+| D → A/B/C | `ReadProof` và `RelationPlan` mang ID nút, toán tử, kiểu, nullable, nguồn và slot. Cờ `expression_read` giữ đường xử lý cả khi chỉ WHERE có phép mới. Thiếu cây kiểm chứng bị từ chối trước BEGIN. Không lưu đoạn SQL trong cây |
 | B → C | Một câu PG tham số hóa, mọi nguồn ẩn, khóa sắp xếp và đường FK. Slot theo lần gặp trong cây T-SQL. DATEDIFF giữ thứ tự a,b khi phát b−a. Mỗi lần xuất hiện hằng tạo một slot riêng |
 | C → A | Cột trực tiếp có OID/attnum, cột tính có nguồn rỗng và đúng typmod khi là decimal. R69 trả (25,4), T99.04 trả (23,2). Bù NULL trước khi tính COALESCE. Kiểm cả tập rỗng |
 | A/C → D | Lỗi cú pháp ngoài miền 50001 trước executor, truy vấn tốt kế tiếp vẫn chạy. Vượt trần khi truyền trả 50002 và đóng phiên. Khi hủy, ghép đúng ACK sau flush với token trên dây và sự kiện dọn PG theo mã yêu cầu |

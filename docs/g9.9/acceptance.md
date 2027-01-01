@@ -2,7 +2,7 @@
 
 [Giới hạn kế hoạch và review](../g9.9.md#giới-hạn-kế-hoạch-và-review) · [Kiểu và phép toán](../decisions/0015-g99.md) · [TDS](tds.md) · [PostgreSQL](postgres.md) · [Đầu vào đã ghim](inputs.sha256)
 
-D99.1–5 giữ đáp án và mẫu số. Chỉ mục tiền kiểm là số liệu đã chạy. Mọi mục nghiệm thu v9 bên dưới là yêu cầu cho triển khai.
+D99.1–5 giữ đáp án và mẫu số. Mục tiền kiểm ghi số liệu của kế hoạch. Các mục dưới đây quy định cách chấm v9. Xem [kết quả trên bản ghép](../status.md#bàn-giao-g99) và [quyết định sau review](../decisions/0015-g99.md).
 
 ## Tiền kiểm trên G9.8
 
@@ -56,7 +56,7 @@ D99.1 ghi BASE-99 bằng EF Core LINQ thật, Dapper 2.1.66 trên SqlClient và 
 | FLOW-99 giữ riêng | 8 quy trình, 33 bước, 22 liên kết | 24 quy trình, 99 bước, 66 liên kết |
 | SQL-99 giữ riêng | Dapper và Tedious mỗi client 8 SQLBatch và 4 RPC | 24 lượt |
 
-Không cộng CTE, luồng liên hoàn, tracking, lỗi, chạy lại, quan sát có feature hoặc image vào APP-99. Đếm tiến bộ bằng hiệu tập ID **cùng client, cùng biến thể** so với v8 gốc. R63 bắt buộc giữ. Nếu cả ba client có cùng mức nền như EF thì có 108 lượt mở thêm. Chốt con số thực sau S0. Nếu client chưa gửi được lệnh, ghi riêng lỗi client và giữ nguyên mẫu số.
+Không cộng CTE, luồng liên hoàn, tracking, lỗi, chạy lại, quan sát có feature hoặc image vào APP-99. Đếm tiến bộ bằng hiệu tập ID **cùng client, cùng biến thể** so với v8 gốc. R63 bắt buộc giữ. S0 đo được 4/40 trên cả ba client. R64–72 mở thêm 36 lượt mỗi client, tức 108 lượt. Nếu client chưa gửi được lệnh, ghi riêng lỗi client và giữ nguyên mẫu số.
 
 ## Giá trị và metadata
 
@@ -77,7 +77,7 @@ D99.2–3 dùng [đáp án](cases.json) và [lệnh EF thật](commands.jsonl). 
 
 - Lấy dữ liệu từ bảng gốc và đối chiếu độc lập với PG. So thứ tự, bội số, NULL, nhãn và ordinal trước khi chuyển thành đối tượng .NET hoặc JS. Không sắp lại hàng, làm tròn hoặc loại dòng sau khi đọc. R65 phải cho ngày với phần giờ 0 ở .NET. Kiểm ngày UTC và UTC+7, kể cả năm 1, không dùng constructor JS tự cộng 1900 cho năm nhỏ.
 - R67 phải trả `19999999999.98`. R68 có điều kiện `Id <> 5` trong SQL để giữ miền kiểm bằng JS. Thử riêng sản phẩm 5 với kết quả `99999999999800000000.0001`, kiểm hệ số nguyên ở Rust, PG, byte TDS và decimal .NET. Không dùng Number của Tedious làm chuẩn số rộng. Ghi giới hạn nếu driver làm mất chữ số.
-- R69.03 có dòng âm `-10.5000`. R71.04 giữ thanh toán 103 có Amount NULL và đơn 103 thiếu thanh toán, phân biệt bằng PaymentId. R72 lọc theo tổng rộng, kiểm cả trường hợp bằng. Trong ca độc lập, đổi ProductId của dòng (101,2) thành 5. R72.02 chỉ còn (101,1). T99.06 có thêm (101,2) mang 19.98 vì tổng `19999999999.98` lớn hơn LineTotal. Khôi phục dữ liệu. Ca này phát hiện ép tổng ngược về d.
+- R69.03 có dòng âm `-10.5000`. R71.04 giữ thanh toán 103 có Amount NULL và đơn 103 thiếu thanh toán, phân biệt bằng PaymentId. Ở [R72](commands.jsonl), SELECT tính `LineTotal - Price` từ hai cột d cho (13,2). WHERE so `Price + Price <= LineTotal` ở cùng scale, không ép tổng về d. Kiểm cả trường hợp bằng. Biểu thức `(d + d) - d` nằm ngoài hợp đồng. Trong ca độc lập, đổi ProductId của dòng (101,2) thành 5. R72.02 chỉ còn (101,1). T99.06 có thêm (101,2) mang 19.98 vì tổng `19999999999.98` lớn hơn LineTotal. Khôi phục dữ liệu. Ca này phát hiện ép tổng ngược về d.
 - Mỗi lệnh so đặc tả RPC và số slot cả hằng. Lặp giá trị qua hai tên biến, cùng tên ở hai lá, đảo thứ tự khai báo và thêm NULL có kiểu. Kiểm thay đổi vị trí nhưng giữ nguyên giá trị vẫn bị phát hiện. Thử DATEDIFF với hai bind ngày khác tên, kiểm cả dấu và thứ tự slot theo cây trước khi đảo phép trừ. So COLMETADATA và dữ liệu bằng cả Rust và kết quả client.
 
 ## Ngoài ma trận

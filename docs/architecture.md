@@ -2,7 +2,7 @@
 
 ## G9 · Kiến trúc Rust
 
-**[G9.9 · Kiến trúc đề xuất](g9.9.md#kiến-trúc-và-thư-mục)**. [ADR 0015](decisions/0015-g99.md) mở rộng cây biểu thức của Rust cho SELECT và WHERE, giữ slot và nguồn theo thứ tự cây T-SQL. PostgreSQL kiểm độc lập kiểu, nullable và nguồn kể cả khi không có hàng. Chỉ format 9 bật phép mới.
+**[G9.9 · Kiến trúc đã ghép](g9.9.md#kiến-trúc-và-thư-mục)**. [ADR 0015](decisions/0015-g99.md) mở rộng cây biểu thức của Rust cho SELECT và WHERE, giữ slot và nguồn theo thứ tự cây T-SQL. PostgreSQL kiểm độc lập kiểu, nullable và nguồn kể cả khi không có hàng. Chỉ format 9 bật phép mới.
 
 **[G9.8 · Khối SELECT trong Rust](g9.8.md#kiến-trúc-và-thư-mục)**. [Compiler](../crates/posql-compiler/src/catalog/resolve/blocks.rs) phân giải từng phạm vi tên và chỉ cấp slot một lần cho toàn câu. [BlockPlan](../crates/posql-core/src/blocks.rs) lưu liên kết, thứ tự, cận trang và nguồn từng cột. [Adapter PG](../crates/posql-postgres/src/catalog/blocks.rs) kiểm lại các quy tắc dưới khóa rồi stream một tập kết quả theo vị trí. Trang giới hạn ở khối cha. Trần 1.000 hàng và 1 MiB áp dụng sau JOIN. Client dựng quan hệ. [ADR 0014](decisions/0014-g98.md) · [v0.15](contracts.md#v015--chg-015) · [Các ca kiểm](g9.8/acceptance.md).
 
