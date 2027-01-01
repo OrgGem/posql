@@ -2,7 +2,7 @@
 
 **Phụ trách** `crates/posql-compiler`, mô hình của `crates/posql-catalog` và các ca kiểm thử liên quan. Người nhận việc ghi tên và mã việc ở mục bàn giao.
 
-**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số. Hai hồ sơ tĩnh và format 1 nhận số nguyên. Format 2–8 nhận giá trị có kiểu, kể cả NULL. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
+**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số. Hai hồ sơ tĩnh và format 1 nhận số nguyên. Format 2–9 nhận giá trị có kiểu, kể cả NULL. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
 
 **Đầu ra** B trả `Command` cho A. C nhận `QueryPlan` gồm nguồn, phiên bản ánh xạ, SQL PostgreSQL, tham số theo thứ tự sử dụng và kiểu cột. D nhận các mẫu đối chiếu và danh sách ca từ chối.
 
@@ -28,7 +28,7 @@
 | B96.1–B96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Khóa và phân trang](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | B97.1–B97.5 | [Đã kiểm tại `ffeaa4d`](#bàn-giao-g97) | D97.1, [lỗi v6](../g9.7/compiler-v6.jsonl) và bind A97.1 | Biểu thức, nguồn, vai trò slot và khóa trang | R43–R54, COMPOSE-97, REJ-97 |
 | B98.1–B98.5 | [Đã kiểm compiler tại `6787b9a`](#bàn-giao-g98) | D98.1 và [mốc v7](../g9.8/compiler-v7.jsonl) | Nguồn, khối, thứ tự, SQL có bind | R55–R62, SQL-98, REJ-98 |
-| B99.1–B99.5 | [Đề xuất](#kế-hoạch-g99) | D99.1 và đối chứng v8 | Cây, SQL, nguồn và slot | DATE-99, NUM-99, JOIN-99, SQL-99 |
+| B99.1–B99.5 | [Đã kiểm compiler tại `45c9f6e`](#bàn-giao-g99) | D99.1 và đối chứng v8 | Cây, SQL, nguồn và slot | DATE-99, NUM-99, JOIN-99, SQL-99 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -38,7 +38,25 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 Khóa 48 kết quả compiler v8 trước khi mở format 9. Phân giải đệ quy cùng bộ toán tử cho SELECT và hai vế WHERE. Chốt DATEDIFF theo thứ tự cây, so sánh hai precision cùng scale, PK đủ phân biệt sau JOIN. Giao A snapshot và ca scalar, C chứng cứ cùng SQL. Giữ B1–2 bằng bảng phân tuyến và kiểm COUNT/First trên dây khi ghép với A.
 
-Chưa triển khai. Ghi SHA thật, lệnh kiểm, phần đạt và còn thiếu theo [CHG-016](../coordination.md#chg-016) khi giao. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
+## Bàn giao G9.9
+
+**01-01-2027 · `g99/b-compiler@45c9f6e`.** Nền `plan/g9.9@8a3941d`. Đã ghép [kiểu chung của D](../../crates/posql-core/src/read.rs) từ `dff0d84` trước S1. Giữ [hợp đồng CHG-016](../coordination.md#chg-016). Hoãn PERF-08 và 207 đường. Staging mở 0/11.
+
+| Việc | Commit | Đã kiểm trong Rust |
+|---|---|---|
+| B99.1 · S0 | `4bc7c8f` | [Catalog v9](../../crates/posql-catalog/src/lab-v9.toml) kế thừa bảy bảng và FK, có digest riêng, từ chối reload chéo format. Giữ các đường cũ |
+| B99.2 · S1 | `9df2ab1` | [Phân giải](../../crates/posql-compiler/src/catalog/resolve/relational/read/computed.rs) DATEPART, CAST và CONVERT về date, DATEDIFF(day) trong SELECT và WHERE. Gặp nguồn và slot ngày đầu trước ngày cuối, kể cả khi [phát SQL](../../crates/posql-compiler/src/catalog/resolve/relational/read/emit.rs) theo thứ tự ngược |
+| B99.3 · S2 | `7d73670` | [Số học chính xác](../../crates/posql-compiler/src/catalog/resolve/relational/read/computed/decimal.rs) ép kiểu mỗi kết quả theo precision và scale. Phép cộng, trừ cho (13,2). R70 dùng `$1` cho hằng numeric(1,1), `$2` cho n |
+| B99.3 · S3 | `8dd9ea4` | Một INNER hoặc LEFT JOIN theo FK. R69 ép int thành decimal(12,2) trước phép nhân nên nhận (25,4). T99.04 nhân trực tiếp nhận (23,2). R71 có PaymentId nullable và Net luôn có giá trị. R72 giữ tổng (13,2) khi so với cột (12,2) |
+| B99.4–5 · S4–S5 | `45c9f6e` | [Tám câu T99, bốn RPC, đổi tên và ID](../../crates/posql-compiler/src/catalog/computed_tests/composition.rs), [biên từng tầng](../../crates/posql-compiler/src/catalog/computed_tests/limits.rs) và [bảng phân tuyến v7–9](../../crates/posql-compiler/src/catalog/block_tests/dispatch.rs). Trên v1–8 cả tám câu T99 đều bị chặn |
+
+Kiểm trên hai crate tại `45c9f6e` bằng `cargo fmt -p posql-catalog -p posql-compiler --check`, `cargo clippy --offline --locked --all-targets --all-features -p posql-catalog -p posql-compiler -- -D warnings` và `cargo test --offline --locked -p posql-catalog -p posql-compiler`. Đạt 18 test catalog và 178 test compiler. Một ca chẩn đoán `measure_compile` của G5 mang `#[ignore]`. Đã kiểm cả hai phía ngưỡng 8.192 byte, 256 token có nghĩa, 32 tham số, 32 slot, 32 cột, 8 khóa thứ tự, sâu 16 và 128 nút. Trần 256 phụ thuộc thuộc bộ kiểm nội bộ của C vì giới hạn số nút chặn trước.
+
+Trong phép kiểm Rust ngoại tuyến tạm, format 8 khớp 48 trạng thái [tiền kiểm](../g9.9/compiler-v8.jsonl). Format 9 dịch được 40 [lệnh EF](../g9.9/commands.jsonl) và 8 [câu T99](../g9.9/tsql.json). Với 40 đầu vào tương ứng, SQL của Dapper và Tedious do D giao tại `a7069c7` cho cùng schema như EF. Phép kiểm này chỉ xét compiler, không đi qua TDS hay PostgreSQL.
+
+- **Giao A** kiểm metadata theo vị trí, cả khi không có hàng. R68 ở EF đặt n trước hằng 5. SQL của Dapper và Tedious đặt hằng 5 trước n. T99.08 có hai slot riêng cho hằng 0.0. Kiểm lại R61/R62 và T98.02 theo review B2.
+- **Giao C** kiểm lại cây, quyền, typmod, nguồn ẩn, bù NULL và slot khi trúng cache. Chặn thiếu LineNo ở R69, thiếu khóa phải ở R71 và ép tổng R72 về miền cột gốc. Giữ khóa gốc khi khóa phía nối cho kết quả duy nhất.
+- **Giao D** đối chiếu [từng ca](../g9.9/acceptance.md) trên một SHA tích hợp, gồm R63 đối chứng, T99, F07–08, đổi mapping, hồi quy và quay lui v8. Đánh giá riêng chức năng, LOAD-01 và trạng thái CI.
 
 ## Kế hoạch G9.8
 
