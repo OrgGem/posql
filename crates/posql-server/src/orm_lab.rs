@@ -1,6 +1,7 @@
-//! RPC-97/98. Only the sequential synthetic lab enables this module. Compare
+//! RPC-97/98/99. Only the sequential synthetic lab enables this module. Compare
 //! values before compilation and after lowering. No names, SQL or values
 //! from the request or the lab oracle are written to the event sink.
+mod expressions;
 use crate::PROFILE;
 use posql_core::{
     BindValue, BlockAtom, BlockPredicate, BlockRole, CatalogPlan, Kind, PageBounds, QueryPlan,
@@ -50,9 +51,11 @@ impl Observation {
         // A refused query still emits a pair of events. The external oracle
         // checks its status against the actual driver result and the v6 matrix.
         let matched = plan.is_none_or(|plan| {
-            plan.catalog
-                .as_deref()
-                .is_some_and(|spec| matches_pg(spec, expected))
+            expressions::columns(&plan.columns, expected)
+                && plan
+                    .catalog
+                    .as_deref()
+                    .is_some_and(|spec| matches_pg(spec, expected))
         });
         emit_event(format_args!(
             "profile=orm_plan index={index} compiled={compiled} matched={matched}"
@@ -90,7 +93,7 @@ impl Rows {
                             Value::Bit(b) => e.as_bool() == Some(*b),
                             Value::Int(n) => e.as_i64() == Some(i64::from(*n)),
                             Value::Text(s) => e.as_str() == Some(s.as_str()),
-                            _ => false,
+                            _ => expressions::cell(v, e),
                         })
                 });
             self.seen += 1;
@@ -109,6 +112,9 @@ impl Rows {
 fn same(value: &BindValue, expected: &Json) -> bool {
     // Wire type, including declared length/scale, is part of the comparison.
     match value {
+        BindValue::Typed(v) if expected.get("type").is_some() => {
+            expressions::typed(v.kind(), v.value(), expected)
+        }
         BindValue::Int(Some(n)) => expected.as_i64() == Some(i64::from(*n)),
         BindValue::NVarChar {
             units: 50,
@@ -158,6 +164,9 @@ fn matches_pg(plan: &CatalogPlan, expected: &Json) -> bool {
     // slot can stand for both skip and take, or equal binds can be distinct.
     let mut roles = Vec::new();
     if let Some(read) = &plan.read {
+        if expected.get("columns").is_some() && !expressions::slots(read, &mut roles) {
+            return false;
+        }
         for node in &read.nodes {
             match node.op {
                 ReadOp::Prefix(_, slot) => roles.push(json!(["prefix", slot])),
