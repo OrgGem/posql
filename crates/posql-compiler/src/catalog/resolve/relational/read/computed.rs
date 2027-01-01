@@ -7,44 +7,13 @@ use super::{
 use crate::{Result, UNSUPPORTED, function};
 use posql_core::{DateUnit, ReadCmp};
 use sqlparser::ast::{
-    BinaryOperator as Op, CastKind, DataType, FunctionArg::Unnamed, FunctionArgExpr::Expr as Arg,
+    BinaryOperator as Op, CastKind, DataType, ExactNumberInfo, FunctionArg::Unnamed,
+    FunctionArgExpr::Expr as Arg,
 };
 
-pub(in crate::catalog) fn applies(query: &Query) -> bool {
-    let SetExpr::Select(select) = query.body.as_ref() else {
-        return false;
-    };
-    if query.with.is_some() {
-        return false;
-    }
-    let mut pending: Vec<_> = select
-        .projection
-        .iter()
-        .filter_map(|i| projection(i).ok().map(|p| p.0))
-        .chain(&select.selection)
-        .collect();
-    while let Some(expr) = pending.pop() {
-        match expr {
-            Expr::Nested(a) | Expr::IsNull(a) | Expr::IsNotNull(a) => pending.push(a),
-            Expr::BinaryOp { left, right, .. } => pending.extend([left.as_ref(), right.as_ref()]),
-            Expr::Cast {
-                data_type: DataType::Date,
-                ..
-            }
-            | Expr::Convert {
-                data_type: Some(DataType::Date),
-                ..
-            } => return true,
-            Expr::Function(_)
-                if function(expr, "DATEPART").is_ok() || function(expr, "DATEDIFF").is_ok() =>
-            {
-                return true;
-            }
-            _ => (),
-        }
-    }
-    false
-}
+mod decimal;
+mod dispatch;
+pub(in crate::catalog) use dispatch::applies;
 
 pub(in crate::catalog) fn compile(
     catalog: &CatalogSnapshot,
@@ -60,7 +29,12 @@ pub(in crate::catalog) fn compile(
     let mut resolver = Resolver::new(sources.scope(), params);
     for item in &select.projection {
         let (expr, alias) = projection(item)?;
-        let id = resolver.computed(expr, 1)?;
+        // Plain projections retain all mapped types. Scalar operands have
+        // a smaller domain checked independently by the executor.
+        let id = match expr {
+            Expr::Identifier(_) | Expr::CompoundIdentifier(_) => resolver.field(expr, 1)?,
+            _ => resolver.computed(expr, 1)?,
+        };
         let node = resolver.node(id);
         let name = match node.op {
             ReadOp::Field(_) => alias.unwrap_or(&resolver.scope.field(expr)?.column.name),
@@ -145,12 +119,42 @@ impl Resolver<'_, '_, '_, '_> {
             Expr::Identifier(_)
             | Expr::CompoundIdentifier(_)
             | Expr::Value(_)
-            | Expr::UnaryOp { .. } => return self.scalar(expr, depth),
+            | Expr::UnaryOp { .. } => {
+                let id = self.scalar(expr, depth)?;
+                if !matches!(
+                    self.node(id).kind,
+                    Kind::Int | Kind::Date | Kind::DateTime2(3) | decimal::D
+                ) {
+                    return Err(UNSUPPORTED);
+                }
+                return Ok(id);
+            }
             _ => self.binds.budget.charge(depth)?,
         }
         let next = depth + 1;
         let (op, kind, nullable) = match expr {
             Expr::Nested(a) => return self.computed(a, next),
+            Expr::Cast {
+                kind: CastKind::Cast,
+                expr: a,
+                data_type: DataType::Decimal(ExactNumberInfo::PrecisionAndScale(12, 2)),
+                format: None,
+            } => self.decimal_cast(a, next)?,
+            Expr::BinaryOp {
+                op: op @ (Op::Plus | Op::Minus | Op::Multiply),
+                left,
+                right,
+            } => {
+                let a = self.computed(left, next)?;
+                let b = self.computed(right, next)?;
+                self.decimal_pair(op, a, b)?
+            }
+            Expr::Function(_)
+                if let Ok([Unnamed(Arg(x)), Unnamed(Arg(y))]) = function(expr, "COALESCE") =>
+            {
+                self.decimal_fallback(x, y, next)?
+            }
+
             Expr::Cast {
                 kind: CastKind::Cast,
                 expr: a,
@@ -233,7 +237,7 @@ impl Resolver<'_, '_, '_, '_> {
                 };
                 let a = self.computed(left, next)?;
                 let b = self.computed(right, next)?;
-                if self.node(a).kind != Kind::Int || self.node(b).kind != Kind::Int {
+                if !decimal::comparable(self.node(a).kind, self.node(b).kind) {
                     return Err(UNSUPPORTED);
                 }
                 (
@@ -243,12 +247,6 @@ impl Resolver<'_, '_, '_, '_> {
             }
             Expr::IsNull(a) | Expr::IsNotNull(a) => {
                 let id = self.computed(a, next)?;
-                if !matches!(
-                    self.node(id).kind,
-                    Kind::Int | Kind::Date | Kind::DateTime2(3)
-                ) {
-                    return Err(UNSUPPORTED);
-                }
                 (
                     if matches!(expr, Expr::IsNull(_)) {
                         ReadOp::IsNull(id)
