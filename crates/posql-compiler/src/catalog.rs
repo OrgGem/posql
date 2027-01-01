@@ -104,6 +104,9 @@ fn compile(
     }
     // Format seven extends only a closed subset of SELECT. The AST picks a
     // single planner, never a sequence of attempts after a rejection.
+    if catalog.format() == 9 && resolve::relational::read::computed::applies(query) {
+        return resolve::relational::read::computed::compile(catalog, query, params, timer);
+    }
     if catalog.format() >= 7 && resolve::relational::read::applies(catalog, query) {
         return resolve::relational::read::compile(catalog, query, params, timer);
     }
@@ -537,3 +540,6 @@ mod read_tests;
 
 #[cfg(test)]
 mod block_tests;
+
+#[cfg(test)]
+mod computed_tests;

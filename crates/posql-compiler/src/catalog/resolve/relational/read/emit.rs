@@ -3,7 +3,7 @@ use super::super::Emitter;
 use super::{Budget, CatalogSnapshot, QueryPlan, Read, ReadField, ReadId, ReadOp};
 use crate::catalog::{FieldRef, Slot, expr::pg_type};
 use crate::{Result, UNSUPPORTED};
-use posql_core::{ComputeOp, JoinKind, OutputOrigin, ReadCmp};
+use posql_core::{ComputeOp, DateUnit, JoinKind, OutputOrigin, ReadCmp};
 use std::fmt::Write;
 
 impl Read<'_> {
@@ -72,21 +72,20 @@ impl Read<'_> {
                     column_id,
                 },
                 ReadOp::CountStar => OutputOrigin::CountStar,
-                ReadOp::CountIf(..) => OutputOrigin::Computed {
-                    op: ComputeOp::Count,
+                _ => OutputOrigin::Computed {
+                    op: match node.op {
+                        ReadOp::CountIf(..) => ComputeOp::Count,
+                        ReadOp::Case { .. } => ComputeOp::Case,
+                        ReadOp::DatePart(unit, _) => ComputeOp::DatePart(unit),
+                        ReadOp::ToDate(_) => ComputeOp::ToDate,
+                        ReadOp::DateDiffDay(..) => ComputeOp::DateDiffDay,
+                        _ => return Err(UNSUPPORTED),
+                    },
                     kind: node.kind,
                     nullable: node.nullable,
                     columns: inputs.columns,
                     slots: inputs.slots,
                 },
-                ReadOp::Case { .. } => OutputOrigin::Computed {
-                    op: ComputeOp::Case,
-                    kind: node.kind,
-                    nullable: node.nullable,
-                    columns: inputs.columns,
-                    slots: inputs.slots,
-                },
-                _ => return Err(UNSUPPORTED),
             });
             write!(out.sql, r#" AS "v{i}""#).unwrap();
         }
@@ -225,10 +224,30 @@ impl Read<'_> {
                 self.expression(*otherwise, out, next)?;
                 out.sql.push_str(" END");
             }
+            ReadOp::DatePart(unit, x) => {
+                out.sql.push_str(match unit {
+                    DateUnit::Year => "EXTRACT(YEAR FROM ",
+                    DateUnit::Month => "EXTRACT(MONTH FROM ",
+                    DateUnit::Day => "EXTRACT(DAY FROM ",
+                });
+                self.expression(*x, out, next)?;
+                out.sql.push_str(")::integer");
+            }
+            ReadOp::ToDate(x) => {
+                self.expression(*x, out, next)?;
+                out.sql.push_str("::date");
+            }
+            ReadOp::DateDiffDay(start, end) => {
+                // Record fields and slots in logical input order. Reverse only
+                // rendered operands to count midnight boundaries, not durations.
+                out.sql.push('(');
+                let offset = out.sql.len();
+                self.expression(*start, out, next)?;
+                let first = out.sql.split_off(offset);
+                self.expression(*end, out, next)?;
+                write!(out.sql, "::date - {first}::date)").unwrap();
+            }
             ReadOp::Exists { .. }
-            | ReadOp::DatePart(..)
-            | ReadOp::ToDate(_)
-            | ReadOp::DateDiffDay(..)
             | ReadOp::ToDecimal(_)
             | ReadOp::DecimalAdd(..)
             | ReadOp::DecimalSub(..)
