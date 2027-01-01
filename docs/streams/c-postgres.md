@@ -28,7 +28,7 @@
 | C96.1–C96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Nguồn và cache](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | C97.1–C97.5 | Đã kiểm adapter `58e49ca` ghép với B `ffeaa4d` | D97.1, B97.1–5 và [đối chứng PG](../g9.7/recheck.py) | [Xác minh dưới khóa, cache và vòng đời PG](#bàn-giao-g97) | PG-97, CACHE-97, LIFE-97 |
 | C98.1–C98.5 | [Đã kiểm adapter trong lab](#bàn-giao-g98) | D98.1, B98.1 và [đối chứng](../g9.8/origins.rs) | Kiểm chứng, cache, khóa, quyền và rollback | PG-98, CACHE-98, LIFE-98 |
-| C99.1–C99.5 | [Đề xuất](#kế-hoạch-g99) | D99.1, B99.1 và PG 17.12 | Kiểu, quyền, khóa, cache | PG-99, CACHE-99, LIFE-99, SNAP-99 |
+| C99.1–C99.5 | [Đã kiểm adapter trong lab](#bàn-giao-g99) | D99.1, B99.1–3 và PG 17.12 | Kiểu, quyền, khóa, cache | PG-99, CACHE-99, LIFE-99, SNAP-99 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -36,9 +36,34 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 `g99/c-postgres` · [Giới hạn](../g9.9.md#giới-hạn-kế-hoạch-và-review) · [C99.1–5](../g9.9/postgres.md) · [Phụ thuộc và nhánh chỉ đọc](../status.md#đồng-bộ-review-g99) · [Hợp đồng v0.16](../contracts.md#v016--chg-016).
 
-Tự suy lại kiểu và nguồn từ cây. Kiểm typmod cả khi trống và không chấp nhận −1 cho kết quả decimal mới. Giao A bằng chứng kiểu, D dấu vết giữ khóa và rollback theo PID. C1–2 yêu cầu thêm chốt đồng bộ, kiểm lại biên khối cũ. Hỗ trợ D tách thời gian PG trong LOAD-01.
+## Bàn giao G9.9
 
-Chưa triển khai. Ghi SHA thật, lệnh kiểm, phần đạt và còn thiếu theo [CHG-016](../coordination.md#chg-016) khi giao. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
+**Ngày 01-01-2027, đã kiểm luồng C tại `da07aceadc0666d515b3726febbd348468540af5`.** Nền `plan/g9.9@8a3941d`, nhận core D `dff0d84` và các bước B `4bc7c8f`, `9df2ab1`, `7d73670`, `8dd9ea4` theo [CHG-016](../coordination.md#chg-016). Đã chạy [lab Rust](../../crates/posql-postgres/src/catalog_lab/expressions.rs) trên PostgreSQL 17.12 tạm, bảy bảng tổng hợp, phiên `posql_reader` qua TLS.
+
+| Việc và commit C | Kết quả |
+|---|---|
+| C99.1 · `e9c63bd`, `91e0b93` | [Đường v9](../../crates/posql-postgres/src/catalog.rs) giữ kiểm chứng v8, khóa nguồn, `force_generic_plan` khi có bind và cặp OID/attnum của mọi phụ thuộc. Chặn mất catalog, sai epoch và phép v9 trên v8. |
+| C99.2 · `2317551`, `433bce3` | [Kiểm cây](../../crates/posql-postgres/src/catalog/read/scalar.rs) dưới khóa, duyệt ngày đầu rồi ngày cuối kể cả khi PG trừ ngược. Năm 1, 9999, ngày nhuận, NULL và 1 ms qua nửa đêm theo hai chiều cho kết quả đúng ở UTC và Asia/Ho_Chi_Minh. |
+| C99.3 · `ad949ad`, `3cf4506`, `671bfef` | Kiểm PK, FK, bù NULL sau LEFT JOIN, vai trò slot, nguồn ẩn và thứ tự gặp. [Ca biến đổi](../../crates/posql-postgres/src/catalog/read/tests.rs) bác tráo thứ tự, dùng chung slot hằng, sai precision và thiếu thành phần khóa. Kiểm riêng cận khai báo 256/257 trước I/O với danh sách tổng hợp. Danh sách 256 sai nguồn vẫn bị chặn khi đối chiếu. |
+| C99.4 · `da07ace` | PG-99 chặn chín biến thể mất cast, đổi scale hoặc chuyển sang real ngay khi kết quả rỗng. Sáu thay đổi quyền, kiểu, PK và FK đều làm probe và hai lần đọc thất bại. Khôi phục xong truy vấn chạy lại. CACHE-99 kiểm bốn lượt generic, 0 custom, thấy thay đổi dữ liệu và prepare lại khi đổi OID hoặc riêng attnum ẩn từ 4 sang 6. |
+| C99.5 · `da07ace` | SNAP-99 từ chối nạp nóng ánh xạ vật lý khác hoặc đổi format. Phiên khởi tạo với ánh xạ mới đọc đúng bảng `"Lines99"`. Hai snapshot bác kế hoạch của nhau. Quay lại bằng phiên v8 đọc Price, từ chối phép tính R69. |
+
+**Giao A** kiểm COLMETADATA, ROW và ACK trên TDS. C đã đối chiếu `3 × 0.10` thành `0.3000` khi ép Quantity tường minh và `0.30` khi nhân int trực tiếp, hai biên int32, hệ số chính xác của `9999999999.99² = 99999999999800000000.0001`. Đơn 103 thiếu thanh toán vẫn giữ PaymentId NULL, Net bằng 0.00. C xác nhận giá trị PG bằng `i128`, A kiểm độc lập khả năng biểu diễn phía client.
+
+**LIFE-99 và [review C98](https://github.com/OrgGem/posql/blob/cf8d9d10a14171bcc65ac3e221bee31d71135240/REVIEW.md)**. C1 có 53 mốc đồng bộ cho toàn bài, kể cả các lần đổi dữ liệu. [Chốt trong Rust](../../crates/posql-postgres/src/transaction.rs) chỉ biên dịch cho test với `catalog-lab`. [Phiên chủ](../../tests/clients/orm/pg99.py) kiểm cùng PID, thử `ACCESS EXCLUSIVE NOWAIT` trên từng bảng Orders và Payments. Nhận `55P03` lúc reader đang giữ khóa, lấy được khóa sau khi dọn. Tách hủy qua TLS với timeout đã tắt khỏi ca timeout 2 giây. Kiểm thành công 1.000 hàng, lỗi hàng 1.001, mất bên nhận và hủy future giữa lúc kênh đầy. Giữ rollback chờ, hủy hai lần chờ kế tiếp rồi xác nhận dọn xong trước BEGIN mới. Còn 0 phiên sau đóng. Bằng chứng bao phủ các thứ tự đã ép trong lab. C2 giữ giới hạn một tầng con với tối đa hai khối cùng cấp. [Hồi quy](../../crates/posql-postgres/src/catalog/blocks/tests.rs) bác tự tham chiếu và lấy cột dẫn xuất của khối ngang hàng.
+
+**Chạy lại** từ gốc checkout sạch với Rust, cache Cargo và image `postgres:17-bookworm` đã ghim trong lab. Đã đạt fmt, clippy và 75 test Rust. Trong 12 ca cần fixture riêng, lệnh sau chạy ca của G9.9. [Bộ kiểm ngoại tuyến](../../tests/clients/orm/verify_c99.py) đối chiếu SHA và băm đầu vào. Đã bác năm hồ sơ biến đổi gồm mất hoặc lặp CLEANED, BEGIN quá sớm, sai băm và thiếu ca quyền.
+
+```bash
+cargo fmt -p posql-postgres -- --check
+cargo clippy --locked --offline -p posql-postgres --all-targets --all-features -- -D warnings
+cargo test --locked --offline -p posql-postgres --lib --all-features
+out="$(mktemp -d)"
+python3 -B tests/clients/orm/pg99.py --out "$out/pg99.json"
+python3 -B tests/clients/orm/verify_c99.py "$out/pg99.json" --sha "$(git rev-parse HEAD)" --mutations
+```
+
+**Giao D** chạy lại trên SHA tích hợp, giữ báo cáo PG riêng và kết hợp với các ca hủy trên dây của A. LOAD-01 mặc định của G9.8 còn mở trong [REG-98](../g9.8/results.md#load-01). D chấm trên bản ghép, tắt chẩn đoán và giữ giới hạn 10 ms từng lượt. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 ## Kế hoạch G9.8
 
