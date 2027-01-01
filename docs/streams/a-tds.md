@@ -31,8 +31,17 @@
 | A96.1–A96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Bind và vòng đời](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | A97.1–A97.5 | [Đã kiểm trên nhánh A](#bàn-giao-g97) | D97.1 và [48 DbCommand](../g9.7/commands.jsonl) | Lệnh trên dây, metadata, hủy và kết thúc phiên | RPC-97, META-97, LIFE-97 |
 | A98.1–A98.5 | [Đã kiểm trên nhánh A](#bàn-giao-g98) | D98.1 và [lệnh EF](../g9.8/commands.jsonl) | Cột theo vị trí, bind, trạng thái cuối | RPC-98, META-98, LIFE-98 |
+| A99.1–A99.5 | [Đề xuất](#kế-hoạch-g99) | D99.1 và B99.1 | Kiểu trên dây, ACK, CI | META-99, RPC-99, LIFE-99 |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.9
+
+`g99/a-tds` · [Giới hạn](../g9.9.md#giới-hạn-kế-hoạch-và-review) · [A99.1–5](../g9.9/tds.md) · [Phụ thuộc và nhánh chỉ đọc](../status.md#đồng-bộ-review-g99) · [Hợp đồng v0.16](../contracts.md#v016--chg-016).
+
+Dựng trước codec ngày và decimal, kiểm byte dấu, p/s, NULL và ordinal. Nhận đường scalar của B rồi chạy R61/R62 và T98.02 cùng bộ mới. Kiểm R69 khác T99.04 và số rộng ngoài miền JS. Giao sự kiện sau flush, đối chiếu một DONE_ATTN với C/D. A1–2 cần job đủ feature trong workflow hiện có và ca lỗi ghi. Báo kết quả CI độc lập với test lab.
+
+Chưa triển khai. Ghi SHA thật, lệnh kiểm, phần đạt và còn thiếu theo [CHG-016](../coordination.md#chg-016) khi giao. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 ## Kế hoạch G9.8
 

@@ -4,6 +4,8 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
+**[G9.9 · Mục tiêu](../g9.9.md)**. [R63–72](../g9.9/acceptance.md#giá-trị-và-metadata) có 10 mã. R63 kiểm lại giá trực tiếp. R64–72 bổ sung DATEPART, DATEDIFF, chuyển ngày, tính tiền và COALESCE, cả khi JOIN. Trên G9.8 đã chạy EF 4/40, compiler T99 0/8. Giữ số liệu này riêng với ma trận đã đạt bên dưới.
+
 **[G9.8 · 62 nghiệp vụ đã kiểm](../g9.8/results.md)**. [Đối chứng trên G9.7](../g9.8/acceptance.md) chỉ qua R61 trong nhóm bổ sung. Với format 8, cả ba client qua 32/32 ca R55–R62. [Sáu câu T98](../g9.8/tsql.json) kiểm riêng tự nối, khóa ghép, hai khối con, nhãn lặp và nhiều scalar.
 
 | Ứng dụng đọc | Đã xác nhận trong lab | Giới hạn còn lại |

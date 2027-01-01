@@ -2,6 +2,8 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
+**[G9.9 · Đang lập kế hoạch](docs/g9.9.md)**. Ưu tiên biểu thức ngày và số tiền trong SELECT và WHERE qua EF Core, Dapper và Tedious. [Tiền kiểm trên G9.8](docs/g9.9/acceptance.md) cho thấy 36/40 lệnh EF bổ sung còn bị từ chối. Format 9 chưa triển khai.
+
 **[G9.8 · Tải quan hệ bằng Rust](docs/g9.8/results.md)**. EF Core, Dapper và Tedious đọc đúng **62 nghiệp vụ** trong lab, gồm 756 lượt đọc, 16 lượt CTE riêng và 18 quy trình. Ứng dụng có thể tải một trang khách kèm đầy đủ đơn, lọc danh sách con mà vẫn giữ cha, đi qua quan hệ tùy chọn, đếm và lấy giá trị đầu theo thứ tự. [Hồi quy 52/53](docs/g9.8/results.md#hồi-quy), LOAD-01 mặc định còn vượt ngưỡng. [Phạm vi đã kiểm](docs/g9/coverage.md) · [Tái lập trên checkout sạch](docs/g9.8/runbook.md) · [Tiến độ và bàn giao](docs/status.md#bàn-giao-g98).
 
 Đặt `POSQL_SQL_PROFILE=catalog-v1` và trỏ `POSQL_CATALOG_FILE` tới [catalog format 8](crates/posql-catalog/src/lab-v8.toml) khi dùng [schema lab](tests/clients/orm/fixture95.py). Chỉ đọc các bảng và quan hệ được khai báo. Trần 1.000 hàng và 1 MiB tính trên hàng phẳng sau JOIN. Chưa hỗ trợ ghi, transaction do client mở hoặc thủ tục nghiệp vụ. Chưa xác nhận với SQL Server thật. Staging mở 0/11, PERF-08 và 207 đường tiếp tục hoãn.

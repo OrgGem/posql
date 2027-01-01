@@ -1,19 +1,19 @@
 # Quy trình nhánh và review tự động
 
-**Từ G9.2, hệ thống tự động của chủ dự án là bên duy nhất ghi vào `review/**`.** Agent phát triển và tích hợp chỉ đọc báo cáo. Không tạo, sửa, commit, push, force-push, đổi tên hoặc xóa nhánh review. Không ghi trạng thái xử lý vào `REVIEW.md` hay `reviews/` và không thêm workflow review thứ hai. Sửa kế hoạch, code, test và tài liệu ở đúng nhánh nguồn. Xem [AGENTS.md](../AGENTS.md) và [bảng trạng thái](status.md#đồng-bộ-review-g98).
+**Từ G9.2, hệ thống tự động của chủ dự án là bên duy nhất ghi vào `review/**`.** Agent phát triển và tích hợp chỉ đọc báo cáo. Không tạo, sửa, commit, push, force-push, đổi tên hoặc xóa nhánh review. Không ghi trạng thái xử lý vào `REVIEW.md` hay `reviews/` và không thêm workflow review thứ hai. Sửa kế hoạch, code, test và tài liệu ở đúng nhánh nguồn. Xem [AGENTS.md](../AGENTS.md) và [bảng trạng thái](status.md#đồng-bộ-review-g99).
 
 ## Nhánh nguồn và nhánh báo cáo
 
 Mỗi nhánh tính năng có đúng một nhánh phản hồi. **Kế hoạch cũng là một nhánh tính năng.** Lấy tên sau `refs/heads/` rồi thêm `review/` vào trước toàn bộ tên đó. Không bỏ tiền tố `plan/`, gộp dấu gạch chéo hoặc suy tên từ nhánh mặc định.
 
-| Loại và chủ trì | Nhánh nguồn G9.8 | Nhánh chỉ chứa thay đổi báo cáo | Nội dung review |
+| Loại và chủ trì | Nhánh nguồn G9.9 | Nhánh chỉ chứa thay đổi báo cáo | Nội dung review |
 |---|---|---|---|
-| Kế hoạch · D cùng A/B/C | `plan/g9.8` | `review/plan/g9.8` | Phạm vi, ADR, đầu ra từng luồng, dữ liệu và tiêu chí |
-| A · TDS | `g98/a-tds` | `review/g98/a-tds` | TDS, TLS, phiên và vòng đời yêu cầu |
-| B · Compiler | `g98/b-compiler` | `review/g98/b-compiler` | Catalog, phân giải, SQL và tham số |
-| C · PostgreSQL | `g98/c-postgres` | `review/g98/c-postgres` | Kiểu, quyền, khóa và giao dịch |
-| D · Tích hợp | `g98/d-integration` | `review/g98/d-integration` | Core, ứng dụng thử, dữ liệu và công cụ |
-| Bản ghép · D | `g98/integration` | `review/g98/integration` | Tương tác A–D, hồi quy, bằng chứng và quay lui |
+| Kế hoạch · D cùng A/B/C | `plan/g9.9` | `review/plan/g9.9` | Phạm vi, ADR, đầu ra từng luồng, dữ liệu và tiêu chí |
+| A · TDS | `g99/a-tds` | `review/g99/a-tds` | TDS, TLS, phiên và vòng đời yêu cầu |
+| B · Compiler | `g99/b-compiler` | `review/g99/b-compiler` | Catalog, phân giải, SQL và tham số |
+| C · PostgreSQL | `g99/c-postgres` | `review/g99/c-postgres` | Kiểu, quyền, khóa và giao dịch |
+| D · Tích hợp | `g99/d-integration` | `review/g99/d-integration` | Core, ứng dụng thử, dữ liệu và công cụ |
+| Bản ghép · D | `g99/integration` | `review/g99/integration` | Tương tác A–D, hồi quy, bằng chứng và quay lui |
 
 Với mốc `GX.Y`, dùng `plan/gX.Y` và tiền tố code `gXY/`. Ví dụ G10.1 dùng `plan/g10.1` và `g101/`. Với mốc nguyên `GX` dùng `plan/gX` và `gX/`. D đăng ký tên cụ thể trong kế hoạch trước khi tách nhánh, kiểm trùng tên và không suy ngược phiên bản từ dãy số. Nếu có thêm nhánh tính năng, thêm cả cặp nguồn và review, chủ trì, SHA nền, phụ thuộc và phạm vi vào sổ nhánh của mốc. Các nhánh `review/g7-performance`, `review/g8-order-admission` và `review/g8.1-performance` là lịch sử phát triển trước quy ước này, giữ nguyên.
 
@@ -38,8 +38,8 @@ Reviewer đọc khối này trước. Nếu thiếu, đề nghị bổ sung và 
 
 ## Từ push đến lần review kế tiếp
 
-1. **Kế hoạch.** So `plan/g9.8` với `g97/integration` tại `72b5b5832fe7b7ee5be17846c7b627b80b24faa4`. D tiếp nhận phản hồi thiết kế, cập nhật kế hoạch nếu cần và ghi lại SHA kế hoạch đã chốt. Khi đổi SHA nền, thông báo cho cả bốn luồng.
-2. **Phát triển.** A/B/C/D và `g98/integration` cùng xuất phát từ SHA đã chốt. Từng nhánh ghi SHA nền thực tế và các commit phụ thuộc đã nhận. Liệt kê riêng commit do luồng sở hữu và commit giao diện chung của D. Khi có thể, chỉ nhận phụ thuộc cần thiết, kiểm build của từng đầu nhánh trước khi ghép ở nhánh tích hợp. Reviewer xem `git diff <base_sha>...<source_sha>` và chỉ nhận xét phần việc của nhánh. Lượt sau kiểm thêm diff từ SHA đã review gần nhất nếu đó là tổ tiên. Không dùng HEAD của nhánh báo cáo để tính diff.
+1. **Kế hoạch.** So `plan/g9.9` với `g98/integration` tại `278d42c3d705f7eb1d6cfd6b6fd980cb219fb92d`. D tiếp nhận phản hồi thiết kế, cập nhật kế hoạch nếu cần và ghi lại SHA kế hoạch đã chốt. Khi đổi SHA nền, thông báo cho cả bốn luồng.
+2. **Phát triển.** A/B/C/D và `g99/integration` cùng xuất phát từ SHA đã chốt. Từng nhánh ghi SHA nền thực tế và các commit phụ thuộc đã nhận. Liệt kê riêng commit do luồng sở hữu và commit giao diện chung của D. Khi có thể, chỉ nhận phụ thuộc cần thiết, kiểm build của từng đầu nhánh trước khi ghép ở nhánh tích hợp. Reviewer xem `git diff <base_sha>...<source_sha>` và chỉ nhận xét phần việc của nhánh. Lượt sau kiểm thêm diff từ SHA đã review gần nhất nếu đó là tổ tiên. Không dùng HEAD của nhánh báo cáo để tính diff.
 3. **Nhận kết quả.** Sau push lên nhánh kế hoạch hoặc code, hệ thống có sẵn của chủ dự án trả báo cáo về `review/<nhánh nguồn>`. Agent phát triển chỉ cần đọc và xác minh báo cáo. Không tạo thêm lượt review từ nhánh phản hồi, không tự xuất hoặc sửa báo cáo kể cả khi phát hiện sai SHA.
 4. **Xử lý.** Agent phát triển kiểm tra nhận xét dựa trên code hoặc kế hoạch. Với mỗi mã, ghi người nhận, mức độ, quyết định, lý do và bằng chứng. Sửa tại nhánh nguồn tương ứng, kiểm lại và push theo quyền đã được giao. Nếu nhận xét trên bản ghép cần sửa ở luồng A–D, sửa tại luồng sở hữu rồi ghép lại. Mỗi push tạo yêu cầu đánh giá SHA mới. Không merge, rebase hay cherry-pick báo cáo vào nguồn.
 5. **Bàn giao.** D kiểm toàn bộ nhánh liên quan trước ghép, so lại kết quả trên SHA bản ghép, nêu rõ vấn đề chặn và review còn thiếu. Chỉ coi review hoàn tất khi đúng SHA và mọi vấn đề chặn đã giải quyết hoặc có quyết định rõ ràng. Việc đưa bản đã duyệt vào `main` cần được chủ dự án cho phép.
@@ -59,13 +59,13 @@ Reviewer đọc khối này trước. Nếu thiếu, đề nghị bổ sung và 
 
 Mỗi lần nhận mốc mới, D đối chiếu sổ nhánh với `git ls-remote --heads origin 'refs/heads/plan/*' 'refs/heads/g*/*' 'refs/heads/review/plan/*' 'refs/heads/review/g*/*'`. Ghi thêm nhánh tính năng mới đúng mốc vào danh sách kiểm, kể cả khi chưa có báo cáo. Không coi nhánh đã đóng của mốc trước là việc đang chờ.
 
-Một số checkout chỉ tự fetch `main`. Chạy khối Bash sau từ gốc repo để lấy một ảnh chụp G9.8, không chuyển nhánh, không sửa working tree và không push. Đổi danh sách `sources` theo sổ nhánh cho các mốc sau. Đọc lại cả khi SHA nguồn giữ nguyên nhưng SHA báo cáo đã thay.
+Một số checkout chỉ tự fetch `main`. Chạy khối Bash sau từ gốc repo để lấy một ảnh chụp G9.9, không chuyển nhánh, không sửa working tree và không push. Đổi danh sách `sources` theo sổ nhánh cho các mốc sau. Đọc lại cả khi SHA nguồn giữ nguyên nhưng SHA báo cáo đã thay.
 
 ```bash
 posql_review_snapshot() (
   set -eu
-  sources=(plan/g9.8 g98/a-tds g98/b-compiler g98/c-postgres g98/d-integration g98/integration
-           plan/g9.7 g97/a-tds g97/b-compiler g97/c-postgres g97/d-integration g97/integration)
+  sources=(plan/g9.9 g99/a-tds g99/b-compiler g99/c-postgres g99/d-integration g99/integration
+           plan/g9.8 g98/a-tds g98/b-compiler g98/c-postgres g98/d-integration g98/integration)
   refs=()
   for source in "${sources[@]}"; do
     refs+=("refs/heads/$source" "refs/heads/review/$source")
@@ -116,7 +116,7 @@ posql_review_snapshot
 
 `matched` chỉ xác nhận đúng nhánh và SHA. Vẫn phải đọc kết luận và các phát hiện. `stale` cho biết báo cáo đánh giá SHA khác. `manual` hoặc `unverified` cần đối chiếu thủ công. `missing` là chưa có ref trên remote.
 
-Trong phiên dài, sau mỗi lần kiểm hãy ghi thời điểm cần kiểm tiếp theo, cách tối đa 15 phút. Chạy lại bước kiểm khi đến hạn hoặc đến mốc bắt buộc, kể cả lúc chờ test. Đọc và xử lý từng báo cáo mới. Danh sách trên giữ cả sáu nguồn [G9.7](status.md#đồng-bộ-review-g97) để phát hiện báo cáo thay đổi. Không để tiến trình dò nhánh chạy nền khi kết thúc phiên.
+Trong phiên dài, sau mỗi lần kiểm hãy ghi thời điểm cần kiểm tiếp theo, cách tối đa 15 phút. Chạy lại bước kiểm khi đến hạn hoặc đến mốc bắt buộc, kể cả lúc chờ test. Đọc và xử lý từng báo cáo mới. Danh sách trên giữ cả sáu nguồn [G9.8](status.md#đồng-bộ-review-g98) để phát hiện báo cáo thay đổi. Không để tiến trình dò nhánh chạy nền khi kết thúc phiên.
 
 Lệnh fetch chỉ tải đối tượng Git còn thiếu. `--refmap=` và `--no-write-fetch-head` giữ nguyên các ref cục bộ và FETCH_HEAD. Đọc nội dung bằng SHA được in ra. Khi remote thiếu ref, bỏ qua mọi bản sao cũ còn trên máy. Nếu lỗi mạng, lỗi quyền, thay SHA trong lúc fetch hoặc không lấy được toàn bộ danh sách, ghi **chưa đồng bộ**, thử lại trước khi kết luận. Không đổi trạng thái thành sạch.
 

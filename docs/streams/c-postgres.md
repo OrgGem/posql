@@ -28,8 +28,17 @@
 | C96.1–C96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Nguồn và cache](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | C97.1–C97.5 | Đã kiểm adapter `58e49ca` ghép với B `ffeaa4d` | D97.1, B97.1–5 và [đối chứng PG](../g9.7/recheck.py) | [Xác minh dưới khóa, cache và vòng đời PG](#bàn-giao-g97) | PG-97, CACHE-97, LIFE-97 |
 | C98.1–C98.5 | [Đã kiểm adapter trong lab](#bàn-giao-g98) | D98.1, B98.1 và [đối chứng](../g9.8/origins.rs) | Kiểm chứng, cache, khóa, quyền và rollback | PG-98, CACHE-98, LIFE-98 |
+| C99.1–C99.5 | [Đề xuất](#kế-hoạch-g99) | D99.1, B99.1 và PG 17.12 | Kiểu, quyền, khóa, cache | PG-99, CACHE-99, LIFE-99, SNAP-99 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.9
+
+`g99/c-postgres` · [Giới hạn](../g9.9.md#giới-hạn-kế-hoạch-và-review) · [C99.1–5](../g9.9/postgres.md) · [Phụ thuộc và nhánh chỉ đọc](../status.md#đồng-bộ-review-g99) · [Hợp đồng v0.16](../contracts.md#v016--chg-016).
+
+Tự suy lại kiểu và nguồn từ cây. Kiểm typmod cả khi trống và không chấp nhận −1 cho kết quả decimal mới. Giao A bằng chứng kiểu, D dấu vết giữ khóa và rollback theo PID. C1–2 yêu cầu thêm chốt đồng bộ, kiểm lại biên khối cũ. Hỗ trợ D tách thời gian PG trong LOAD-01.
+
+Chưa triển khai. Ghi SHA thật, lệnh kiểm, phần đạt và còn thiếu theo [CHG-016](../coordination.md#chg-016) khi giao. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 ## Kế hoạch G9.8
 

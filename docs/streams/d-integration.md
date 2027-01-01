@@ -28,8 +28,17 @@
 | D96.1–D96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | D97.1–D97.5 | [Ghép tại `226528c`](#bàn-giao-g97) | [ADR 0013](../decisions/0013-g97.md) và [fixture](../g9.7/cases.json) | Hợp đồng core, ma trận ứng dụng và bốn quy trình | BASE-97, APP-97, FLOW-97, REG-97 |
 | D98.1–D98.5 | [Đã kiểm S0–S5](#bàn-giao-g98) | [Kế hoạch](../g9.8.md) và [đáp án](../g9.8/cases.json) | Core, ba client, ứng viên và hồ sơ độc lập | BASE-98, APP-98, GRAPH-98, FLOW-98, REG-98 |
+| D99.1–D99.5 | [Đề xuất](#kế-hoạch-g99) | Tiền kiểm trên 71f3c4b | Core, ba client và ứng viên chung | BASE-99, APP-99, FLOW-99, REG-99 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.9
+
+`g99/d-integration` · [Giới hạn](../g9.9.md#giới-hạn-kế-hoạch-và-review) · [D99.1–5](../g9.9/acceptance.md) · [Phụ thuộc và nhánh chỉ đọc](../status.md#đồng-bộ-review-g99) · [Hợp đồng v0.16](../contracts.md#v016--chg-016).
+
+Đã tiền kiểm EF và PG trên G9.8. S0 cần đo riêng Dapper và Tedious cùng EF, chốt core trước rồi ghép theo từng bước. Giao từng nhóm 40 ca cho ba client, tám đối chứng T99 và hai quy trình mới. D1–2 và I1–3 yêu cầu kiểm lại trên Release sạch, lưu lịch sử LOAD-01, kiểm manifest sau dọn, ghi đủ cả kết quả còn mở và người phụ trách.
+
+Chưa triển khai. Ghi SHA thật, lệnh kiểm, phần đạt và còn thiếu theo [CHG-016](../coordination.md#chg-016) khi giao. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 ## Kế hoạch G9.8
 

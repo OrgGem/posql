@@ -2,7 +2,7 @@
 
 ## Điều phối G9
 
-**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.8](status.md#đồng-bộ-review-g98) và [kết quả đồng bộ G9.7](status.md#đồng-bộ-review-g97). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
+**Từ G9.2**, đọc [AGENTS.md](../AGENTS.md) và [quy trình nhánh](branch-review.md). Kế hoạch và code có nhánh review riêng theo cùng quy tắc `review/<nhánh nguồn>`. Chỉ hệ thống tự động của chủ dự án được ghi vào `review/**`. Agent đọc báo cáo và sửa trên nhánh nguồn. D duy trì [sổ nhánh G9.9](status.md#đồng-bộ-review-g99) và [kết quả đồng bộ G9.8](status.md#đồng-bộ-review-g98). A/B/C/D đồng bộ khi nhận việc, mỗi 15 phút trong phiên hoạt động, trước và sau push, trước ghép và bàn giao. Khi có thay đổi ở kế hoạch hoặc nhánh phụ thuộc, chuyển cho các luồng bị ảnh hưởng kèm SHA mới và quyết định xử lý. Không tự thay SHA nền của công việc đang chạy.
 
 [Hướng sản phẩm](roadmap.md) · [Lịch theo chức năng](g9.md) · [Bằng chứng ban đầu](g9/baseline.md) · [Cấu trúc Rust](architecture.md#g9--kiến-trúc-rust)
 
@@ -19,8 +19,17 @@
 | [G9.6](g9.6.md) | A kiểm RPC, B chứng minh thứ tự, C kiểm khóa và nguồn, D giữ kiểu dùng chung và ứng dụng | 516 ca, 16 CTE, 93 trang duyệt thêm, quay lui và [BENCH-96](g9.6/performance.md) |
 | [G9.7](g9.7.md) | D giao core và mẫu ứng dụng. A kiểm wire, B phân giải các biểu thức có kiểu, C kiểm nguồn và khóa | D xác nhận 660 lượt đọc + 16 CTE, 12 quy trình, thử mapping khác và quay lui |
 | [G9.8](g9.8.md) | D chốt core và đáp án, A kiểm vị trí, B phân giải khối, C xác minh nguồn và khóa | D kiểm riêng 756 lần đọc, 16 CTE, 18 quy trình, T98, quyền và rollback |
+| [G9.9 · đề xuất](g9.9.md) | D giao core và đối chứng, A kiểm TDS, B hạ biểu thức có kiểu, C kiểm lại kiểu và khóa | D kiểm 876 lượt, 16 CTE, 24 quy trình, 24 lượt T99 và các việc sau review G9.8 |
 
 Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
+
+### CHG-016
+
+**G9.9 · Đề xuất** · [v0.16](contracts.md#v016--chg-016) · [ADR 0015](decisions/0015-g99.md) · [S0–S6](g9.9.md#thứ-tự-ghép-và-điều-kiện-chuyển-bước) · [Sổ nhánh và phụ thuộc](status.md#đồng-bộ-review-g99).
+
+- D chốt kiểu và dữ liệu trước. A và C có thể kiểm độc lập với gói TDS mẫu và SQL PG đối chứng trong khi B phân giải biểu thức. B báo riêng các thay đổi dispatcher và format cho A/C. A nhận B trước khi xác nhận scalar trên dây.
+- Khi giao, ghi SHA nền, SHA sở hữu, SHA phụ thuộc, thay đổi hợp đồng, mã ca, lệnh chạy, số đạt/tổng, phần chưa chạy và người nhận trong `docs/streams/` của luồng. Thay đổi ngữ nghĩa phải có ca cũ, ca mới, ca từ chối và ý kiến B/C về kiểu. D ghép từng bước vào `g99/integration` rồi chạy lại.
+- D giữ riêng chứng cứ đo v8, S0–S5, S6 và bộ chẩn đoán LOAD-01. [Điểm còn lại sau review](g9.9.md#việc-còn-lại-sau-review-g98) có người phụ trách và điều kiện đóng riêng. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 ### CHG-015
 

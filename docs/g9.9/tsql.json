@@ -1,0 +1,10 @@
+[
+  {"id":"T99.01","sql":"SELECT p.Id, DATEDIFF(day, CONVERT(date,p.Updated), p.Published) AS Elapsed FROM dbo.Products p WHERE p.Id<=4 ORDER BY p.Id","rows":[[1,null],[2,-730119],[3,-1],[4,-307]]},
+  {"id":"T99.02","sql":"SELECT p.Id, DATEPART(month,p.Updated) AS M FROM dbo.Products p WHERE DATEPART(day,p.Published)=29 ORDER BY p.Id","rows":[[4,1]]},
+  {"id":"T99.03","sql":"SELECT p.Id, p.Amount+p.Amount AS Twice FROM dbo.Payments p WHERE p.Id<=104 ORDER BY p.Id","rows":[[101,"20.00"],[102,"19.96"],[103,null],[104,"2.00"]]},
+  {"id":"T99.04","sql":"SELECT l.OrderId,l.LineNo,l.Quantity*p.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products p ON l.ProductId=p.Id WHERE l.OrderId<=103 ORDER BY l.OrderId,l.LineNo","rows":[[101,1,"0.00"],[101,2,"19.98"],[102,1,"10.00"],[103,1,"0.30"],[103,2,"-10.50"]]},
+  {"id":"T99.05","sql":"SELECT p.Id,COALESCE(p.Amount,CAST(p.Id AS decimal(12,2))) AS Net FROM dbo.Payments p WHERE p.Id<=104 ORDER BY p.Id","rows":[[101,"10.00"],[102,"9.98"],[103,"103.00"],[104,"1.00"]]},
+  {"id":"T99.06","sql":"SELECT l.OrderId,l.LineNo,COALESCE(l.LineTotal,p.Price) AS Chosen FROM dbo.OrderLines l INNER JOIN dbo.Products p ON p.Id=l.ProductId WHERE l.OrderId<=106 AND p.Price+p.Price>l.LineTotal ORDER BY l.OrderId,l.LineNo","rows":[[102,1,"10.00"],[105,1,"9.99"]]},
+  {"id":"T99.07","sql":"SELECT p.Id,DATEPART(year,CAST(p.Updated AS date)) AS Y FROM dbo.Products p WHERE DATEDIFF(day,p.Published,CAST(p.Updated AS date))=1 ORDER BY p.Id","rows":[[3,2024]]},
+  {"id":"T99.08","sql":"SELECT o.Id,p.Id AS PaymentId,COALESCE(p.Amount,0.0)+COALESCE(p.Amount,0.0) AS Twice FROM dbo.Orders o LEFT JOIN dbo.Payments p ON p.OrderId=o.Id WHERE o.Id<=104 ORDER BY o.Id,p.Id","rows":[[101,101,"20.00"],[101,102,"19.96"],[102,103,"0.00"],[103,null,"0.00"],[104,105,"16.00"],[104,106,"4.02"],[104,107,"0.00"]]}
+]
