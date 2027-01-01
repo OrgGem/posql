@@ -9,6 +9,31 @@ use sqlparser::ast::{
     DataType, ExactNumberInfo, FunctionArg::Unnamed, FunctionArgExpr::Expr as Arg, Value,
 };
 
+fn unwrapped(mut expr: &Expr) -> &Expr {
+    while let Expr::Nested(inner) = expr {
+        expr = inner;
+    }
+    expr
+}
+
+// Legacy comparisons admit COALESCE(d,d) when either side references
+// a column. Parameter-only comparisons require the format 9 grammar.
+fn bind_fallback_comparison(left: &Expr, right: &Expr) -> bool {
+    let mut pending = vec![left, right];
+    let mut fallback = false;
+    while let Some(e) = pending.pop() {
+        match unwrapped(e) {
+            Expr::Identifier(id) if id.quote_style.is_none() && id.value.starts_with('@') => (),
+            f if let Ok([Unnamed(Arg(a)), Unnamed(Arg(b))]) = function(f, "COALESCE") => {
+                fallback = true;
+                pending.extend([a, b]);
+            }
+            _ => return false,
+        }
+    }
+    fallback
+}
+
 pub(in crate::catalog) fn applies(
     catalog: &CatalogSnapshot,
     query: &Query,
@@ -24,10 +49,8 @@ pub(in crate::catalog) fn applies(
         return false;
     };
     let scope = sources.scope();
-    let leaf = |mut x: &Expr| {
-        while let Expr::Nested(inner) = x {
-            x = inner;
-        }
+    let leaf = |x: &Expr| {
+        let x = unwrapped(x);
         match x {
             Expr::Identifier(id) if id.quote_style.is_none() && id.value.starts_with('@') => params
                 .iter()
@@ -38,7 +61,7 @@ pub(in crate::catalog) fn applies(
             _ => scope.field(x).ok().map(|f| f.column.kind),
         }
     };
-    // Propagate arithmetic context through parentheses and fallback nodes.
+    // Propagate numeric context through parentheses and fallback nodes.
     // COALESCE(d,d) alone and integer +/- still belong to the v8 resolver.
     let mut pending: Vec<_> = select
         .projection
@@ -47,14 +70,25 @@ pub(in crate::catalog) fn applies(
         .chain(&select.selection)
         .map(|e| (e, false))
         .collect();
-    while let Some((expr, arithmetic)) = pending.pop() {
+    while let Some((expr, numeric)) = pending.pop() {
         match expr {
-            Expr::Nested(a) | Expr::IsNull(a) | Expr::IsNotNull(a) => pending.push((a, arithmetic)),
+            Expr::Nested(a) => pending.push((a, numeric)),
+            Expr::IsNull(a) | Expr::IsNotNull(a) => {
+                // Bare fields keep the old path. A computed fallback needs
+                // the recursive predicate checker even without arithmetic.
+                pending.push((a, function(unwrapped(a), "COALESCE").is_ok()));
+            }
             Expr::BinaryOp {
                 op: Op::Multiply, ..
             } => return true,
             Expr::BinaryOp { left, op, right } => {
-                let numeric = matches!(op, Op::Plus | Op::Minus);
+                let numeric = matches!(op, Op::Plus | Op::Minus)
+                    || matches!(
+                        op,
+                        Op::Eq | Op::NotEq | Op::Gt | Op::GtEq | Op::Lt | Op::LtEq
+                    ) && (matches!(unwrapped(left), Expr::Function(_))
+                        || matches!(unwrapped(right), Expr::Function(_)))
+                        && bind_fallback_comparison(left, right);
                 pending.extend([(left.as_ref(), numeric), (right.as_ref(), numeric)]);
             }
             Expr::Cast {
@@ -70,7 +104,7 @@ pub(in crate::catalog) fn applies(
                 expr: a,
                 ..
             } => {
-                if arithmetic || leaf(a) == Some(Kind::Int) {
+                if numeric || leaf(a) == Some(Kind::Int) {
                     return true;
                 }
                 pending.push((a, false));
@@ -89,9 +123,9 @@ pub(in crate::catalog) fn applies(
                 if is_zero(b) {
                     return true;
                 }
-                pending.extend([(a, arithmetic), (b, arithmetic)]);
+                pending.extend([(a, numeric), (b, numeric)]);
             }
-            _ if arithmetic && leaf(expr) == Some(D) => return true,
+            _ if numeric && leaf(expr) == Some(D) => return true,
             _ => (),
         }
     }

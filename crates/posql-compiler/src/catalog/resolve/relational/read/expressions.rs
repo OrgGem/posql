@@ -7,8 +7,15 @@ use sqlparser::ast::{BinaryOperator as Op, UnaryOperator};
 
 impl Resolver<'_, '_, '_, '_> {
     pub(super) fn field(&mut self, expr: &Expr, depth: usize) -> Result<ReadId> {
+        self.resolved_field(self.scope.field(expr)?, depth)
+    }
+
+    pub(super) fn resolved_field(
+        &mut self,
+        field: crate::catalog::FieldRef<'_>,
+        depth: usize,
+    ) -> Result<ReadId> {
         self.binds.budget.charge(depth)?;
-        let field = self.scope.field(expr)?;
         let nullable = field.column.nullable || self.scope.extended(field.occurrence);
         Ok(self.push(ReadOp::Field(field.id()), field.column.kind, nullable))
     }

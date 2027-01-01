@@ -310,3 +310,94 @@ fn dispatch_preserves_flat_integer_and_decimal_aggregates() {
         assert_ne!(old.source, new.source);
     }
 }
+
+#[test]
+fn where_only_scalar_selects_the_entire_plan_and_cannot_bypass_validation() {
+    use posql_core::ReadOp;
+    let sql = "SELECT Id FROM dbo.Products WHERE DATEDIFF(day,Published,Updated)=1 ORDER BY Id";
+    let p = query(sql);
+    let proof = p.catalog.unwrap().read.unwrap();
+    assert!(matches!(proof.nodes[proof.outputs[0]].op, ReadOp::Field(_)));
+    assert!(
+        proof
+            .nodes
+            .iter()
+            .any(|n| matches!(n.op, ReadOp::DateDiffDay(..)))
+    );
+    reject(&sql.replace(" ORDER BY Id", ""));
+    reject(&sql.replace("day", "month"));
+    reject(&sql.replace("SELECT Id", "SELECT TOP(1) Id"));
+    let p = query(R72);
+    let proof = p.catalog.unwrap().read.unwrap();
+    assert!(matches!(
+        proof.nodes[proof.outputs[2]].op,
+        ReadOp::DecimalSub(..)
+    ));
+    assert!(
+        proof
+            .nodes
+            .iter()
+            .any(|n| matches!(n.op, ReadOp::DecimalAdd(..)))
+    );
+    reject(
+        &R72.replace("@n", "101")
+            .replace("l.LineTotal-p.Price", "(p.Price+p.Price)-l.LineTotal"),
+    );
+}
+
+#[test]
+fn nullable_decimal_fallback_in_predicates_preserves_legacy_comparisons() {
+    let base = "SELECT Id FROM dbo.Payments WHERE COALESCE(Amount,Amount)";
+    for condition in [
+        "IS NULL",
+        "IS NOT NULL",
+        "IS NOT NULL AND Amount = COALESCE(Amount,Amount)",
+        "IS NULL AND COALESCE(Amount,Amount) = Amount",
+    ] {
+        let p = query(&format!("{base} {condition} ORDER BY Id"));
+        assert!(p.sql.contains("::numeric(12,2) IS"));
+    }
+    query("SELECT Id FROM dbo.Payments WHERE (COALESCE(Amount,Amount)) IS NULL ORDER BY Id");
+    query(&format!("{base} > Amount+Amount ORDER BY Id"));
+    reject(&format!("{base} IS NULL"));
+    for suffix in [
+        "=Amount",
+        "<Amount ORDER BY Id",
+        "=COALESCE(Amount,Amount) ORDER BY Id",
+    ] {
+        let sql = format!("{base}{suffix}");
+        let old = compile_catalog(&OLD, &sql, &[]).unwrap();
+        let new = compile_catalog(&LAB, &sql, &[]).unwrap();
+        assert_eq!(old.sql, new.sql);
+        assert_eq!(old.catalog, new.catalog);
+    }
+    let sql = "SELECT Id FROM dbo.Payments WHERE COALESCE(@a,@b) = @a ORDER BY Id";
+    let d = decimal(12, 2);
+    let args = [
+        ("@a".to_owned(), BindValue::new(d, Value::Null).unwrap()),
+        (
+            "@b".to_owned(),
+            BindValue::new(d, Value::Decimal(1)).unwrap(),
+        ),
+    ];
+    assert!(compile_catalog_typed(&OLD, sql, &args).is_err());
+    let plan = compile_catalog_typed(&LAB, sql, &args).unwrap();
+    assert!(plan.catalog.unwrap().read.is_some());
+}
+
+#[test]
+fn parenthesized_fields_keep_their_original_mapping_and_label() {
+    let p = query(
+        "SELECT (p.Price) AS Cost, ((p.Id)), (p.Label) AS L, DATEPART(year,p.Updated) AS Y FROM dbo.Products p ORDER BY p.Id",
+    );
+    assert_eq!(p.columns[0].name, "Cost");
+    assert_eq!(p.columns[1].name, "Id");
+    assert_eq!(p.columns[2].name, "L");
+    assert!(matches!(
+        p.catalog.unwrap().outputs[0],
+        OutputOrigin::Mapped {
+            occurrence: 0,
+            column_id: 306
+        }
+    ));
+}

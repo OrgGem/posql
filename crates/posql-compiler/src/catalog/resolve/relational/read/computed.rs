@@ -28,19 +28,30 @@ pub(in crate::catalog) fn compile(
     }
     let mut resolver = Resolver::new(sources.scope(), params);
     for item in &select.projection {
-        let (expr, alias) = projection(item)?;
-        // Plain projections retain all mapped types. Scalar operands have
-        // a smaller domain checked independently by the executor.
-        let id = match expr {
-            Expr::Identifier(_) | Expr::CompoundIdentifier(_) => resolver.field(expr, 1)?,
-            _ => resolver.computed(expr, 1)?,
+        let (mut expr, alias) = projection(item)?;
+        // Parentheses around a projected field neither alter its physical
+        // origin nor restrict the set of types allowed for plain columns.
+        let mut depth = 1;
+        while let Expr::Nested(inner) = expr {
+            resolver.binds.budget.charge(depth)?;
+            depth += 1;
+            expr = inner;
+        }
+        let (id, name) = match expr {
+            Expr::Identifier(_) | Expr::CompoundIdentifier(_) => {
+                let field = resolver.scope.field(expr)?;
+                let id = resolver.resolved_field(field, depth)?;
+                (id, alias.unwrap_or(&field.column.name))
+            }
+            _ => {
+                let id = resolver.computed(expr, depth)?;
+                if matches!(resolver.node(id).op, ReadOp::Slot(_) | ReadOp::Literal(_)) {
+                    return Err(UNSUPPORTED);
+                }
+                (id, alias.unwrap_or(""))
+            }
         };
         let node = resolver.node(id);
-        let name = match node.op {
-            ReadOp::Field(_) => alias.unwrap_or(&resolver.scope.field(expr)?.column.name),
-            ReadOp::Slot(_) | ReadOp::Literal(_) => return Err(UNSUPPORTED),
-            _ => alias.unwrap_or(""),
-        };
         if name.is_empty() && select.projection.len() != 1
             || resolver
                 .columns
