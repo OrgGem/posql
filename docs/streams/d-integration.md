@@ -28,7 +28,7 @@
 | D96.1–D96.5 | Đạt chức năng trên bản ghép `b33ee2c`, BENCH-96 mở | [CHG-013](../coordination.md#chg-013) | [Tích hợp và kiểm chứng](#bàn-giao-g96) | [G9.6](../g9.6/acceptance.md) · [BENCH-96](../g9.6/performance.md) |
 | D97.1–D97.5 | [Ghép tại `226528c`](#bàn-giao-g97) | [ADR 0013](../decisions/0013-g97.md) và [fixture](../g9.7/cases.json) | Hợp đồng core, ma trận ứng dụng và bốn quy trình | BASE-97, APP-97, FLOW-97, REG-97 |
 | D98.1–D98.5 | [Đã kiểm S0–S5](#bàn-giao-g98) | [Kế hoạch](../g9.8.md) và [đáp án](../g9.8/cases.json) | Core, ba client, ứng viên và hồ sơ độc lập | BASE-98, APP-98, GRAPH-98, FLOW-98, REG-98 |
-| D99.1–D99.5 | [Đề xuất](#kế-hoạch-g99) | Tiền kiểm trên 71f3c4b | Core, ba client và ứng viên chung | BASE-99, APP-99, FLOW-99, REG-99 |
+| D99.1–D99.5 | [Đã kiểm S0–S5](#bàn-giao-g99) | Tiền kiểm trên 71f3c4b | Core, ba client và ứng viên chung | BASE-99, APP-99, FLOW-99, REG-99 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -36,9 +36,25 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 `g99/d-integration` · [Giới hạn](../g9.9.md#giới-hạn-kế-hoạch-và-review) · [D99.1–5](../g9.9/acceptance.md) · [Phụ thuộc và nhánh chỉ đọc](../status.md#đồng-bộ-review-g99) · [Hợp đồng v0.16](../contracts.md#v016--chg-016).
 
-Đã tiền kiểm EF và PG trên G9.8. S0 cần đo riêng Dapper và Tedious cùng EF, chốt core trước rồi ghép theo từng bước. Giao từng nhóm 40 ca cho ba client, tám đối chứng T99 và hai quy trình mới. D1–2 và I1–3 yêu cầu kiểm lại trên Release sạch, lưu lịch sử LOAD-01, kiểm manifest sau dọn, ghi đủ cả kết quả còn mở và người phụ trách.
+Ưu tiên các biểu thức tính tiền, ngày và NULL trong truy vấn đọc. [Hợp đồng nghiệm thu](../g9.9/acceptance.md) tách đọc, scalar độc lập, tham số, quy trình và hồi quy. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
-Chưa triển khai. Ghi SHA thật, lệnh kiểm, phần đạt và còn thiếu theo [CHG-016](../coordination.md#chg-016) khi giao. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
+## Bàn giao G9.9
+
+`g99/d-integration` từ `plan/g9.9@8a3941d`. D giao giao diện đầu tiên ở `dff0d84` cùng nhánh từ chối an toàn ở B/C. `a7069c7` bổ sung bộ chạy ba client, `f48f6d6` kiểm mapping độc lập, `603bbee` kiểm kết quả và đột biến. Mã dịch vụ thuộc Cargo workspace. C# chỉ là client EF Core hoặc Dapper. Tedious là driver TDS độc lập. Python chuẩn bị lab, chạy lệnh và so dữ liệu.
+
+| Mốc ghép | Kết quả giao tại bước đó |
+|---|---|
+| S0 `b9e04d0` | Mỗi client qua 4/40 trên Release v8 gốc, format 8 của binary mới và format 9 trước khi bật biểu thức. Đã chạy lại 756 lượt cũ cùng 16 CTE trên format 9. Binary S0 ở `f19288f` cùng Rust, sau đó thêm công cụ D |
+| S1 `67caeee` | 16/40 ở mỗi client. Ngày, hiệu ngày và truyền NULL |
+| S2 `e1a336d` | 28/40 ở mỗi client. Số thập phân và COALESCE |
+| S3 `55b3ec1` | 40/40 ở mỗi client, gồm JOIN có tính tiền. 24 lượt SQLBatch/RPC riêng qua hai driver |
+| S4 `965f74e` | Thêm 49 lượt trên mapping khác, gồm 19 lần 50001 trước executor và 19 lệnh tốt liền sau. So 8 kết quả PG độc lập và giữ đúng số rộng trên .NET |
+| S5 `25ab5e1` | Sáu quy trình mới, 24 bước và 18 liên kết, đọc lại 120 ca ở UTC+7. Dùng kết quả thật để truyền tham số |
+| S6 | Từ checkout sạch ghép bốn luồng. Ghi riêng SHA, hash Release, binary quan sát, hai image, các lần trượt và trạng thái LOAD-01 vào [bảng chung](../status.md#bàn-giao-g99) |
+
+**Chạy lại.** Dựng client với `dotnet restore --locked-mode tests/clients/orm/efcore` và `dotnet build --no-restore -c Release tests/clients/orm/efcore`, cài theo lockfile trong `tests/clients/orm/tedious`. Chạy `python3 -B tests/clients/orm/g99.py --binary "$RELEASE" --out "$out/matrix99.json"`. Thêm `--format8` và đổi tệp đích khi kiểm binary mới với v8 và khi quay lui binary cũ. `--focus` chỉ kiểm nhóm mới. Chạy `compose99.py` bằng cùng hai tham số chính. `verify_d99.py` so ba báo cáo. `python3 -B -m unittest discover -s tests -p test_g99.py` kiểm 5 nhóm sai lệch về ID, tham số, giá trị, metadata, loại lệnh và liên kết.
+
+**Giao A/B/C.** Gắn lệnh thực từ interceptor vào bằng chứng RPC. So vị trí slot, nguồn và kiểu qua từng tầng. Không dùng Number cho hệ số rộng vượt 53 bit. Khi không khớp, giữ ca cùng driver, phiên bản, SHA, bước và lệnh tái hiện. D báo rõ bước còn mở. Không đếm lại lượt image và kiểm múi giờ vào 876 lượt.
 
 ## Kế hoạch G9.8
 
