@@ -5,7 +5,7 @@ use super::{
     ReadId, ReadOp, RelationPlan, Resolver, SetExpr, Sources, projection,
 };
 use crate::{Result, UNSUPPORTED, function};
-use posql_core::{DateUnit, ReadCmp};
+use posql_core::{DateUnit, JoinKind, ReadCmp};
 use sqlparser::ast::{
     BinaryOperator as Op, CastKind, DataType, ExactNumberInfo, FunctionArg::Unnamed,
     FunctionArgExpr::Expr as Arg,
@@ -23,7 +23,7 @@ pub(in crate::catalog) fn compile(
 ) -> Result<QueryPlan> {
     let select = crate::simple_select(query)?;
     let sources = Sources::parse(catalog, &select.from, 0)?;
-    if select.top.is_some() || !sources.joins.is_empty() {
+    if select.top.is_some() || sources.joins.len() > 1 {
         return Err(UNSUPPORTED);
     }
     let mut resolver = Resolver::new(sources.scope(), params);
@@ -56,6 +56,17 @@ pub(in crate::catalog) fn compile(
         });
         resolver.proof.outputs.push(id);
     }
+    let mut joins = Vec::new();
+    for (edge, on) in sources.bind(catalog, &mut resolver.binds)? {
+        // Sources proves the registered FK. Reject additional ON predicates
+        // instead of silently discarding them when emitting the equality.
+        if !matches!(edge.kind, JoinKind::Inner | JoinKind::Left)
+            || !matches!(on, crate::catalog::expr::Condition::Compare(..))
+        {
+            return Err(UNSUPPORTED);
+        }
+        joins.push(edge);
+    }
     if let Some(filter) = &select.selection {
         resolver.proof.filter = Some(resolver.computed_filter(filter, 1)?);
     }
@@ -65,16 +76,23 @@ pub(in crate::catalog) fn compile(
     if order
         .iter()
         .any(|k| !tables[k.field.0 as usize].primary_key.contains(&k.field.1))
-        || tables[0]
-            .primary_key
-            .iter()
-            .any(|&id| !order.iter().any(|k| k.field == (0, id)))
     {
         return Err(UNSUPPORTED);
     }
+    // Keys of the root always matter. When a child owns the FK a single
+    // parent may have many matching child rows, so its PK matters too.
+    for (i, table) in tables.iter().enumerate() {
+        if i == 0 || joins.iter().any(|edge| usize::from(edge.from.0) == i) {
+            for &column in &table.primary_key {
+                if !order.iter().any(|key| key.field == (i as u8, column)) {
+                    return Err(UNSUPPORTED);
+                }
+            }
+        }
+    }
     let relation = RelationPlan {
         tables: tables.iter().map(|t| t.id).collect(),
-        joins: Vec::new(),
+        joins,
         set: None,
         grouped: false,
         distinct: false,

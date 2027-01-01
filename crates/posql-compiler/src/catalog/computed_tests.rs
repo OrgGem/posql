@@ -232,3 +232,59 @@ fn disallow_lossy_or_unproved_decimal_shapes() {
     reject("SELECT TOP(1) Price+Price AS Amount FROM dbo.Products ORDER BY Id");
     reject("SELECT Price+Price AS Amount FROM dbo.Products GROUP BY Price ORDER BY Id");
 }
+
+const R69: &str = "SELECT l.OrderId,l.LineNo,CAST(l.Quantity AS decimal(12,2))*p.Price AS Total FROM dbo.OrderLines l JOIN dbo.Products p ON l.ProductId=p.Id WHERE l.OrderId<=@n ORDER BY l.OrderId,l.LineNo";
+const R71: &str = "SELECT o.Id,p.Id AS PaymentId,COALESCE(p.Amount,0.0) AS Net FROM dbo.Orders o LEFT JOIN dbo.Payments p ON o.Id=p.OrderId WHERE o.Id<=@n ORDER BY o.Id,p.Id";
+const R72: &str = "SELECT l.OrderId,l.LineNo,l.LineTotal-p.Price AS Difference FROM dbo.OrderLines l JOIN dbo.Products p ON l.ProductId=p.Id WHERE l.OrderId<=@n AND p.Price+p.Price<=l.LineTotal ORDER BY l.OrderId,l.LineNo";
+
+#[test]
+fn fk_projection_filter_and_order_prove_all_dependencies() {
+    let p = query(R69);
+    assert_eq!(p.columns[2].kind, decimal(25, 4));
+    assert!(!p.columns[2].nullable);
+    let spec = p.catalog.unwrap();
+    assert_eq!(
+        spec.dependencies,
+        [(0, 501), (0, 502), (0, 504), (1, 306), (0, 503), (1, 301)]
+    );
+    assert!(
+        p.sql
+            .contains(r#"(t0."quantity"::numeric(12,2) * t1."price")::numeric(25,4)"#)
+    );
+    assert_eq!(
+        p.sql,
+        query(&R69.replace("l.ProductId=p.Id", "p.Id=l.ProductId")).sql
+    );
+    let p = query(R71);
+    assert!(p.columns[1].nullable);
+    assert!(!p.columns[2].nullable);
+    assert!(p.sql.contains(" LEFT JOIN ONLY "));
+    assert!(p.sql.contains(r#"t1."payment_id" ASC NULLS FIRST"#));
+    let p = query(R72);
+    assert_eq!(p.columns[2].kind, decimal(13, 2));
+    assert!(
+        p.sql
+            .contains(r#"(t0."line_total" - t1."price")::numeric(13,2)"#)
+    );
+    assert!(
+        p.sql
+            .contains(r#"(t1."price" + t1."price")::numeric(13,2) <= t0."line_total""#)
+    );
+}
+
+#[test]
+fn scalar_joins_require_unchanged_edges_and_all_multiplying_keys() {
+    for sql in [
+        R69.replace("ORDER BY l.OrderId,l.LineNo", "ORDER BY l.OrderId"),
+        R69.replace("l.ProductId=p.Id", "l.ProductId=p.Id AND l.Quantity=1"),
+        R69.replace("l.ProductId=p.Id", "l.OrderId=p.Id"),
+        R69.replace("JOIN dbo", "RIGHT JOIN dbo"),
+        R71.replace("ORDER BY o.Id,p.Id", "ORDER BY o.Id"),
+        R71.replace("SELECT o.Id", "SELECT Id"),
+        R71.replace("AS PaymentId", "AS id"),
+        R71.replace("LEFT JOIN", "FULL JOIN"),
+        R71.replace("WHERE", "JOIN dbo.Orders q ON q.Id=p.OrderId WHERE"),
+    ] {
+        reject(&sql.replace("@n", "101"));
+    }
+}
