@@ -294,6 +294,7 @@ pub(super) fn valid_plan(snapshot: Option<&CatalogSnapshot>, plan: &QueryPlan) -
                         matches!(snapshot.format(), 6..=9) && paging::valid_shape(page, spec)
                     }),
                 }
+                && read::valid_route(snapshot.format(), spec, &plan.columns)
         }
         (None, Some(_)) => false,
         (snapshot, None) => snapshot.is_none_or(|s| s.format() == 1),
@@ -675,6 +676,28 @@ mod tests {
             assert!(valid_plan(Some(&snapshot), &plan), "{sql}");
             plan.catalog.as_mut().unwrap().outputs[0] = OutputOrigin::Block { ordinal: 0 };
             assert!(!valid_plan(Some(&snapshot), &plan));
+        }
+    }
+
+    #[test]
+    fn format_nine_preserves_previous_proofs_and_rejects_a_downgrade() {
+        let v9 =
+            CatalogSnapshot::parse(include_str!("../../posql-catalog/src/lab-v9.toml")).unwrap();
+        for sql in [
+            "SELECT Id, Price FROM dbo.Products WHERE Id <= @n ORDER BY Id",
+            "SELECT c.Id, (SELECT COUNT(*) FROM dbo.Orders o WHERE o.CustomerId=c.Id) AS C FROM dbo.Customers c ORDER BY c.Id",
+            "SELECT DISTINCT RegionId FROM dbo.Customers ORDER BY RegionId",
+            "SELECT TOP(2) Id FROM dbo.Customers WHERE Id=1",
+            "SELECT Id FROM dbo.Customers WHERE 1=1 ORDER BY Id",
+        ] {
+            let params = [("@n".into(), BindValue::Int(Some(4)))];
+            let args = if sql.contains("@n") { &params[..] } else { &[] };
+            let mut plan = posql_compiler::compile_catalog_typed(&v9, sql, args).unwrap();
+            assert!(valid_plan(Some(&v9), &plan), "{sql}");
+            plan.catalog.as_mut().unwrap().epoch += 1;
+            assert!(!valid_plan(Some(&v9), &plan));
+            plan.catalog = None;
+            assert!(!valid_plan(Some(&v9), &plan));
         }
     }
 

@@ -1,12 +1,15 @@
-//! Format 7. Before taking locks, establish a bounded forest of expressions.
+//! Formats 7–9. Before taking locks, establish a bounded forest of expressions.
 //! After checking physical columns and FK edges, derive types, dependencies,
 //! slot uses, null-extension, order and cardinality without parsing emitted SQL.
+mod scalar;
+
 use super::{MISMATCH, Origin, Verified, distinct, paging};
 use posql_core::{
     BindValue, CatalogPlan, Column, ComputeOp, JoinKind, Kind, OutputOrigin, PageBounds,
     PageDomain, ReadCmp, ReadField as Field, ReadId as Id, ReadNode, ReadOp as Op, ReadProof,
     RelationPlan,
 };
+pub(super) use scalar::valid_route;
 use std::collections::HashSet;
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -21,7 +24,8 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
     let Some(rel) = &spec.relation else {
         return false;
     };
-    if spec.join.is_some()
+    if spec.blocks.is_some()
+        || spec.join.is_some()
         || spec.scoped.is_some()
         || rel.distinct
         || rel.set.is_some()
@@ -484,10 +488,15 @@ pub(super) fn verify(
     for edge in &rel.joins {
         check.fields.extend([edge.from, edge.to]);
     }
+    let scalar = scalar::uses_expressions(proof);
     let mut origins = Vec::new();
     let mut count = 0;
     for ((&id, origin), column) in proof.outputs.iter().zip(&spec.outputs).zip(columns) {
-        origins.push(check.projection(id, origin, column)?);
+        origins.push(if scalar {
+            check.scalar_projection(id, origin, column)?
+        } else {
+            check.projection(id, origin, column)?
+        });
         if matches!(check.node(id)?.op, Op::CountStar | Op::CountIf(..)) {
             count += 1;
         }
@@ -496,10 +505,17 @@ pub(super) fn verify(
         ensure(count == origins.len() && proof.order.is_empty() && spec.page.is_none())?;
     }
     if let Some(id) = proof.filter {
-        check.predicate(id, true, false)?;
+        if scalar {
+            check.scalar_filter(id)?;
+        } else {
+            check.predicate(id, true, false)?;
+        }
     }
     if let Some(id) = proof.having {
         check.having(id)?;
+    }
+    if scalar {
+        check.scalar_order()?;
     }
     check.group_order()?;
     ensure(
