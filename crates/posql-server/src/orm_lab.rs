@@ -1,4 +1,4 @@
-//! RPC-97/98/99. Only the sequential synthetic lab enables this module. Compare
+//! RPC-97/98/99/910. Only the sequential synthetic lab enables this module. Compare
 //! values before compilation and after lowering. No names, SQL or values
 //! from the request or the lab oracle are written to the event sink.
 mod expressions;
@@ -115,6 +115,10 @@ fn same(value: &BindValue, expected: &Json) -> bool {
         BindValue::Typed(v) if expected.get("type").is_some() => {
             expressions::typed(v.kind(), v.value(), expected)
         }
+        BindValue::Int(None) => expected == &json!({"int":null}),
+        BindValue::NVarChar { units, value } if expected.get("units").is_some() => {
+            expected == &json!({"units":units,"value":value})
+        }
         BindValue::Int(Some(n)) => expected.as_i64() == Some(i64::from(*n)),
         BindValue::NVarChar {
             units: 50,
@@ -162,6 +166,12 @@ fn matches_pg(plan: &CatalogPlan, expected: &Json) -> bool {
     }
     // Preserve the use of a slot, not just its value. In particular, one
     // slot can stand for both skip and take, or equal binds can be distinct.
+    if let Some(collect) = expected.get("collection") {
+        let routed = plan.relation.as_ref().is_some_and(|r| r.collection_read);
+        if collect.as_bool() != Some(routed) || (routed && plan.read.is_none()) {
+            return false;
+        }
+    }
     let mut roles = Vec::new();
     if let Some(read) = &plan.read {
         if expected.get("columns").is_some() && !expressions::slots(read, &mut roles) {
@@ -330,4 +340,29 @@ fn ordinal_rows_distinguish_empty_null_false_and_lost_columns() {
         rows.observe(&[bad]);
         assert!(!rows.matched);
     }
+}
+
+#[test]
+fn oracle_distinguishes_typed_nulls_and_literal_array_text() {
+    let bag = |units, value: Option<&str>| BindValue::NVarChar {
+        units,
+        value: value.map(str::to_owned),
+    };
+    let expected = json!({"units":4000,"value":"[101,null,101]"});
+    assert!(same(&bag(4000, Some("[101,null,101]")), &expected));
+    for value in [
+        None,
+        Some(""),
+        Some("[]"),
+        Some("[101,null]"),
+        Some("[101,101,null]"),
+    ] {
+        assert!(!same(&bag(4000, value), &expected));
+    }
+    assert!(!same(&bag(50, Some("[101,null,101]")), &expected));
+    assert!(!same(
+        &BindValue::Int(None),
+        &json!({"units":4000,"value":null})
+    ));
+    assert!(same(&BindValue::Int(None), &json!({"int":null})));
 }

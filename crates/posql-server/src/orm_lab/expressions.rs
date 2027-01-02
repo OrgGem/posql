@@ -1,4 +1,4 @@
-//! Format 9 lab oracle. Preserve the precision and position of a slot even
+//! Format 9 and 10 lab oracle. Preserve the precision and position of a slot even
 //! when the value is zero or NULL. Never expose the compared values in logs.
 use super::*;
 use posql_core::{Column, ReadProof};
@@ -66,6 +66,24 @@ pub(super) fn slots(read: &ReadProof, roles: &mut Vec<Json>) -> bool {
             ReadOp::DecimalZero(slot) => roles.push(json!([path, "zero", slot])),
             ReadOp::Slot(slot) => roles.push(json!([path, "slot", slot])),
             ReadOp::Literal(slot) => roles.push(json!([path, "literal", slot])),
+            ReadOp::NullInt(slot) => roles.push(json!([path, "null", slot])),
+            ReadOp::IntList { field, slot, one } => {
+                stack.push((field, format!("{path}.field")));
+                if let Some(one) = one {
+                    roles.push(json!([path, "exists-list", one, slot]));
+                } else {
+                    roles.push(json!([path, "list", slot]));
+                }
+            }
+            ReadOp::In(field, ref items) => {
+                if !(1..=32).contains(&items.len()) {
+                    return false;
+                }
+                for (index, &item) in items.iter().enumerate().rev() {
+                    stack.push((item, format!("{path}.{}", index + 1)));
+                }
+                stack.push((field, format!("{path}.field")));
+            }
             ReadOp::DatePart(_, child)
             | ReadOp::ToDate(child)
             | ReadOp::ToDecimal(child)
@@ -166,4 +184,58 @@ fn datediff_operand_roles_detect_swapped_and_reused_bind_slots() {
     }
     read.nodes[2].op = ReadOp::DateDiffDay(0, 99);
     assert!(!slots(&read, &mut Vec::new()));
+}
+
+#[test]
+fn list_roles_preserve_distinct_positions_and_explicit_null_compensation() {
+    use posql_core::ReadNode;
+    let node = |op, kind| ReadNode {
+        op,
+        kind,
+        nullable: true,
+    };
+    let mut read = ReadProof {
+        nodes: vec![
+            node(ReadOp::Field((0, 1)), Kind::Int),
+            node(ReadOp::Slot(1), Kind::Int),
+            node(ReadOp::NullInt(2), Kind::Int),
+            node(ReadOp::In(0, vec![1, 2, 1]), Kind::Bit),
+            node(
+                ReadOp::IntList {
+                    field: 0,
+                    slot: 4,
+                    one: Some(3),
+                },
+                Kind::Bit,
+            ),
+            node(ReadOp::Not(4), Kind::Bit),
+            node(ReadOp::And(3, 5), Kind::Bit),
+        ],
+        filter: Some(6),
+        outputs: vec![0],
+        groups: vec![],
+        having: None,
+        order: vec![],
+    };
+    let mut roles = vec![];
+    assert!(slots(&read, &mut roles));
+    assert_eq!(
+        json!(roles),
+        json!([
+            ["where.L.1", "slot", 1],
+            ["where.L.2", "null", 2],
+            ["where.L.3", "slot", 1],
+            ["where.R.arg", "exists-list", 3, 4]
+        ])
+    );
+    read.nodes[4].op = ReadOp::IntList {
+        field: 0,
+        slot: 4,
+        one: None,
+    };
+    roles.clear();
+    assert!(slots(&read, &mut roles));
+    assert_eq!(roles[3], json!(["where.R.arg", "list", 4]));
+    read.nodes[3].op = ReadOp::In(0, vec![1; 33]);
+    assert!(!slots(&read, &mut vec![]));
 }
