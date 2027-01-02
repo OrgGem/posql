@@ -41,6 +41,8 @@ Dùng [probe PG](../g9.10/reference.rs) và cây từ B để kiểm việc bind
 
 ## Bàn giao G9.10
 
+**S6 · `916755d` → `fa4b6f2`.** Sau rà soát chéo, C đã sửa kiểm nguồn, khóa, vị trí phụ thuộc và nullable trên snapshot trước BEGIN bằng cùng bộ kiểm cây. Chỉ bước dưới khóa trả OID và attnum thực. [Test](../../crates/posql-postgres/src/catalog/read/tests/collections.rs) tách từ chối sớm khỏi kiểm vật lý. [Báo cáo](../evidence/g9/fa4b6f2/g9.10/pg910.json) đạt 50 mốc, gồm năm lần gọi cùng statement với 0, 1, 1, 2 và 256 phần tử, số lần dùng generic/custom là 5/0. Giữ kiểm quyền khi cache nóng và không giữ bind. Chưa thêm cache cho NoTable. Cùng D giữ riêng kết quả [chẩn đoán lịch sử và chấm chính thức](../g9.10/results.md#hồi-quy).
+
 **Ngày 02-01-2027.** Trên `g910/c-postgres`, nhận `plan/g9.10@dd4dd74`, core `843cfbd` và B `398ec52`, `359b86b`, `2c50f7a`. [ADR 0016](../decisions/0016-g910.md) giới hạn danh sách ở int32 và NULL. D kiểm lại trên SHA tích hợp.
 
 | Việc | Đầu ra luồng C |

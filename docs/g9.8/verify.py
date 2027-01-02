@@ -220,7 +220,7 @@ def previous(m, lock):
 
 
 def regression(m, *, label="REG-98", totals=(382, 386, 86), more_tests=(), more_formats=(),
-               verify_failed_quick=None):
+               verify_failed_quick=None, verify_failed_g5=None):
     """Replay the same 53 checks for a release with an explicit Rust/Python inventory."""
     import g81_verify as lab
     folder = HERE.parent / "regression"
@@ -233,6 +233,8 @@ def regression(m, *, label="REG-98", totals=(382, 386, 86), more_tests=(), more_
     allowed = {"default", "ci"}
     if verify_failed_quick is not None:
         allowed.add("quick")
+    if verify_failed_g5 is not None:
+        allowed.add("g5-lab")
     assert failed == m["regression"]["failed"] and set(failed) <= allowed
     for name, attempts in jobs.items():
         for attempt in attempts:
@@ -266,7 +268,13 @@ def regression(m, *, label="REG-98", totals=(382, 386, 86), more_tests=(), more_
         assert lab.check_functional(folder, proof) == proof["images"]
     else:
         old = load(ROOT/"docs/evidence/g9/b33ee2c/regression/manifest.json")
-        assert set(m["regression"]["reports"]) == set(old["evidence"])-{"functional/coverage.json"} | {"checks.json"}
+        expected = set(old["evidence"])-{"functional/coverage.json"} | {"checks.json"}
+        if "g5-lab" in failed:
+            # The G5 runner writes its report only after the drain deadline check.
+            assert verify_failed_g5 is not None and not (folder/"legacy/g5-lab.json").exists()
+            verify_failed_g5(report)
+            expected.remove("legacy/g5-lab.json")
+        assert set(m["regression"]["reports"]) == expected
     func = folder / "functional"
     data = load(func/"lab.json")
     assert data["revision"] == REV and data["passed"] and data["criteria"] == lab.CRITERIA

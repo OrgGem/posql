@@ -1,0 +1,587 @@
+{
+  "revision": "fa4b6f279ae78cd96afbb82de7886bd3a6917534",
+  "sha256": {
+    "gateway": "8f12b9e6272c855c755542a7aeb0c279c36e5885cca1f692bab002fd3e9f2ff6",
+    "alternate": "d5aa95c80d53b22da357111428970f295456048c1f24d9aa0cbd54527e5e93ba",
+    "harness": "87c839afb2e1aacdddcef8fa31692c35215e80ae5677a2d35a8c80967b0b003f",
+    "client": "45d9e8c3a98274aec9b436701ea7d68e6989806ed2c4f45fb867f6f0629a6799"
+  },
+  "checks": [
+    {
+      "id": "in-case-join",
+      "protocol": "rpc",
+      "result": {
+        "rows": [
+          [
+            101,
+            1,
+            7
+          ],
+          [
+            101,
+            2,
+            7
+          ],
+          [
+            105,
+            1,
+            7
+          ],
+          [
+            106,
+            1,
+            9
+          ],
+          [
+            301,
+            7,
+            9
+          ]
+        ],
+        "metadata": [
+          [
+            "TicketNo",
+            "ItemNo",
+            "Bucket"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            5,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "five-arms",
+      "protocol": "rpc",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "in-case-batch",
+      "protocol": "batch",
+      "result": {
+        "rows": [
+          [
+            101,
+            1,
+            7
+          ],
+          [
+            101,
+            2,
+            7
+          ],
+          [
+            105,
+            1,
+            7
+          ],
+          [
+            106,
+            1,
+            9
+          ],
+          [
+            301,
+            7,
+            9
+          ]
+        ],
+        "metadata": [
+          [
+            "TicketNo",
+            "ItemNo",
+            "Bucket"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            5,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "incomplete-order",
+      "protocol": "rpc",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "prefix-page",
+      "protocol": "rpc",
+      "result": {
+        "rows": [
+          [
+            1,
+            105
+          ],
+          [
+            1,
+            301
+          ],
+          [
+            4,
+            106
+          ]
+        ],
+        "metadata": [
+          [
+            "Buyer",
+            "TicketNo"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            3,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "missing-group-key",
+      "protocol": "rpc",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "group-page",
+      "protocol": "rpc",
+      "result": {
+        "rows": [
+          [
+            2,
+            3
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "metadata": [
+          [
+            "Buyer",
+            "Total?"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "partial-key",
+      "protocol": "rpc",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "optional-key",
+      "protocol": "rpc",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "composite-key",
+      "protocol": "rpc",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "ProductId"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "composite-batch",
+      "protocol": "batch",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "ProductId"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            1,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "stale-name",
+      "protocol": "batch",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "done",
+            null,
+            false
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "after-errors",
+      "protocol": "rpc",
+      "result": {
+        "rows": [
+          [
+            101,
+            1,
+            7
+          ],
+          [
+            101,
+            2,
+            7
+          ],
+          [
+            105,
+            1,
+            7
+          ],
+          [
+            106,
+            1,
+            9
+          ],
+          [
+            301,
+            7,
+            9
+          ]
+        ],
+        "metadata": [
+          [
+            "TicketNo",
+            "ItemNo",
+            "Bucket"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            5,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "case-value",
+      "protocol": "rpc",
+      "result": {
+        "rows": [
+          [
+            7
+          ],
+          [
+            2
+          ],
+          [
+            0
+          ]
+        ],
+        "metadata": [
+          [
+            "Band?"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            3,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "case-null",
+      "protocol": "rpc",
+      "result": {
+        "rows": [
+          [
+            null
+          ],
+          [
+            2
+          ],
+          [
+            0
+          ]
+        ],
+        "metadata": [
+          [
+            "Band?"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            3,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "case-again",
+      "protocol": "rpc",
+      "result": {
+        "rows": [
+          [
+            0
+          ],
+          [
+            2
+          ],
+          [
+            0
+          ]
+        ],
+        "metadata": [
+          [
+            "Band?"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            3,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "sessions_after": 0
+}

@@ -20,13 +20,13 @@
 | [G9.7](g9.7.md) | D giao core và mẫu ứng dụng. A kiểm wire, B phân giải các biểu thức có kiểu, C kiểm nguồn và khóa | D xác nhận 660 lượt đọc + 16 CTE, 12 quy trình, thử mapping khác và quay lui |
 | [G9.8](g9.8.md) | D chốt core và đáp án, A kiểm vị trí, B phân giải khối, C xác minh nguồn và khóa | D kiểm riêng 756 lần đọc, 16 CTE, 18 quy trình, T98, quyền và rollback |
 | [G9.9 · tích hợp](g9.9.md) | D giao core và đối chứng, A kiểm TDS, B hạ biểu thức có kiểu, C kiểm lại kiểu và khóa | D kiểm 876 lượt, 16 CTE, 24 quy trình, 24 lượt T99 và các việc sau review G9.8 |
-| [G9.10 · đề xuất](g9.10.md) | D chốt kiểu và mẫu, A kiểm dây, B phân giải danh sách, C kiểm nguồn và mảng PG | D xác nhận 972 lượt, 30 quy trình, 20 lượt T910 và hai ca hồi quy |
+| [G9.10 · bản ghép Rust](g9.10.md) | D chốt kiểu và mẫu, A kiểm dây, B phân giải danh sách, C kiểm nguồn và mảng PG | D xác nhận 972 lượt, 30 quy trình, 20 lượt T910. [REG-910](g9.10/results.md#hồi-quy) còn mở BACK-05 và LOAD-01 CI |
 
 Trong [bảng chung](status.md), lưu mã ca, SHA, phiên bản ứng dụng, mã băm catalog, chủ trì, trạng thái và điều kiện gỡ chặn. Mỗi luồng cập nhật tài liệu của mình khi hợp đồng thay đổi. D quản lý bằng chứng dưới `docs/evidence/g9/<sha>/`. Nếu đổi ngữ nghĩa, cập nhật ADR, hợp đồng kiểu và mẫu đối chiếu trước khi ghép. Không ghi SQL thực chưa ẩn dữ liệu, mật khẩu, chuỗi kết nối hoặc giá trị bind của ứng dụng.
 
 ### CHG-017
 
-**G9.10 · Đề xuất** · [v0.17](contracts.md#v017--chg-017) · [ADR 0016](decisions/0016-g910.md) · [S0–S6](g9.10.md#thứ-tự-ghép) · [Sổ nhánh](status.md#đồng-bộ-review-g910).
+**G9.10 · Đã ghép tại `fa4b6f2`** · [v0.17](contracts.md#v017--chg-017) · [ADR 0016](decisions/0016-g910.md) · [S0–S6](g9.10.md#thứ-tự-ghép) · [Sổ nhánh](status.md#đồng-bộ-review-g910).
 
 - D giao commit core trước và manifest của [lệnh, đáp án và nền v9](g9.10/acceptance.md). A ghi kiểu trên dây. B giao snapshot 10, cây đã phân giải, vị trí bind và nguồn. C đối chiếu bằng kiểu PG, quyền và kết quả độc lập. Nếu đổi ngữ nghĩa hoặc giới hạn, cập nhật ADR, fixture và test âm cùng lúc.
 - Mỗi lần ghép, ghi SHA đầu nhánh, SHA phụ thuộc, ID nào đã qua hoặc trượt, lớp từ chối, kết quả kiểm lại và việc tiếp theo vào tài liệu luồng. D chốt ứng viên, cập nhật status và lưu bằng chứng theo SHA. Không đánh dấu đạt chỉ từ tổng số lượt.

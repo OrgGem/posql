@@ -41,6 +41,8 @@ Giao posql-core trước. Ghim [bộ tiền kiểm](../g9.10/acceptance.md) và 
 
 ## Bàn giao G9.10
 
+**S6 · `fca88da` → `fa4b6f2`.** D đã ghép bản sửa sớm của C sau khi dừng ứng viên `ff7c628`. [Diễn tập drain](../evidence/g9/fa4b6f2/g9.10/drain910.json) kiểm F10 thay dữ liệu và quay lui trên cùng PostgreSQL. [Bộ kiểm ngoại tuyến](../g9.10/verify.py) tách tính đúng của hồ sơ khỏi kết quả [REG-910](../g9.10/results.md#hồi-quy). Giữ nguyên lần G5 vượt hạn, kể cả khi chẩn đoán riêng trên máy rỗi đạt. [Sổ nhánh và review](../status.md#đồng-bộ-review-g910) là điểm đối chiếu trước khi chuyển nguồn. Không ghi vào nhánh review. Hoãn PERF-08, staging mở 0/11.
+
 **Phần đã ghép trước S6** · [Phạm vi](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [Tiêu chí](../g9.10/acceptance.md) · [Hai bước còn mở](../g9.10/regression.md). Làm việc từ `dd4dd74`. D giao core `843cfbd` trước khi bật chức năng. Các commit riêng tiếp theo gồm `d351a75` cho ba client, `9c4df27` cho mapping và kiểm hồ sơ, `b0ff528` cho biến động dữ liệu và biên EF, `aca7e33` cho lịch hồi quy tách riêng các bước nhạy thời gian. Đã nhận catalog `398ec52`, B `2c50f7a`, C `fd384f1` và A `6d23d06`.
 
 | Bước | Kết quả phát triển trong lab |

@@ -6,7 +6,7 @@
 
 ## v0.17 · CHG-017
 
-**[G9.10](g9.10.md) · đề xuất format 10** · [ADR 0016](decisions/0016-g910.md) · [Điều phối](coordination.md#chg-017). Chỉ bật khi chọn catalog mới. Giữ các profile cũ, trần 32 tham số dữ liệu RPC typed và 32 slot PG.
+**[G9.10](g9.10.md) · format 10 đã ghép** · [ADR 0016](decisions/0016-g910.md) · [Điều phối](coordination.md#chg-017). Chỉ bật khi chọn catalog mới. Giữ các profile cũ, trần 32 tham số dữ liệu RPC typed và 32 slot PG.
 
 | Biên | Giá trị và điều kiện kiểm |
 |---|---|
@@ -15,6 +15,8 @@
 | B → C | IN rời đến 32 phần tử, JSON tối đa hai lần gọi, mỗi mảng đến 256 int32 hoặc null. Cùng tên cùng vai trò dùng lại slot, hai tên khác nhau giữ riêng. Một SELECT tham số hóa |
 | C → A | C kiểm độc lập trước BEGIN, xác minh nguồn và quyền dưới khóa cả khi cache nóng. Dùng int4[] nội bộ. Kết quả vẫn là scalar theo ordinal, LEFT JOIN giữ nullable |
 | A/C → D | Phân biệt lỗi provider chưa gửi, 50001 trước executor, lỗi muộn 50002, ACK hủy và kết quả đúng. [Ma trận và cách tính](g9.10/acceptance.md#cách-tính-kết-quả) tách các nhóm |
+
+B và C thống nhất [cờ nullable của điều kiện](decisions/0016-g910.md#cờ-nullable-của-bộ-lọc) độc lập với metadata kết quả. [Ngân sách 32 slot](decisions/0016-g910.md#ngân-sách-slot-trên-cả-câu) tính cho toàn SELECT, kể cả hằng 1 trong EXISTS.
 
 ## v0.16 · CHG-016
 

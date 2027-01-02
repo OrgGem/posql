@@ -2,7 +2,7 @@
 
 ## G9 · Kiến trúc Rust
 
-**[G9.10 · Kiến trúc đề xuất](g9.10.md#kiến-trúc-và-thư-mục)**. Theo [ADR 0016](decisions/0016-g910.md), format 10 phân biệt danh sách tham số rời và một biến NVARCHAR chứa mảng int. Rust giữ riêng kiểu trên TDS, vai trò slot trong cây và kiểu int4[] khi bind PG. Không thêm nguồn JSON tùy ý. [Phạm vi từng luồng](status.md#bàn-giao-g910).
+**[G9.10 · Kiến trúc đã ghép](g9.10.md#kiến-trúc-và-thư-mục)**. Theo [ADR 0016](decisions/0016-g910.md), format 10 phân biệt danh sách tham số rời và một biến NVARCHAR chứa mảng int. Rust giữ riêng kiểu trên TDS, vai trò slot trong cây và kiểu int4[] khi bind PG. [Compiler](../crates/posql-compiler/src/catalog/resolve/) và [adapter](../crates/posql-postgres/src/catalog/read/collection.rs) cùng kiểm [miền int32 hoặc null](../crates/posql-core/src/). Adapter kiểm cây theo snapshot trước BEGIN và đối chiếu lại nguồn vật lý, FK và quyền dưới khóa. OPENJSON chỉ dùng trong bộ lọc đã duyệt. [Phạm vi từng luồng](status.md#bàn-giao-g910).
 
 **[G9.9 · Kiến trúc đã ghép](g9.9.md#kiến-trúc-và-thư-mục)**. [ADR 0015](decisions/0015-g99.md) mở rộng cây biểu thức của Rust cho SELECT và WHERE, giữ slot và nguồn theo thứ tự cây T-SQL. PostgreSQL kiểm độc lập kiểu, nullable và nguồn kể cả khi không có hàng. Chỉ format 9 bật phép mới.
 

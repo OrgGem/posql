@@ -41,6 +41,8 @@ Nhận core từ D, giữ [phân tuyến v9](../decisions/0015-g99.md). Giao A s
 
 ## Bàn giao G9.10
 
+**S6 · `1d08604` → `fa4b6f2`.** [R73–80, T910 và FLOW](../evidence/g9/fa4b6f2/g9.10/matrix910.json) qua đủ 96 lượt đọc, 20 lệnh T-SQL và sáu quy trình mới. [COMPOSE/REJ](../evidence/g9/fa4b6f2/g9.10/compose910.json) kiểm lại trên mapping tám bảng. Review kế hoạch `16d9a42` đã được phản ánh trong [ADR 0016](../decisions/0016-g910.md#cờ-nullable-của-bộ-lọc). Cờ của điều kiện WHERE tách khỏi metadata đầu ra. Ví dụ 30 hằng + 1 của EXISTS + 1 mảng đã hết ngân sách. Giữ giới hạn khi mở thêm dạng AST. B đã chuyển cho C ca cần bác trước BEGIN, xác nhận thay đổi trong `916755d`.
+
 **02-01-2027 · Luồng B trên `g910/b-compiler`.** Từ `plan/g9.10@dd4dd74`, nhận core `843cfbd`. Đã kiểm bằng Rust trên nhánh này. D giữ kết quả ứng dụng, SQL qua TDS và hồi quy S6 trên SHA ghép riêng.
 
 | Việc | Commit | Đầu ra cho A, C và D |

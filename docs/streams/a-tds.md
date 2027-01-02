@@ -44,6 +44,8 @@ Nhận bộ lệnh và kiểu từ D, snapshot từ B. Mở format 10 trong posq
 
 ## Bàn giao G9.10
 
+**S6 · `d5a6176` → `fa4b6f2`.** [RPC v10](../evidence/g9/fa4b6f2/g9.10/rpc910.json) khớp 116 lệnh, 432 hàng. [v9 trên cùng binary](../evidence/g9/fa4b6f2/g9.10/rpc910v9.json) nhận 37 và từ chối đúng 79. [LIFE](../evidence/g9/fa4b6f2/g9.10/life910.json) có 16 ACK trên dây, 8 sự kiện flush trên bản quan sát, kiểm NOCOUNT, reload, giới hạn, lỗi muộn và drain. [Tedious 4.001 đơn vị](../evidence/g9/fa4b6f2/g9.10/width910.json) gửi PLP đủ 8.002 byte, trả 50001 trước executor và tái sử dụng cùng phiên. Không ngoại suy cho driver khác. Cùng D đối chiếu thời gian đóng phiên G5 khi có SIGTERM và lỗi PG của G7 trong [hồi quy](../g9.10/results.md#hồi-quy).
+
 Nhánh `g910/a-tds` từ `plan/g9.10@dd4dd74`. Đã nhận core D `843cfbd`, catalog và compiler B `398ec52` → `359b86b` → `2c50f7a`, client D `d351a75` và adapter C `fd384f1`. Kết quả dưới đây dùng PostgreSQL 17.12 tạm, TLS cả hai chặng và Rust profile dev. D kiểm lại tại S6 bằng Release và binary quan sát cùng SHA. [Hợp đồng A](../g9.10/tds.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g910).
 
 | Việc | Bằng chứng và điều kiện |

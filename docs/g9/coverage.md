@@ -4,7 +4,7 @@
 
 **Đây là phạm vi cần kiểm, chưa phải danh sách tính năng đã chạy được.** Mỗi nhóm có ca trả kết quả và ca từ chối hoặc lỗi. Phân biệt lệnh chỉ qua parser, lệnh sinh được SQL, lệnh chạy đúng qua PG và kết quả đúng ở client thật. Không tự suy ra kiểu tham số đã hoạt động từ việc trả được cột cùng kiểu.
 
-**[G9.10 · Đang lập kế hoạch](../g9.10.md)**. [R73–80 và T910](../g9.10/acceptance.md#lệnh-và-đáp-án) bổ sung bộ lọc theo khóa int trên một bảng hoặc một JOIN. G9.9 đã chạy đúng R73–74 và ba biến thể R75 qua EF, chặn R75.03 cùng R76–80. Chưa hỗ trợ OPENJSON trên gateway. Dự kiến chỉ nhận mảng phẳng int32 hoặc NULL từ một tham số NVARCHAR cho mỗi nguồn.
+**[G9.10 · Lọc theo tập khóa](../g9.10/results.md)**. [R73–80 và T910](../g9.10/acceptance.md#lệnh-và-đáp-án) bao gồm IN rời tới 32 vị trí, OPENJSON có WITH int và đường dẫn `$`, EXISTS có bù NULL, một JOIN theo FK và hai mảng độc lập. Tối đa 256 int32 hoặc null mỗi mảng. [F09 và F10](../g9.10/flows.json) lấy khóa từ kết quả vừa đọc, kể cả khi thay đổi dữ liệu. Chưa hỗ trợ OPENJSON như nguồn bảng tùy ý, TVP hoặc danh sách chuỗi.
 
 **[G9.9 · 72 nghiệp vụ, 876 lượt đọc](../g9.9/results.md)**. R63 giữ bốn lượt đọc giá. [R64–72](../g9.9/acceptance.md#giá-trị-và-metadata) thêm 36 lượt đúng trên mỗi client. Format 9 hỗ trợ DATEPART, DATEDIFF theo ngày, CONVERT hoặc CAST sang date, phép cộng, trừ, nhân và COALESCE trong [miền đã kiểm](../decisions/0015-g99.md). Dùng trong SELECT và WHERE trên một bảng hoặc một INNER/LEFT JOIN theo FK. Chưa ghép phép mới vào nhóm, khối con hoặc hàm cửa sổ. Chưa hỗ trợ chia, ép tùy ý hoặc mọi cặp precision/scale. Khi cần số thập phân rộng, lưu ý [giới hạn của Tedious](../g9.9/tds.md).
 

@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**02-01-2027 · [Đã push G9.9](#đồng-bộ-review-g99) và [lập kế hoạch G9.10](g9.10.md)**. Năm SHA trên GitHub khớp local. [Tiền kiểm danh sách khóa](g9.10/acceptance.md) trên v9 cho 11/32 lệnh EF đúng qua TLS, 2/10 câu T-SQL qua compiler và 42 đáp án PG đúng. [Bốn luồng Rust](#bàn-giao-g910) ưu tiên ORM và T-SQL, tiếp nhận [quick và LOAD-01](g9.10/regression.md). Hoãn 207 đường, staging mở 0/11.
+**02-01-2027 · [G9.10 đã ghép](g9.10/results.md)**. Ở `fa4b6f2`, APP-910 đạt 972/972, trong đó có 63 lượt trước đây bị từ chối. Ba client chạy 30 quy trình. Dapper và Tedious kiểm riêng 20 lượt T910. [REG-910 đạt 51/53](g9.10/results.md#hồi-quy), còn mở BACK-05 và LOAD-01 CI. [Review](#đồng-bộ-review-g910) · [Bàn giao bốn luồng](#bàn-giao-g910). Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 **01-01-2027 · [G9.9](g9.9/results.md)**. Bốn luồng Rust đã ghép format 9 ở `4d7da84`. APP-99 đạt 876/876, REG-99 còn mở ở 51/53. Mỗi client qua 40/40 lệnh mới, tăng từ 4/40 ở v8. [Review và SHA](#đồng-bộ-review-g99) · [Bàn giao và hồi quy](#bàn-giao-g99).
 
@@ -71,28 +71,32 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G9.7 · ORM và T-SQL | [Bốn luồng](g9.7.md) | [Kết quả chức năng, 51/53 bước hồi quy](g9.7/results.md) · [Ma trận trên format 7](g9/coverage.md) |
 | G9.8 · Tải quan hệ và scalar có thứ tự | [Kế hoạch](g9.8.md) | [62 nghiệp vụ, 186 tổ hợp, 18 quy trình](g9.8/results.md) · [REG-98 còn mở ở LOAD-01 mặc định](g9.8/results.md#load-01) |
 | G9.9 · Biểu thức ngày và số tiền | [Format 9](g9.9.md) | [APP-99 đạt 876/876, REG-99 đạt 51/53](g9.9/results.md). R64–72 thêm 108 lượt đọc |
-| G9.10 · Danh sách khóa | [Đề xuất format 10](g9.10.md) | [Mục tiêu 80 nghiệp vụ, 972 lượt, 30 quy trình và 20 lượt T910](g9.10/acceptance.md#cách-tính-kết-quả) |
+| G9.10 · Danh sách khóa | [Format 10 đã ghép](g9.10.md) | [80 nghiệp vụ, 972 lượt, 30 quy trình, 20 lượt T910. REG-910 còn mở](g9.10/results.md) |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
 ## Đồng bộ review G9.10
 
-[Giới hạn](g9.10.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g99/integration@ed4d537`](https://github.com/OrgGem/posql/commit/ed4d5373934ca8faa05f862a6027c42cc7270921). Tại `2027-01-02T06:55:44Z`, kế hoạch ở local. Chưa có nhánh nguồn hay phản hồi G9.10 trên GitHub. Chốt SHA kế hoạch sau khi đồng bộ review, trước khi tách cả năm nhánh code.
+[Giới hạn](g9.10.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g99/integration@ed4d537`](https://github.com/OrgGem/posql/commit/ed4d5373934ca8faa05f862a6027c42cc7270921). [Kế hoạch trên GitHub](https://github.com/OrgGem/posql/tree/plan/g9.10) ở `dd4dd74`. Các nhánh code dưới đây dùng cùng nền kế hoạch, còn ở local. Xem [manifest](evidence/g9/fa4b6f2/g9.10/manifest.json) để lấy SHA đầy đủ.
 
 | Chủ trì | Nguồn | Nhánh chỉ đọc | Phụ thuộc và phạm vi |
 |---|---|---|---|
-| D cùng A/B/C | `plan/g9.10` | `review/plan/g9.10` | Từ ed4d537. Thiết kế, ưu tiên, tiền kiểm và tiêu chí |
-| A | `g910/a-tds` | `review/g910/a-tds` | Kế hoạch + D core và B catalog. Giao thức, phiên, quan sát |
-| B | `g910/b-compiler` | `review/g910/b-compiler` | Kế hoạch + D core. Snapshot, cây, kiểu, slot và SQL |
-| C | `g910/c-postgres` | `review/g910/c-postgres` | Kế hoạch + D core và B. Mảng, quyền, nguồn, cache, dọn PG |
-| D | `g910/d-integration` | `review/g910/d-integration` | Kế hoạch. Core trước, client, fixture và bộ kiểm sau |
-| D ghép | `g910/integration` | `review/g910/integration` | Cùng SHA kế hoạch và các commit đã kiểm của A/B/C/D. Chốt S6 riêng |
+| D cùng A/B/C | `plan/g9.10` | `review/plan/g9.10` | `dd4dd74` · Review `16d9a42` khớp. Đã làm rõ 2 góp ý |
+| A | `g910/a-tds` | `review/g910/a-tds` | `d5a6176` · Kế hoạch + D core và B catalog. Giao thức, phiên, quan sát |
+| B | `g910/b-compiler` | `review/g910/b-compiler` | `1d08604` · Kế hoạch + D core. Snapshot, cây, kiểu, slot và SQL |
+| C | `g910/c-postgres` | `review/g910/c-postgres` | `916755d` · Kế hoạch + D core và B. Mảng, quyền, nguồn, cache, dọn PG |
+| D | `g910/d-integration` | `review/g910/d-integration` | `fca88da` · Kế hoạch. Core trước, client, fixture và bộ kiểm sau |
+| D ghép | `g910/integration` | `review/g910/integration` | `fa4b6f2` · Ứng viên S6. Tài liệu, kiểm ngoại tuyến và hồ sơ được commit sau |
+
+**Review kế hoạch.** Báo cáo [`16d9a42`](https://github.com/OrgGem/posql/commit/16d9a4235bbf9284d8d69ce5095319af2f039635) đúng `plan/g9.10@dd4dd74`. Đã đối chiếu hai góp ý với Rust và bổ sung [ví dụ nullable T910.09](decisions/0016-g910.md#cờ-nullable-của-bộ-lọc) cùng [công thức slot và ví dụ vượt trần](decisions/0016-g910.md#ngân-sách-slot-trên-cả-câu) trên nhánh tích hợp. Review này chỉ áp dụng cho thiết kế. Tại `2027-01-02T13:50:41Z`, sáu cặp G9.9 và cặp kế hoạch G9.10 khớp SHA, chưa có năm cặp code G9.10 trên GitHub.
 
 Trong phiên hoạt động D kiểm cả sáu cặp G9.10 và sáu cặp G9.9 khi bắt đầu, mỗi 15 phút, trước và sau push, trước ghép và trước bàn giao. Khi có phản hồi, đối chiếu SHA của báo cáo và SHA nguồn rồi xử lý trên nhánh nguồn. Chưa có báo cáo không có nghĩa là đạt.
 
 ## Bàn giao G9.10
 
-[20 việc](g9.10.md#công-việc-theo-luồng) · [CHG-017](coordination.md#chg-017) · [v0.17](contracts.md#v017--chg-017) · [Các bước ghép](g9.10.md#thứ-tự-ghép). Giai đoạn kế hoạch. Chưa khởi chạy S0 của ứng viên.
+**Trạng thái S6.** 441 test Rust mặc định, 449 đủ feature, 97 Python. Cả hai image đều qua 10 format. Đã xác nhận quay lui về v9 trên cùng PG. Hai bước còn mở từ G9.9 đã qua trên `fa4b6f2`, gồm `quick` 32/32 và LOAD-01 mặc định 9/9. Lần này `g5-lab` vượt hạn dọn 10 giây và LOAD-01 CI đạt 8/9, đỉnh chênh p95 15,623 ms. Không niêm phong REG-910. A/D tách thời gian probe khỏi dọn phiên. A/C/D điều tra đỉnh p95, B giữ cặp SQL đối chứng. [Hồ sơ, giới hạn và điều kiện chốt](g9.10/results.md#hồi-quy).
+
+[20 việc](g9.10.md#công-việc-theo-luồng) · [CHG-017](coordination.md#chg-017) · [v0.17](contracts.md#v017--chg-017) · [Các bước ghép](g9.10.md#thứ-tự-ghép). Bàn giao tại [S6](g9.10/results.md). Xem [runbook](g9.10/runbook.md) để kiểm hồ sơ hoặc chạy lại trên checkout sạch.
 
 | Luồng | Đầu ra cần giao | Phần việc sau G9.9 |
 |---|---|---|

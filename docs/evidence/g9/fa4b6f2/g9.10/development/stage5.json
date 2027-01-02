@@ -1,0 +1,7510 @@
+{
+  "started": "2027-01-02T12:00:37.189605+00:00",
+  "revision": "4e114107c2a796c3611de74561e1f2db77d78910",
+  "dirty": false,
+  "image": null,
+  "format": 10,
+  "stage": 5,
+  "sha256": {
+    "catalog": "dcd3728f3020c07c20f682ebe7aeedd1abec37cd6bc4a852833140095add32eb",
+    "client": "8d24a2c965fc88a99d51cbd9684dff5348e5c63894e12b8575fbf96af0f1856f",
+    "tedious": "5324ab75fa80042c0b6a22858714b112a7120606b7d1cdab4845646b54a840e7",
+    "harness": "98d09210411214e4fd2b8d40961a0ee178c571460ad78458e34e13cb85f5bcd6",
+    "shared": "1828c87b533a70357bc152bf9f2d084b8ce17b5e7e6add90bffbc585da0c3268",
+    "tsql": "e4ec1024f1e18692e589d7c758323f3a959635acd6a92046bc34cb7858969b24",
+    "cases": "636b0f161d14ed55a7c6cf0eed6bd127513143e982f03bb9997c32d2ee596ccf",
+    "flows": "45e59c89a4c792207d3a00a7201aea488fbd39227cb9e9d77d4112ba57981ef0",
+    "commands": "a185d2911a5d15f7fe4bf997c4c0f89ff8360d3cf461f9766b966b7b70b0df23",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "gateway": "84e1fa29fb17a9162c5867be6a10c968c3caeb80c08a30efeb8d22bd937b3dff"
+  },
+  "flows": {
+    "linq": {
+      "F09": [
+        {
+          "id": "R73.02",
+          "command": {
+            "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] = @nullable1\nORDER BY [c].[Id]",
+            "binds": [
+              {
+                "name": "@nullable1",
+                "type": "Int",
+                "size": 0,
+                "precision": 0,
+                "scale": 0,
+                "value": 10
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "RegionId",
+              "int",
+              true,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              2,
+              10
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              8,
+              10
+            ]
+          ]
+        },
+        {
+          "id": "R80.02",
+          "command": {
+            "sql": "SELECT [o].[OrderId], [o].[LineNo], [o0].[CustomerId]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Orders] AS [o0] ON [o].[OrderId] = [o0].[Id]\nWHERE [o0].[CustomerId] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[OrderId], [o].[LineNo]",
+            "binds": [
+              {
+                "name": "@ids",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[2,4,5,8]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "OrderId",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "LineNo",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              102,
+              1,
+              2
+            ],
+            [
+              103,
+              1,
+              2
+            ],
+            [
+              103,
+              2,
+              2
+            ],
+            [
+              106,
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "R76.02",
+          "command": {
+            "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+            "binds": [
+              {
+                "name": "@ids",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[102,103,106]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              102,
+              2
+            ],
+            [
+              103,
+              2
+            ],
+            [
+              106,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "R78.02",
+          "command": {
+            "sql": "SELECT [o].[Id], [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[PreviousOrderId] IN (\n    SELECT [n].[value]\n    FROM OPENJSON(@nullable) WITH ([value] int '$') AS [n]\n)\nORDER BY [o].[Id]",
+            "binds": [
+              {
+                "name": "@nullable",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[102,103,106]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "PreviousOrderId",
+              "int",
+              true,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              104,
+              102
+            ]
+          ]
+        }
+      ],
+      "F10": [
+        {
+          "id": "R77.02",
+          "command": {
+            "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[CustomerId] NOT IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+            "binds": [
+              {
+                "name": "@ids",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[1,2]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              104,
+              3
+            ],
+            [
+              106,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "R75.02",
+          "command": {
+            "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] NOT IN (@ids1, @ids2)\nORDER BY [c].[Id]",
+            "binds": [
+              {
+                "name": "@ids1",
+                "type": "Int",
+                "size": 0,
+                "precision": 0,
+                "scale": 0,
+                "value": 3
+              },
+              {
+                "name": "@ids2",
+                "type": "Int",
+                "size": 0,
+                "precision": 0,
+                "scale": 0,
+                "value": 4
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "RegionId",
+              "int",
+              true,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              1,
+              null
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              6,
+              20
+            ],
+            [
+              7,
+              null
+            ],
+            [
+              8,
+              10
+            ],
+            [
+              9,
+              null
+            ]
+          ]
+        },
+        {
+          "id": "R80.03",
+          "command": {
+            "sql": "SELECT [o].[OrderId], [o].[LineNo], [o0].[CustomerId]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Orders] AS [o0] ON [o].[OrderId] = [o0].[Id]\nWHERE [o0].[CustomerId] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[OrderId], [o].[LineNo]",
+            "binds": [
+              {
+                "name": "@ids",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[1,2,5,6,7,8,9]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "OrderId",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "LineNo",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              101,
+              1,
+              1
+            ],
+            [
+              101,
+              2,
+              1
+            ],
+            [
+              102,
+              1,
+              2
+            ],
+            [
+              103,
+              1,
+              2
+            ],
+            [
+              103,
+              2,
+              2
+            ],
+            [
+              105,
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "dapper": {
+      "F09": [
+        {
+          "id": "R73.02",
+          "command": {
+            "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId=@k0 ORDER BY c.Id",
+            "binds": [
+              {
+                "name": "@k0",
+                "type": "Int",
+                "size": 0,
+                "precision": 0,
+                "scale": 0,
+                "value": 10
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "RegionId",
+              "int",
+              true,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              2,
+              10
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              8,
+              10
+            ]
+          ]
+        },
+        {
+          "id": "R80.02",
+          "command": {
+            "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[2,4,5,8]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "OrderId",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "LineNo",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              102,
+              1,
+              2
+            ],
+            [
+              103,
+              1,
+              2
+            ],
+            [
+              103,
+              2,
+              2
+            ],
+            [
+              106,
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "R76.02",
+          "command": {
+            "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[102,103,106]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              102,
+              2
+            ],
+            [
+              103,
+              2
+            ],
+            [
+              106,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "R78.02",
+          "command": {
+            "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[102,103,106]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "PreviousOrderId",
+              "int",
+              true,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              104,
+              102
+            ]
+          ]
+        }
+      ],
+      "F10": [
+        {
+          "id": "R77.02",
+          "command": {
+            "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[1,2]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              104,
+              3
+            ],
+            [
+              106,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "R75.02",
+          "command": {
+            "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1) ORDER BY c.Id",
+            "binds": [
+              {
+                "name": "@k0",
+                "type": "Int",
+                "size": 0,
+                "precision": 0,
+                "scale": 0,
+                "value": 3
+              },
+              {
+                "name": "@k1",
+                "type": "Int",
+                "size": 0,
+                "precision": 0,
+                "scale": 0,
+                "value": 4
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "RegionId",
+              "int",
+              true,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              1,
+              null
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              6,
+              20
+            ],
+            [
+              7,
+              null
+            ],
+            [
+              8,
+              10
+            ],
+            [
+              9,
+              null
+            ]
+          ]
+        },
+        {
+          "id": "R80.03",
+          "command": {
+            "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0,
+                "value": "[1,2,5,6,7,8,9]"
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "OrderId",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "LineNo",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              101,
+              1,
+              1
+            ],
+            [
+              101,
+              2,
+              1
+            ],
+            [
+              102,
+              1,
+              2
+            ],
+            [
+              103,
+              1,
+              2
+            ],
+            [
+              103,
+              2,
+              2
+            ],
+            [
+              105,
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    "tedious": {
+      "F09": [
+        {
+          "id": "R73.02",
+          "command": {
+            "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId=@k0 ORDER BY c.Id",
+            "binds": [
+              {
+                "name": "@k0",
+                "type": "Int",
+                "value": 10,
+                "size": 0,
+                "precision": 0,
+                "scale": 0
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "RegionId",
+              "int",
+              true,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              2,
+              10
+            ],
+            [
+              4,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              8,
+              10
+            ]
+          ]
+        },
+        {
+          "id": "R80.02",
+          "command": {
+            "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "value": "[2,4,5,8]",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "OrderId",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "LineNo",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              102,
+              1,
+              2
+            ],
+            [
+              103,
+              1,
+              2
+            ],
+            [
+              103,
+              2,
+              2
+            ],
+            [
+              106,
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "R76.02",
+          "command": {
+            "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "value": "[102,103,106]",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              102,
+              2
+            ],
+            [
+              103,
+              2
+            ],
+            [
+              106,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "R78.02",
+          "command": {
+            "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "value": "[102,103,106]",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "PreviousOrderId",
+              "int",
+              true,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              104,
+              102
+            ]
+          ]
+        }
+      ],
+      "F10": [
+        {
+          "id": "R77.02",
+          "command": {
+            "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "value": "[1,2]",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              104,
+              3
+            ],
+            [
+              106,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "R75.02",
+          "command": {
+            "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1) ORDER BY c.Id",
+            "binds": [
+              {
+                "name": "@k0",
+                "type": "Int",
+                "value": 3,
+                "size": 0,
+                "precision": 0,
+                "scale": 0
+              },
+              {
+                "name": "@k1",
+                "type": "Int",
+                "value": 4,
+                "size": 0,
+                "precision": 0,
+                "scale": 0
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "Id",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "RegionId",
+              "int",
+              true,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              1,
+              null
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              5,
+              10
+            ],
+            [
+              6,
+              20
+            ],
+            [
+              7,
+              null
+            ],
+            [
+              8,
+              10
+            ],
+            [
+              9,
+              null
+            ]
+          ]
+        },
+        {
+          "id": "R80.03",
+          "command": {
+            "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+            "binds": [
+              {
+                "name": "@keys",
+                "type": "NVarChar",
+                "value": "[1,2,5,6,7,8,9]",
+                "size": 4000,
+                "precision": 0,
+                "scale": 0
+              }
+            ]
+          },
+          "metadata": [
+            [
+              "OrderId",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "LineNo",
+              "int",
+              false,
+              0,
+              0
+            ],
+            [
+              "CustomerId",
+              "int",
+              false,
+              0,
+              0
+            ]
+          ],
+          "rows": [
+            [
+              101,
+              1,
+              1
+            ],
+            [
+              101,
+              2,
+              1
+            ],
+            [
+              102,
+              1,
+              2
+            ],
+            [
+              103,
+              1,
+              2
+            ],
+            [
+              103,
+              2,
+              2
+            ],
+            [
+              105,
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "matrix": {
+    "linq": [
+      {
+        "id": "R73.01",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE 0 = 1\nORDER BY [c].[Id]",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R73.02",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] = @nullable1\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@nullable1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "R73.03",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] IN (@nullable1, @nullable2) OR [c].[RegionId] IS NULL\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@nullable1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            },
+            {
+              "name": "@nullable2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R73.04",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] IS NULL\nORDER BY [c].[Id]",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R74.01",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] <> @nullable1 OR [c].[RegionId] IS NULL\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@nullable1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 20
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R74.02",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] NOT IN (@nullable1, @nullable2) OR [c].[RegionId] IS NULL\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@nullable1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            },
+            {
+              "name": "@nullable2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 20
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R74.03",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] IS NOT NULL AND [c].[RegionId] <> @nullable1\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@nullable1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 20
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "R74.04",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[RegionId] IS NOT NULL\nORDER BY [c].[Id]",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "R75.01",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] NOT IN (@ids1, @ids2, @ids3)\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@ids1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            },
+            {
+              "name": "@ids2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            },
+            {
+              "name": "@ids3",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R75.02",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] NOT IN (@ids1, @ids2)\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@ids1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            },
+            {
+              "name": "@ids2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R75.03",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] NOT IN (@ids1, @ids2, @ids3, @ids4, @ids5, @ids6, @ids7, @ids8, @ids9, @ids10, @ids11, @ids12, @ids13, @ids14, @ids15, @ids16, @ids17, @ids18, @ids19, @ids20, @ids21, @ids22, @ids23, @ids24, @ids25, @ids26, @ids27, @ids28, @ids29, @ids30)\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@ids1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 7
+            },
+            {
+              "name": "@ids2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 8
+            },
+            {
+              "name": "@ids3",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 9
+            },
+            {
+              "name": "@ids4",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            },
+            {
+              "name": "@ids5",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 11
+            },
+            {
+              "name": "@ids6",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 12
+            },
+            {
+              "name": "@ids7",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 13
+            },
+            {
+              "name": "@ids8",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 14
+            },
+            {
+              "name": "@ids9",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 15
+            },
+            {
+              "name": "@ids10",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 16
+            },
+            {
+              "name": "@ids11",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 17
+            },
+            {
+              "name": "@ids12",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 18
+            },
+            {
+              "name": "@ids13",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 19
+            },
+            {
+              "name": "@ids14",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 20
+            },
+            {
+              "name": "@ids15",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 21
+            },
+            {
+              "name": "@ids16",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 22
+            },
+            {
+              "name": "@ids17",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 23
+            },
+            {
+              "name": "@ids18",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 24
+            },
+            {
+              "name": "@ids19",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 25
+            },
+            {
+              "name": "@ids20",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 26
+            },
+            {
+              "name": "@ids21",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@ids22",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@ids23",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@ids24",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@ids25",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@ids26",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@ids27",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@ids28",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@ids29",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@ids30",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ]
+        ]
+      },
+      {
+        "id": "R75.04",
+        "command": {
+          "sql": "SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\nWHERE [c].[Id] NOT IN (@ids1, @ids2)\nORDER BY [c].[Id]",
+          "binds": [
+            {
+              "name": "@ids1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": -2147483648
+            },
+            {
+              "name": "@ids2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2147483647
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R76.01",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R76.02",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[102,103,106]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            2
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R76.03",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[104,104,105,-1]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R76.04",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[Id] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1
+          ],
+          [
+            102,
+            2
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R77.01",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[CustomerId] NOT IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1
+          ],
+          [
+            102,
+            2
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R77.02",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[CustomerId] NOT IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[1,2]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104,
+            3
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R77.03",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[CustomerId] NOT IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[2,2,4]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1
+          ],
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R77.04",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[CustomerId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[CustomerId] NOT IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[-2147483648,1,2,3,4,2147483647]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R78.01",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[PreviousOrderId] IN (\n    SELECT [n].[value]\n    FROM OPENJSON(@nullable) WITH ([value] int '$') AS [n]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@nullable",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R78.02",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[PreviousOrderId] IN (\n    SELECT [n].[value]\n    FROM OPENJSON(@nullable) WITH ([value] int '$') AS [n]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@nullable",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[102,103,106]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104,
+            102
+          ]
+        ]
+      },
+      {
+        "id": "R78.03",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[PreviousOrderId] IN (\n    SELECT [n].[value]\n    FROM OPENJSON(@nullable) WITH ([value] int '$') AS [n]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@nullable",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[101,101]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ]
+        ]
+      },
+      {
+        "id": "R78.04",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[PreviousOrderId] IN (\n    SELECT [n].[value]\n    FROM OPENJSON(@nullable) WITH ([value] int '$') AS [n]\n)\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@nullable",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[105]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R79.01",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[PreviousOrderId] NOT IN (\n    SELECT [n].[value]\n    FROM OPENJSON(@nullable) WITH ([value] int '$') AS [n]\n) OR [o].[PreviousOrderId] IS NULL\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@nullable",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ],
+          [
+            104,
+            102
+          ],
+          [
+            105,
+            null
+          ],
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R79.02",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[PreviousOrderId] NOT IN (\n    SELECT [n].[value]\n    FROM OPENJSON(@nullable) WITH ([value] int '$') AS [n]\n) OR [o].[PreviousOrderId] IS NULL\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@nullable",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[101]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            104,
+            102
+          ],
+          [
+            105,
+            null
+          ],
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R79.03",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[PreviousOrderId] NOT IN (\n    SELECT [n].[value]\n    FROM OPENJSON(@nullable) WITH ([value] int '$') AS [n]\n) OR [o].[PreviousOrderId] IS NULL\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@nullable",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[102,105]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ],
+          [
+            105,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R79.04",
+        "command": {
+          "sql": "SELECT [o].[Id], [o].[PreviousOrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE [o].[PreviousOrderId] NOT IN (\n    SELECT [n].[value]\n    FROM OPENJSON(@nullable) WITH ([value] int '$') AS [n]\n) OR [o].[PreviousOrderId] IS NULL\nORDER BY [o].[Id]",
+          "binds": [
+            {
+              "name": "@nullable",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[999]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ],
+          [
+            104,
+            102
+          ],
+          [
+            105,
+            null
+          ],
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R80.01",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], [o0].[CustomerId]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Orders] AS [o0] ON [o].[OrderId] = [o0].[Id]\nWHERE [o0].[CustomerId] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R80.02",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], [o0].[CustomerId]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Orders] AS [o0] ON [o].[OrderId] = [o0].[Id]\nWHERE [o0].[CustomerId] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[2,4,5,8]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            1,
+            2
+          ],
+          [
+            103,
+            1,
+            2
+          ],
+          [
+            103,
+            2,
+            2
+          ],
+          [
+            106,
+            1,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R80.03",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], [o0].[CustomerId]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Orders] AS [o0] ON [o].[OrderId] = [o0].[Id]\nWHERE [o0].[CustomerId] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[1,2,5,6,7,8,9]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            1
+          ],
+          [
+            101,
+            2,
+            1
+          ],
+          [
+            102,
+            1,
+            2
+          ],
+          [
+            103,
+            1,
+            2
+          ],
+          [
+            103,
+            2,
+            2
+          ],
+          [
+            105,
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R80.04",
+        "command": {
+          "sql": "SELECT [o].[OrderId], [o].[LineNo], [o0].[CustomerId]\nFROM [dbo].[OrderLines] AS [o]\nINNER JOIN [dbo].[Orders] AS [o0] ON [o].[OrderId] = [o0].[Id]\nWHERE [o0].[CustomerId] IN (\n    SELECT [i].[value]\n    FROM OPENJSON(@ids) WITH ([value] int '$') AS [i]\n)\nORDER BY [o].[OrderId], [o].[LineNo]",
+          "binds": [
+            {
+              "name": "@ids",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[1,1,2,4]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            1
+          ],
+          [
+            101,
+            2,
+            1
+          ],
+          [
+            102,
+            1,
+            2
+          ],
+          [
+            103,
+            1,
+            2
+          ],
+          [
+            103,
+            2,
+            2
+          ],
+          [
+            105,
+            1,
+            1
+          ],
+          [
+            106,
+            1,
+            4
+          ]
+        ]
+      }
+    ],
+    "dapper": [
+      {
+        "id": "R73.01",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE 0=1 ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R73.02",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId=@k0 ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "R73.03",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId IN (@k0,@k1) OR c.RegionId IS NULL ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R73.04",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId IS NULL ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R74.01",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId<>@k0 OR c.RegionId IS NULL ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 20
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R74.02",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId NOT IN (@k0,@k1) OR c.RegionId IS NULL ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 20
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R74.03",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId<>@k0 AND c.RegionId IS NOT NULL ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 20
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "R74.04",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId IS NOT NULL ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "R75.01",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1,@k2) ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 1
+            },
+            {
+              "name": "@k2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R75.02",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1) ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 3
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 4
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R75.03",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1,@k2,@k3,@k4,@k5,@k6,@k7,@k8,@k9,@k10,@k11,@k12,@k13,@k14,@k15,@k16,@k17,@k18,@k19,@k20,@k21,@k22,@k23,@k24,@k25,@k26,@k27,@k28,@k29) ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 7
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 8
+            },
+            {
+              "name": "@k2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 9
+            },
+            {
+              "name": "@k3",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 10
+            },
+            {
+              "name": "@k4",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 11
+            },
+            {
+              "name": "@k5",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 12
+            },
+            {
+              "name": "@k6",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 13
+            },
+            {
+              "name": "@k7",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 14
+            },
+            {
+              "name": "@k8",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 15
+            },
+            {
+              "name": "@k9",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 16
+            },
+            {
+              "name": "@k10",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 17
+            },
+            {
+              "name": "@k11",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 18
+            },
+            {
+              "name": "@k12",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 19
+            },
+            {
+              "name": "@k13",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 20
+            },
+            {
+              "name": "@k14",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 21
+            },
+            {
+              "name": "@k15",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 22
+            },
+            {
+              "name": "@k16",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 23
+            },
+            {
+              "name": "@k17",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 24
+            },
+            {
+              "name": "@k18",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 25
+            },
+            {
+              "name": "@k19",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 26
+            },
+            {
+              "name": "@k20",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@k21",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@k22",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@k23",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@k24",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@k25",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@k26",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@k27",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@k28",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            },
+            {
+              "name": "@k29",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 27
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ]
+        ]
+      },
+      {
+        "id": "R75.04",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1) ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": -2147483648
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "value": 2147483647
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R76.01",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R76.02",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[102,103,106]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            2
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R76.03",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[104,104,105,-1]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R76.04",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1
+          ],
+          [
+            102,
+            2
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R77.01",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1
+          ],
+          [
+            102,
+            2
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R77.02",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[1,2]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104,
+            3
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R77.03",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[2,2,4]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1
+          ],
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R77.04",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[-2147483648,1,2,3,4,2147483647]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R78.01",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R78.02",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[102,103,106]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104,
+            102
+          ]
+        ]
+      },
+      {
+        "id": "R78.03",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[101,101]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ]
+        ]
+      },
+      {
+        "id": "R78.04",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[105]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R79.01",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) OR h.PreviousOrderId IS NULL ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ],
+          [
+            104,
+            102
+          ],
+          [
+            105,
+            null
+          ],
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R79.02",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) OR h.PreviousOrderId IS NULL ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[101]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            104,
+            102
+          ],
+          [
+            105,
+            null
+          ],
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R79.03",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) OR h.PreviousOrderId IS NULL ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[102,105]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ],
+          [
+            105,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R79.04",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) OR h.PreviousOrderId IS NULL ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[999]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ],
+          [
+            104,
+            102
+          ],
+          [
+            105,
+            null
+          ],
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R80.01",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R80.02",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[2,4,5,8]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            1,
+            2
+          ],
+          [
+            103,
+            1,
+            2
+          ],
+          [
+            103,
+            2,
+            2
+          ],
+          [
+            106,
+            1,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R80.03",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[1,2,5,6,7,8,9]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            1
+          ],
+          [
+            101,
+            2,
+            1
+          ],
+          [
+            102,
+            1,
+            2
+          ],
+          [
+            103,
+            1,
+            2
+          ],
+          [
+            103,
+            2,
+            2
+          ],
+          [
+            105,
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R80.04",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[1,1,2,4]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            1
+          ],
+          [
+            101,
+            2,
+            1
+          ],
+          [
+            102,
+            1,
+            2
+          ],
+          [
+            103,
+            1,
+            2
+          ],
+          [
+            103,
+            2,
+            2
+          ],
+          [
+            105,
+            1,
+            1
+          ],
+          [
+            106,
+            1,
+            4
+          ]
+        ]
+      }
+    ],
+    "tedious": [
+      {
+        "id": "R73.01",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE 0=1 ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R73.02",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId=@k0 ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "value": 10,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "R73.03",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId IN (@k0,@k1) OR c.RegionId IS NULL ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "value": 10,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "value": 10,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R73.04",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId IS NULL ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R74.01",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId<>@k0 OR c.RegionId IS NULL ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "value": 20,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R74.02",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId NOT IN (@k0,@k1) OR c.RegionId IS NULL ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "value": 10,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "value": 20,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R74.03",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId<>@k0 AND c.RegionId IS NOT NULL ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "value": 20,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "R74.04",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.RegionId IS NOT NULL ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      {
+        "id": "R75.01",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1,@k2) ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k2",
+              "type": "Int",
+              "value": 2,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R75.02",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1) ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "value": 3,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R75.03",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1,@k2,@k3,@k4,@k5,@k6,@k7,@k8,@k9,@k10,@k11,@k12,@k13,@k14,@k15,@k16,@k17,@k18,@k19,@k20,@k21,@k22,@k23,@k24,@k25,@k26,@k27,@k28,@k29) ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "value": 7,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "value": 8,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k2",
+              "type": "Int",
+              "value": 9,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k3",
+              "type": "Int",
+              "value": 10,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k4",
+              "type": "Int",
+              "value": 11,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k5",
+              "type": "Int",
+              "value": 12,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k6",
+              "type": "Int",
+              "value": 13,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k7",
+              "type": "Int",
+              "value": 14,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k8",
+              "type": "Int",
+              "value": 15,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k9",
+              "type": "Int",
+              "value": 16,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k10",
+              "type": "Int",
+              "value": 17,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k11",
+              "type": "Int",
+              "value": 18,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k12",
+              "type": "Int",
+              "value": 19,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k13",
+              "type": "Int",
+              "value": 20,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k14",
+              "type": "Int",
+              "value": 21,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k15",
+              "type": "Int",
+              "value": 22,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k16",
+              "type": "Int",
+              "value": 23,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k17",
+              "type": "Int",
+              "value": 24,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k18",
+              "type": "Int",
+              "value": 25,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k19",
+              "type": "Int",
+              "value": 26,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k20",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k21",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k22",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k23",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k24",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k25",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k26",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k27",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k28",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k29",
+              "type": "Int",
+              "value": 27,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ]
+        ]
+      },
+      {
+        "id": "R75.04",
+        "command": {
+          "sql": "SELECT c.Id,c.RegionId FROM dbo.Customers c WHERE c.Id NOT IN (@k0,@k1) ORDER BY c.Id",
+          "binds": [
+            {
+              "name": "@k0",
+              "type": "Int",
+              "value": -2147483648,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@k1",
+              "type": "Int",
+              "value": 2147483647,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1,
+            null
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            20
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            20
+          ],
+          [
+            7,
+            null
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R76.01",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R76.02",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[102,103,106]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            2
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R76.03",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[104,104,105,-1]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R76.04",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.Id IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1
+          ],
+          [
+            102,
+            2
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R77.01",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1
+          ],
+          [
+            102,
+            2
+          ],
+          [
+            103,
+            2
+          ],
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R77.02",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[1,2]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104,
+            3
+          ],
+          [
+            106,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R77.03",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[2,2,4]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1
+          ],
+          [
+            104,
+            3
+          ],
+          [
+            105,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R77.04",
+        "command": {
+          "sql": "SELECT h.Id,h.CustomerId FROM dbo.Orders h WHERE h.CustomerId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[-2147483648,1,2,3,4,2147483647]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R78.01",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R78.02",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[102,103,106]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104,
+            102
+          ]
+        ]
+      },
+      {
+        "id": "R78.03",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[101,101]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ]
+        ]
+      },
+      {
+        "id": "R78.04",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[105]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R79.01",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) OR h.PreviousOrderId IS NULL ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ],
+          [
+            104,
+            102
+          ],
+          [
+            105,
+            null
+          ],
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R79.02",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) OR h.PreviousOrderId IS NULL ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[101]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            104,
+            102
+          ],
+          [
+            105,
+            null
+          ],
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R79.03",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) OR h.PreviousOrderId IS NULL ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[102,105]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ],
+          [
+            105,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "R79.04",
+        "command": {
+          "sql": "SELECT h.Id,h.PreviousOrderId FROM dbo.Orders h WHERE h.PreviousOrderId NOT IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) OR h.PreviousOrderId IS NULL ORDER BY h.Id",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[999]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            null
+          ],
+          [
+            102,
+            101
+          ],
+          [
+            103,
+            101
+          ],
+          [
+            104,
+            102
+          ],
+          [
+            105,
+            null
+          ],
+          [
+            106,
+            105
+          ]
+        ]
+      },
+      {
+        "id": "R80.01",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "R80.02",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[2,4,5,8]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102,
+            1,
+            2
+          ],
+          [
+            103,
+            1,
+            2
+          ],
+          [
+            103,
+            2,
+            2
+          ],
+          [
+            106,
+            1,
+            4
+          ]
+        ]
+      },
+      {
+        "id": "R80.03",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[1,2,5,6,7,8,9]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            1
+          ],
+          [
+            101,
+            2,
+            1
+          ],
+          [
+            102,
+            1,
+            2
+          ],
+          [
+            103,
+            1,
+            2
+          ],
+          [
+            103,
+            2,
+            2
+          ],
+          [
+            105,
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "id": "R80.04",
+        "command": {
+          "sql": "SELECT l.OrderId,l.LineNo,h.CustomerId FROM dbo.OrderLines l INNER JOIN dbo.Orders h ON h.Id=l.OrderId WHERE h.CustomerId IN (SELECT j.k FROM OPENJSON(@keys) WITH (k int '$') AS j) ORDER BY l.OrderId,l.LineNo",
+          "binds": [
+            {
+              "name": "@keys",
+              "type": "NVarChar",
+              "value": "[1,1,2,4]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101,
+            1,
+            1
+          ],
+          [
+            101,
+            2,
+            1
+          ],
+          [
+            102,
+            1,
+            2
+          ],
+          [
+            103,
+            1,
+            2
+          ],
+          [
+            103,
+            2,
+            2
+          ],
+          [
+            105,
+            1,
+            1
+          ],
+          [
+            106,
+            1,
+            4
+          ]
+        ]
+      }
+    ]
+  },
+  "sql": {
+    "dapper": [
+      {
+        "id": "T910.01",
+        "command": {
+          "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.Id IN (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32) ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ]
+        ]
+      },
+      {
+        "id": "T910.02",
+        "command": {
+          "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.Id NOT IN (4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20) ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      {
+        "id": "T910.03",
+        "command": {
+          "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.RegionId NOT IN (10,NULL) ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "T910.04",
+        "command": {
+          "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.RegionId IN (20,NULL) ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            6
+          ]
+        ]
+      },
+      {
+        "id": "T910.05",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE o.PreviousOrderId NOT IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[101,null]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "T910.06",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE o.PreviousOrderId IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[101,null]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102
+          ],
+          [
+            103
+          ]
+        ]
+      },
+      {
+        "id": "T910.07",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE EXISTS (SELECT 1 FROM OPENJSON(@bag) WITH (v int '$') AS j WHERE j.v = o.PreviousOrderId OR (j.v IS NULL AND o.PreviousOrderId IS NULL)) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[101,null]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101
+          ],
+          [
+            102
+          ],
+          [
+            103
+          ],
+          [
+            105
+          ]
+        ]
+      },
+      {
+        "id": "T910.08",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE NOT EXISTS (SELECT 1 FROM OPENJSON(@bag) WITH (v int '$') AS j WHERE j.v = o.PreviousOrderId OR (j.v IS NULL AND o.PreviousOrderId IS NULL)) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[101,null]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104
+          ],
+          [
+            106
+          ]
+        ]
+      },
+      {
+        "id": "T910.09",
+        "command": {
+          "sql": "SELECT c.Id, o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON o.CustomerId = c.Id WHERE c.Id IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) ORDER BY c.Id, o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[2,7,2]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "OrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            102
+          ],
+          [
+            2,
+            103
+          ],
+          [
+            7,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "T910.10",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE o.CustomerId IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) AND o.Id NOT IN (SELECT x.k FROM OPENJSON(@skip) WITH (k int '$') x) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[1,2]"
+            },
+            {
+              "name": "@skip",
+              "type": "NVarChar",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0,
+              "value": "[102,105]"
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101
+          ],
+          [
+            103
+          ]
+        ]
+      }
+    ],
+    "tedious": [
+      {
+        "id": "T910.01",
+        "command": {
+          "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.Id IN (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32) ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ]
+        ]
+      },
+      {
+        "id": "T910.02",
+        "command": {
+          "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.Id NOT IN (4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20) ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      {
+        "id": "T910.03",
+        "command": {
+          "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.RegionId NOT IN (10,NULL) ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "T910.04",
+        "command": {
+          "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.RegionId IN (20,NULL) ORDER BY c.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            6
+          ]
+        ]
+      },
+      {
+        "id": "T910.05",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE o.PreviousOrderId NOT IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "value": "[101,null]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": []
+      },
+      {
+        "id": "T910.06",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE o.PreviousOrderId IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "value": "[101,null]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            102
+          ],
+          [
+            103
+          ]
+        ]
+      },
+      {
+        "id": "T910.07",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE EXISTS (SELECT 1 FROM OPENJSON(@bag) WITH (v int '$') AS j WHERE j.v = o.PreviousOrderId OR (j.v IS NULL AND o.PreviousOrderId IS NULL)) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "value": "[101,null]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101
+          ],
+          [
+            102
+          ],
+          [
+            103
+          ],
+          [
+            105
+          ]
+        ]
+      },
+      {
+        "id": "T910.08",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE NOT EXISTS (SELECT 1 FROM OPENJSON(@bag) WITH (v int '$') AS j WHERE j.v = o.PreviousOrderId OR (j.v IS NULL AND o.PreviousOrderId IS NULL)) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "value": "[101,null]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            104
+          ],
+          [
+            106
+          ]
+        ]
+      },
+      {
+        "id": "T910.09",
+        "command": {
+          "sql": "SELECT c.Id, o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON o.CustomerId = c.Id WHERE c.Id IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) ORDER BY c.Id, o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "value": "[2,7,2]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "OrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            2,
+            102
+          ],
+          [
+            2,
+            103
+          ],
+          [
+            7,
+            null
+          ]
+        ]
+      },
+      {
+        "id": "T910.10",
+        "command": {
+          "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE o.CustomerId IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) AND o.Id NOT IN (SELECT x.k FROM OPENJSON(@skip) WITH (k int '$') x) ORDER BY o.Id",
+          "binds": [
+            {
+              "name": "@bag",
+              "type": "NVarChar",
+              "value": "[1,2]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@skip",
+              "type": "NVarChar",
+              "value": "[102,105]",
+              "size": 4000,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ],
+        "rows": [
+          [
+            101
+          ],
+          [
+            103
+          ]
+        ]
+      }
+    ]
+  },
+  "finished": "2027-01-02T12:01:35.164803+00:00",
+  "sessions_after": 0
+}

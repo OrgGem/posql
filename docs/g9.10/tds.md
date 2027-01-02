@@ -2,7 +2,11 @@
 
 ## Giới hạn kế hoạch và review
 
-[Phạm vi G9.10](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [Hai bước REG-99 còn mở](regression.md). Đề xuất cho `g910/a-tds` từ nền G9.9 `ed4d537`. A giữ giao thức Rust, phiên đọc và quan sát trong lab. B quyết định các dạng AST được phép, C kiểm miền giá trị và kiểu PG, D giữ lệnh và đáp án độc lập. Không thêm TVP, kiểu JSON trên dây, PLP cho tham số dữ liệu hoặc quyền ghi.
+[Phạm vi G9.10](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [Hai bước REG-99 còn mở](regression.md). Hợp đồng đã ghép từ `g910/a-tds` từ nền G9.9 `ed4d537`. A giữ giao thức Rust, phiên đọc và quan sát trong lab. B quyết định các dạng AST được phép, C kiểm miền giá trị và kiểu PG, D giữ lệnh và đáp án độc lập. Không thêm TVP, kiểu JSON trên dây, PLP cho tham số dữ liệu hoặc quyền ghi.
+
+## Đối chiếu tại S6
+
+[RPC](../evidence/g9/fa4b6f2/g9.10/rpc910.json) ghi 116 yêu cầu khớp về lệnh, tham số và kết quả, [LIFE](../evidence/g9/fa4b6f2/g9.10/life910.json) kiểm cả ACK trên dây và flush tại writer. [Probe Tedious](width.py) quan sát 4.000 đơn vị UTF-16 đi qua NVARCHAR(4000) và 4.001 đi qua NVARCHAR(MAX) mà không bị cắt. Trường hợp PLP trả 50001 trước executor. Lần gọi hợp lệ tiếp theo giữ cùng PID và trả dữ liệu mới. Phân biệt với [lỗi EF trước khi gửi](acceptance.md#tiền-kiểm-và-s0).
 
 ## Hợp đồng RPC
 

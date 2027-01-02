@@ -1,0 +1,6030 @@
+{
+  "revision": "fa4b6f279ae78cd96afbb82de7886bd3a6917534",
+  "format": 10,
+  "build_feature": "posql-server/catalog-lab",
+  "sha256": {
+    "catalog": "dcd3728f3020c07c20f682ebe7aeedd1abec37cd6bc4a852833140095add32eb",
+    "observer": "3c07907f39b963a72ad8a4a04efcc6f2705fa9f3824062c9c32a3e7aa20fc8b6",
+    "cases": "636b0f161d14ed55a7c6cf0eed6bd127513143e982f03bb9997c32d2ee596ccf",
+    "commands": "a185d2911a5d15f7fe4bf997c4c0f89ff8360d3cf461f9766b966b7b70b0df23",
+    "tsql": "e4ec1024f1e18692e589d7c758323f3a959635acd6a92046bc34cb7858969b24",
+    "capture": "f1b93bbaa54f5aaefc74c889d728abdc35e69e314e68d18edfafca15c2b29439",
+    "runner": "4edcfd8dbed0d953e23534b6181931dbb27d2a7ed944bff566d4bd71723c8801",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "tedious": "5324ab75fa80042c0b6a22858714b112a7120606b7d1cdab4845646b54a840e7",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "events": "d9a0e46b8f0710513ae5e29c1ee717f8cc40c5257ca53cbc923d6d3a0db93ca5",
+    "gateway": "d8c6a5e6141cfb1301bc634fd702cafb89d975c59a25f9d811a9ac8d27b4d7a4",
+    "client": "431aabcc133782e27c909f07da688cc6fd019fd2f3f745caedbc9dfc9742eda3"
+  },
+  "clients": {
+    "linq": [
+      {
+        "id": "R73.01",
+        "index": 0,
+        "session": 1,
+        "request": 1,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 2,
+        "roles": [
+          [
+            "where.L",
+            "literal",
+            1
+          ],
+          [
+            "where.R",
+            "literal",
+            2
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R73.02",
+        "index": 1,
+        "session": 1,
+        "request": 2,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R73.03",
+        "index": 2,
+        "session": 1,
+        "request": 3,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R73.04",
+        "index": 3,
+        "session": 1,
+        "request": 4,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 0,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.01",
+        "index": 4,
+        "session": 1,
+        "request": 5,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 1,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.02",
+        "index": 5,
+        "session": 1,
+        "request": 6,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.03",
+        "index": 6,
+        "session": 1,
+        "request": 7,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.04",
+        "index": 7,
+        "session": 1,
+        "request": 8,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 0,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.01",
+        "index": 8,
+        "session": 1,
+        "request": 9,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 3,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.02",
+        "index": 9,
+        "session": 1,
+        "request": 10,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.03",
+        "index": 10,
+        "session": 1,
+        "request": 11,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 30,
+        "roles": [
+          [
+            "where.arg.1",
+            "slot",
+            1
+          ],
+          [
+            "where.arg.2",
+            "slot",
+            2
+          ],
+          [
+            "where.arg.3",
+            "slot",
+            3
+          ],
+          [
+            "where.arg.4",
+            "slot",
+            4
+          ],
+          [
+            "where.arg.5",
+            "slot",
+            5
+          ],
+          [
+            "where.arg.6",
+            "slot",
+            6
+          ],
+          [
+            "where.arg.7",
+            "slot",
+            7
+          ],
+          [
+            "where.arg.8",
+            "slot",
+            8
+          ],
+          [
+            "where.arg.9",
+            "slot",
+            9
+          ],
+          [
+            "where.arg.10",
+            "slot",
+            10
+          ],
+          [
+            "where.arg.11",
+            "slot",
+            11
+          ],
+          [
+            "where.arg.12",
+            "slot",
+            12
+          ],
+          [
+            "where.arg.13",
+            "slot",
+            13
+          ],
+          [
+            "where.arg.14",
+            "slot",
+            14
+          ],
+          [
+            "where.arg.15",
+            "slot",
+            15
+          ],
+          [
+            "where.arg.16",
+            "slot",
+            16
+          ],
+          [
+            "where.arg.17",
+            "slot",
+            17
+          ],
+          [
+            "where.arg.18",
+            "slot",
+            18
+          ],
+          [
+            "where.arg.19",
+            "slot",
+            19
+          ],
+          [
+            "where.arg.20",
+            "slot",
+            20
+          ],
+          [
+            "where.arg.21",
+            "slot",
+            21
+          ],
+          [
+            "where.arg.22",
+            "slot",
+            22
+          ],
+          [
+            "where.arg.23",
+            "slot",
+            23
+          ],
+          [
+            "where.arg.24",
+            "slot",
+            24
+          ],
+          [
+            "where.arg.25",
+            "slot",
+            25
+          ],
+          [
+            "where.arg.26",
+            "slot",
+            26
+          ],
+          [
+            "where.arg.27",
+            "slot",
+            27
+          ],
+          [
+            "where.arg.28",
+            "slot",
+            28
+          ],
+          [
+            "where.arg.29",
+            "slot",
+            29
+          ],
+          [
+            "where.arg.30",
+            "slot",
+            30
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.04",
+        "index": 11,
+        "session": 1,
+        "request": 12,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 9,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.01",
+        "index": 12,
+        "session": 1,
+        "request": 13,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.02",
+        "index": 13,
+        "session": 1,
+        "request": 14,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.03",
+        "index": 14,
+        "session": 1,
+        "request": 15,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.04",
+        "index": 15,
+        "session": 1,
+        "request": 16,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.01",
+        "index": 16,
+        "session": 1,
+        "request": 17,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.02",
+        "index": 17,
+        "session": 1,
+        "request": 18,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.03",
+        "index": 18,
+        "session": 1,
+        "request": 19,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.04",
+        "index": 19,
+        "session": 1,
+        "request": 20,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.01",
+        "index": 20,
+        "session": 1,
+        "request": 21,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.02",
+        "index": 21,
+        "session": 1,
+        "request": 22,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 1,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.03",
+        "index": 22,
+        "session": 1,
+        "request": 23,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.04",
+        "index": 23,
+        "session": 1,
+        "request": 24,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 1,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.01",
+        "index": 24,
+        "session": 1,
+        "request": 25,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.02",
+        "index": 25,
+        "session": 1,
+        "request": 26,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.03",
+        "index": 26,
+        "session": 1,
+        "request": 27,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.04",
+        "index": 27,
+        "session": 1,
+        "request": 28,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.01",
+        "index": 28,
+        "session": 1,
+        "request": 29,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.02",
+        "index": 29,
+        "session": 1,
+        "request": 30,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.03",
+        "index": 30,
+        "session": 1,
+        "request": 31,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.04",
+        "index": 31,
+        "session": 1,
+        "request": 32,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      }
+    ],
+    "dapper": [
+      {
+        "id": "R73.01",
+        "index": 32,
+        "session": 2,
+        "request": 1,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 2,
+        "roles": [
+          [
+            "where.L",
+            "literal",
+            1
+          ],
+          [
+            "where.R",
+            "literal",
+            2
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R73.02",
+        "index": 33,
+        "session": 2,
+        "request": 2,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R73.03",
+        "index": 34,
+        "session": 2,
+        "request": 3,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R73.04",
+        "index": 35,
+        "session": 2,
+        "request": 4,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 0,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.01",
+        "index": 36,
+        "session": 2,
+        "request": 5,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 1,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.02",
+        "index": 37,
+        "session": 2,
+        "request": 6,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.03",
+        "index": 38,
+        "session": 2,
+        "request": 7,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.04",
+        "index": 39,
+        "session": 2,
+        "request": 8,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 0,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.01",
+        "index": 40,
+        "session": 2,
+        "request": 9,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 3,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.02",
+        "index": 41,
+        "session": 2,
+        "request": 10,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.03",
+        "index": 42,
+        "session": 2,
+        "request": 11,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 30,
+        "roles": [
+          [
+            "where.arg.1",
+            "slot",
+            1
+          ],
+          [
+            "where.arg.2",
+            "slot",
+            2
+          ],
+          [
+            "where.arg.3",
+            "slot",
+            3
+          ],
+          [
+            "where.arg.4",
+            "slot",
+            4
+          ],
+          [
+            "where.arg.5",
+            "slot",
+            5
+          ],
+          [
+            "where.arg.6",
+            "slot",
+            6
+          ],
+          [
+            "where.arg.7",
+            "slot",
+            7
+          ],
+          [
+            "where.arg.8",
+            "slot",
+            8
+          ],
+          [
+            "where.arg.9",
+            "slot",
+            9
+          ],
+          [
+            "where.arg.10",
+            "slot",
+            10
+          ],
+          [
+            "where.arg.11",
+            "slot",
+            11
+          ],
+          [
+            "where.arg.12",
+            "slot",
+            12
+          ],
+          [
+            "where.arg.13",
+            "slot",
+            13
+          ],
+          [
+            "where.arg.14",
+            "slot",
+            14
+          ],
+          [
+            "where.arg.15",
+            "slot",
+            15
+          ],
+          [
+            "where.arg.16",
+            "slot",
+            16
+          ],
+          [
+            "where.arg.17",
+            "slot",
+            17
+          ],
+          [
+            "where.arg.18",
+            "slot",
+            18
+          ],
+          [
+            "where.arg.19",
+            "slot",
+            19
+          ],
+          [
+            "where.arg.20",
+            "slot",
+            20
+          ],
+          [
+            "where.arg.21",
+            "slot",
+            21
+          ],
+          [
+            "where.arg.22",
+            "slot",
+            22
+          ],
+          [
+            "where.arg.23",
+            "slot",
+            23
+          ],
+          [
+            "where.arg.24",
+            "slot",
+            24
+          ],
+          [
+            "where.arg.25",
+            "slot",
+            25
+          ],
+          [
+            "where.arg.26",
+            "slot",
+            26
+          ],
+          [
+            "where.arg.27",
+            "slot",
+            27
+          ],
+          [
+            "where.arg.28",
+            "slot",
+            28
+          ],
+          [
+            "where.arg.29",
+            "slot",
+            29
+          ],
+          [
+            "where.arg.30",
+            "slot",
+            30
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.04",
+        "index": 43,
+        "session": 2,
+        "request": 12,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 9,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.01",
+        "index": 44,
+        "session": 2,
+        "request": 13,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.02",
+        "index": 45,
+        "session": 2,
+        "request": 14,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.03",
+        "index": 46,
+        "session": 2,
+        "request": 15,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.04",
+        "index": 47,
+        "session": 2,
+        "request": 16,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.01",
+        "index": 48,
+        "session": 2,
+        "request": 17,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.02",
+        "index": 49,
+        "session": 2,
+        "request": 18,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.03",
+        "index": 50,
+        "session": 2,
+        "request": 19,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.04",
+        "index": 51,
+        "session": 2,
+        "request": 20,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.01",
+        "index": 52,
+        "session": 2,
+        "request": 21,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.02",
+        "index": 53,
+        "session": 2,
+        "request": 22,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 1,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.03",
+        "index": 54,
+        "session": 2,
+        "request": 23,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.04",
+        "index": 55,
+        "session": 2,
+        "request": 24,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 1,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.01",
+        "index": 56,
+        "session": 2,
+        "request": 25,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.02",
+        "index": 57,
+        "session": 2,
+        "request": 26,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.03",
+        "index": 58,
+        "session": 2,
+        "request": 27,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.04",
+        "index": 59,
+        "session": 2,
+        "request": 28,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.01",
+        "index": 60,
+        "session": 2,
+        "request": 29,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.02",
+        "index": 61,
+        "session": 2,
+        "request": 30,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.03",
+        "index": 62,
+        "session": 2,
+        "request": 31,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.04",
+        "index": 63,
+        "session": 2,
+        "request": 32,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      }
+    ],
+    "tedious": [
+      {
+        "id": "R73.01",
+        "index": 64,
+        "session": 3,
+        "request": 2,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 2,
+        "roles": [
+          [
+            "where.L",
+            "literal",
+            1
+          ],
+          [
+            "where.R",
+            "literal",
+            2
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R73.02",
+        "index": 65,
+        "session": 3,
+        "request": 3,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R73.03",
+        "index": 66,
+        "session": 3,
+        "request": 4,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R73.04",
+        "index": 67,
+        "session": 3,
+        "request": 5,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 0,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.01",
+        "index": 68,
+        "session": 3,
+        "request": 6,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 1,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.02",
+        "index": 69,
+        "session": 3,
+        "request": 7,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.03",
+        "index": 70,
+        "session": 3,
+        "request": 8,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R74.04",
+        "index": 71,
+        "session": 3,
+        "request": 9,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 0,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.01",
+        "index": 72,
+        "session": 3,
+        "request": 10,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 3,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.02",
+        "index": 73,
+        "session": 3,
+        "request": 11,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.03",
+        "index": 74,
+        "session": 3,
+        "request": 12,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 30,
+        "roles": [
+          [
+            "where.arg.1",
+            "slot",
+            1
+          ],
+          [
+            "where.arg.2",
+            "slot",
+            2
+          ],
+          [
+            "where.arg.3",
+            "slot",
+            3
+          ],
+          [
+            "where.arg.4",
+            "slot",
+            4
+          ],
+          [
+            "where.arg.5",
+            "slot",
+            5
+          ],
+          [
+            "where.arg.6",
+            "slot",
+            6
+          ],
+          [
+            "where.arg.7",
+            "slot",
+            7
+          ],
+          [
+            "where.arg.8",
+            "slot",
+            8
+          ],
+          [
+            "where.arg.9",
+            "slot",
+            9
+          ],
+          [
+            "where.arg.10",
+            "slot",
+            10
+          ],
+          [
+            "where.arg.11",
+            "slot",
+            11
+          ],
+          [
+            "where.arg.12",
+            "slot",
+            12
+          ],
+          [
+            "where.arg.13",
+            "slot",
+            13
+          ],
+          [
+            "where.arg.14",
+            "slot",
+            14
+          ],
+          [
+            "where.arg.15",
+            "slot",
+            15
+          ],
+          [
+            "where.arg.16",
+            "slot",
+            16
+          ],
+          [
+            "where.arg.17",
+            "slot",
+            17
+          ],
+          [
+            "where.arg.18",
+            "slot",
+            18
+          ],
+          [
+            "where.arg.19",
+            "slot",
+            19
+          ],
+          [
+            "where.arg.20",
+            "slot",
+            20
+          ],
+          [
+            "where.arg.21",
+            "slot",
+            21
+          ],
+          [
+            "where.arg.22",
+            "slot",
+            22
+          ],
+          [
+            "where.arg.23",
+            "slot",
+            23
+          ],
+          [
+            "where.arg.24",
+            "slot",
+            24
+          ],
+          [
+            "where.arg.25",
+            "slot",
+            25
+          ],
+          [
+            "where.arg.26",
+            "slot",
+            26
+          ],
+          [
+            "where.arg.27",
+            "slot",
+            27
+          ],
+          [
+            "where.arg.28",
+            "slot",
+            28
+          ],
+          [
+            "where.arg.29",
+            "slot",
+            29
+          ],
+          [
+            "where.arg.30",
+            "slot",
+            30
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R75.04",
+        "index": 75,
+        "session": 3,
+        "request": 13,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "Int",
+            "0x26",
+            "4"
+          ],
+          [
+            "Int",
+            "0x26",
+            "4"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 9,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "RegionId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.01",
+        "index": 76,
+        "session": 3,
+        "request": 14,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.02",
+        "index": 77,
+        "session": 3,
+        "request": 15,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.03",
+        "index": 78,
+        "session": 3,
+        "request": 16,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R76.04",
+        "index": 79,
+        "session": 3,
+        "request": 17,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.01",
+        "index": 80,
+        "session": 3,
+        "request": 18,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.02",
+        "index": 81,
+        "session": 3,
+        "request": 19,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.03",
+        "index": 82,
+        "session": 3,
+        "request": 20,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R77.04",
+        "index": 83,
+        "session": 3,
+        "request": 21,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.01",
+        "index": 84,
+        "session": 3,
+        "request": 22,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.02",
+        "index": 85,
+        "session": 3,
+        "request": 23,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 1,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.03",
+        "index": 86,
+        "session": 3,
+        "request": 24,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R78.04",
+        "index": 87,
+        "session": 3,
+        "request": 25,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 1,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.01",
+        "index": 88,
+        "session": 3,
+        "request": 26,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.02",
+        "index": 89,
+        "session": 3,
+        "request": 27,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.03",
+        "index": 90,
+        "session": 3,
+        "request": 28,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R79.04",
+        "index": 91,
+        "session": 3,
+        "request": 29,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where.L.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.01",
+        "index": 92,
+        "session": 3,
+        "request": 30,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.02",
+        "index": 93,
+        "session": 3,
+        "request": 31,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.03",
+        "index": 94,
+        "session": 3,
+        "request": 32,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 6,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "R80.04",
+        "index": 95,
+        "session": 3,
+        "request": 33,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 7,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "OrderId",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "LineNo",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "CustomerId",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      }
+    ],
+    "sql-dapper": [
+      {
+        "id": "T910.01",
+        "index": 96,
+        "session": 4,
+        "request": 1,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 9,
+        "slots": 32,
+        "roles": [
+          [
+            "where.1",
+            "literal",
+            1
+          ],
+          [
+            "where.2",
+            "literal",
+            2
+          ],
+          [
+            "where.3",
+            "literal",
+            3
+          ],
+          [
+            "where.4",
+            "literal",
+            4
+          ],
+          [
+            "where.5",
+            "literal",
+            5
+          ],
+          [
+            "where.6",
+            "literal",
+            6
+          ],
+          [
+            "where.7",
+            "literal",
+            7
+          ],
+          [
+            "where.8",
+            "literal",
+            8
+          ],
+          [
+            "where.9",
+            "literal",
+            9
+          ],
+          [
+            "where.10",
+            "literal",
+            10
+          ],
+          [
+            "where.11",
+            "literal",
+            11
+          ],
+          [
+            "where.12",
+            "literal",
+            12
+          ],
+          [
+            "where.13",
+            "literal",
+            13
+          ],
+          [
+            "where.14",
+            "literal",
+            14
+          ],
+          [
+            "where.15",
+            "literal",
+            15
+          ],
+          [
+            "where.16",
+            "literal",
+            16
+          ],
+          [
+            "where.17",
+            "literal",
+            17
+          ],
+          [
+            "where.18",
+            "literal",
+            18
+          ],
+          [
+            "where.19",
+            "literal",
+            19
+          ],
+          [
+            "where.20",
+            "literal",
+            20
+          ],
+          [
+            "where.21",
+            "literal",
+            21
+          ],
+          [
+            "where.22",
+            "literal",
+            22
+          ],
+          [
+            "where.23",
+            "literal",
+            23
+          ],
+          [
+            "where.24",
+            "literal",
+            24
+          ],
+          [
+            "where.25",
+            "literal",
+            25
+          ],
+          [
+            "where.26",
+            "literal",
+            26
+          ],
+          [
+            "where.27",
+            "literal",
+            27
+          ],
+          [
+            "where.28",
+            "literal",
+            28
+          ],
+          [
+            "where.29",
+            "literal",
+            29
+          ],
+          [
+            "where.30",
+            "literal",
+            30
+          ],
+          [
+            "where.31",
+            "literal",
+            31
+          ],
+          [
+            "where.32",
+            "literal",
+            32
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.02",
+        "index": 97,
+        "session": 4,
+        "request": 2,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 17,
+        "roles": [
+          [
+            "where.arg.1",
+            "literal",
+            1
+          ],
+          [
+            "where.arg.2",
+            "literal",
+            2
+          ],
+          [
+            "where.arg.3",
+            "literal",
+            3
+          ],
+          [
+            "where.arg.4",
+            "literal",
+            4
+          ],
+          [
+            "where.arg.5",
+            "literal",
+            5
+          ],
+          [
+            "where.arg.6",
+            "literal",
+            6
+          ],
+          [
+            "where.arg.7",
+            "literal",
+            7
+          ],
+          [
+            "where.arg.8",
+            "literal",
+            8
+          ],
+          [
+            "where.arg.9",
+            "literal",
+            9
+          ],
+          [
+            "where.arg.10",
+            "literal",
+            10
+          ],
+          [
+            "where.arg.11",
+            "literal",
+            11
+          ],
+          [
+            "where.arg.12",
+            "literal",
+            12
+          ],
+          [
+            "where.arg.13",
+            "literal",
+            13
+          ],
+          [
+            "where.arg.14",
+            "literal",
+            14
+          ],
+          [
+            "where.arg.15",
+            "literal",
+            15
+          ],
+          [
+            "where.arg.16",
+            "literal",
+            16
+          ],
+          [
+            "where.arg.17",
+            "literal",
+            17
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.03",
+        "index": 98,
+        "session": 4,
+        "request": 3,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.04",
+        "index": 99,
+        "session": 4,
+        "request": 4,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.05",
+        "index": 100,
+        "session": 4,
+        "request": 5,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.06",
+        "index": 101,
+        "session": 4,
+        "request": 6,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.07",
+        "index": 102,
+        "session": 4,
+        "request": 7,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 2,
+        "roles": [
+          [
+            "where",
+            "exists-list",
+            1,
+            2
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.08",
+        "index": 103,
+        "session": 4,
+        "request": 8,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 2,
+        "roles": [
+          [
+            "where.arg",
+            "exists-list",
+            1,
+            2
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.09",
+        "index": 104,
+        "session": 4,
+        "request": 9,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "OrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.10",
+        "index": 105,
+        "session": 4,
+        "request": 10,
+        "rpc": true,
+        "nometadata": true,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ],
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 2,
+        "roles": [
+          [
+            "where.L",
+            "list",
+            1
+          ],
+          [
+            "where.R.arg",
+            "list",
+            2
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      }
+    ],
+    "sql-tedious": [
+      {
+        "id": "T910.01",
+        "index": 106,
+        "session": 5,
+        "request": 2,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 9,
+        "slots": 32,
+        "roles": [
+          [
+            "where.1",
+            "literal",
+            1
+          ],
+          [
+            "where.2",
+            "literal",
+            2
+          ],
+          [
+            "where.3",
+            "literal",
+            3
+          ],
+          [
+            "where.4",
+            "literal",
+            4
+          ],
+          [
+            "where.5",
+            "literal",
+            5
+          ],
+          [
+            "where.6",
+            "literal",
+            6
+          ],
+          [
+            "where.7",
+            "literal",
+            7
+          ],
+          [
+            "where.8",
+            "literal",
+            8
+          ],
+          [
+            "where.9",
+            "literal",
+            9
+          ],
+          [
+            "where.10",
+            "literal",
+            10
+          ],
+          [
+            "where.11",
+            "literal",
+            11
+          ],
+          [
+            "where.12",
+            "literal",
+            12
+          ],
+          [
+            "where.13",
+            "literal",
+            13
+          ],
+          [
+            "where.14",
+            "literal",
+            14
+          ],
+          [
+            "where.15",
+            "literal",
+            15
+          ],
+          [
+            "where.16",
+            "literal",
+            16
+          ],
+          [
+            "where.17",
+            "literal",
+            17
+          ],
+          [
+            "where.18",
+            "literal",
+            18
+          ],
+          [
+            "where.19",
+            "literal",
+            19
+          ],
+          [
+            "where.20",
+            "literal",
+            20
+          ],
+          [
+            "where.21",
+            "literal",
+            21
+          ],
+          [
+            "where.22",
+            "literal",
+            22
+          ],
+          [
+            "where.23",
+            "literal",
+            23
+          ],
+          [
+            "where.24",
+            "literal",
+            24
+          ],
+          [
+            "where.25",
+            "literal",
+            25
+          ],
+          [
+            "where.26",
+            "literal",
+            26
+          ],
+          [
+            "where.27",
+            "literal",
+            27
+          ],
+          [
+            "where.28",
+            "literal",
+            28
+          ],
+          [
+            "where.29",
+            "literal",
+            29
+          ],
+          [
+            "where.30",
+            "literal",
+            30
+          ],
+          [
+            "where.31",
+            "literal",
+            31
+          ],
+          [
+            "where.32",
+            "literal",
+            32
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.02",
+        "index": 107,
+        "session": 5,
+        "request": 3,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 17,
+        "roles": [
+          [
+            "where.arg.1",
+            "literal",
+            1
+          ],
+          [
+            "where.arg.2",
+            "literal",
+            2
+          ],
+          [
+            "where.arg.3",
+            "literal",
+            3
+          ],
+          [
+            "where.arg.4",
+            "literal",
+            4
+          ],
+          [
+            "where.arg.5",
+            "literal",
+            5
+          ],
+          [
+            "where.arg.6",
+            "literal",
+            6
+          ],
+          [
+            "where.arg.7",
+            "literal",
+            7
+          ],
+          [
+            "where.arg.8",
+            "literal",
+            8
+          ],
+          [
+            "where.arg.9",
+            "literal",
+            9
+          ],
+          [
+            "where.arg.10",
+            "literal",
+            10
+          ],
+          [
+            "where.arg.11",
+            "literal",
+            11
+          ],
+          [
+            "where.arg.12",
+            "literal",
+            12
+          ],
+          [
+            "where.arg.13",
+            "literal",
+            13
+          ],
+          [
+            "where.arg.14",
+            "literal",
+            14
+          ],
+          [
+            "where.arg.15",
+            "literal",
+            15
+          ],
+          [
+            "where.arg.16",
+            "literal",
+            16
+          ],
+          [
+            "where.arg.17",
+            "literal",
+            17
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.03",
+        "index": 108,
+        "session": 5,
+        "request": 4,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.04",
+        "index": 109,
+        "session": 5,
+        "request": 5,
+        "rpc": false,
+        "nometadata": null,
+        "types": [],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 2,
+        "roles": [],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.05",
+        "index": 110,
+        "session": 5,
+        "request": 6,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 0,
+        "slots": 1,
+        "roles": [
+          [
+            "where.arg",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.06",
+        "index": 111,
+        "session": 5,
+        "request": 7,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.07",
+        "index": 112,
+        "session": 5,
+        "request": 8,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 4,
+        "slots": 2,
+        "roles": [
+          [
+            "where",
+            "exists-list",
+            1,
+            2
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.08",
+        "index": 113,
+        "session": 5,
+        "request": 9,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 2,
+        "roles": [
+          [
+            "where.arg",
+            "exists-list",
+            1,
+            2
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.09",
+        "index": 114,
+        "session": 5,
+        "request": 10,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 3,
+        "slots": 1,
+        "roles": [
+          [
+            "where",
+            "list",
+            1
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ],
+          [
+            "OrderId",
+            "int",
+            true,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "T910.10",
+        "index": 115,
+        "session": 5,
+        "request": 11,
+        "rpc": true,
+        "nometadata": false,
+        "types": [
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ],
+          [
+            "NVarCharN(4000)",
+            "0xe7",
+            "8000"
+          ]
+        ],
+        "matched": true,
+        "compiled": true,
+        "rows": 2,
+        "slots": 2,
+        "roles": [
+          [
+            "where.L",
+            "list",
+            1
+          ],
+          [
+            "where.R.arg",
+            "list",
+            2
+          ]
+        ],
+        "columns": [
+          [
+            "Id",
+            "int",
+            false,
+            0,
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  "started": 116,
+  "rejected": 0,
+  "rows": 432,
+  "sessions_after": 0
+}

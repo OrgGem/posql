@@ -1,0 +1,1796 @@
+{
+  "revision": "fa4b6f279ae78cd96afbb82de7886bd3a6917534",
+  "sha256": {
+    "harness": "acfdd4d235757e419d6935c055ac91dfe016211c731401f4fd349e105857c1d3",
+    "client": "45d9e8c3a98274aec9b436701ea7d68e6989806ed2c4f45fb867f6f0629a6799",
+    "snapshot": "4af185d1838ba7fb53d1a749dc43c404b2f97de013a8d8f6ba0289951800ab2e",
+    "v6": "741de4c6802e215f5f97550ce5980218d4a7f420e16f306fb3f355729635c48c",
+    "v7": "24cab722e4e2d210087a57294e2d738a95020fdccc7768715a81bb37e1506c65",
+    "gateway": "8f12b9e6272c855c755542a7aeb0c279c36e5885cca1f692bab002fd3e9f2ff6"
+  },
+  "checks": [
+    {
+      "id": "v6-in-16-batch",
+      "command_sha256": "14c438249353fdc10a28795be6414ffb7679fe2cc21fe525777528de48a2e2c3",
+      "result": {
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            9,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v6-in-16-rpc",
+      "command_sha256": "ed58c743d71f33eb6d432c1bd255284e880a043113c4e92ed34690cc55e18e9d",
+      "result": {
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            9,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v6-in-17-batch",
+      "command_sha256": "f41d75484d0be7f0339ff9b7e0f136210011dc10e7bf567595cd7866f9976aa6",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "done",
+            null,
+            false
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v6-in-17-recover-batch",
+      "command_sha256": "eb704cdbc32b791983b821f653525bb9879cea7708d084e2638265f9d27bae9d",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            1,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v6-in-17-rpc",
+      "command_sha256": "c36b3bc6392a4362874017610475cf4571d07a1e33fd41bff96d82fcfa8e5f05",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v6-in-17-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-in-20-batch",
+      "command_sha256": "d6f6dc948cac1230d5fda810559e9fec6b1b725d64e8866d91268375549a49ac",
+      "result": {
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            9,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-in-20-rpc",
+      "command_sha256": "6f9ae6bef705a2900f397a67d88e9a43fe2649fe41a440864b9562530e6d5a71",
+      "result": {
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            9,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-in-21-batch",
+      "command_sha256": "48798177adbc1cf0ca8c0b8c05d2ca42da4b2c3c6a2e89300c5bc884270f76f5",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "done",
+            null,
+            false
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-in-21-recover-batch",
+      "command_sha256": "eb704cdbc32b791983b821f653525bb9879cea7708d084e2638265f9d27bae9d",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            1,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-in-21-rpc",
+      "command_sha256": "e82c31c4f4b8ea9dd1605076cfa121533c4ec90367420431b7843f24e5a69bbc",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-in-21-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-case-4-batch",
+      "command_sha256": "e2a96426679b3326b7d6ee691204f22769680d53e7b58285e1b8c5c3c1a59958",
+      "result": {
+        "rows": [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            20
+          ],
+          [
+            3,
+            30
+          ],
+          [
+            4,
+            40
+          ],
+          [
+            5,
+            0
+          ]
+        ],
+        "metadata": [
+          [
+            "Id",
+            "Band"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            5,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-case-5-batch",
+      "command_sha256": "8843249f605e25c000038d3e92c253330611288a26a97529d2c171304b2a4eaa",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "done",
+            null,
+            false
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-case-5-recover-batch",
+      "command_sha256": "eb704cdbc32b791983b821f653525bb9879cea7708d084e2638265f9d27bae9d",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            1,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-literal-slots-32-batch",
+      "command_sha256": "2cd81e1184764442aeda7d8eb87a9c1176bc787e80bb83bd1508e92e5ee125c1",
+      "result": {
+        "rows": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            2,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-literal-slots-33-batch",
+      "command_sha256": "fc20f567a1dab942cf49b7adec04b417f4816cf617fd91f3fec57536bab36c90",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "done",
+            null,
+            false
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-literal-slots-33-recover-batch",
+      "command_sha256": "eb704cdbc32b791983b821f653525bb9879cea7708d084e2638265f9d27bae9d",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            1,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-tokens-256-batch",
+      "command_sha256": "561b60b7ead501d6f59c71420ce5652841c31e1b2085a4ff46cb665fcc37778a",
+      "result": {
+        "rows": [],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            0,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-tokens-257-batch",
+      "command_sha256": "abe658feb4220721679e1d7a22f552e80fd717e8236716fdc4ee41e2cf432cf3",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "done",
+            null,
+            false
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-tokens-257-recover-batch",
+      "command_sha256": "eb704cdbc32b791983b821f653525bb9879cea7708d084e2638265f9d27bae9d",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            1,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-depth-terms-15-rpc",
+      "command_sha256": "dd740c46d6b7f5ef5b0bd7757c737693475386c66cc89e9a939c0d2df202049d",
+      "result": {
+        "rows": [],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            0,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-depth-terms-16-rpc",
+      "command_sha256": "8699474e4412a7226301f13dbf7e5d3c43423bacde41229fc5652f2b97b7e889",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-depth-terms-16-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-nodes-128-rpc",
+      "command_sha256": "38ed6caa524c833ab3b3ff674d1b0039c93dd6bb40b3109ff38fbaa600522746",
+      "result": {
+        "rows": [
+          [
+            101,
+            101,
+            101,
+            101,
+            101
+          ]
+        ],
+        "metadata": [
+          [
+            "Id",
+            "c2",
+            "c3",
+            "c4",
+            "c5"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-nodes-129-rpc",
+      "command_sha256": "a472c880b95f66e6dd704d3f85d0ad4b7b9f8410dcb8a3e2d81fd6b12ba46659",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-nodes-129-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-sources-6-batch",
+      "command_sha256": "207571a5633f4dfbef3fbc55caa031023168ec2eba1df27431957fa865643376",
+      "result": {
+        "rows": [],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            0,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-sources-7-batch",
+      "command_sha256": "66afb269bc087d960e83ce3a2a58dbe4ea36a7353ca108ca0ce2a619df640c19",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "done",
+            null,
+            false
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-sources-7-recover-batch",
+      "command_sha256": "eb704cdbc32b791983b821f653525bb9879cea7708d084e2638265f9d27bae9d",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            1,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-sort-keys-8-batch",
+      "command_sha256": "50c69d36434c2f7bca5e2aa287e2ec096e981f8e92e4a1df443e335ad874d74b",
+      "result": {
+        "rows": [],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            0,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-sort-keys-9-batch",
+      "command_sha256": "54d100bc6e5434e018fd47146b315ef5b8129a62fe05ad9e0684ee0d26d47332",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "done",
+            null,
+            false
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-sort-keys-9-recover-batch",
+      "command_sha256": "eb704cdbc32b791983b821f653525bb9879cea7708d084e2638265f9d27bae9d",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            1,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-top-pk-rpc",
+      "command_sha256": "908df6b9c7767606e9e9d4f6b0eff9283c3e1af76ffcb6d83e55322c0ed658e4",
+      "result": {
+        "rows": [
+          [
+            101
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-top-fk-rpc",
+      "command_sha256": "c9ae7acc0a31deef9804f50d68e1e7e265d4f3b0d5432579dc77105e68508437",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-top-fk-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-top-partial-pk-rpc",
+      "command_sha256": "492b372c8edd27158328a44013b9e48e79eaec55054a7a24f333ed038035413d",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-top-partial-pk-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-top-or-rpc",
+      "command_sha256": "6f6890493b795589e56b5d0c57bd5860afa2a220f898295a158f0d30ec158a6e",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-top-or-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-top-join-rpc",
+      "command_sha256": "ec26beb565d89d6624b741278811e4577fc5e35f0624f09a51991ff77b990370",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-top-join-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-no-from-batch",
+      "command_sha256": "bbefd0bd321e150d0541fc708f7051b5529e9246d24c4e807423b993687a6b18",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "done",
+            null,
+            false
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-no-from-recover-batch",
+      "command_sha256": "eb704cdbc32b791983b821f653525bb9879cea7708d084e2638265f9d27bae9d",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "done",
+            1,
+            false
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-count-null-rpc",
+      "command_sha256": "71eebbe5d02dcde1b4e13c4593e0d62ecc6f6abb7dcf2a3684c504164ba80fa2",
+      "result": {
+        "rows": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            0
+          ]
+        ],
+        "metadata": [
+          [
+            "CustomerId",
+            "Orders?"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            5,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-count-else-zero-rpc",
+      "command_sha256": "babfc1fd3a9ecfdf9b962c18d0facccb307dc8002ecfd4baf5d49c6057e2fc41",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-count-else-zero-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-valid-rpc",
+      "command_sha256": "30b96e8c07f30e426ce9ba4f8ad3937e2d2e97747e9c4bc1f01fc48687ff8c8a",
+      "result": {
+        "rows": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "metadata": [
+          [
+            "CustomerId",
+            "Lines?"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-skip-null-rpc",
+      "command_sha256": "f5ddf951aae8ddb0083615fabc78dd652b1a5181a614fa8d733bfae3a154963c",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-skip-null-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-take-null-rpc",
+      "command_sha256": "f0ddde75fb2b8b5015e2229ea056126cdf6a710539318df4cd5c89e18904cc32",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-take-null-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-negative-offset-rpc",
+      "command_sha256": "7a8233f3f544fdcfc6ad54459702a4da3af94b6f383f27bc6aefb7139d0f9c8b",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-negative-offset-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-fetch-zero-rpc",
+      "command_sha256": "e8e397406aab0951275325d312c7bef47c9daad3c16bdb711ccf1cb5bcf17f5d",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-fetch-zero-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-key-rpc",
+      "command_sha256": "88db1700882235fe4e1de92598600eca0dc722c2fdd0cd032cb75edb3da883a0",
+      "result": {
+        "rows": [],
+        "metadata": [],
+        "done": [
+          [
+            "proc",
+            null,
+            false,
+            null
+          ]
+        ],
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "v7-page-key-recover-rpc",
+      "command_sha256": "40f9c2bb12006ecd0d45cd21b7f8cc1d2c1fb8276f33602d8b11bb644045f5e5",
+      "result": {
+        "rows": [
+          [
+            2
+          ]
+        ],
+        "metadata": [
+          [
+            "Id"
+          ]
+        ],
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "error": null
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "sessions_after": [
+    0,
+    0
+  ]
+}

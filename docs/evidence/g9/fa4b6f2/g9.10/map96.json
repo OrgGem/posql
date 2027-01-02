@@ -1,0 +1,4312 @@
+{
+  "revision": "fa4b6f279ae78cd96afbb82de7886bd3a6917534",
+  "sha256": {
+    "gateway": "8f12b9e6272c855c755542a7aeb0c279c36e5885cca1f692bab002fd3e9f2ff6",
+    "catalog": "a65aa221a114759e2ed0d02280179c5a98bc8aa12751a14a5580d06299a2e5bb",
+    "cases": "f5542d42eb728ddd66fb1dbe1da163a7e78270dd5a14a8372c0d83324c4ac97e",
+    "client": "431aabcc133782e27c909f07da688cc6fd019fd2f3f745caedbc9dfc9742eda3",
+    "tedious": "834d00d05d50ed2b83486eab1353bf61d14b917f89b02f5fd0c93e04439faf05",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "dotnet_lock": "008d2f94f75ff24198584ba9e65f770a87bd75f44976e9b12617c4b6f998c4e7",
+    "harness": "9c0f9e5763b69fff9be2cb31f9299dc1c294b868b88d6928a7f1b347ecfef40f",
+    "cases92": "1cd99b3894df255457fac71b0abcf4e7c2714cf1bda6225a1e68e181cc5b1287",
+    "catalog92": "41d9a2d786a29d2f06f7efc4394bc5bb44d16f7ca8247346d1a626b9c3943268",
+    "tedious92": "f52d10e993056d3c6eda45e4b09caa496fe3ad56b29dfd502e1eca6913ef08c3",
+    "connection92": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "harness92": "7ce7ab5bcb7a33cb052df4519edd26b918049f0b2eb8a1e47bc8f867ff83ca6f",
+    "image_runner": "6bd1ac985fba9bacae3f2bb36023f5714fc246e0f815d7699f91d14c46102ea2",
+    "catalog96": "741de4c6802e215f5f97550ce5980218d4a7f420e16f306fb3f355729635c48c",
+    "tedious96": "7d1435212f6f8bb13a4d28e930d73470d3a035524636181e991848d69f54ba4f",
+    "batch": "654a29d582620aaef17aaa57a884125ff193cc3faa035e32724166a71c9235fa",
+    "cases96": "e2c32ac85f2bf53a3a4b6df6c8cd3a111208ada50a3485769b17e51c6fe6c4a2",
+    "linq": "b1e9e98dda0355d409ab9b4aece7e5ab7fbfb24f498d6817abd2554cf10511f7",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "shipments": "8ea746e10405149f13feb7adf678b0d71b5089cbc131856814974671f42680cf",
+    "orders": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "harness96": "5b13faaba9b6eef116a5bf46739c1622d90e5116ce1b03eca450c8cb0f6c8a32",
+    "batch_helper": "b6614ed9d80a5ff746ee9f69b0138c1b80a4cd5c7ecbc411741de940ad4dafd2",
+    "oracle": "08ef6e7e0953c2e07bfea2c0b3e645037fbd1d9619cba37c0ae2487e51c17828",
+    "runner": "5d979237ecc96c9c9542f354945fc11ce2927eb4d9dbcc06dc4245a637c6e3d5"
+  },
+  "counters": {
+    "pages": [
+      96,
+      0,
+      0,
+      156
+    ],
+    "batch": [
+      6,
+      3,
+      0,
+      18
+    ]
+  },
+  "postgres": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "startup": {
+    "duplicate_id": {
+      "error": "Invalid catalog",
+      "exit": 1,
+      "listener": false,
+      "sha256": "97ae0b0f74c142f553a9131ed4dded0fedc48ca8f730b426407d40d183d6b720"
+    },
+    "missing_pk": {
+      "error": "Invalid catalog",
+      "exit": 1,
+      "listener": false,
+      "sha256": "0e67dec3ddfa3aad18ee4158ff11946adde387d5a7381defdf8694210efe0834"
+    },
+    "wrong_fk": {
+      "error": "Catalog verification failed",
+      "exit": 1,
+      "listener": false,
+      "sha256": "f45547b82fd3f18fd6aa3cc063ade749e4ca3b580cfce9c0ef569e72d6bf5045"
+    },
+    "wrong_role": {
+      "error": "Catalog verification failed",
+      "exit": 1,
+      "listener": false,
+      "sha256": "8da889d172e6315f52475280c4425618c130efe97a3bf451112b6f0d56fd6702"
+    },
+    "format_unknown": {
+      "error": "Invalid catalog",
+      "exit": 1,
+      "listener": false,
+      "sha256": "1ed4ff3d193aa6becd3933ad422d91c22d9261bafe9cf179ab585ba50d847ec1"
+    }
+  },
+  "catalog_sha256": "f6b6c285e09b6a30b8042fafa6f5dc753a6aa10c76a7e4f2df25e52331bcb20f",
+  "clients": {
+    "linq": [
+      {
+        "id": "R35.01",
+        "command": {
+          "sql": "SELECT TOP(@p) [o].[Id] AS [OrderId], [o0].[LineNo], [o0].[Quantity]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nWHERE [o].[Id] <= @n\nORDER BY [o0].[Quantity] DESC, [o].[Id], [o0].[LineNo]",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            2
+          ],
+          [
+            "@n",
+            100
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R35.02",
+        "command": {
+          "sql": "SELECT TOP(@p) [o].[Id] AS [OrderId], [o0].[LineNo], [o0].[Quantity]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nWHERE [o].[Id] <= @n\nORDER BY [o0].[Quantity] DESC, [o].[Id], [o0].[LineNo]",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            1
+          ],
+          [
+            "@n",
+            106
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "20b0d194f9c191c1f2d3e0761784ab5b6ee5ea65e779d5fcee21c29c90194fe8"
+      },
+      {
+        "id": "R35.03",
+        "command": {
+          "sql": "SELECT TOP(@p) [o].[Id] AS [OrderId], [o0].[LineNo], [o0].[Quantity]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nWHERE [o].[Id] <= @n\nORDER BY [o0].[Quantity] DESC, [o].[Id], [o0].[LineNo]",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            3
+          ],
+          [
+            "@n",
+            106
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "885fd2652aa897a29ef12915b1a8d5832f09aa3f0dc44193569c985ba439b8dd"
+      },
+      {
+        "id": "R35.04",
+        "command": {
+          "sql": "SELECT TOP(@p) [o].[Id] AS [OrderId], [o0].[LineNo], [o0].[Quantity]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nWHERE [o].[Id] <= @n\nORDER BY [o0].[Quantity] DESC, [o].[Id], [o0].[LineNo]",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            50
+          ],
+          [
+            "@n",
+            106
+          ]
+        ],
+        "verifiedRows": 7,
+        "metadata": true,
+        "digest": "4969c65955997ea2ce43e2286e39a1e081bdf452c4112c8658a1e5b1f761ea76"
+      },
+      {
+        "id": "R36.01",
+        "command": {
+          "sql": "SELECT [c].[Id] AS [CustomerId], [o].[Id] AS [OrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [o].[Id], [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@p",
+            0
+          ],
+          [
+            "@p2",
+            3
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "f668a2f1e4ee3ea2dae1bcc40a156712816eb1bfca326dc4a8d66a9e5e862fe2"
+      },
+      {
+        "id": "R36.02",
+        "command": {
+          "sql": "SELECT [c].[Id] AS [CustomerId], [o].[Id] AS [OrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [o].[Id], [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@p",
+            3
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "9ac0d0935b9ba8f733696dfa02f29401566f20c012410e63beb60f97ed8611c6"
+      },
+      {
+        "id": "R36.03",
+        "command": {
+          "sql": "SELECT [c].[Id] AS [CustomerId], [o].[Id] AS [OrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [o].[Id], [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@p",
+            9
+          ],
+          [
+            "@p2",
+            3
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "330cc51875bcc175b287846cc1fa8c8d2f7c052487a8a3fed3adb6b805604dca"
+      },
+      {
+        "id": "R36.04",
+        "command": {
+          "sql": "SELECT [c].[Id] AS [CustomerId], [o].[Id] AS [OrderId]\nFROM [dbo].[Customers] AS [c]\nLEFT JOIN [dbo].[Orders] AS [o] ON [c].[Id] = [o].[CustomerId]\nWHERE [c].[Id] <= @n\nORDER BY [o].[Id], [c].[Id]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@p",
+            11
+          ],
+          [
+            "@p2",
+            3
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R37.01",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId], [o0].[Id] AS [PriorId]\nFROM [dbo].[Orders] AS [o]\nLEFT JOIN [dbo].[Orders] AS [o0] ON [o].[PreviousOrderId] = [o0].[Id]\nORDER BY [o0].[Id] DESC, [o].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            0
+          ],
+          [
+            "@p1",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "ca30aa6a30c126a468c4ff65c6f700cfe820835ddc3ab2cc9c5ba509fbf191ae"
+      },
+      {
+        "id": "R37.02",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId], [o0].[Id] AS [PriorId]\nFROM [dbo].[Orders] AS [o]\nLEFT JOIN [dbo].[Orders] AS [o0] ON [o].[PreviousOrderId] = [o0].[Id]\nORDER BY [o0].[Id] DESC, [o].[Id]\nOFFSET @p ROWS FETCH NEXT @p ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "0689ff6c7803db25845353b9199528fb7f5c72c03f6a8773ce2d35415b8e090f"
+      },
+      {
+        "id": "R37.03",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId], [o0].[Id] AS [PriorId]\nFROM [dbo].[Orders] AS [o]\nLEFT JOIN [dbo].[Orders] AS [o0] ON [o].[PreviousOrderId] = [o0].[Id]\nORDER BY [o0].[Id] DESC, [o].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            5
+          ],
+          [
+            "@p1",
+            2
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "135d752e0a7c1dac2b4164d99dddd40b651885498e3afe024af83b5783832709"
+      },
+      {
+        "id": "R37.04",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId], [o0].[Id] AS [PriorId]\nFROM [dbo].[Orders] AS [o]\nLEFT JOIN [dbo].[Orders] AS [o0] ON [o].[PreviousOrderId] = [o0].[Id]\nORDER BY [o0].[Id] DESC, [o].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            6
+          ],
+          [
+            "@p1",
+            2
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R38.01",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId], [o0].[LineNo], [p].[Id] AS [PaymentId]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nLEFT JOIN [dbo].[Payments] AS [p] ON [o].[Id] = [p].[OrderId]\nORDER BY [o].[Id], [o0].[LineNo], [p].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            0
+          ],
+          [
+            "@p1",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "7fb03d581a4a6ab31b62a26cdd2f776e8bf0252b9d681885e877ef1b4a71f3ab"
+      },
+      {
+        "id": "R38.02",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId], [o0].[LineNo], [p].[Id] AS [PaymentId]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nLEFT JOIN [dbo].[Payments] AS [p] ON [o].[Id] = [p].[OrderId]\nORDER BY [o].[Id], [o0].[LineNo], [p].[Id]\nOFFSET @p ROWS FETCH NEXT @p ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "aeaff6912ce489f93a10f618fc50a8666ef98a3e7cde915a291743fc1eb21ea5"
+      },
+      {
+        "id": "R38.03",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId], [o0].[LineNo], [p].[Id] AS [PaymentId]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nLEFT JOIN [dbo].[Payments] AS [p] ON [o].[Id] = [p].[OrderId]\nORDER BY [o].[Id], [o0].[LineNo], [p].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            4
+          ],
+          [
+            "@p1",
+            3
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "7f474325eaad740af6339572c6078e86132ffe51364f34c8ee08c57d4c842228"
+      },
+      {
+        "id": "R38.04",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId], [o0].[LineNo], [p].[Id] AS [PaymentId]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nLEFT JOIN [dbo].[Payments] AS [p] ON [o].[Id] = [p].[OrderId]\nORDER BY [o].[Id], [o0].[LineNo], [p].[Id]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            99
+          ],
+          [
+            "@p1",
+            3
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R39.01",
+        "command": {
+          "sql": "SELECT [o].[CustomerId], COUNT(*) AS [Orders]\nFROM [dbo].[Orders] AS [o]\nGROUP BY [o].[CustomerId]\nHAVING COUNT(*) >= @n\nORDER BY [o].[CustomerId]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            1
+          ],
+          [
+            "@p",
+            0
+          ],
+          [
+            "@p2",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "688bc13b59bacebb7df33f9124cdad639d92b54fc22cbff3e695a3433b5518c3"
+      },
+      {
+        "id": "R39.02",
+        "command": {
+          "sql": "SELECT [o].[CustomerId], COUNT(*) AS [Orders]\nFROM [dbo].[Orders] AS [o]\nGROUP BY [o].[CustomerId]\nHAVING COUNT(*) >= @n\nORDER BY [o].[CustomerId]\nOFFSET @p ROWS FETCH NEXT @p ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            1
+          ],
+          [
+            "@p",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "a8e7f9af376ee6a28ccc297f92ce6c294e13d1e9edd8b31961105f0e471a5034"
+      },
+      {
+        "id": "R39.03",
+        "command": {
+          "sql": "SELECT [o].[CustomerId], COUNT(*) AS [Orders]\nFROM [dbo].[Orders] AS [o]\nGROUP BY [o].[CustomerId]\nHAVING COUNT(*) >= @n\nORDER BY [o].[CustomerId]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            2
+          ],
+          [
+            "@p",
+            0
+          ],
+          [
+            "@p2",
+            3
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "688bc13b59bacebb7df33f9124cdad639d92b54fc22cbff3e695a3433b5518c3"
+      },
+      {
+        "id": "R39.04",
+        "command": {
+          "sql": "SELECT [o].[CustomerId], COUNT(*) AS [Orders]\nFROM [dbo].[Orders] AS [o]\nGROUP BY [o].[CustomerId]\nHAVING COUNT(*) >= @n\nORDER BY [o].[CustomerId]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            3
+          ],
+          [
+            "@p",
+            0
+          ],
+          [
+            "@p2",
+            1
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R40.01",
+        "command": {
+          "sql": "SELECT [o0].[PreviousOrderId]\nFROM (\n    SELECT DISTINCT [o].[PreviousOrderId]\n    FROM [dbo].[Orders] AS [o]\n) AS [o0]\nORDER BY [o0].[PreviousOrderId]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            0
+          ],
+          [
+            "@p1",
+            1
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "0b99263f4bec935e7fb92342d0093bd0cd780cb3f12d3f6ce42c1d448e810e0e"
+      },
+      {
+        "id": "R40.02",
+        "command": {
+          "sql": "SELECT [o0].[PreviousOrderId]\nFROM (\n    SELECT DISTINCT [o].[PreviousOrderId]\n    FROM [dbo].[Orders] AS [o]\n) AS [o0]\nORDER BY [o0].[PreviousOrderId]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            1
+          ],
+          [
+            "@p1",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "2defbf4c2834ba39d8240df465b76a07d25df74901b0110446ac79a7cd806c4f"
+      },
+      {
+        "id": "R40.03",
+        "command": {
+          "sql": "SELECT [o0].[PreviousOrderId]\nFROM (\n    SELECT DISTINCT [o].[PreviousOrderId]\n    FROM [dbo].[Orders] AS [o]\n) AS [o0]\nORDER BY [o0].[PreviousOrderId]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            3
+          ],
+          [
+            "@p1",
+            2
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "7c55db15b840d3ba6b76ffece9850be3715b5608a6cae121f5793ce68ac51613"
+      },
+      {
+        "id": "R40.04",
+        "command": {
+          "sql": "SELECT [o0].[PreviousOrderId]\nFROM (\n    SELECT DISTINCT [o].[PreviousOrderId]\n    FROM [dbo].[Orders] AS [o]\n) AS [o0]\nORDER BY [o0].[PreviousOrderId]\nOFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            99
+          ],
+          [
+            "@p1",
+            2
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R41.01",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE EXISTS (\n    SELECT 1\n    FROM [dbo].[Shipments] AS [s]\n    WHERE [s].[OrderId] = [o].[Id] AND [s].[DeliveredDay] <= @n)\nORDER BY [o].[Id]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": true
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@p",
+            0
+          ],
+          [
+            "@p2",
+            1
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "29d80e36363af3aac5e67f4b6fd1e7d9368b65ebe563e029f413a2dce6da6637"
+      },
+      {
+        "id": "R41.02",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE EXISTS (\n    SELECT 1\n    FROM [dbo].[Shipments] AS [s]\n    WHERE [s].[OrderId] = [o].[Id] AND [s].[DeliveredDay] <= @n)\nORDER BY [o].[Id]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": true
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@p",
+            1
+          ],
+          [
+            "@p2",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "1ae77a1a9091007161579d5231234515f5f7b07b28a65a38f9dc50a5b2799041"
+      },
+      {
+        "id": "R41.03",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE EXISTS (\n    SELECT 1\n    FROM [dbo].[Shipments] AS [s]\n    WHERE [s].[OrderId] = [o].[Id] AND [s].[DeliveredDay] <= @n)\nORDER BY [o].[Id]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": true
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            5
+          ],
+          [
+            "@p",
+            1
+          ],
+          [
+            "@p2",
+            2
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "e5ebdfd375651b8d3bf06cbd3f27bad4e24d92731cef7be6f9fb5e46bc3f3aa6"
+      },
+      {
+        "id": "R41.04",
+        "command": {
+          "sql": "SELECT [o].[Id] AS [OrderId]\nFROM [dbo].[Orders] AS [o]\nWHERE EXISTS (\n    SELECT 1\n    FROM [dbo].[Shipments] AS [s]\n    WHERE [s].[OrderId] = [o].[Id] AND [s].[DeliveredDay] <= @n)\nORDER BY [o].[Id]\nOFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": true
+            },
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            3
+          ],
+          [
+            "@p",
+            0
+          ],
+          [
+            "@p2",
+            2
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R42.01",
+        "command": {
+          "sql": "SELECT TOP(@p) [o].[Id] AS [OrderId], [o0].[LineNo], [o0].[Quantity]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nWHERE [o].[Id] > @afterId OR ([o].[Id] = @afterId AND [o0].[LineNo] > @afterLine)\nORDER BY [o].[Id], [o0].[LineNo]",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterId",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            2
+          ],
+          [
+            "@afterId",
+            100
+          ],
+          [
+            "@afterLine",
+            0
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "4dede8590db98ba26ac4a913760b26a15d11c097a15315de0f89907b8f72905d"
+      },
+      {
+        "id": "R42.02",
+        "command": {
+          "sql": "SELECT TOP(@p) [o].[Id] AS [OrderId], [o0].[LineNo], [o0].[Quantity]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nWHERE [o].[Id] > @afterId OR ([o].[Id] = @afterId AND [o0].[LineNo] > @afterLine)\nORDER BY [o].[Id], [o0].[LineNo]",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterId",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            2
+          ],
+          [
+            "@afterId",
+            101
+          ],
+          [
+            "@afterLine",
+            1
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "abc5d70508e73b91392fca67073fd2541a6f745577bbaa6c57085808f5b78579"
+      },
+      {
+        "id": "R42.03",
+        "command": {
+          "sql": "SELECT TOP(@p) [o].[Id] AS [OrderId], [o0].[LineNo], [o0].[Quantity]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nWHERE [o].[Id] > @afterId OR ([o].[Id] = @afterId AND [o0].[LineNo] > @afterLine)\nORDER BY [o].[Id], [o0].[LineNo]",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterId",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            3
+          ],
+          [
+            "@afterId",
+            101
+          ],
+          [
+            "@afterLine",
+            2
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "176e131159a79411704d2160b70ba6f3b7455ce02d54f1ccee9b444315fbd5a1"
+      },
+      {
+        "id": "R42.04",
+        "command": {
+          "sql": "SELECT TOP(@p) [o].[Id] AS [OrderId], [o0].[LineNo], [o0].[Quantity]\nFROM [dbo].[Orders] AS [o]\nINNER JOIN [dbo].[OrderLines] AS [o0] ON [o].[Id] = [o0].[OrderId]\nWHERE [o].[Id] > @afterId OR ([o].[Id] = @afterId AND [o0].[LineNo] > @afterLine)\nORDER BY [o].[Id], [o0].[LineNo]",
+          "types": [
+            {
+              "name": "@p",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterId",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@p",
+            2
+          ],
+          [
+            "@afterId",
+            106
+          ],
+          [
+            "@afterLine",
+            99
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ],
+    "dapper": [
+      {
+        "id": "R35.01",
+        "command": {
+          "sql": "SELECT TOP(@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id<=@n ORDER BY l.Quantity DESC,o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            100
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R35.02",
+        "command": {
+          "sql": "SELECT TOP(@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id<=@n ORDER BY l.Quantity DESC,o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            106
+          ],
+          [
+            "@take",
+            1
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "20b0d194f9c191c1f2d3e0761784ab5b6ee5ea65e779d5fcee21c29c90194fe8"
+      },
+      {
+        "id": "R35.03",
+        "command": {
+          "sql": "SELECT TOP(@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id<=@n ORDER BY l.Quantity DESC,o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            106
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "885fd2652aa897a29ef12915b1a8d5832f09aa3f0dc44193569c985ba439b8dd"
+      },
+      {
+        "id": "R35.04",
+        "command": {
+          "sql": "SELECT TOP(@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id<=@n ORDER BY l.Quantity DESC,o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            106
+          ],
+          [
+            "@take",
+            50
+          ]
+        ],
+        "verifiedRows": 7,
+        "metadata": true,
+        "digest": "4969c65955997ea2ce43e2286e39a1e081bdf452c4112c8658a1e5b1f761ea76"
+      },
+      {
+        "id": "R36.01",
+        "command": {
+          "sql": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY o.Id,c.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "f668a2f1e4ee3ea2dae1bcc40a156712816eb1bfca326dc4a8d66a9e5e862fe2"
+      },
+      {
+        "id": "R36.02",
+        "command": {
+          "sql": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY o.Id,c.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            3
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "9ac0d0935b9ba8f733696dfa02f29401566f20c012410e63beb60f97ed8611c6"
+      },
+      {
+        "id": "R36.03",
+        "command": {
+          "sql": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY o.Id,c.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            9
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "330cc51875bcc175b287846cc1fa8c8d2f7c052487a8a3fed3adb6b805604dca"
+      },
+      {
+        "id": "R36.04",
+        "command": {
+          "sql": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY o.Id,c.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            11
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R37.01",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,p.Id AS PriorId FROM dbo.Orders o LEFT JOIN dbo.Orders p ON o.PreviousOrderId=p.Id ORDER BY p.Id DESC,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "ca30aa6a30c126a468c4ff65c6f700cfe820835ddc3ab2cc9c5ba509fbf191ae"
+      },
+      {
+        "id": "R37.02",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,p.Id AS PriorId FROM dbo.Orders o LEFT JOIN dbo.Orders p ON o.PreviousOrderId=p.Id ORDER BY p.Id DESC,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            2
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "0689ff6c7803db25845353b9199528fb7f5c72c03f6a8773ce2d35415b8e090f"
+      },
+      {
+        "id": "R37.03",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,p.Id AS PriorId FROM dbo.Orders o LEFT JOIN dbo.Orders p ON o.PreviousOrderId=p.Id ORDER BY p.Id DESC,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            5
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "135d752e0a7c1dac2b4164d99dddd40b651885498e3afe024af83b5783832709"
+      },
+      {
+        "id": "R37.04",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,p.Id AS PriorId FROM dbo.Orders o LEFT JOIN dbo.Orders p ON o.PreviousOrderId=p.Id ORDER BY p.Id DESC,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            6
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R38.01",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,l.LineNo,p.Id AS PaymentId FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId LEFT JOIN dbo.Payments p ON p.OrderId=o.Id ORDER BY o.Id,l.LineNo,p.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "7fb03d581a4a6ab31b62a26cdd2f776e8bf0252b9d681885e877ef1b4a71f3ab"
+      },
+      {
+        "id": "R38.02",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,l.LineNo,p.Id AS PaymentId FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId LEFT JOIN dbo.Payments p ON p.OrderId=o.Id ORDER BY o.Id,l.LineNo,p.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            2
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "aeaff6912ce489f93a10f618fc50a8666ef98a3e7cde915a291743fc1eb21ea5"
+      },
+      {
+        "id": "R38.03",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,l.LineNo,p.Id AS PaymentId FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId LEFT JOIN dbo.Payments p ON p.OrderId=o.Id ORDER BY o.Id,l.LineNo,p.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            4
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "7f474325eaad740af6339572c6078e86132ffe51364f34c8ee08c57d4c842228"
+      },
+      {
+        "id": "R38.04",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,l.LineNo,p.Id AS PaymentId FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId LEFT JOIN dbo.Payments p ON p.OrderId=o.Id ORDER BY o.Id,l.LineNo,p.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            99
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R39.01",
+        "command": {
+          "sql": "SELECT o.CustomerId,COUNT(*) AS Orders FROM dbo.Orders o GROUP BY o.CustomerId HAVING COUNT(*)>=@n ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            1
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "688bc13b59bacebb7df33f9124cdad639d92b54fc22cbff3e695a3433b5518c3"
+      },
+      {
+        "id": "R39.02",
+        "command": {
+          "sql": "SELECT o.CustomerId,COUNT(*) AS Orders FROM dbo.Orders o GROUP BY o.CustomerId HAVING COUNT(*)>=@n ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            1
+          ],
+          [
+            "@skip",
+            2
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "a8e7f9af376ee6a28ccc297f92ce6c294e13d1e9edd8b31961105f0e471a5034"
+      },
+      {
+        "id": "R39.03",
+        "command": {
+          "sql": "SELECT o.CustomerId,COUNT(*) AS Orders FROM dbo.Orders o GROUP BY o.CustomerId HAVING COUNT(*)>=@n ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            2
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "688bc13b59bacebb7df33f9124cdad639d92b54fc22cbff3e695a3433b5518c3"
+      },
+      {
+        "id": "R39.04",
+        "command": {
+          "sql": "SELECT o.CustomerId,COUNT(*) AS Orders FROM dbo.Orders o GROUP BY o.CustomerId HAVING COUNT(*)>=@n ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            3
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            1
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R40.01",
+        "command": {
+          "sql": "SELECT DISTINCT o.PreviousOrderId FROM dbo.Orders o ORDER BY o.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            1
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "0b99263f4bec935e7fb92342d0093bd0cd780cb3f12d3f6ce42c1d448e810e0e"
+      },
+      {
+        "id": "R40.02",
+        "command": {
+          "sql": "SELECT DISTINCT o.PreviousOrderId FROM dbo.Orders o ORDER BY o.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            1
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "2defbf4c2834ba39d8240df465b76a07d25df74901b0110446ac79a7cd806c4f"
+      },
+      {
+        "id": "R40.03",
+        "command": {
+          "sql": "SELECT DISTINCT o.PreviousOrderId FROM dbo.Orders o ORDER BY o.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            3
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "7c55db15b840d3ba6b76ffece9850be3715b5608a6cae121f5793ce68ac51613"
+      },
+      {
+        "id": "R40.04",
+        "command": {
+          "sql": "SELECT DISTINCT o.PreviousOrderId FROM dbo.Orders o ORDER BY o.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@skip",
+            99
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R41.01",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            1
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "29d80e36363af3aac5e67f4b6fd1e7d9368b65ebe563e029f413a2dce6da6637"
+      },
+      {
+        "id": "R41.02",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            1
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "1ae77a1a9091007161579d5231234515f5f7b07b28a65a38f9dc50a5b2799041"
+      },
+      {
+        "id": "R41.03",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            5
+          ],
+          [
+            "@skip",
+            1
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 1,
+        "metadata": true,
+        "digest": "e5ebdfd375651b8d3bf06cbd3f27bad4e24d92731cef7be6f9fb5e46bc3f3aa6"
+      },
+      {
+        "id": "R41.04",
+        "command": {
+          "sql": "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@n",
+            3
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R42.01",
+        "command": {
+          "sql": "SELECT TOP(@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id>@afterId OR (o.Id=@afterId AND l.LineNo>@afterLine) ORDER BY o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@afterId",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@afterId",
+            100
+          ],
+          [
+            "@afterLine",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "4dede8590db98ba26ac4a913760b26a15d11c097a15315de0f89907b8f72905d"
+      },
+      {
+        "id": "R42.02",
+        "command": {
+          "sql": "SELECT TOP(@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id>@afterId OR (o.Id=@afterId AND l.LineNo>@afterLine) ORDER BY o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@afterId",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@afterId",
+            101
+          ],
+          [
+            "@afterLine",
+            1
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 2,
+        "metadata": true,
+        "digest": "abc5d70508e73b91392fca67073fd2541a6f745577bbaa6c57085808f5b78579"
+      },
+      {
+        "id": "R42.03",
+        "command": {
+          "sql": "SELECT TOP(@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id>@afterId OR (o.Id=@afterId AND l.LineNo>@afterLine) ORDER BY o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@afterId",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@afterId",
+            101
+          ],
+          [
+            "@afterLine",
+            2
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "verifiedRows": 3,
+        "metadata": true,
+        "digest": "176e131159a79411704d2160b70ba6f3b7455ce02d54f1ccee9b444315fbd5a1"
+      },
+      {
+        "id": "R42.04",
+        "command": {
+          "sql": "SELECT TOP(@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id>@afterId OR (o.Id=@afterId AND l.LineNo>@afterLine) ORDER BY o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@afterId",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "size": 0,
+              "precision": 0,
+              "scale": 0,
+              "nullable": false
+            }
+          ]
+        },
+        "binds": [
+          [
+            "@afterId",
+            106
+          ],
+          [
+            "@afterLine",
+            99
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "verifiedRows": 0,
+        "metadata": true,
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ],
+    "tedious": [
+      {
+        "id": "R35.01",
+        "verifiedRows": 0,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            0,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            100
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT TOP (@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id<=@n ORDER BY l.Quantity DESC,o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R35.02",
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            106
+          ],
+          [
+            "@take",
+            1
+          ]
+        ],
+        "command": {
+          "sql": "SELECT TOP (@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id<=@n ORDER BY l.Quantity DESC,o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "20b0d194f9c191c1f2d3e0761784ab5b6ee5ea65e779d5fcee21c29c90194fe8"
+      },
+      {
+        "id": "R35.03",
+        "verifiedRows": 3,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            3,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            106
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "command": {
+          "sql": "SELECT TOP (@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id<=@n ORDER BY l.Quantity DESC,o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "885fd2652aa897a29ef12915b1a8d5832f09aa3f0dc44193569c985ba439b8dd"
+      },
+      {
+        "id": "R35.04",
+        "verifiedRows": 7,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            7,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            106
+          ],
+          [
+            "@take",
+            50
+          ]
+        ],
+        "command": {
+          "sql": "SELECT TOP (@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id<=@n ORDER BY l.Quantity DESC,o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4969c65955997ea2ce43e2286e39a1e081bdf452c4112c8658a1e5b1f761ea76"
+      },
+      {
+        "id": "R36.01",
+        "verifiedRows": 3,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            3,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "command": {
+          "sql": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY o.Id,c.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "f668a2f1e4ee3ea2dae1bcc40a156712816eb1bfca326dc4a8d66a9e5e862fe2"
+      },
+      {
+        "id": "R36.02",
+        "verifiedRows": 3,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            3,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            3
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "command": {
+          "sql": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY o.Id,c.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "9ac0d0935b9ba8f733696dfa02f29401566f20c012410e63beb60f97ed8611c6"
+      },
+      {
+        "id": "R36.03",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            9
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "command": {
+          "sql": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY o.Id,c.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "330cc51875bcc175b287846cc1fa8c8d2f7c052487a8a3fed3adb6b805604dca"
+      },
+      {
+        "id": "R36.04",
+        "verifiedRows": 0,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            0,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            11
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "command": {
+          "sql": "SELECT c.Id AS CustomerId,o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON c.Id=o.CustomerId WHERE c.Id<=@n ORDER BY o.Id,c.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R37.01",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,b.Id AS PriorId FROM dbo.Orders o LEFT JOIN dbo.Orders b ON o.PreviousOrderId=b.Id ORDER BY b.Id DESC,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "ca30aa6a30c126a468c4ff65c6f700cfe820835ddc3ab2cc9c5ba509fbf191ae"
+      },
+      {
+        "id": "R37.02",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            2
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,b.Id AS PriorId FROM dbo.Orders o LEFT JOIN dbo.Orders b ON o.PreviousOrderId=b.Id ORDER BY b.Id DESC,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "0689ff6c7803db25845353b9199528fb7f5c72c03f6a8773ce2d35415b8e090f"
+      },
+      {
+        "id": "R37.03",
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            5
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,b.Id AS PriorId FROM dbo.Orders o LEFT JOIN dbo.Orders b ON o.PreviousOrderId=b.Id ORDER BY b.Id DESC,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "135d752e0a7c1dac2b4164d99dddd40b651885498e3afe024af83b5783832709"
+      },
+      {
+        "id": "R37.04",
+        "verifiedRows": 0,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            0,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            6
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,b.Id AS PriorId FROM dbo.Orders o LEFT JOIN dbo.Orders b ON o.PreviousOrderId=b.Id ORDER BY b.Id DESC,o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R38.01",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,l.LineNo,a.Id AS PaymentId FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId LEFT JOIN dbo.Payments a ON o.Id=a.OrderId ORDER BY o.Id,l.LineNo,a.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "7fb03d581a4a6ab31b62a26cdd2f776e8bf0252b9d681885e877ef1b4a71f3ab"
+      },
+      {
+        "id": "R38.02",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            2
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,l.LineNo,a.Id AS PaymentId FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId LEFT JOIN dbo.Payments a ON o.Id=a.OrderId ORDER BY o.Id,l.LineNo,a.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "aeaff6912ce489f93a10f618fc50a8666ef98a3e7cde915a291743fc1eb21ea5"
+      },
+      {
+        "id": "R38.03",
+        "verifiedRows": 3,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            3,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            4
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,l.LineNo,a.Id AS PaymentId FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId LEFT JOIN dbo.Payments a ON o.Id=a.OrderId ORDER BY o.Id,l.LineNo,a.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "7f474325eaad740af6339572c6078e86132ffe51364f34c8ee08c57d4c842228"
+      },
+      {
+        "id": "R38.04",
+        "verifiedRows": 0,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            0,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            99
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId,l.LineNo,a.Id AS PaymentId FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId LEFT JOIN dbo.Payments a ON o.Id=a.OrderId ORDER BY o.Id,l.LineNo,a.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R39.01",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            1
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.CustomerId,COUNT(*) AS Orders FROM dbo.Orders o GROUP BY o.CustomerId HAVING COUNT(*)>=@n ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "688bc13b59bacebb7df33f9124cdad639d92b54fc22cbff3e695a3433b5518c3"
+      },
+      {
+        "id": "R39.02",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            1
+          ],
+          [
+            "@skip",
+            2
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.CustomerId,COUNT(*) AS Orders FROM dbo.Orders o GROUP BY o.CustomerId HAVING COUNT(*)>=@n ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "a8e7f9af376ee6a28ccc297f92ce6c294e13d1e9edd8b31961105f0e471a5034"
+      },
+      {
+        "id": "R39.03",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            2
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.CustomerId,COUNT(*) AS Orders FROM dbo.Orders o GROUP BY o.CustomerId HAVING COUNT(*)>=@n ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "688bc13b59bacebb7df33f9124cdad639d92b54fc22cbff3e695a3433b5518c3"
+      },
+      {
+        "id": "R39.04",
+        "verifiedRows": 0,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            0,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            3
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            1
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.CustomerId,COUNT(*) AS Orders FROM dbo.Orders o GROUP BY o.CustomerId HAVING COUNT(*)>=@n ORDER BY o.CustomerId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R40.01",
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            1
+          ]
+        ],
+        "command": {
+          "sql": "SELECT DISTINCT o.PreviousOrderId FROM dbo.Orders o ORDER BY o.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "0b99263f4bec935e7fb92342d0093bd0cd780cb3f12d3f6ce42c1d448e810e0e"
+      },
+      {
+        "id": "R40.02",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            1
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT DISTINCT o.PreviousOrderId FROM dbo.Orders o ORDER BY o.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "2defbf4c2834ba39d8240df465b76a07d25df74901b0110446ac79a7cd806c4f"
+      },
+      {
+        "id": "R40.03",
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            3
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT DISTINCT o.PreviousOrderId FROM dbo.Orders o ORDER BY o.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "7c55db15b840d3ba6b76ffece9850be3715b5608a6cae121f5793ce68ac51613"
+      },
+      {
+        "id": "R40.04",
+        "verifiedRows": 0,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            0,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@skip",
+            99
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT DISTINCT o.PreviousOrderId FROM dbo.Orders o ORDER BY o.PreviousOrderId OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R41.01",
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            1
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "29d80e36363af3aac5e67f4b6fd1e7d9368b65ebe563e029f413a2dce6da6637"
+      },
+      {
+        "id": "R41.02",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            9
+          ],
+          [
+            "@skip",
+            1
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "1ae77a1a9091007161579d5231234515f5f7b07b28a65a38f9dc50a5b2799041"
+      },
+      {
+        "id": "R41.03",
+        "verifiedRows": 1,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            1,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            5
+          ],
+          [
+            "@skip",
+            1
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "e5ebdfd375651b8d3bf06cbd3f27bad4e24d92731cef7be6f9fb5e46bc3f3aa6"
+      },
+      {
+        "id": "R41.04",
+        "verifiedRows": 0,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            0,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@n",
+            3
+          ],
+          [
+            "@skip",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT o.Id AS OrderId FROM dbo.Orders o WHERE EXISTS (SELECT 1 FROM dbo.Shipments s WHERE s.OrderId=o.Id AND s.DeliveredDay<=@n) ORDER BY o.Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY",
+          "types": [
+            {
+              "name": "@n",
+              "type": "Int"
+            },
+            {
+              "name": "@skip",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "id": "R42.01",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@afterId",
+            100
+          ],
+          [
+            "@afterLine",
+            0
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT TOP (@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id>@afterId OR (o.Id=@afterId AND l.LineNo>@afterLine) ORDER BY o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@afterId",
+              "type": "Int"
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4dede8590db98ba26ac4a913760b26a15d11c097a15315de0f89907b8f72905d"
+      },
+      {
+        "id": "R42.02",
+        "verifiedRows": 2,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            2,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@afterId",
+            101
+          ],
+          [
+            "@afterLine",
+            1
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT TOP (@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id>@afterId OR (o.Id=@afterId AND l.LineNo>@afterLine) ORDER BY o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@afterId",
+              "type": "Int"
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "abc5d70508e73b91392fca67073fd2541a6f745577bbaa6c57085808f5b78579"
+      },
+      {
+        "id": "R42.03",
+        "verifiedRows": 3,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            3,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@afterId",
+            101
+          ],
+          [
+            "@afterLine",
+            2
+          ],
+          [
+            "@take",
+            3
+          ]
+        ],
+        "command": {
+          "sql": "SELECT TOP (@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id>@afterId OR (o.Id=@afterId AND l.LineNo>@afterLine) ORDER BY o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@afterId",
+              "type": "Int"
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "176e131159a79411704d2160b70ba6f3b7455ce02d54f1ccee9b444315fbd5a1"
+      },
+      {
+        "id": "R42.04",
+        "verifiedRows": 0,
+        "metadata": true,
+        "done": [
+          [
+            "in",
+            0,
+            true
+          ],
+          [
+            "proc",
+            null,
+            false,
+            0
+          ]
+        ],
+        "binds": [
+          [
+            "@afterId",
+            106
+          ],
+          [
+            "@afterLine",
+            99
+          ],
+          [
+            "@take",
+            2
+          ]
+        ],
+        "command": {
+          "sql": "SELECT TOP (@take) o.Id AS OrderId,l.LineNo,l.Quantity FROM dbo.Orders o INNER JOIN dbo.OrderLines l ON o.Id=l.OrderId WHERE o.Id>@afterId OR (o.Id=@afterId AND l.LineNo>@afterLine) ORDER BY o.Id,l.LineNo",
+          "types": [
+            {
+              "name": "@afterId",
+              "type": "Int"
+            },
+            {
+              "name": "@afterLine",
+              "type": "Int"
+            },
+            {
+              "name": "@take",
+              "type": "Int"
+            }
+          ]
+        },
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ]
+  },
+  "reads": 96,
+  "batch": [
+    {
+      "id": "join_alias",
+      "error": null,
+      "verifiedRows": 3
+    },
+    {
+      "id": "group_alias",
+      "error": null,
+      "verifiedRows": 2
+    },
+    {
+      "id": "cte",
+      "error": null,
+      "verifiedRows": 5
+    },
+    {
+      "id": "wrapper_missing_output",
+      "error": 50001,
+      "verifiedRows": 0
+    },
+    {
+      "id": "wrapper",
+      "error": null,
+      "verifiedRows": 1
+    },
+    {
+      "id": "nested",
+      "error": null,
+      "verifiedRows": 3
+    },
+    {
+      "id": "nested_top",
+      "error": 50001,
+      "verifiedRows": 0
+    },
+    {
+      "id": "nested_offset",
+      "error": 50001,
+      "verifiedRows": 0
+    },
+    {
+      "id": "exists_after_errors",
+      "error": null,
+      "verifiedRows": 4
+    }
+  ],
+  "sessions_after": 0
+}
