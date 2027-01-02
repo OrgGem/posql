@@ -15,11 +15,20 @@ mod decimal;
 mod dispatch;
 pub(in crate::catalog) use dispatch::applies;
 
+/// These routes share the same one-FK join and deterministic key envelope.
+/// Only the expression route permits a computed projection.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::catalog) enum Route {
+    Expression,
+    Collection,
+}
+
 pub(in crate::catalog) fn compile(
     catalog: &CatalogSnapshot,
     query: &Query,
     params: &[(String, BindValue)],
     timer: Profile,
+    route: Route,
 ) -> Result<QueryPlan> {
     let select = crate::simple_select(query)?;
     let sources = Sources::parse(catalog, &select.from, 0)?;
@@ -43,6 +52,7 @@ pub(in crate::catalog) fn compile(
                 let id = resolver.resolved_field(field, depth)?;
                 (id, alias.unwrap_or(&field.column.name))
             }
+            _ if route == Route::Collection => return Err(UNSUPPORTED),
             _ => {
                 let id = resolver.computed(expr, depth)?;
                 if matches!(resolver.node(id).op, ReadOp::Slot(_) | ReadOp::Literal(_)) {
@@ -79,7 +89,10 @@ pub(in crate::catalog) fn compile(
         joins.push(edge);
     }
     if let Some(filter) = &select.selection {
-        resolver.proof.filter = Some(resolver.computed_filter(filter, 1)?);
+        resolver.proof.filter = Some(match route {
+            Route::Expression => resolver.computed_filter(filter, 1)?,
+            Route::Collection => resolver.collection_filter(filter, 1)?,
+        });
     }
     resolver.order(query.order_by.as_ref())?;
     let tables: Vec<_> = sources.list.iter().map(|r| r.table).collect();
@@ -102,8 +115,8 @@ pub(in crate::catalog) fn compile(
         }
     }
     let relation = RelationPlan {
-        expression_read: true,
-        collection_read: false,
+        expression_read: route == Route::Expression,
+        collection_read: route == Route::Collection,
         tables: tables.iter().map(|t| t.id).collect(),
         joins,
         set: None,
