@@ -1,7 +1,6 @@
 //! Format 10. Derive parameter roles from the bounded tree before BEGIN.
 //! The locked read verifier checks the physical origins and order again.
 use super::*;
-use posql_catalog::CatalogSnapshot;
 use tokio_postgres::types::ToSql;
 
 enum Value {
@@ -54,6 +53,11 @@ impl ListBinds {
             };
             ensure(proof.nodes[id].op == Op::Field((*occurrence, *column_id)))?;
         }
+
+        // Recompute column types, null extension, dependency order, FK and
+        // full PK coverage before BEGIN. Only locked verification can provide
+        // physical OIDs and attribute numbers, including on statement hits.
+        verify_read(proof, spec, rel, Sources::Snapshot(catalog), columns)?;
 
         let mut slots = Slots {
             spec,
