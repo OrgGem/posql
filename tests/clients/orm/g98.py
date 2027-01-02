@@ -298,7 +298,7 @@ def run(args, *, catalog_override=None):
     legacy = {mode: [] for mode in MODES}
     report = dict(started=g93.utc(), revision=sp.check_output(["git","rev-parse","HEAD"], text=True).strip(),
                   dirty=bool(sp.check_output(["git","status","--porcelain"])), image=image,
-                  format=9 if catalog_override else 7 if args.format7 else 8, stage=stage, sha256=hashes(files), legacy=legacy, flows={})
+                  format=(10 if catalog.name == "lab-v10.toml" else 9) if catalog_override else 7 if args.format7 else 8, stage=stage, sha256=hashes(files), legacy=legacy, flows={})
     for small in ([False] if args.focus else [True, False]):
         with tempfile.TemporaryDirectory() as tmp, postgres(publish_tds=bool(image)) as (cid, pg):
             folder = Path(tmp)

@@ -25,6 +25,11 @@ if (args is ["bench94", .. var benchArgs])
     await Bench94.Run(benchArgs, settings.ConnectionString);
     return;
 }
+if (args is ["g910", var mode910])
+{
+    await new ListReads().Run(mode910, settings.ConnectionString);
+    return;
+}
 if (args is ["g99", var client99])
 {
     await new ExpressionReads().Run(client99, settings.ConnectionString);
