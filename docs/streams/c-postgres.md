@@ -29,7 +29,7 @@
 | C97.1–C97.5 | Đã kiểm adapter `58e49ca` ghép với B `ffeaa4d` | D97.1, B97.1–5 và [đối chứng PG](../g9.7/recheck.py) | [Xác minh dưới khóa, cache và vòng đời PG](#bàn-giao-g97) | PG-97, CACHE-97, LIFE-97 |
 | C98.1–C98.5 | [Đã kiểm adapter trong lab](#bàn-giao-g98) | D98.1, B98.1 và [đối chứng](../g9.8/origins.rs) | Kiểm chứng, cache, khóa, quyền và rollback | PG-98, CACHE-98, LIFE-98 |
 | C99.1–C99.5 | [Đã kiểm adapter trong lab](#bàn-giao-g99) | D99.1, B99.1–3 và PG 17.12 | Kiểu, quyền, khóa, cache | PG-99, CACHE-99, LIFE-99, SNAP-99 |
-| C910.1–C910.5 | [Kế hoạch](#kế-hoạch-g910) | D910.1, B910.1–3 và PG 17.12 | Mảng int4, quyền và cache | PG-910, CACHE-910, SNAP-910 |
+| C910.1–C910.5 | [Đã kiểm adapter trong lab](#bàn-giao-g910) | D910.1, B910.1–3 và PG 17.12 | Mảng int4, quyền và cache | PG-910, CACHE-910, SNAP-910 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -38,6 +38,21 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 `g910/c-postgres` · [Giới hạn](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [C910.1–5](../g9.10.md#công-việc-theo-luồng) · [Phụ thuộc](../status.md#đồng-bộ-review-g910) · [v0.17](../contracts.md#v017--chg-017) · [Nền G9.9 đã push](../status.md#đồng-bộ-review-g99).
 
 Dùng [probe PG](../g9.10/reference.rs) và cây từ B để kiểm việc bind int4[], phép so NULL, vai trò và thứ tự slot. Xác minh quyền ở cache nóng, cả khi kết quả rỗng. Giao A và D bằng chứng ACK, khóa, số PID, TLS và lỗi PG. Phân tích đường NoTable và bước 20 đối chứng G7 theo [lịch riêng](../g9.10/regression.md). Chỉ thay cache sau khi xác định nguyên nhân. Kiểm reload và xóa trạng thái khi quay lui.
+
+## Bàn giao G9.10
+
+**Ngày 02-01-2027.** Trên `g910/c-postgres`, nhận `plan/g9.10@dd4dd74`, core `843cfbd` và B `398ec52`, `359b86b`, `2c50f7a`. [ADR 0016](../decisions/0016-g910.md) giới hạn danh sách ở int32 và NULL. D kiểm lại trên SHA tích hợp.
+
+| Việc | Đầu ra luồng C |
+|---|---|
+| C910.1–2 · `fd384f1` | [Kiểm chứng trước BEGIN](../../crates/posql-postgres/src/catalog/read/collection.rs) phân biệt slot hằng, biến thường và mảng. Đọc lại giá trị NVARCHAR gốc mỗi lần gọi, giữ slot hằng 1 của EXISTS. [Adapter](../../crates/posql-postgres/src/lib.rs) truyền mảng `Vec<Option<i32>>` dưới dạng int4[] OID 1007. |
+| C910.3 · `0254558` | [Kiểm cây](../../crates/posql-postgres/src/catalog/read/tests/collections.rs) bác sai cờ, thứ tự, kiểu, NULL, thiếu khóa con và nguồn ẩn. PG-910 dùng lại sáu tình huống quyền, typmod và khóa của PG-99 khi kết quả rỗng. Xác nhận chuẩn bị lại khi OID hoặc attnum thay đổi. |
+| C910.4 · `0254558`, `5d1fcbc` | Một statement cho năm lần đổi mảng, 5 generic, 0 custom. Kiểm NOT IN, IN, EXISTS và NOT EXISTS với [101,null] cho lần lượt 0, 2, 4, 2 hàng. Đảo hai mảng mà vẫn giữ đúng dữ liệu. Bác hit khi đổi epoch, khai báo hoặc vai trò slot. Thu hồi statement sau lỗi. |
+| C910.5 · `0254558` | [Rust trên TLS PG 17.12](../../crates/posql-postgres/src/catalog_lab/collections.rs) đạt 50 mốc và bác 8 báo cáo bị sửa. PG-99 đạt lại 53 mốc, bác 5 báo cáo bị sửa. Thử hủy khi chờ khóa, timeout, 1.000/1.001 hàng, ngắt giữa luồng, rollback đang chờ, epoch cũ và quay lại v9. Kết thúc còn 0 phiên. |
+
+Tại `5d1fcbc`, fmt, Clippy mọi target đủ feature với cảnh báo là lỗi và 81 test thư viện Rust posql-postgres đạt. 13 ca cần fixture riêng không tính trong tổng unit test. Tại `0254558`, chạy hai lab riêng đã nêu trên. Để D tái lập trên checkout sạch, dùng `python3 -B tests/clients/orm/pg910.py --out "$out/pg910.json"` rồi `python3 -B tests/clients/orm/verify_c910.py "$out/pg910.json" --sha "$(git rev-parse HEAD)" --mutations`. Thay `910` bằng `99` để kiểm lại mốc trước. A kiểm reload cùng format qua TDS.
+
+Không thay cache NoTable hoặc điều kiện PG của G7 khi chưa có bằng chứng nguyên nhân. D chạy riêng [hai bước hồi quy](../g9.10/regression.md). Hoãn PERF-08 và 207 đường, staging mở 0/11.
 
 ## Kế hoạch G9.9
 
