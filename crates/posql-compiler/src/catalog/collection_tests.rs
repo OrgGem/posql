@@ -103,3 +103,95 @@ fn padded_rpc_names_keep_logical_order_and_null_literals_keep_distinct_slots() {
     );
     assert!(read.nodes[read.filter.unwrap()].nullable);
 }
+
+fn bag(name: &str, json: &str) -> (String, BindValue) {
+    (
+        name.to_owned(),
+        BindValue::NVarChar {
+            units: 4000,
+            value: Some(json.to_owned()),
+        },
+    )
+}
+
+const INPUT: &str = "SELECT [j].[v] FROM OPENJSON(@bag) WITH ([v] int '$') AS [j]";
+const EXISTS: &str = "EXISTS (SELECT 1 FROM OPENJSON(@bag) WITH (v int '$') AS j WHERE j.v = c.RegionId OR (j.v IS NULL AND c.RegionId IS NULL))";
+
+#[test]
+fn packed_ints_are_bound_once_and_not_in_preserves_sql_nulls() {
+    let sql = customers(&format!(
+        "c.RegionId NOT IN ({INPUT}) OR c.RegionId IS NULL"
+    ));
+    let mut emitted = None;
+    for data in ["[]", "[null]", "[101,null,101]", "[2147483647,-2147483648]"] {
+        let params = [bag("@Bag", data)];
+        assert!(compile_catalog_typed(&OLD, &sql, &params).is_err());
+        let plan = compile_catalog_typed(&LAB, &sql, &params).unwrap();
+        assert!(
+            plan.sql.contains(
+                r#"(NOT (t0."region_id" = ANY($1::int4[]))) OR (t0."region_id" IS NULL)"#
+            ),
+            "{}",
+            plan.sql
+        );
+        assert_eq!(emitted.get_or_insert(plan.sql.clone()), &plan.sql);
+        let spec = plan.catalog.unwrap();
+        assert!(spec.relation.unwrap().collection_read);
+        assert_eq!(spec.params, [params[0].1.clone()]);
+        let proof = spec.read.unwrap();
+        assert!(proof.nodes.iter().any(|n| n.nullable
+            && matches!(
+                n.op,
+                ReadOp::IntList {
+                    slot: 1,
+                    one: None,
+                    ..
+                }
+            )));
+        assert_eq!(spec.dependencies, [(0, 101), (0, 103)]);
+    }
+}
+
+#[test]
+fn compensated_exists_checks_matching_refs_and_is_two_valued() {
+    for prefix in ["", "NOT "] {
+        let sql = customers(&format!("{prefix}{EXISTS}"));
+        let params = [bag("@bag", "[10,null]")];
+        let plan = compile_catalog_typed(&LAB, &sql, &params).unwrap();
+        assert!(plan.sql.contains(r#"EXISTS (SELECT $1::integer FROM pg_catalog.unnest($2::int4[]) AS x(v) WHERE x.v IS NOT DISTINCT FROM t0."region_id")"#));
+        let spec = plan.catalog.unwrap();
+        assert_eq!(spec.params, [BindValue::Int(Some(1)), params[0].1.clone()]);
+        let proof = spec.read.unwrap();
+        assert!(!proof.nodes[proof.filter.unwrap()].nullable);
+    }
+}
+
+#[test]
+fn two_arrays_keep_slot_order_by_occurrence_not_rpc_or_value() {
+    let args = [bag("@skip", "[1]"), bag("@bag", "[1]")];
+    let second = INPUT.replace("@bag", "@skip");
+    let sql = customers(&format!(
+        "c.Id IN ({INPUT}) AND c.RegionId NOT IN ({second})"
+    ));
+    let plan = compile_catalog_typed(&LAB, &sql, &args).unwrap();
+    assert!(plan.sql.contains(r#"t0."customer_id" = ANY($1::int4[])"#));
+    assert!(plan.sql.contains(r#"t0."region_id" = ANY($2::int4[])"#));
+    assert_eq!(plan.catalog.unwrap().params.len(), 2);
+    let plan =
+        compile_catalog_typed(&LAB, &sql, &[bag("@skip", "[20]"), bag("@bag", "[1]")]).unwrap();
+    assert_eq!(
+        plan.catalog.unwrap().params,
+        [bag("@bag", "[1]").1, bag("@skip", "[20]").1]
+    );
+    let same = sql.replace("@skip", "@BAG");
+    let plan = compile_catalog_typed(&LAB, &same, &args[1..]).unwrap();
+    assert_eq!(plan.catalog.unwrap().params.len(), 1);
+    assert!(
+        compile_catalog_typed(
+            &LAB,
+            &same.replace("ORDER BY", &format!("OR c.Id IN ({INPUT}) ORDER BY")),
+            &args[1..]
+        )
+        .is_err()
+    );
+}
