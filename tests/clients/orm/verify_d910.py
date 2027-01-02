@@ -30,6 +30,8 @@ def verify(report, revision, stage, fmt, *, complete=True, image=None):
             require(sum(len(r["rows"]) for r in group)==27, "T910 counts")
     if stage >= 5:
         g910.verify_flows(report["flows"], matrix)
+        g910.verify_edges(report["edges"])
+        g910.verify_change(report["changed"],matrix)
     else:
         require(not report["flows"], "unexpected flow")
     require(complete == ("previous" in report), "legacy coverage")

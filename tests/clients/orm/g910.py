@@ -179,6 +179,46 @@ def verify_flows(observed, matrix):
                 require(same([values], inventory()[edge["call"]]["args"]), "broken link")
 
 
+def edge_requests():
+    # Crossing 30 values makes EF 10 send 40 RPC arguments. Use one connection
+    # to distinguish a decoder refusal from a broken client or stale session.
+    for n in (20,21,30,31,32,33):
+        yield dict(id=f"R75.edge-{n}", args=[list(range(1,n+1))])
+        yield dict(id="R75.02", args=[[3,4]])
+
+
+def verify_edges(events):
+    for actual, req in zip(events,edge_requests(),strict=True):
+        if req["id"] == "R75.02":
+            check_item(actual,req["id"],commands("linq")[req["id"]],inventory()[req["id"]]["rows"],True)
+            continue
+        values = req["args"][0]
+        size = ((len(values)+9)//10)*10
+        binds = [bind("ids"+str(i+1),v) for i,v in enumerate(values+[values[-1]]*(size-len(values)))]
+        params = ", ".join(b["name"] for b in binds)
+        sql = ("SELECT [c].[Id], [c].[RegionId]\nFROM [dbo].[Customers] AS [c]\n"
+               f"WHERE [c].[Id] NOT IN ({params})\nORDER BY [c].[Id]")
+        check_item(actual, req["id"], dict(sql=sql,binds=binds), [], size<=32)
+
+
+def verify_change(changed, matrix):
+    require(set(changed)==set(MODES), "missing changed-data run")
+    # Customer 4 and its order 106 have left the selected region.
+    for mode, items in changed.items():
+        original = {x["id"]:x for x in matrix[mode]}
+        for key, item, keys, remove in zip(
+                ["R73.02","R80.02","R76.02","R78.02"], items,
+                [[10],[2,5,8],[102,103],[102,103]], [4,106,106,None], strict=True):
+            cmd = original[key]["command"]
+            if mode == "linq":
+                if key!="R73.02":
+                    cmd = dict(cmd,binds=[bind(cmd["binds"][0]["name"][1:],keys)])
+            else:
+                cmd = independent(key,keys)
+            rows = [v for v in original[key]["rows"] if v[0] != remove]
+            check_item(item,key,cmd,rows,True)
+
+
 def run(args):
     require(not args.out.exists(), "use a fresh report path")
     catalog = g99.CATALOG if args.format9 else CATALOG
@@ -228,6 +268,16 @@ def run(args):
                         f["id"]:run_client(cid, client, mode, folder, flow=f, service=service) for f in specs
                     }
                 verify_flows(report["flows"], data)
+                report["edges"] = list(worker(cid,client,"linq",folder,edge_requests(),service))
+                verify_edges(report["edges"])
+                admin(cid,"UPDATE public.customers SET region_id=20 WHERE customer_id=4;")
+                try:
+                    report["changed"] = {
+                        m:run_client(cid,client,m,folder,flow=specs[0],service=service) for m in MODES
+                    }
+                    verify_change(report["changed"],data)
+                finally:
+                    admin(cid,"UPDATE public.customers SET region_id=10 WHERE customer_id=4;")
             g4.connections(cid, 0, seconds=5)
             if service:
                 service.get("/ready")
