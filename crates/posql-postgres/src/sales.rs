@@ -69,6 +69,18 @@ async fn prepared_name(pg: &Session, sql: &str) -> String {
         .get(0)
 }
 
+async fn assert_not_prepared(pg: &Session, query: &QueryPlan) {
+    let row = pg
+        .client
+        .query_one(
+            "SELECT NOT EXISTS (SELECT FROM pg_prepared_statements WHERE statement=$1)",
+            &[&query.sql],
+        )
+        .await
+        .unwrap();
+    assert!(row.get::<_, bool>(0));
+}
+
 async fn change(step: &'static str) {
     println!("G7PG {step}");
     tokio::task::spawn_blocking(move || {
@@ -119,10 +131,14 @@ async fn reuse(pg: &mut Session, backend: &Backend) {
     assert!(row[0][0] == Value::Int(4) && row[0][4] == Value::Bit(true));
     let other_name = prepared_name(&other, &j.sql).await;
 
-    checked(pg, &plan("SELECT 1 AS Value", &[]), 1).await;
+    let literal = plan("SELECT 1 AS Value", &[]);
+    checked(pg, &literal, 1).await;
+    let literal_name = prepared_name(pg, &literal.sql).await;
     for query in [next(2, None), next(0, Some(1)), next(1, Some(2501))] {
         checked(pg, &query, 0).await;
         assert_eq!(prepared_name(pg, &j.sql).await, name);
+        checked(pg, &literal, 1).await;
+        assert_eq!(prepared_name(pg, &literal.sql).await, literal_name);
     }
     let k = count();
     checked(pg, &k, 1).await;
@@ -136,6 +152,40 @@ async fn reuse(pg: &mut Session, backend: &Backend) {
     assert_ne!(prepared_name(pg, &j.sql).await, name);
     checked(&mut other, &next(1, Some(1)), 1).await;
     assert_eq!(prepared_name(&other, &j.sql).await, other_name);
+    assert_not_prepared(&other, &literal).await;
+}
+
+async fn table_free_reuse(pg: &mut Session) {
+    let add = |value| {
+        plan(
+            "SELECT @a + @b AS Total",
+            &[("@a".into(), value), ("@b".into(), Some(1))],
+        )
+    };
+    let sum = add(Some(2));
+    assert_not_prepared(pg, &sum).await;
+    assert!(checked(pg, &sum, 1).await[0] == [Value::Int(3)]);
+    let name = prepared_name(pg, &sum.sql).await;
+    assert!(checked(pg, &add(None), 1).await[0] == [Value::Null]);
+    assert!(checked(pg, &add(Some(41)), 1).await[0] == [Value::Int(42)]);
+    assert_eq!(prepared_name(pg, &sum.sql).await, name);
+
+    let renamed = plan(
+        "SELECT @a + @b AS Other",
+        &[("@a".into(), Some(8)), ("@b".into(), Some(2))],
+    );
+    assert!(checked(pg, &renamed, 1).await[0] == [Value::Int(10)]);
+    assert_ne!(prepared_name(pg, &renamed.sql).await, name);
+    assert_not_prepared(pg, &sum).await;
+    checked(pg, &sum, 1).await;
+    assert_not_prepared(pg, &renamed).await;
+    let before_error = prepared_name(pg, &sum.sql).await;
+
+    // Overflow on a hit removes the statement. The next execution is cold.
+    rejected(pg, &add(Some(i32::MAX))).await;
+    assert_not_prepared(pg, &sum).await;
+    assert!(checked(pg, &sum, 1).await[0] == [Value::Int(3)]);
+    assert_ne!(prepared_name(pg, &sum.sql).await, before_error);
 }
 
 async fn types(pg: &Session) {
@@ -204,6 +254,9 @@ async fn rollback(pg: &mut Session, backend: &Backend) {
         (row.get::<_, bool>(0), row.get::<_, i64>(1))
     };
     let page = first(2);
+    let literal = plan("SELECT 1 AS Value", &[]);
+    checked(pg, &literal, 1).await;
+    let before_drop = prepared_name(pg, &literal.sql).await;
     {
         let (tx, mut rx) = tokio::sync::mpsc::channel(1);
         let read = pg.execute(&page, tx);
@@ -224,7 +277,9 @@ async fn rollback(pg: &mut Session, backend: &Backend) {
     })
     .await
     .expect("dropped read kept locks or an open transaction");
-    checked(pg, &plan("SELECT 1 AS Value", &[]), 1).await;
+    assert_not_prepared(pg, &literal).await;
+    checked(pg, &literal, 1).await;
+    assert_ne!(prepared_name(pg, &literal.sql).await, before_drop);
     assert!(matches!(pg.cleanup, Cleanup::Idle));
 
     // Ordinary failures complete ROLLBACK inline, including empty reads.
@@ -250,6 +305,7 @@ async fn postgres_sales() {
     types(&pg).await;
     rollback(&mut pg, &backend).await;
     reuse(&mut pg, &backend).await;
+    table_free_reuse(&mut pg).await;
     for take in [256, 1000] {
         explain(&mut pg, &format!("first{take}"), first(take), take as usize).await;
         explain(

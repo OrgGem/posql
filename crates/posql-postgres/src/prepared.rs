@@ -1,5 +1,5 @@
-//! Exactly one catalog statement and at most one generated table SELECT per
-//! PostgreSQL session. No bind values, rows or permission decisions are cached.
+//! Per connection: one catalog check, one mapped SELECT and, for static
+//! profiles only, one table-free SELECT. No binds, rows or permission decisions.
 use super::{catalog::Checked, codec::bind_type};
 use posql_core::{
     BindValue, BlockPlan, CatalogJoin, CatalogPlan, Column, Kind, OutputOrigin, PageSpec,
@@ -13,6 +13,7 @@ const MAX_SQL_BYTES: usize = 8 * 1024;
 pub(super) struct Prepared {
     pub catalog: Option<(Source, Statement)>,
     select: Option<Cached>,
+    table_free: Option<(TableFreeKey, Statement)>,
 }
 
 struct Cached {
@@ -124,6 +125,31 @@ impl TypedKey {
     }
 }
 
+fn static_binds_match(plan: &QueryPlan, bind_types: &[Type]) -> bool {
+    bind_types.len() == plan.params.len() && bind_types.iter().all(|t| *t == Type::INT4)
+}
+
+// ADR 0017. The source and mapping are fixed for this slot. Never allocate
+// a typed catalog key, or retain the current request's bind values.
+struct TableFreeKey(Box<str>);
+
+impl TableFreeKey {
+    fn eligible(plan: &QueryPlan) -> bool {
+        plan.source == Source::NoTable
+            && plan.mapping_version == posql_core::MAPPING_VERSION
+            && plan.catalog.is_none()
+            && plan.sql.len() <= MAX_SQL_BYTES
+    }
+
+    fn new(plan: &QueryPlan) -> Option<Self> {
+        Self::eligible(plan).then(|| Self(plan.sql.as_str().into()))
+    }
+
+    fn matches(&self, plan: &QueryPlan, bind_types: &[Type]) -> bool {
+        Self::eligible(plan) && self.0.as_ref() == plan.sql && static_binds_match(plan, bind_types)
+    }
+}
+
 struct Key {
     source: Source,
     relations: Relations,
@@ -155,10 +181,7 @@ impl Key {
                 (Some(key), Some(spec)) => {
                     key.columns.as_ref() == plan.columns && key.matches(spec, bind_types)
                 }
-                (None, None) => {
-                    bind_types.len() == plan.params.len()
-                        && bind_types.iter().all(|t| *t == Type::INT4)
-                }
+                (None, None) => static_binds_match(plan, bind_types),
                 _ => false,
             }
     }
@@ -171,7 +194,12 @@ impl Prepared {
         relations: Option<&Checked>,
         plan: &QueryPlan,
     ) -> Result<(Statement, bool), &'static str> {
-        // Table-free SELECTs must not evict the previous mapped SELECT.
+        // A lookup never consults the other slot, even on a miss.
+        if let (None, Some((key, statement))) = (relations, &self.table_free)
+            && key.matches(plan, statement.params())
+        {
+            return Ok((statement.clone(), true));
+        }
         if let (Some(verified), Some(cached)) = (relations, &self.select)
             && cached.physical.as_ref() == verified.physical
             && cached
@@ -197,6 +225,8 @@ impl Prepared {
                 physical: verified.physical.as_slice().into(),
                 statement: statement.clone(),
             });
+        } else {
+            self.table_free = TableFreeKey::new(plan).map(|key| (key, statement.clone()));
         }
         Ok((statement, false))
     }
@@ -218,6 +248,54 @@ mod tests {
     }
 
     const IDS: Relations = Relations::legacy(42, None);
+
+    #[test]
+    fn table_free_key_checks_static_source_mapping_sql_and_int4_slots() {
+        let compile = |sql| posql_compiler::compile(sql, &[("@n".into(), Some(1))]).unwrap();
+        let mut p = compile("SELECT @n AS [Number]");
+        let key = TableFreeKey::new(&p).unwrap();
+        let hit = |p: &QueryPlan| key.matches(p, &[Type::INT4]);
+        assert!(hit(&p));
+        p.params[0] = None;
+        assert!(hit(&p));
+        assert!(!hit(&compile("SELECT @n AS [Alias]")));
+        assert!(!key.matches(&p, &[Type::INT8]));
+        assert!(!key.matches(&p, &[]));
+        assert!(!key.matches(&p, &[Type::INT4, Type::INT4]));
+        let ineligible = |mutate: fn(&mut QueryPlan)| {
+            let mut changed = p.clone();
+            mutate(&mut changed);
+            assert!(!hit(&changed));
+            assert!(TableFreeKey::new(&changed).is_none());
+        };
+        ineligible(|p| p.source = Source::Customers);
+        ineligible(|p| p.mapping_version = posql_core::SALES_MAPPING_VERSION);
+        ineligible(|p| {
+            p.catalog = Some(Box::new(CatalogPlan {
+                blocks: None,
+                read: None,
+                page: None,
+                scoped: None,
+                relation: None,
+                dependencies: vec![],
+                epoch: 1,
+                join: None,
+                params: vec![],
+                outputs: vec![],
+            }));
+        });
+    }
+
+    #[test]
+    fn table_free_key_limits_bytes_without_truncation() {
+        let mut p = posql_compiler::compile("SELECT 1", &[]).unwrap();
+        p.sql = "Đ".repeat(MAX_SQL_BYTES / 2);
+        let key = TableFreeKey::new(&p).unwrap();
+        assert!(key.matches(&p, &[]));
+        p.sql.push(' ');
+        assert!(TableFreeKey::new(&p).is_none());
+        assert!(!key.matches(&p, &[]));
+    }
 
     #[test]
     fn collection_cache_separates_array_roles_from_text_and_ignores_payloads() {
