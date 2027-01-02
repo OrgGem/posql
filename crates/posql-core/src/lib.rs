@@ -38,6 +38,8 @@ pub enum Command {
 
 mod blocks;
 pub use blocks::*;
+mod int_list;
+pub use int_list::{MAX_INT_LIST, int_list};
 mod read;
 pub use read::*;
 mod paging;

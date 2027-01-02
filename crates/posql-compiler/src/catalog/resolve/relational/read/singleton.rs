@@ -73,6 +73,7 @@ pub(super) fn exists<'a>(
         tables: vec![table],
         relation: RelationPlan {
             expression_read: false,
+            collection_read: false,
             tables: vec![table.id],
             joins: Vec::new(),
             set: None,
