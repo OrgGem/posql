@@ -1,4 +1,4 @@
-<!-- posql-review: source-branch=g910/d-integration reviewed-commit=fca88da51bf059674d01a0af3c7597c96aa94445 updated=2027-01-02T14:11:34Z -->
+<!-- posql-review: source-branch=g910/d-integration reviewed-commit=991e94ecdda134220e3451fd55733698c00f8383 updated=2027-01-02T18:11:40Z -->
 
 # Review `g910/d-integration` (G9.10 — lọc theo danh sách khóa)
 
@@ -15,32 +15,33 @@ Tách từ `plan/g9.10@dd4dd74`, cross-merge sâu với A/B/C — nhánh D chứ
 
 D tiếp tục vai trò nơi ba client ORM thật (EF Core/Dapper/Tedious) chạy cùng 80 nghiệp vụ R73–80 và đối chiếu PostgreSQL độc lập. Điểm đáng chú ý nhất ở G9.10: **D khởi động song song việc chẩn đoán hai bước hồi quy còn mở từ G9.9 (`quick`, LOAD-01 mặc định) ngay từ S0**, như kế hoạch yêu cầu, thông qua `aca7e33` (tách lịch chạy các bước nhạy thời gian ra khỏi luồng chính, giữ mẫu lỗi thay vì thử lại để không che giấu flakiness thật). Theo `docs/status.md@e48a37c` mà tôi đã đọc ở review `plan/g9.10`, cả hai bước cũ **đã qua** trên ứng viên `fa4b6f2` (`quick` 32/32, LOAD-01 mặc định 9/9) — nhưng **hai vấn đề mới xuất hiện thay thế**: `g5-lab` vượt hạn dọn 10 giây, và LOAD-01 cấu hình CI lần này trượt 1/9 (đỉnh chênh p95 15.623ms, ngược lại với G9.9 nơi CI luôn đạt 0/9). D tiếp tục đúng kỷ luật minh bạch: REG-910 vẫn được báo cáo 51/53, không bị che giấu chỉ vì hai vấn đề cũ đã đóng.
 
-## Phát hiện: `cargo test --workspace` thất bại trên nhánh này (giống A, C)
+## Cập nhật 02-01-2027 · `991e94e`
 
-```
-test catalog::paging_tests::mapping::invalid_graph_edits_never_produce_an_approved_paged_statement ... FAILED
-```
+Hai việc kể từ lượt review trước:
 
-Cùng nguyên nhân đã nêu ở review `g910/a-tds` và `g910/c-postgres`: nhánh D nhận commit `398ec52` (B mở format 10 hợp lệ) qua cross-merge nhưng chưa nhận `f8266d5` (B tự sửa test dùng `format = 11` thay vì `format = 10` đã không còn sai). Xác nhận bằng `git merge-base --is-ancestor f8266d5 origin/g910/d-integration` → `no`. D là nơi tổng hợp bốn luồng ở bước ghép, nên đây là điểm D cần tự xử lý (hợp nhất `f8266d5`) trước khi chốt SHA ứng viên S6 — may mắn là ứng viên tích hợp `fa4b6f2` (đã ghép) có đủ cả hai commit nên không bị ảnh hưởng, nhưng bản thân nhánh `g910/d-integration` độc lập thì có.
+1. **Đã hợp nhất `f8266d5`** (qua `60a19db` — Merge commit 'f8266d5' into g910/d-integration). Tôi xác nhận lại bằng `cargo test --workspace`: `cargo test` nay sạch trên nhánh này.
+2. **`6b88c6f` + `991e94e` — tự sửa đúng nguyên nhân gốc của BACK-05 thay vì chỉ ghi nhận.** Theo `docs/g9.10/regression.md` (mục "Lượt khắc phục sau review"), D tự đo tách từng bước của BACK-05 và phát hiện: bài thử cũ coi mọi lỗi mạng (timeout, reset, kết nối-rồi-từ-chối) là tương đương "đã đóng cổng", trong khi thực tế phải mất ~8.010ms trong tổng 9.117ms chờ driver SqlClient thử kết nối lại trước khi hết hạn — không phải do gateway chậm dọn. `6b88c6f` sửa `tests/g5_lab.py` để **bắt buộc đúng `ECONNREFUSED` ngay sau SIGTERM**, từ chối mọi lỗi mạng khác (timeout, reset) làm pass giả. Đây là một cải thiện chất lượng bộ kiểm thật sự: siết chặt assertion để phân biệt "cổng đã đóng đúng cách" khỏi "có lỗi mạng bất kỳ", tránh việc một triệu chứng khác (driver chờ quá lâu) bị nhầm là cùng nguyên nhân với vấn đề gateway.
+3. **`991e94e`** tách biệt chẩn đoán cache (`docs/g9.10/cache.py`, đo số lần chuẩn bị/tái dùng statement ngoài phạm vi chấm điểm) khỏi 53 bước chính thức — đúng kỷ luật "không để phép đo chẩn đoán ảnh hưởng tới kết quả tính điểm" đã nhất quán từ các mốc trước.
+
+**Kết quả sau cả hai phần fix (B's cache, D's test tightening):** REG-910 từ 51/53 lên 52/53 trên ứng viên `e5f193e`. BACK-05 và cả hai cấu hình LOAD-01 đều đạt. Chỉ còn `quick` (đối chứng G7) mở — dừng ở bước 24 (trước là 19-20) vì lỗi 50002 lúc làm nóng; D tiếp tục giữ lịch lỗi và không suy diễn nguyên nhân khi chạy lại riêng cặp 23-24 không tái hiện được.
 
 ## Rủi ro và giới hạn còn lại
 
-1. **Vấn đề `cargo test` đỏ nêu trên** — D cần hợp nhất `f8266d5` vào cả ba nhánh A/C/D trước khi coi chúng tự đứng vững độc lập với `integration`.
-2. **Hai vấn đề REG-910 mới (`g5-lab` timeout dọn, LOAD-01 CI 1/9)** — đã ghi nhận minh bạch theo đúng kỷ luật đã thấy xuyên suốt từ REG-97. Không phải lỗi của D, chỉ là tín hiệu hiệu năng/hạ tầng cần A/C/D tiếp tục điều tra như `docs/status.md` tự ghi ("A/C/D điều tra đỉnh p95, B giữ cặp SQL đối chứng").
-3. Không tìm thấy lỗi đúng/sai mới trong phần tooling tích hợp của D kỳ này.
+1. **`quick` (đối chứng G7) vẫn mở**, dừng ở một bước khác với lần trước (24 thay vì 19-20) — cùng hạng mục bất ổn định đã thấy xuyên suốt G9.7 trở đi khi so với binary G7 cũ. D tiếp tục giữ bằng chứng, không đóng mốc sớm. Không phải lỗi của D.
+2. Không tìm thấy lỗi đúng/sai mới trong phần tooling tích hợp của D kỳ này.
 
 ## Đã chạy kiểm để xác minh
 
-Worktree riêng `/tmp/g910verify/wt-d-integration`, `CARGO_TARGET_DIR` cô lập.
+Worktree riêng `/tmp/g910update/wt-d-integration`, `CARGO_TARGET_DIR` cô lập.
 
 ```
-cargo test --locked --workspace        → 185 passed, 1 FAILED (posql-compiler, thiếu f8266d5), các crate khác pass
+cargo test --locked --workspace        → 432 passed; 0 failed (sạch sau khi nhận f8266d5)
 cargo clippy --locked --workspace --all-targets -- -D warnings → sạch
 cargo fmt --all --check                 → sạch
 ```
 
-Độc lập biên dịch một harness liên kết trực tiếp `posql-catalog`/`posql-compiler` build từ chính nhánh này, nạp `docs/g9.10/commands.jsonl`: **32/32 lệnh biên dịch thành công với catalog v10**. Không chạy được `g910.py`/`pg910.py`/`life910.py` thật (cần `dotnet`, Docker/PostgreSQL và driver Dapper/Tedious thật — không có trong môi trường review).
+Độc lập biên dịch một harness liên kết trực tiếp `posql-catalog`/`posql-compiler` build từ chính nhánh này, nạp `docs/g9.10/commands.jsonl`: **32/32 lệnh biên dịch thành công với catalog v10**. Độc lập chạy `docs/g9.10/verify.py` trên ứng viên `e5f193e`: khớp chính xác `REG-910 52 of 53`, mở đúng `quick`.
 
 ## Kết luận
 
-D tiếp tục đúng vai trò trung tâm: tổng hợp bốn luồng, chủ động khởi động chẩn đoán hai vấn đề hồi quy cũ ngay từ S0, và báo cáo minh bạch khi chúng được thay thế bởi hai vấn đề mới thay vì đóng mốc sớm. Cần xử lý một việc trước khi ghép: hợp nhất `f8266d5` vào A/C/D để mỗi nhánh tự đứng vững độc lập, không chỉ bản ghép cuối cùng.
+D tiếp tục đúng vai trò trung tâm: tổng hợp bốn luồng, hợp nhất commit còn thiếu từ B, và — quan trọng hơn — tự sửa đúng nguyên nhân gốc của BACK-05 (một bộ kiểm lỏng lẻo coi mọi lỗi mạng là tương đương) thay vì chỉ ghi nhận vấn đề. Cả hai phần fix (hiệu năng từ C, độ chính xác bộ kiểm từ D) cùng đóng góp vào việc REG-910 tiến từ 51/53 lên 52/53. Nhánh nay tự đứng vững độc lập. Chỉ còn `quick` mở, không phải việc của D.
