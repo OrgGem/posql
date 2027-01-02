@@ -44,7 +44,7 @@ fn digest_identifies_the_policy_and_ignores_declaration_order() {
 #[test]
 fn rejects_unknown_policy_collisions_invalid_keys_and_type_mismatches() {
     for (old, new) in [
-        ("format = 1", "format = 10"),
+        ("format = 1", "format = 11"),
         ("catalog-v1", "sales-v2"),
         ("Sales", "Other"),
         ("select", "insert"),
@@ -437,7 +437,7 @@ fn scoped_catalog_keeps_graph_constraints_and_separates_versions() {
     assert!(v4.reload(&six).is_err());
     assert_eq!(lab.reload(V5).unwrap().epoch(), 1);
     for (old, new) in [
-        ("format = 5", "format = 10"),
+        ("format = 5", "format = 11"),
         ("id = 703", "id = 70"),
         ("id = 703", "id = 2"),
         ("id = 70\n", "id = 603\n"),
@@ -484,7 +484,7 @@ fn paging_is_opt_in_and_preserves_the_verified_schema() {
         assert!(lab.reload(&changed).is_err());
     }
     for (from, to) in [
-        ("format = 6", "format = 10"),
+        ("format = 6", "format = 11"),
         ("id = 703", "id = 2"),
         ("[40, 403]", "[40, 401]"),
         (r#"["select"]"#, r#"["update"]"#),
@@ -553,7 +553,7 @@ fn blocks_require_a_new_digest_and_a_restart_but_keep_the_same_mapping() {
         assert!(lab.reload(&change).is_err());
     }
     for invalid in [
-        v8.replace("format = 8", "format = 10"),
+        v8.replace("format = 8", "format = 11"),
         v8.replace("ordinal", "other"),
         v8.replace("eq_cs_as_space", "project"),
         v8.replace("id = 703", "id = 2"),
@@ -589,5 +589,28 @@ fn date_decimal_expressions_require_a_new_snapshot() {
         );
         assert!(v9.reload(&change).is_err());
     }
-    assert!(CatalogSnapshot::parse(&source.replace("format = 9", "format = 10")).is_err());
+    assert!(CatalogSnapshot::parse(&source.replace("format = 9", "format = 11")).is_err());
+}
+
+#[test]
+fn collection_filters_require_a_new_snapshot() {
+    let old = include_str!("lab-v9.toml");
+    let source = include_str!("lab-v10.toml");
+    assert_eq!(old.replace("format = 9", "format = 10"), source);
+    let v9 = CatalogSnapshot::parse(old).unwrap();
+    let v10 = CatalogSnapshot::parse(source).unwrap();
+    assert_eq!(v10.format(), 10);
+    assert_eq!(v10.joins(), v9.joins());
+    assert_eq!(v10.tables().len(), 7);
+    assert_ne!(v9.digest(), v10.digest());
+    assert!(v9.reload(source).is_err());
+    assert!(v10.reload(old).is_err());
+    assert_eq!(v10.reload(source).unwrap().epoch(), 1);
+    let changed = source.replace("customer_id", "client_id");
+    assert_ne!(
+        v10.digest(),
+        CatalogSnapshot::parse(&changed).unwrap().digest()
+    );
+    assert!(v10.reload(&changed).is_err());
+    assert!(CatalogSnapshot::parse(&source.replace("format = 10", "format = 11")).is_err());
 }
