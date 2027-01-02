@@ -150,9 +150,24 @@ impl Read<'_> {
         let next = depth + 1;
         let node = &self.proof.nodes[id];
         match &node.op {
-            ReadOp::IntList { .. } | ReadOp::NullInt(_) => return Err(crate::UNSUPPORTED),
+            ReadOp::IntList { field, slot, one } => {
+                out.sql.push('(');
+                if let Some(one) = one {
+                    out.inputs.slot(Slot(*one));
+                    write!(out.sql,"EXISTS (SELECT ${one}::integer FROM pg_catalog.unnest(${slot}::int4[]) AS x(v) WHERE x.v IS NOT DISTINCT FROM ").unwrap();
+                    self.expression(*field, out, next)?;
+                } else {
+                    self.expression(*field, out, next)?;
+                    write!(out.sql, " = ANY(${slot}::int4[]").unwrap();
+                }
+                out.inputs.slot(Slot(*slot));
+                out.sql.push_str("))");
+            }
             ReadOp::Field(key) => self.field(*key)?.emit(&mut out.sql, &mut out.inputs),
-            ReadOp::Slot(slot) | ReadOp::Literal(slot) | ReadOp::DecimalZero(slot) => {
+            ReadOp::Slot(slot)
+            | ReadOp::Literal(slot)
+            | ReadOp::NullInt(slot)
+            | ReadOp::DecimalZero(slot) => {
                 out.inputs.slot(Slot(*slot));
                 write!(out.sql, "${slot}::").unwrap();
                 pg_type(&mut out.sql, node.kind);

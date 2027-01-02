@@ -94,6 +94,10 @@ fn compile(
         }
     }
     let timer = profile::Profile::parsed(start);
+    use resolve::relational::read::{collection, computed};
+    if catalog.format() == 10 && collection::applies(query) {
+        return computed::compile(catalog, query, params, timer, computed::Route::Collection);
+    }
     if catalog.format() >= 8 && resolve::blocks::applies(query) {
         return resolve::blocks::compile(catalog, query, params, timer);
     }
@@ -104,10 +108,8 @@ fn compile(
     }
     // Format seven extends only a closed subset of SELECT. The AST picks a
     // single planner, never a sequence of attempts after a rejection.
-    if matches!(catalog.format(), 9..=10)
-        && resolve::relational::read::computed::applies(catalog, query, params)
-    {
-        return resolve::relational::read::computed::compile(catalog, query, params, timer);
+    if matches!(catalog.format(), 9..=10) && computed::applies(catalog, query, params) {
+        return computed::compile(catalog, query, params, timer, computed::Route::Expression);
     }
     if catalog.format() >= 7 && resolve::relational::read::applies(catalog, query) {
         return resolve::relational::read::compile(catalog, query, params, timer);
@@ -545,3 +547,6 @@ mod block_tests;
 
 #[cfg(test)]
 mod computed_tests;
+
+#[cfg(test)]
+mod collection_tests;
