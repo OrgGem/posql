@@ -1,5 +1,6 @@
 //! META-97. Replay the provider commands with real framing, decode, compile
 //! and response encoding. The executor only supplies the frozen PG rows.
+mod collections;
 mod expressions;
 mod graphs;
 use super::{relational::exchange, *};
@@ -45,8 +46,10 @@ fn frame(command: &Json, reverse: bool) -> Vec<u8> {
                 }
             }
             "NVarChar" => {
-                decl.push(format!("{name} nvarchar(50)"));
-                wire.extend([0xe7, 100, 0, 9, 4, 0xd0, 0, 0x34]);
+                let units = u16::try_from(arg["size"].as_u64().unwrap()).unwrap();
+                decl.push(format!("{name} nvarchar({units})"));
+                let [lo, hi] = (units * 2).to_le_bytes();
+                wire.extend([0xe7, lo, hi, 9, 4, 0xd0, 0, 0x34]);
                 if let Some(v) = v.as_str() {
                     let value = unicode(v);
                     wire.extend((value.len() as u16).to_le_bytes());
@@ -176,6 +179,13 @@ fn columns(code: &str) -> &'static [&'static str] {
         "R70" => &["Id", "Net"],
         "R71" => &["Id", "PaymentId?", "Net"],
         "R72" => &["OrderId", "LineNo", "Difference"],
+        "R73" | "R74" | "R75" => &["Id", "RegionId?"],
+        "R76" | "R77" => &["Id", "CustomerId"],
+        "R78" | "R79" => &["Id", "PreviousOrderId?"],
+        "R80" => &["OrderId", "LineNo", "CustomerId"],
+        "T910.09" => &["Id", "OrderId?"],
+        "T910.01" | "T910.02" | "T910.03" | "T910.04" | "T910.05" | "T910.06" | "T910.07"
+        | "T910.08" | "T910.10" => &["Id"],
         _ => panic!("unknown result set"),
     }
 }
