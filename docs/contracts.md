@@ -173,7 +173,7 @@ Xem [vận hành](../deploy/README.md) và [hợp đồng cũ](https://github.co
 
 | Source | mapping_version | Hồ sơ | C phải kiểm tra |
 |---|---|---|---|
-| NoTable | customers-v1 | Cả hai | SELECT không bảng hợp lệ của G6. Không thay cache SELECT bảng |
+| NoTable | customers-v1 | Cả hai | SELECT không bảng hợp lệ của G6. [ADR 0017](decisions/0017-static-select.md) giữ riêng một statement theo kết nối, khóa bằng SQL nguyên vẹn đến 8 KiB, nguồn, mapping và kiểu tham số. Không đẩy SELECT bảng ra khỏi cache |
 | Customers | customers-v1 | Cả hai | Chỉ Customers theo G6, kể cả khi chạy trong SalesV2 |
 | CustomersOrders | sales-v2 | Chỉ SalesV2 | Khóa ONLY Customers rồi ONLY Orders trong cùng giao dịch READ ONLY. Kiểm quyền, schema, PK và OID của cả hai trước SELECT |
 

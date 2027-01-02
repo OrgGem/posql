@@ -33,10 +33,10 @@
 ## Lịch chạy và bàn giao
 
 - **S0** khóa SHA, hash binary và client, version PostgreSQL 17.12, cấu hình, CPU, RAM và dung lượng. D lưu trạng thái trước, giữa và sau lượt đo. **Trước S6** A/B/C giao test tái hiện, đối chứng và quyết định sửa hoặc giữ mở. Chỉ lưu dấu thời gian, số liệu và mã lỗi đã lọc, không lưu SQL của ứng dụng, bind hoặc bí mật.
-- **S6** D chạy [53 bước](../g9.7/regression.py) trên một SHA sạch. Tách các bước nhạy thời gian, gồm `g8-lab`, `quick` và hai LOAD-01 khỏi build và lab khác. Mỗi cấu hình chấm một lần. Nếu có lỗi hạ tầng đã chứng minh làm mất hiệu lực phép thử, giữ bằng chứng và lý do rồi chạy lại tối đa một lần trên cùng SHA. Lỗi ngưỡng, mất phiên hay 50002 là kết quả cần điều tra. Khi đổi mã hoặc fixture, dùng ứng viên mới và chạy lại đầy đủ.
+- **S6** D chạy [53 bước](regression.py) trên một SHA sạch. Tách các bước nhạy thời gian, gồm `g8-lab`, `quick` và hai LOAD-01 khỏi build và lab khác. Mỗi cấu hình chấm một lần. Nếu có lỗi hạ tầng đã chứng minh làm mất hiệu lực phép thử, giữ bằng chứng và lý do rồi chạy lại tối đa một lần trên cùng SHA. Lỗi ngưỡng, mất phiên hay 50002 là kết quả cần điều tra. Khi đổi mã hoặc fixture, dùng ứng viên mới và chạy lại đầy đủ.
 - **Bàn giao** D lưu lịch sử từng lần, hash log đã lọc, lịch, từng mẫu, số phiên và khóa sau cùng. Chạy tiếp các bước độc lập khi một bước hỏng, giữ nguyên mã lỗi. Bộ kiểm ngoại tuyến phải bác lịch bị cắt, đổi binary G7, thiếu lần trượt, lấy CI thay mặc định và tráo mẫu. Chỉ niêm phong khi đạt 53/53 cùng mọi tiêu chí chức năng của mốc. Không ghi đè hồ sơ lịch sử.
 
-## Tình hình sau triển khai
+## Lần đầu trên fa4b6f2
 
 [Phân tích trên ứng viên](results.md#hồi-quy) · [Hồ sơ 53 bước](../evidence/g9/fa4b6f2/regression/checks.json). Giữ kết quả G9.9 nguyên trạng. G9.10 đã qua `quick` đủ 32 bước trên cùng SHA. Lần phát triển quan sát trực tiếp timeout PG thuộc phiên G7. LOAD-01 mặc định đạt 9/9. CI trượt một lần ở 10 client. Tổng 51/53 còn mở cả CI và BACK-05. Không dùng kết quả phát triển để suy nguyên nhân của các lần dừng trước đó. Xem [runbook](runbook.md#giữ-kết-quả-khi-một-bước-lỗi) về cách giữ kết quả khi ca BACK-05 vượt hạn.
 
@@ -45,3 +45,5 @@
 1. Giữ hồ sơ 51/53 của `fa4b6f2`. Trong phép đo riêng từng bước BACK-05, probe SqlClient `capacity` mất 8.009,692 ms trong tổng 9.117,431 ms. Gateway đã đóng cổng. Từ đây yêu cầu đúng `ECONNREFUSED` trên TCP sau SIGTERM và 503. Kết nối được rồi bị từ chối, lỗi mạng khác và timeout đều trượt. Giữ SqlClient thực trên phiên cũ và khi đọc lại 256 hàng từ G4. Theo dõi tám mốc tới khi còn 0 phiên PG, giữ hạn 10 giây. Dừng `--prepare` trước `g5-lab`, chạy `--resume` khi lab đã tách khỏi mọi build và bộ ứng dụng. Nếu trượt, tiếp tục các bước độc lập và giữ lượt lỗi.
 2. Trước khi chấm, chạy [chẩn đoán riêng](cache.py) đúng một cặp Release `fa4b6f2` rồi ứng viên trên cùng client và dữ liệu. Giữ môi trường PG của LOAD-01. 10 client, bỏ 3 giây làm nóng, đo 8 giây, đối chiếu số lần chuẩn bị và tái sử dụng theo cỡ, độ trễ từng tầng, CPU và số phiên. Dùng chẩn đoán để quyết định giữ hay bỏ ô statement riêng. Lượt này không tính vào 9/9 của CI hoặc mặc định.
 3. Trên ứng viên mới, chạy lại toàn bộ 53 bước và các luồng ứng dụng. Giữ ngưỡng, lịch, binary đối chứng và dữ liệu gốc của hai cấu hình LOAD-01. Chỉ niêm phong khi đủ bước trên cùng SHA.
+
+**[Kết quả trên `e5f193e`](results.md#sau-review).** BACK-05 và cả hai cấu hình LOAD-01 đã qua. REG-910 đạt 52/53. Giữ mở `quick` do đối chứng G7 dừng ở lượt 24. Lần chẩn đoán riêng không thay đổi điểm.

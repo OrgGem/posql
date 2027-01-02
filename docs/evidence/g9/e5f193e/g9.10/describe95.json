@@ -1,0 +1,42 @@
+{
+  "RowDescription": {
+    "rows": [
+      [
+        0,
+        5
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        0,
+        3
+      ]
+    ],
+    "oid": 23,
+    "typmod": -1,
+    "base": [
+      "orders.1",
+      "shipments.2"
+    ],
+    "no_origin": [
+      "scalar",
+      "count",
+      "max"
+    ]
+  },
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "sessions_after": 0,
+  "rust": "catalog_lab::scoped::postgres_format_five",
+  "sha256": {
+    "runner": "914a8000c69b0336de2dc31488be6566273c8d3a6e509f8791d13a48f86802aa",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "ddl": "8ea746e10405149f13feb7adf678b0d71b5089cbc131856814974671f42680cf",
+    "cases": "eaf0f7be3fe91a937642fa6d3932ecc61c15cbff1dbeb1f3905d2d9a81e9b598",
+    "rust": "bcde39130e312385c479197dbd35bb9128bc0535b00bef13d53afcb614dcf297",
+    "common": "3bea9754c3d0aacf10cdac18a68c1b6d17ea070012a62921651230c761eaa80f",
+    "catalog": "b2388ee20327d9ae74af1f2f77842719193b5a9e99e566bdbfd00beb7a1abe98"
+  }
+}

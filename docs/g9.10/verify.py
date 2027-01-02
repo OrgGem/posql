@@ -14,12 +14,14 @@ if not __debug__:
     raise RuntimeError("verification requires assertions")
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
-REV = "fa4b6f279ae78cd96afbb82de7886bd3a6917534"
+PRIOR = "fa4b6f279ae78cd96afbb82de7886bd3a6917534"
+REV = "e5f193e02071e69de3ce7469a907ab8111921b7d"
 PLAN = "dd4dd74ab0819ed5a538f138fd7381cb29e2fd6b"
 BASE = "f45ef395e39bf298ce6734097dfabd0514f09ed04da92cc090d618d0afbefc0f"
 G7 = "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca"
 HERE = ROOT / "docs/evidence/g9" / REV[:7] / "g9.10"
-MANIFEST = "a930fd845b863a90cf3c831bea806595b367ee73265fb2ccf7109e7b0a979a14"
+PRIOR_MANIFEST = "a930fd845b863a90cf3c831bea806595b367ee73265fb2ccf7109e7b0a979a14"
+MANIFEST = "1067a7b1bdb33fbe53e7c64937a2875a80b6c6a8bc145c6a9af13defb6fe8d78"
 spec = importlib.util.spec_from_file_location("history99", ROOT / "docs/g9.9/verify.py")
 v99 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(v99)
@@ -48,10 +50,10 @@ def inventory():
                               business_cases=80, client_combinations=240, reads=972, cte=16,
                               workflows=30, steps=120, links=81, sql=20, opened=63)
     assert m["staging"] == "open" and m["perf08"] == "deferred"
-    assert m["streams"] == dict(a="d5a6176d731130259ee5daeb5fde88ab64057d82",
+    assert m["streams"] == dict(a="2eda126fb1c6a43a7996961f116e350916c202c6",
                                 b="1d086043ee7ad8c3c010ae3ba5f35d825dccb29c",
-                                c="916755dbac4141c5f9d52f894aa331cd576ea10d",
-                                d="fca88da51bf059674d01a0af3c7597c96aa94445")
+                                c="3fa29614aa4534dd7c74d02a51e7475c8e82494b",
+                                d="991e94ecdda134220e3451fd55733698c00f8383")
     machine = read("machine")
     assert machine["revision"] == REV and machine["order"] == ["ci", "default"]
     assert machine["baseline"]["release"] == BASE and len(machine["samples"]) >= 3
@@ -63,24 +65,34 @@ def inventory():
     return m
 
 
+def previous_run(name):
+    """Development and the original failed run stay pinned to their own SHA."""
+    folder = HERE.parent.parent / PRIOR[:7] / "g9.10"
+    assert digest(folder / "manifest.json") == PRIOR_MANIFEST
+    manifest = load(folder / "manifest.json")
+    path = folder / (name + ".json")
+    assert manifest["revision"] == PRIOR and manifest["reports"][name + ".json"] == digest(path)
+    return load(path)
+
+
 def development():
-    initial = read("development/base")
+    initial = previous_run("development/base")
     assert initial["sha256"]["gateway"] == BASE
     for name, rev, fmt, stage, count in (
             ("base","d351a75",9,0,11), ("s0-9","9c2e19b",9,0,11), ("s0-10","f4dc505",10,0,11),
             ("stage1","b513b42",10,1,12), ("stage4","4e11410",10,4,32), ("dstage5","b0ff528",10,5,32)):
-        doc = read("development/"+name)
+        doc = previous_run("development/"+name)
         assert doc["revision"].startswith(rev)
         verify_d910.verify(doc, doc["revision"], stage, fmt, complete=False)
         assert [sum("rows" in r for r in group) for group in doc["matrix"].values()] == [count]*3
         if stage == 0:
             compare(initial, doc, ("matrix","sql"))
-    early = read("development/stage5")
+    early = previous_run("development/stage5")
     assert early["revision"].startswith("4e11410") and not early["dirty"] and early["sessions_after"] == 0
     assert early["stage"] == 5 and early["format"] == 10
-    compare(early, read("development/dstage5"), ("matrix","sql","flows"))
-    compose910.verify(read("development/compose-probe"))
-    quick = read("development/quick-diag")
+    compare(early, previous_run("development/dstage5"), ("matrix","sql","flows"))
+    compose910.verify(previous_run("development/compose-probe"))
+    quick = previous_run("development/quick-diag")
     assert not quick["scored"] and not quick["completed"] and not quick["same_client_binary"]
     assert quick["sha256"]["g7"] == G7 and [s["step"]["path"] for s in quick["steps"].values()] == ["g8","g7"]
     candidate, old = quick["steps"].values()
@@ -90,7 +102,7 @@ def development():
     assert old["samples"][-1]["counters"]["queries_failed_total"] == 8
     assert old["samples"][-1]["marker"] == "before_termination"
     assert all(s["same_pids"] and s["all_tls"] for s in old["samples"][1:-1])
-    probe = read("development/load-diag")
+    probe = previous_run("development/load-diag")
     assert not probe["scored"] and probe["baseline"]["sha256"] == BASE
     assert probe["candidate"]["sha256"] == quick["sha256"]["g8"] and probe["clients"] == 10
     assert probe["probe"] == digest(ROOT/"docs/g9.9/diagnose.py")
@@ -102,7 +114,7 @@ def applications(m, images):
     matrix = read("matrix910")
     delta = verify_d910.compare(HERE, REV, release)
     assert g910.same(delta, read("summary910")) and sum(len(d["opened"]) for d in delta.values()) == 63
-    compare(read("rollback910"), read("development/base"), ("matrix","sql"))
+    compare(read("rollback910"), previous_run("development/base"), ("matrix","sql"))
     common = g910.hashes(dict(tedious=g910.TEDIOUS, harness=g910.__file__, shared=g910.g98.__file__,
         tsql=g910.SPEC/"tsql.json", cases=g910.SPEC/"cases.json", flows=g910.SPEC/"flows.json",
         commands=g910.SPEC/"commands.jsonl", dotnet_lock=g910.g91.FILES["dotnet_lock"],
@@ -177,6 +189,8 @@ def failed_quick(folder, attempts, lock):
     manifest, progress, result, rows = quick_records(folder)
     check_quick(manifest, progress, result, rows, lock)
     assert not result["passed"]
+    assert failure["phase"] == "warmup" and failure["excerpt"] == "SqlException 50002"
+    assert len(rows) == 23 and progress["current"]["path"] == "g7"
     print(f"OPEN quick, {len(rows)}/32 completed, interrupted at", progress["current"])
 
 
@@ -189,16 +203,15 @@ def failed_g5(report):
     print("OPEN g5-lab, 10 s deadline exceeded")
 
 
-def diagnostic_quick(lock):
+def diagnostic_quick(diag, revision, first, manifest):
     import g8_load as quick
-    diag = read("pinned-quick")
-    previous = load(ROOT/"docs/evidence/g9/4d7da84/regression/quick/manifest.json")
-    assert diag["revision"] == REV and not diag["scored"] and diag["same_client_binary"]
-    assert diag["sha256"] == dict(client=previous["sha256"]["client"], g7=G7, g8=lock["sha256"]["g8"])
-    assert diag["verified_pages"] == previous["verified_pages"]
+    assert diag["revision"] == revision and diag["scored"] is False
+    assert diag["sha256"] == manifest["sha256"] and diag["sha256"]["g7"] == G7
+    assert diag["verified_pages"] == manifest["verified_pages"]
+    assert (diag["warmup_s"], diag["duration_s"]) == (1, 2)
     steps = diag["steps"]
-    assert list(steps) == ["19","20"]
-    assert [s["step"] for s in steps.values()] == list(quick.schedule("quick"))[18:20]
+    assert list(steps) == [str(first), str(first+1)]
+    assert [s["step"] for s in steps.values()] == list(quick.schedule("quick"))[first-1:first+1]
     assert diag["completed"] == all(s["completed"] for s in steps.values())
     for item in steps.values():
         pids = set(item["ready_pids"])
@@ -212,16 +225,44 @@ def diagnostic_quick(lock):
             assert "failure" in diag and item["samples"][-1]["marker"] == "before_termination"
 
 
-def diagnostic_g5(report, lock):
+def check_drain(doc, report, lock):
     import g5_load
-    doc = read("drain-g5")
     assert doc["baseline"] == g5_load.G4
     assert doc["sha256"] == dict(g4=report["controls"]["g4"], g5=lock["sha256"]["g8"],
                                   load=lock["sha256"]["client"], probe=lock["sha256"]["debug"])
-    assert len(doc["diagnostics"]) == 12
+    shapes = [("names", n) for n in (1, 16, 256, 1000)] + [("id", 256), ("unicode", 256)]
+    assert [(d["shape"], d["rows"], d["profile"]) for d in doc["diagnostics"]] == [
+        (shape, size, enabled) for shape, size in shapes for enabled in (False, True)]
+    for d in doc["diagnostics"]:
+        n = d["large"]["n"]
+        assert n > 0 and all(d[k]["n"] == n for k in ("small", "first", "tail"))
+        assert ("server" in d) == d["profile"]
+        if d["profile"]:
+            assert all(d["server"][stage]["n"] == n for stage in ("pg", "compile", "tds"))
     back = doc["rollback"]
-    assert back["sessions_after"] == 0 and 0 < back["verified_ms"] < back["clean_ms"] < 10000
-    assert "g5-lab" not in {k for k,v in report["checks"].items() if v[-1]["exit"] == 0}
+    stages = ("ready_503", "refused", "held_read", "verified", "candidate_only", "held_closed", "exited", "clean")
+    elapsed = [0, *(back[key + "_ms"] for key in stages), 10000]
+    assert back["sessions_after"] == 0 and all(a < b for a, b in zip(elapsed, elapsed[1:]))
+    print(f"BACK-05 refused by {elapsed[2]:.1f} ms, read at {elapsed[4]:.1f} ms, clean at {elapsed[-2]:.1f} ms")
+
+
+def check_cache(probe, lock):
+    old = previous_run("drain-g5")["sha256"]
+    assert probe["revision"] == REV and probe["scored"] is False
+    assert probe["sha256"] == dict(baseline=old["g5"], candidate=lock["sha256"]["g8"],
+                                   client=lock["sha256"]["client"])
+    assert (probe["warmup_s"], probe["duration_s"]) == (3, 8)
+    for side in ("baseline", "candidate"):
+        trial = probe[side]
+        n = trial["n"]
+        assert trial["clients"] == 10 and trial["rows"] == 256 and trial["sessions_after"] == 0
+        assert trial["elapsed_us"] >= 8_000_000 and n > 0
+        assert all(value["n"] == n for value in trial["client"].values())
+        assert trial["stages"]["compile"]["n"] == 2*n
+        for size in ("1", "256"):
+            assert all(trial["stages"][stage + "_" + size]["n"] == n for stage in ("pg", "tds"))
+            prepares = n if size == "1" and side == "baseline" else 0
+            assert trial["reuse"][size] == dict(hits=n-prepares, prepares=prepares)
 
 
 def regression(m):
@@ -229,14 +270,35 @@ def regression(m):
              "orm_lab::expressions::exact_lab_types_distinguish_null_scale_calendar_ticks_and_large_coefficients",
              "orm_lab::expressions::list_roles_preserve_distinct_positions_and_explicit_null_compensation",
              "orm_lab::oracle_distinguishes_typed_nulls_and_literal_array_text")
-    lock = history.regression(m, label="REG-910", totals=(441,449,97), more_tests=extra,
+    lock = history.regression(m, label="REG-910", totals=(443,451,100), more_tests=extra,
                               more_formats=("nine","ten"), verify_failed_quick=failed_quick,
                               verify_failed_g5=failed_g5)
     folder = HERE.parent/"regression"
     report = load(folder/"checks.json")
     jobs = report["checks"]
-    diagnostic_g5(report, lock)
-    diagnostic_quick(lock)
+    if not jobs["g5-lab"][0]["exit"]:
+        check_drain(load(folder/"legacy/g5-lab.json"), report, lock)
+    if m["regression"]["sealed"]:
+        import g81_checks
+        assert load(folder/"functional/coverage.json") == dict(report, ignored=g81_checks.IGNORED)
+        assert load(folder/"manifest.json")["sha256"]["g8"] == m["release"]
+    before = read("before-drain")
+    old = previous_run("drain-g5")["sha256"]
+    assert not before["scored"] and before["sha256"] == {k: old[k] for k in ("g4", "g5", "probe")}
+    assert 0 < before["probe_ms"]["capacity"][0] < before["rollback"]["verified_ms"] < before["rollback"]["clean_ms"]
+    check_cache(read("cache"), lock)
+    historical = previous_run("pinned-quick")
+    earlier = load(ROOT/"docs/evidence/g9/4d7da84/regression/quick/manifest.json")
+    historical_inputs = dict(earlier, sha256=dict(earlier["sha256"], g8=old["g5"]))
+    assert historical["same_client_binary"]
+    diagnostic_quick(historical, PRIOR, 19, historical_inputs)
+    replay = read("quick24")
+    assert replay["completed"] and not any(item["pg_error_tail"] for item in replay["steps"].values())
+    diagnostic_quick(replay, REV, 23, load(folder/"quick/manifest.json"))
+    import g7_load
+    probe = (folder/"extra/g7-probe/trials.jsonl").read_text().splitlines()
+    for row, step in zip(probe, g7_load.schedule("probe"), strict=True):
+        g7_load.validate_row("probe", step, json.loads(row, object_pairs_hook=unique))
     assert all(len(attempts) == 1 for attempts in jobs.values())
     assert jobs["ci"][0]["start"] < jobs["default"][0]["start"]
     assert read("runs")["images"] == lock["images"]
@@ -278,11 +340,20 @@ def mutations(m, lock):
     paired["after_v9"]["cluster"] = "0"*64
     must_fail(drain.verify, paired, REV, m["release"])
     verify_c910.mutations(HERE/"pg910.json", REV)
-    # Keep the actual CI failure visible. The two schedules have the same
-    # trial count but different windows, and neither can stand in for the other.
+    cache = deepcopy(read("cache"))
+    cache["candidate"]["reuse"]["1"]["prepares"] += 1
+    must_fail(check_cache, cache, lock)
+    # Check the reported CI exit against the actual samples, then swap windows.
     checks = HERE.parent/"regression/checks.json"
     suppressed = load(checks)
-    suppressed["checks"]["ci"][0]["exit"] = 0
+    if not suppressed["checks"]["g5-lab"][0]["exit"]:
+        g5 = load(checks.parent/"legacy/g5-lab.json")
+        for field, value in (("clean_ms", 10000), ("sessions_after", 1), ("held_read_ms", 0)):
+            broken = deepcopy(g5)
+            broken["rollback"][field] = value
+            must_fail(check_drain, broken, suppressed, lock)
+    attempt = suppressed["checks"]["ci"][0]
+    attempt["exit"] = int(attempt["exit"] == 0)
     with patch.object(history, "load", lambda path: suppressed if path == checks else load(path)):
         must_fail(regression, m)
     with patch.object(history, "read", lambda key: read("retries/ci-1" if key == "retries/default-1" else key)):

@@ -1,0 +1,150 @@
+{
+  "revision": "e5f193e02071e69de3ce7469a907ab8111921b7d",
+  "sha256": {
+    "check": "e8b3932059c4d6ccf59b1f60e8762eab3345c6267acfa9b6ae13ae866dae080a",
+    "probe": "f9c707dfa91422631c18f57301913a5b13f6ec3ffd1f17a73e8d9eacad00b64b",
+    "catalog": "dcd3728f3020c07c20f682ebe7aeedd1abec37cd6bc4a852833140095add32eb",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "connection": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "gateway": "145e09637ae70d6d4062038737c53bdb8f16818383563a49109b888a778b96a7"
+  },
+  "format": 10,
+  "events": [
+    {
+      "units": 4000,
+      "wire": {
+        "sent": true,
+        "packets": 3,
+        "declaration": "@bag nvarchar(4000)",
+        "maximum": 8000,
+        "plp": false,
+        "bytes": 8000,
+        "intact": true
+      },
+      "callback": "ok",
+      "errors": [],
+      "metadata": [
+        [
+          [
+            "Id",
+            "Int",
+            0
+          ]
+        ]
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ],
+      "done": [
+        [
+          "in",
+          1,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "delta": [
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "units": 4001,
+      "wire": {
+        "sent": true,
+        "packets": 3,
+        "declaration": "@bag nvarchar(max)",
+        "maximum": 65535,
+        "plp": true,
+        "bytes": 8002,
+        "intact": true
+      },
+      "callback": 50001,
+      "errors": [
+        50001
+      ],
+      "metadata": [],
+      "rows": [],
+      "done": [
+        [
+          "proc",
+          null,
+          false,
+          null
+        ]
+      ],
+      "delta": [
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "units": 4000,
+      "wire": {
+        "sent": true,
+        "packets": 3,
+        "declaration": "@bag nvarchar(4000)",
+        "maximum": 8000,
+        "plp": false,
+        "bytes": 8000,
+        "intact": true
+      },
+      "callback": "ok",
+      "errors": [],
+      "metadata": [
+        [
+          [
+            "Id",
+            "Int",
+            0
+          ]
+        ]
+      ],
+      "rows": [
+        [
+          3
+        ]
+      ],
+      "done": [
+        [
+          "in",
+          1,
+          true
+        ],
+        [
+          "proc",
+          null,
+          false,
+          0
+        ]
+      ],
+      "delta": [
+        1,
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "backend_pids": [
+    282,
+    282,
+    282,
+    282
+  ],
+  "postgres": "17.12",
+  "tedious": "18.6.1",
+  "sessions_after": 0
+}

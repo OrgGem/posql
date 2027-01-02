@@ -1,6 +1,6 @@
 # Bảng điều phối PoSQL
 
-**02-01-2027 · [G9.10 đã ghép](g9.10/results.md)**. Ở `fa4b6f2`, APP-910 đạt 972/972, trong đó có 63 lượt trước đây bị từ chối. Ba client chạy 30 quy trình. Dapper và Tedious kiểm riêng 20 lượt T910. [REG-910 đạt 51/53](g9.10/results.md#hồi-quy), còn mở BACK-05 và LOAD-01 CI. [Review](#đồng-bộ-review-g910) · [Bàn giao bốn luồng](#bàn-giao-g910). Hoãn PERF-08 và 207 đường. Staging mở 0/11.
+**02-01-2027 · [G9.10 đã ghép](g9.10/results.md)**. Ở `e5f193e`, APP-910 đạt 972/972, trong đó có 63 lượt trước đây bị từ chối. Ba client chạy 30 quy trình. Dapper và Tedious kiểm riêng 20 lượt T910. [REG-910 đạt 52/53](g9.10/results.md#sau-review). BACK-05 và hai cấu hình LOAD-01 đạt. Đối chứng G7 trả 50002 ở lượt 24 của `quick`. [Review](#đồng-bộ-review-g910) · [Bàn giao bốn luồng](#bàn-giao-g910). Hoãn PERF-08 và 207 đường. Staging mở 0/11.
 
 **01-01-2027 · [G9.9](g9.9/results.md)**. Bốn luồng Rust đã ghép format 9 ở `4d7da84`. APP-99 đạt 876/876, REG-99 còn mở ở 51/53. Mỗi client qua 40/40 lệnh mới, tăng từ 4/40 ở v8. [Review và SHA](#đồng-bộ-review-g99) · [Bàn giao và hồi quy](#bàn-giao-g99).
 
@@ -77,24 +77,28 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 
 ## Đồng bộ review G9.10
 
-[Giới hạn](g9.10.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g99/integration@ed4d537`](https://github.com/OrgGem/posql/commit/ed4d5373934ca8faa05f862a6027c42cc7270921). [Kế hoạch trên GitHub](https://github.com/OrgGem/posql/tree/plan/g9.10) ở `dd4dd74`. Các nhánh code dưới đây dùng cùng nền kế hoạch, còn ở local. Xem [manifest](evidence/g9/fa4b6f2/g9.10/manifest.json) để lấy SHA đầy đủ.
+[Giới hạn](g9.10.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g99/integration@ed4d537`](https://github.com/OrgGem/posql/commit/ed4d5373934ca8faa05f862a6027c42cc7270921). [Kế hoạch trên GitHub](https://github.com/OrgGem/posql/tree/plan/g9.10) ở `dd4dd74`. Bảng ghi riêng SHA trên GitHub đã được review và bản sửa cục bộ, cùng nền kế hoạch. Mỗi báo cáo chỉ áp dụng cho SHA ở cột GitHub.
 
-| Chủ trì | Nguồn | Nhánh chỉ đọc | Phụ thuộc và phạm vi |
-|---|---|---|---|
-| D cùng A/B/C | `plan/g9.10` | `review/plan/g9.10` | `dd4dd74` · Review `16d9a42` khớp. Đã làm rõ 2 góp ý |
-| A | `g910/a-tds` | `review/g910/a-tds` | `d5a6176` · Kế hoạch + D core và B catalog. Giao thức, phiên, quan sát |
-| B | `g910/b-compiler` | `review/g910/b-compiler` | `1d08604` · Kế hoạch + D core. Snapshot, cây, kiểu, slot và SQL |
-| C | `g910/c-postgres` | `review/g910/c-postgres` | `916755d` · Kế hoạch + D core và B. Mảng, quyền, nguồn, cache, dọn PG |
-| D | `g910/d-integration` | `review/g910/d-integration` | `fca88da` · Kế hoạch. Core trước, client, fixture và bộ kiểm sau |
-| D ghép | `g910/integration` | `review/g910/integration` | `fa4b6f2` · Ứng viên S6. Tài liệu, kiểm ngoại tuyến và hồ sơ được commit sau |
+| Nguồn | Nhánh chỉ đọc | GitHub đã review | Đầu báo cáo | Bản sửa cục bộ |
+|---|---|---|---|---|
+| `plan/g9.10` | `review/plan/g9.10` | `dd4dd74` | `16d9a42` | Không đổi |
+| `g910/a-tds` | `review/g910/a-tds` | `d5a6176` | `454b2d7` | `2eda126` |
+| `g910/b-compiler` | `review/g910/b-compiler` | `1d08604` | `d23db81` | Không đổi |
+| `g910/c-postgres` | `review/g910/c-postgres` | `916755d` | `9488d2b` | `3fa2961` |
+| `g910/d-integration` | `review/g910/d-integration` | `fca88da` | `4a7a557` | `991e94e` |
+| `g910/integration` | `review/g910/integration` | `e48a37c` | `1b10ea6` | Ứng viên `e5f193e`, sau đó thêm hồ sơ |
 
-**Review kế hoạch.** Báo cáo [`16d9a42`](https://github.com/OrgGem/posql/commit/16d9a4235bbf9284d8d69ce5095319af2f039635) đúng `plan/g9.10@dd4dd74`. Đã đối chiếu hai góp ý với Rust và bổ sung [ví dụ nullable T910.09](decisions/0016-g910.md#cờ-nullable-của-bộ-lọc) cùng [công thức slot và ví dụ vượt trần](decisions/0016-g910.md#ngân-sách-slot-trên-cả-câu) trên nhánh tích hợp. Review này chỉ áp dụng cho thiết kế. Tại `2027-01-02T13:50:41Z`, sáu cặp G9.9 và cặp kế hoạch G9.10 khớp SHA, chưa có năm cặp code G9.10 trên GitHub.
+**Review code.** Sáu dấu nhánh và SHA đều khớp. A, C và D đã nhận thay đổi mở format 10 nhưng thiếu test đồng hành `f8266d5` của B. Ca `invalid_graph_edits_never_produce_an_approved_paged_statement` phải dùng format 11 để kiểm từ chối. Đã ghép đúng commit này vào A `2eda126`, C `335fb7e`, D `60a19db`. B và bản ghép đã có sẵn. Các lần `cargo fmt --all --check` và `cargo test --locked --offline --workspace` sau khi dựng lại các crate nội bộ cho từng đầu nhánh đạt A 434, B 433, C 438, D 432. Mỗi nhánh có 8 ca cần lab riêng. Theo số test thực thi, B cũng qua độc lập. Phân biệt các tổng này với `--all-targets` ở S6.
+
+**Review kế hoạch.** Báo cáo [`16d9a42`](https://github.com/OrgGem/posql/commit/16d9a4235bbf9284d8d69ce5095319af2f039635) đúng `plan/g9.10@dd4dd74`. Đã đối chiếu hai góp ý với Rust và bổ sung [ví dụ nullable T910.09](decisions/0016-g910.md#cờ-nullable-của-bộ-lọc) cùng [công thức slot và ví dụ vượt trần](decisions/0016-g910.md#ngân-sách-slot-trên-cả-câu) trên nhánh tích hợp. Review này chỉ áp dụng cho thiết kế.
 
 Trong phiên hoạt động D kiểm cả sáu cặp G9.10 và sáu cặp G9.9 khi bắt đầu, mỗi 15 phút, trước và sau push, trước ghép và trước bàn giao. Khi có phản hồi, đối chiếu SHA của báo cáo và SHA nguồn rồi xử lý trên nhánh nguồn. Chưa có báo cáo không có nghĩa là đạt.
 
 ## Bàn giao G9.10
 
-**Trạng thái S6.** 441 test Rust mặc định, 449 đủ feature, 97 Python. Cả hai image đều qua 10 format. Đã xác nhận quay lui về v9 trên cùng PG. Hai bước còn mở từ G9.9 đã qua trên `fa4b6f2`, gồm `quick` 32/32 và LOAD-01 mặc định 9/9. Lần này `g5-lab` vượt hạn dọn 10 giây và LOAD-01 CI đạt 8/9, đỉnh chênh p95 15,623 ms. Không niêm phong REG-910. A/D tách thời gian probe khỏi dọn phiên. A/C/D điều tra đỉnh p95, B giữ cặp SQL đối chứng. [Hồ sơ, giới hạn và điều kiện chốt](g9.10/results.md#hồi-quy).
+**Sau review.** [Ứng viên `e5f193e`](g9.10/results.md#sau-review) đạt 443 test Rust mặc định, 451 đủ feature và 100 Python. Giữ 972 lượt đọc, 30 quy trình, 16 CTE, 20 T910 và hai image × 10 format. BACK-05 dọn phiên trong 1,16 giây. LOAD-01 CI và mặc định đều đạt 9/9. REG-910 chưa niêm phong vì lỗi 50002 khi làm nóng đối chứng G7 ở lượt 24 của `quick`. D giữ lịch lỗi, phối hợp A/C thu mã lỗi PG trong lần chấm kế tiếp. B giữ nguyên SQL. Hoãn 207 đường và giữ staging mở 0/11.
+
+**Lần đầu ở `fa4b6f2`.** 441 test Rust mặc định, 449 đủ feature, 97 Python. Cả hai image đều qua 10 format. Đã xác nhận quay lui về v9 trên cùng PG. Hai bước còn mở từ G9.9 đã qua trên `fa4b6f2`, gồm `quick` 32/32 và LOAD-01 mặc định 9/9. Lần này `g5-lab` vượt hạn dọn 10 giây và LOAD-01 CI đạt 8/9, đỉnh chênh p95 15,623 ms. Không niêm phong REG-910. A/D tách thời gian probe khỏi dọn phiên. A/C/D điều tra đỉnh p95, B giữ cặp SQL đối chứng. [Hồ sơ, giới hạn và điều kiện chốt](g9.10/results.md#hồi-quy).
 
 [20 việc](g9.10.md#công-việc-theo-luồng) · [CHG-017](coordination.md#chg-017) · [v0.17](contracts.md#v017--chg-017) · [Các bước ghép](g9.10.md#thứ-tự-ghép). Bàn giao tại [S6](g9.10/results.md). Xem [runbook](g9.10/runbook.md) để kiểm hồ sơ hoặc chạy lại trên checkout sạch.
 

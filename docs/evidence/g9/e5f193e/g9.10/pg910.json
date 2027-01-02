@@ -1,0 +1,137 @@
+{
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "rust": "catalog_lab::collections::postgres_format_ten",
+  "sha": "e5f193e02071e69de3ce7469a907ab8111921b7d",
+  "sha256": {
+    "runner": "47a126f0c450a6a5890d688bb9d307c67466cfa7d941b4cc16e08d03105a3d6a",
+    "driver": "f3a7095553eac0b54f232a4359c799bdd3762ea2266fe4f971ee4f3975d7a0cf",
+    "helpers": "591cfd68ecd23b27c345d24e057b4315ca3f68eb9140a7d10ed9bd3a2b507b89",
+    "move": "138d7d2a4b1d1ebb514734022e18b4c699ee5d0124f58b4c8e80b71497bd90c1",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "ddl": "8ea746e10405149f13feb7adf678b0d71b5089cbc131856814974671f42680cf",
+    "orders": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "rust": "28acfdb6e03fa51277255aa1eded851582a7d2832d01c12ba1ca9c8116077476",
+    "common": "1ce83e2721668d097af80a8b97372d7fdb074f4d068a0f6c2236df07435f0795",
+    "shared": "6601b2e7c35d5f03bd04e34bf6f3ab2bce7ccc6d5d81820c8a7ada3028eb327b",
+    "proof": "559cabdf7da3a005031136ad4be27e4dd0741a61ddc1ea9f49d5d2ace1facadc",
+    "slots": "9239eb492125417a78306a8c64bf75d34fb7cb6ee021efc45ea902a0848f2ff5",
+    "adapter": "8bf12ab41e184f4355829fd18c0194fbb6733015a50c3eb5ed5de7f6de63bcda",
+    "cache": "912cb5ff22d68e965f14682c2166985e69dc4627bdf8a1c2ece22c8976d38f37",
+    "lifecycle": "998cbb2b80b6ca82012df3987a0c02dfa2523710cb08b6c1a6ca54598188c7a3",
+    "session": "9a381573817f7b88426daa4e73e4dcf1093d7f8f878ead66b174f0f356047d8e",
+    "parser": "05047f25b8149ad7c15b4aca2ba614267e774ce4f104d75734ceae8e8b9ece58",
+    "catalog": "dcd3728f3020c07c20f682ebe7aeedd1abec37cd6bc4a852833140095add32eb"
+  },
+  "PG-910": {
+    "invalid": [
+      "select",
+      "write",
+      "numeric",
+      "timestamp",
+      "fk",
+      "pk"
+    ],
+    "attempts": 2,
+    "oid": 1007,
+    "null_rows": [
+      0,
+      2,
+      4,
+      2
+    ]
+  },
+  "CACHE-910": {
+    "physical": [
+      [
+        16430,
+        4
+      ],
+      [
+        16495,
+        4
+      ],
+      [
+        16495,
+        6
+      ]
+    ],
+    "generic": 5,
+    "custom": 0,
+    "sizes": [
+      0,
+      1,
+      1,
+      2,
+      256
+    ]
+  },
+  "LIFE-910": {
+    "reader": 268,
+    "events": [
+      "array",
+      "semantics",
+      "select",
+      "restore",
+      "write",
+      "restore",
+      "numeric",
+      "restore",
+      "timestamp",
+      "restore",
+      "fk",
+      "restore",
+      "pk",
+      "restore",
+      "oid",
+      "attnum",
+      "remap",
+      "unmap",
+      "lock",
+      "BEGIN",
+      "cancel",
+      "ROLLBACK",
+      "unlock",
+      "lock",
+      "BEGIN",
+      "timeout",
+      "ROLLBACK",
+      "unlock",
+      "many",
+      "BEGIN",
+      "LOCKED",
+      "COMMIT",
+      "BEGIN",
+      "LOCKED",
+      "ROLLBACK",
+      "BEGIN",
+      "LOCKED",
+      "FULL",
+      "ROLLBACK",
+      "BEGIN",
+      "LOCKED",
+      "FULL",
+      "PENDING",
+      "waiting",
+      "CLEANED",
+      "BEGIN",
+      "LOCKED",
+      "COMMIT",
+      "idle",
+      "done"
+    ],
+    "nowait_sqlstate": "55P03",
+    "locked": [
+      "orders",
+      "payments"
+    ],
+    "row_cap": 1000,
+    "overflow": 1001
+  },
+  "SNAP-910": {
+    "stale_epoch_rejected": true,
+    "cross_format_rejected": true,
+    "rollback": 9
+  },
+  "sessions_after": 0
+}

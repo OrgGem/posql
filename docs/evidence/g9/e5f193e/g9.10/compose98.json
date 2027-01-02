@@ -1,0 +1,3395 @@
+{
+  "revision": "e5f193e02071e69de3ce7469a907ab8111921b7d",
+  "format": 8,
+  "sha256": {
+    "catalog": "95834a8d360460ab79d1c2e89ef892b2e2092b4650bb1e7f56a9de683f3edf07",
+    "observer": "80e66be44684577e4a9e12063e4662a802ee7cfd18b7e6d544151039f978c22b",
+    "client": "cbff31b92e7ec99a1e9a0c50669e563375f64a8880db0b1cbd98e98bcbfa426d",
+    "runner": "1828c87b533a70357bc152bf9f2d084b8ce17b5e7e6add90bffbc585da0c3268",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "renumber": "5d979237ecc96c9c9542f354945fc11ce2927eb4d9dbcc06dc4245a637c6e3d5",
+    "guards": "4af185d1838ba7fb53d1a749dc43c404b2f97de013a8d8f6ba0289951800ab2e",
+    "connection": "633419b5e1b17c63f154fc626c47130662050cbe385b8af42afcdc8337e6adb2",
+    "node_lock": "b55c4874bab821ebb75958c20ea49a1da9dd21beb3e4c71fbeb4e1d254dc1630",
+    "gateway": "145e09637ae70d6d4062038737c53bdb8f16818383563a49109b888a778b96a7",
+    "alternate": "2cc2ab1e2c34d182180637e65818f26848f97154f2dd3159d8f107982efdb266"
+  },
+  "checks": [
+    {
+      "reply": {
+        "id": "T98.01",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT t.Id AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS ONLY) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket DESC,i.ItemNo DESC",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Quantity",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Ticket",
+            "int",
+            false,
+            0
+          ],
+          [
+            "ItemNo",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "result": [
+          [
+            8,
+            301,
+            7
+          ],
+          [
+            4,
+            301,
+            3
+          ],
+          [
+            2,
+            106,
+            1
+          ],
+          [
+            1,
+            105,
+            1
+          ],
+          [
+            null,
+            104,
+            null
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.01-fk",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT t.Id AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS ONLY) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket DESC,i.OrderId DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.01-fk-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.02",
+        "command": {
+          "sql": "SELECT (SELECT TOP(1) s.Arrival FROM dbo.Parcels s WHERE s.OrderId=t.Id ORDER BY s.Arrival DESC,s.Id) AS DayValue,t.Id,(SELECT COUNT(*) FROM dbo.Parcels s WHERE t.Id=s.OrderId) AS SizeValue FROM dbo.Tickets t ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "DayValue",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "SizeValue",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "result": [
+          [
+            12,
+            301,
+            2
+          ],
+          [
+            4,
+            106,
+            1
+          ],
+          [
+            null,
+            105,
+            0
+          ],
+          [
+            9,
+            104,
+            1
+          ],
+          [
+            null,
+            103,
+            0
+          ],
+          [
+            null,
+            102,
+            1
+          ],
+          [
+            5,
+            101,
+            2
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.02-or",
+        "command": {
+          "sql": "SELECT (SELECT TOP(1) s.Arrival FROM dbo.Parcels s WHERE s.OrderId=t.Id OR s.Id=303 ORDER BY s.Arrival DESC,s.Id) AS DayValue,t.Id,(SELECT COUNT(*) FROM dbo.Parcels s WHERE t.Id=s.OrderId) AS SizeValue FROM dbo.Tickets t ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.02-or-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.03",
+        "command": {
+          "sql": "SELECT p.Id,p.PreviousOrderId,t.Id FROM dbo.Tickets t LEFT JOIN dbo.Tickets p ON p.Id=t.PreviousOrderId ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "PreviousOrderId",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            105,
+            null,
+            301
+          ],
+          [
+            105,
+            null,
+            106
+          ],
+          [
+            null,
+            null,
+            105
+          ],
+          [
+            102,
+            101,
+            104
+          ],
+          [
+            101,
+            null,
+            103
+          ],
+          [
+            101,
+            null,
+            102
+          ],
+          [
+            null,
+            null,
+            101
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.03-ambiguous",
+        "command": {
+          "sql": "SELECT Id,p.PreviousOrderId,t.Id FROM dbo.Tickets t LEFT JOIN dbo.Tickets p ON p.Id=t.PreviousOrderId ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.03-ambiguous-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.04",
+        "command": {
+          "sql": "SELECT f.Arrival,b.K,f.Id FROM (SELECT v.Id AS K FROM dbo.Tickets v ORDER BY v.Id DESC OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) b LEFT JOIN (SELECT v.Id,v.OrderId,v.Arrival FROM dbo.Parcels v WHERE v.Arrival>=@floor) f ON f.OrderId=b.K ORDER BY b.K DESC,f.Id",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "value": 5,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Arrival",
+            "int",
+            true,
+            0
+          ],
+          [
+            "K",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "result": [
+          [
+            12,
+            301,
+            304
+          ],
+          [
+            4,
+            106,
+            205
+          ],
+          [
+            null,
+            105,
+            null
+          ],
+          [
+            9,
+            104,
+            204
+          ],
+          [
+            null,
+            103,
+            null
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.04-hidden",
+        "command": {
+          "sql": "SELECT b.CustomerId,b.K,f.Id FROM (SELECT v.Id AS K FROM dbo.Tickets v ORDER BY v.Id DESC OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) b LEFT JOIN (SELECT v.Id,v.OrderId,v.Arrival FROM dbo.Parcels v WHERE v.Arrival>=@floor) f ON f.OrderId=b.K ORDER BY b.K DESC,f.Id",
+          "binds": [
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "value": 5,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@skip",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.04-hidden-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.05",
+        "command": {
+          "sql": "SELECT (SELECT TOP(1) i.Quantity FROM dbo.Details i WHERE t.Id=i.OrderId ORDER BY i.ItemNo DESC) AS Units,t.Id FROM dbo.Tickets t ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Units",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            8,
+            301
+          ],
+          [
+            2,
+            106
+          ],
+          [
+            1,
+            105
+          ],
+          [
+            null,
+            104
+          ],
+          [
+            1,
+            103
+          ],
+          [
+            1,
+            102
+          ],
+          [
+            2,
+            101
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.05-key",
+        "command": {
+          "sql": "SELECT (SELECT TOP(1) i.Quantity FROM dbo.Details i WHERE t.Id=i.OrderId ORDER BY i.Quantity DESC) AS Units,t.Id FROM dbo.Tickets t ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.05-key-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.05-ties",
+        "command": {
+          "sql": "SELECT (SELECT TOP(1) WITH TIES i.Quantity FROM dbo.Details i WHERE t.Id=i.OrderId ORDER BY i.ItemNo DESC) AS Units,t.Id FROM dbo.Tickets t ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.05-ties-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.06",
+        "command": {
+          "sql": "SELECT a.Active,a.Id,b.DisplayName,b.Id FROM dbo.Buyers b LEFT JOIN dbo.Areas a ON a.Id=b.RegionId WHERE b.Id<=@limit ORDER BY b.Id DESC",
+          "binds": [
+            {
+              "name": "@limit",
+              "type": "Int",
+              "value": 5,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Active",
+            "bit",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "DisplayName",
+            "nvarchar",
+            true,
+            50
+          ],
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            true,
+            10,
+            "huế",
+            5
+          ],
+          [
+            true,
+            10,
+            "Huế ",
+            4
+          ],
+          [
+            false,
+            20,
+            "Đà Nẵng",
+            3
+          ],
+          [
+            true,
+            10,
+            "Huế",
+            2
+          ],
+          [
+            null,
+            null,
+            "Mai ",
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.06-alias",
+        "command": {
+          "sql": "SELECT a.Active,a.Id AS K,b.DisplayName,b.Id AS K FROM dbo.Buyers b LEFT JOIN dbo.Areas a ON a.Id=b.RegionId WHERE b.Id<=@limit ORDER BY b.Id DESC",
+          "binds": [
+            {
+              "name": "@limit",
+              "type": "Int",
+              "value": 5,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "T98.06-alias-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "old-name",
+        "command": {
+          "sql": "SELECT Id FROM dbo.Customers",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "old-name-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "ambiguous-order",
+        "command": {
+          "sql": "SELECT p.Id,p.PreviousOrderId,t.Id FROM dbo.Tickets t LEFT JOIN dbo.Tickets p ON p.Id=t.PreviousOrderId ORDER BY Id DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "ambiguous-order-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "alias-collision",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT t.Id AS Ticket,t.CustomerId AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS ONLY) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket DESC,i.ItemNo DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "alias-collision-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "scope",
+        "command": {
+          "sql": "SELECT i.Quantity,t.Id,i.ItemNo FROM (SELECT t.Id AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS ONLY) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket DESC,i.ItemNo DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "scope-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "missing-only",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT t.Id AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket DESC,i.ItemNo DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "missing-only-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "wrong-block",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT t.Id AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket DESC,i.ItemNo DESC ONLY",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "wrong-block-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "top-offset",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT TOP(4) t.Id AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS ONLY) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket DESC,i.ItemNo DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "top-offset-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "scalar-top",
+        "command": {
+          "sql": "SELECT (SELECT TOP(2) i.Quantity FROM dbo.Details i WHERE t.Id=i.OrderId ORDER BY i.ItemNo DESC) AS Units,t.Id FROM dbo.Tickets t ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "scalar-top-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "scalar-order",
+        "command": {
+          "sql": "SELECT (SELECT TOP(1) i.Quantity FROM dbo.Details i WHERE t.Id=i.OrderId) AS Units,t.Id FROM dbo.Tickets t ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "scalar-order-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "page-key",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT t.CustomerId AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS ONLY) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket DESC,i.ItemNo DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "page-key-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "page-direction",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT t.Id AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS ONLY) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket ASC,i.ItemNo DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "page-direction-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "missing-fk",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT t.Id AS Ticket FROM dbo.Tickets t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS ONLY) p LEFT JOIN dbo.Details i ON p.Ticket=i.ItemNo ORDER BY p.Ticket DESC,i.ItemNo DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "missing-fk-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "fetch-null",
+        "command": {
+          "sql": "SELECT f.Arrival,b.K,f.Id FROM (SELECT v.Id AS K FROM dbo.Tickets v ORDER BY v.Id DESC OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) b LEFT JOIN (SELECT v.Id,v.OrderId,v.Arrival FROM dbo.Parcels v WHERE v.Arrival>=@floor) f ON f.OrderId=b.K ORDER BY b.K DESC,f.Id",
+          "binds": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "value": null,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "value": 2,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "fetch-null-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "fetch-negative",
+        "command": {
+          "sql": "SELECT f.Arrival,b.K,f.Id FROM (SELECT v.Id AS K FROM dbo.Tickets v ORDER BY v.Id DESC OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) b LEFT JOIN (SELECT v.Id,v.OrderId,v.Arrival FROM dbo.Parcels v WHERE v.Arrival>=@floor) f ON f.OrderId=b.K ORDER BY b.K DESC,f.Id",
+          "binds": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "value": -1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "fetch-negative-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "fetch-zero",
+        "command": {
+          "sql": "SELECT f.Arrival,b.K,f.Id FROM (SELECT v.Id AS K FROM dbo.Tickets v ORDER BY v.Id DESC OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) b LEFT JOIN (SELECT v.Id,v.OrderId,v.Arrival FROM dbo.Parcels v WHERE v.Arrival>=@floor) f ON f.OrderId=b.K ORDER BY b.K DESC,f.Id",
+          "binds": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "fetch-zero-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "fetch-large",
+        "command": {
+          "sql": "SELECT f.Arrival,b.K,f.Id FROM (SELECT v.Id AS K FROM dbo.Tickets v ORDER BY v.Id DESC OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY) b LEFT JOIN (SELECT v.Id,v.OrderId,v.Arrival FROM dbo.Parcels v WHERE v.Arrival>=@floor) f ON f.OrderId=b.K ORDER BY b.K DESC,f.Id",
+          "binds": [
+            {
+              "name": "@skip",
+              "type": "Int",
+              "value": 0,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@take",
+              "type": "Int",
+              "value": 1001,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@floor",
+              "type": "Int",
+              "value": 4,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "fetch-large-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "two-levels",
+        "command": {
+          "sql": "SELECT i.Quantity,p.Ticket,i.ItemNo FROM (SELECT t.Id AS Ticket FROM (SELECT TOP(4) v.Id FROM dbo.Tickets v ORDER BY v.Id) t ORDER BY t.Id DESC OFFSET 0 ROWS FETCH NEXT 4 ROWS ONLY) p LEFT JOIN dbo.Details i ON p.Ticket=i.OrderId ORDER BY p.Ticket DESC,i.ItemNo DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "two-levels-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "four-blocks",
+        "command": {
+          "sql": "SELECT (SELECT TOP(1) s.Arrival FROM dbo.Parcels s WHERE s.OrderId=t.Id ORDER BY s.Arrival DESC,s.Id) AS DayValue,t.Id,(SELECT COUNT(*) FROM dbo.Parcels s WHERE t.Id=s.OrderId) AS SizeValue,(SELECT COUNT(*) FROM dbo.Parcels x WHERE t.Id=x.OrderId) AS Extra FROM dbo.Tickets t ORDER BY t.Id DESC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "four-blocks-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "two-collections",
+        "command": {
+          "sql": "SELECT t.Id,p.Id,i.ItemNo FROM dbo.Tickets t LEFT JOIN dbo.Parcels p ON t.Id=p.OrderId LEFT JOIN dbo.Details i ON t.Id=i.OrderId ORDER BY t.Id,p.Id,i.ItemNo",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "two-collections-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "three-sources-eight-keys",
+        "command": {
+          "sql": "SELECT o.Id,p.Id,q.Id FROM dbo.Tickets o LEFT JOIN dbo.Tickets p ON o.PreviousOrderId=p.Id LEFT JOIN dbo.Tickets q ON p.PreviousOrderId=q.Id WHERE o.Id=301 ORDER BY o.Id,p.Id,q.Id,o.CustomerId,p.CustomerId,q.CustomerId,o.PreviousOrderId,p.PreviousOrderId",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ]
+        ],
+        "result": [
+          [
+            301,
+            105,
+            null
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "nine-keys",
+        "command": {
+          "sql": "SELECT o.Id,p.Id,q.Id FROM dbo.Tickets o LEFT JOIN dbo.Tickets p ON o.PreviousOrderId=p.Id LEFT JOIN dbo.Tickets q ON p.PreviousOrderId=q.Id WHERE o.Id=301 ORDER BY o.Id,p.Id,q.Id,o.CustomerId,p.CustomerId,q.CustomerId,o.PreviousOrderId,p.PreviousOrderId,q.PreviousOrderId",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "nine-keys-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "four-sources",
+        "command": {
+          "sql": "SELECT o.Id,p.Id,q.Id FROM dbo.Tickets o LEFT JOIN dbo.Tickets p ON o.PreviousOrderId=p.Id LEFT JOIN dbo.Tickets q ON p.PreviousOrderId=q.Id LEFT JOIN dbo.Tickets r ON q.PreviousOrderId=r.Id WHERE o.Id=301 ORDER BY o.Id,p.Id,q.Id,o.CustomerId,p.CustomerId,q.CustomerId,o.PreviousOrderId,p.PreviousOrderId",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "four-sources-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "six-sources",
+        "command": {
+          "sql": "SELECT a.Id FROM dbo.Tickets a JOIN dbo.Tickets b ON a.PreviousOrderId=b.Id JOIN dbo.Tickets c ON b.PreviousOrderId=c.Id JOIN dbo.Tickets d ON c.PreviousOrderId=d.Id JOIN dbo.Tickets e ON d.PreviousOrderId=e.Id JOIN dbo.Tickets f ON e.PreviousOrderId=f.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": []
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "seven-sources",
+        "command": {
+          "sql": "SELECT a.Id FROM dbo.Tickets a JOIN dbo.Tickets b ON a.PreviousOrderId=b.Id JOIN dbo.Tickets c ON b.PreviousOrderId=c.Id JOIN dbo.Tickets d ON c.PreviousOrderId=d.Id JOIN dbo.Tickets e ON d.PreviousOrderId=e.Id JOIN dbo.Tickets f ON e.PreviousOrderId=f.Id JOIN dbo.Tickets g ON f.PreviousOrderId=g.Id",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "seven-sources-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "8192-bytes",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      ",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "8193-bytes",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       ",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "8193-bytes-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "32-columns",
+        "command": {
+          "sql": "SELECT t.Id,p.Id,t.Id AS V0,t.Id AS V1,t.Id AS V2,t.Id AS V3,t.Id AS V4,t.Id AS V5,t.Id AS V6,t.Id AS V7,t.Id AS V8,t.Id AS V9,t.Id AS V10,t.Id AS V11,t.Id AS V12,t.Id AS V13,t.Id AS V14,t.Id AS V15,t.Id AS V16,t.Id AS V17,t.Id AS V18,t.Id AS V19,t.Id AS V20,t.Id AS V21,t.Id AS V22,t.Id AS V23,t.Id AS V24,t.Id AS V25,t.Id AS V26,t.Id AS V27,t.Id AS V28,t.Id AS V29 FROM dbo.Tickets t LEFT JOIN dbo.Tickets p ON p.Id=t.PreviousOrderId WHERE t.Id=301 ORDER BY t.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "V0",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V1",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V2",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V3",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V4",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V5",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V6",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V7",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V8",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V9",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V10",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V11",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V12",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V13",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V14",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V15",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V16",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V17",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V18",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V19",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V20",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V21",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V22",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V23",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V24",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V25",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V26",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V27",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V28",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V29",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            301,
+            105,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "256-tokens",
+        "command": {
+          "sql": "SELECT t.Id,p.Id,t.Id AS V0,t.Id AS V1,t.Id AS V2,t.Id AS V3,t.Id AS V4,t.Id AS V5,t.Id AS V6,t.Id AS V7,t.Id AS V8,t.Id AS V9,t.Id AS V10,t.Id AS V11,t.Id AS V12,t.Id AS V13,t.Id AS V14,t.Id AS V15,t.Id AS V16,t.Id AS V17,t.Id AS V18,t.Id AS V19,t.Id AS V20,t.Id AS V21,t.Id AS V22,t.Id AS V23,t.Id AS V24,t.Id AS V25,t.Id AS V26,t.Id AS V27,t.Id AS V28,t.Id AS V29 FROM dbo.Tickets t LEFT JOIN dbo.Tickets p ON p.Id=t.PreviousOrderId WHERE (t.Id=301) AND t.Id=301 AND t.Id=301 AND t.Id=301 AND t.Id=301 AND t.Id=301 AND t.Id=301 ORDER BY t.Id",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ],
+          [
+            "Id",
+            "int",
+            true,
+            0
+          ],
+          [
+            "V0",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V1",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V2",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V3",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V4",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V5",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V6",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V7",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V8",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V9",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V10",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V11",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V12",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V13",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V14",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V15",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V16",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V17",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V18",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V19",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V20",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V21",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V22",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V23",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V24",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V25",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V26",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V27",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V28",
+            "int",
+            false,
+            0
+          ],
+          [
+            "V29",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            301,
+            105,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301,
+            301
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "257-tokens",
+        "command": {
+          "sql": "SELECT t.Id,p.Id,t.Id AS V0,t.Id AS V1,t.Id AS V2,t.Id AS V3,t.Id AS V4,t.Id AS V5,t.Id AS V6,t.Id AS V7,t.Id AS V8,t.Id AS V9,t.Id AS V10,t.Id AS V11,t.Id AS V12,t.Id AS V13,t.Id AS V14,t.Id AS V15,t.Id AS V16,t.Id AS V17,t.Id AS V18,t.Id AS V19,t.Id AS V20,t.Id AS V21,t.Id AS V22,t.Id AS V23,t.Id AS V24,t.Id AS V25,t.Id AS V26,t.Id AS V27,t.Id AS V28,t.Id AS V29 FROM dbo.Tickets t LEFT JOIN dbo.Tickets p ON p.Id=t.PreviousOrderId WHERE (t.Id=301) AND t.Id=301 AND t.Id=301 AND t.Id=301 AND t.Id=301 AND t.Id=301 AND t.Id=301 ORDER BY t.Id ASC",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "257-tokens-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "32-rpc",
+        "command": {
+          "sql": "SELECT Id FROM dbo.Buyers WHERE Id IN (@p0,@p1,@p2,@p3,@p4,@p5,@p6,@p7,@p8,@p9,@p10,@p11,@p12,@p13,@p14,@p15) AND Id IN (@p16,@p17,@p18,@p19,@p20,@p21,@p22,@p23,@p24,@p25,@p26,@p27,@p28,@p29,@p30,@p31)",
+          "binds": [
+            {
+              "name": "@p0",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p3",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p4",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p5",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p6",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p7",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p8",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p9",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p10",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p11",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p12",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p13",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p14",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p15",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p16",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p17",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p18",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p19",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p20",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p21",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p22",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p23",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p24",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p25",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p26",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p27",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p28",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p29",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p30",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p31",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "33-slots",
+        "command": {
+          "sql": "SELECT Id FROM dbo.Buyers WHERE Id IN (@p0,@p1,@p2,@p3,@p4,@p5,@p6,@p7,@p8,@p9,@p10,@p11,@p12,@p13,@p14,@p15) AND Id IN (@p16,@p17,@p18,@p19,@p20,@p21,@p22,@p23,@p24,@p25,@p26,@p27,@p28,@p29,@p30,@p31) AND Id=1",
+          "binds": [
+            {
+              "name": "@p0",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p3",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p4",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p5",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p6",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p7",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p8",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p9",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p10",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p11",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p12",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p13",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p14",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p15",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p16",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p17",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p18",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p19",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p20",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p21",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p22",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p23",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p24",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p25",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p26",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p27",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p28",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p29",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p30",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p31",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "33-slots-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "33-columns",
+        "command": {
+          "sql": "SELECT t.Id,p.Id,t.Id AS V0,t.Id AS V1,t.Id AS V2,t.Id AS V3,t.Id AS V4,t.Id AS V5,t.Id AS V6,t.Id AS V7,t.Id AS V8,t.Id AS V9,t.Id AS V10,t.Id AS V11,t.Id AS V12,t.Id AS V13,t.Id AS V14,t.Id AS V15,t.Id AS V16,t.Id AS V17,t.Id AS V18,t.Id AS V19,t.Id AS V20,t.Id AS V21,t.Id AS V22,t.Id AS V23,t.Id AS V24,t.Id AS V25,t.Id AS V26,t.Id AS V27,t.Id AS V28,t.Id AS V29,t.Id AS V30 FROM dbo.Tickets t LEFT JOIN dbo.Tickets p ON p.Id=t.PreviousOrderId WHERE t.Id=301 ORDER BY t.Id",
+          "binds": []
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "33-columns-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "33-rpc",
+        "command": {
+          "sql": "SELECT Id FROM dbo.Buyers WHERE Id IN (@p0,@p1,@p2,@p3,@p4,@p5,@p6,@p7,@p8,@p9,@p10,@p11,@p12,@p13,@p14,@p15) AND Id IN (@p16,@p17,@p18,@p19,@p20,@p21,@p22,@p23,@p24,@p25,@p26,@p27,@p28,@p29,@p30,@p31) AND Id IN (@p32)",
+          "binds": [
+            {
+              "name": "@p0",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p1",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p2",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p3",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p4",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p5",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p6",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p7",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p8",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p9",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p10",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p11",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p12",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p13",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p14",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p15",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p16",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p17",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p18",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p19",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p20",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p21",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p22",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p23",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p24",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p25",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p26",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p27",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p28",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p29",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p30",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p31",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            },
+            {
+              "name": "@p32",
+              "type": "Int",
+              "value": 1,
+              "size": 0,
+              "precision": 0,
+              "scale": 0
+            }
+          ]
+        },
+        "error": 50001
+      },
+      "delta": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "reply": {
+        "id": "33-rpc-recover",
+        "command": {
+          "sql": "SELECT b.Id FROM dbo.Buyers b WHERE b.Id=1",
+          "binds": []
+        },
+        "metadata": [
+          [
+            "Id",
+            "int",
+            false,
+            0
+          ]
+        ],
+        "result": [
+          [
+            1
+          ]
+        ]
+      },
+      "delta": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "sessions_after": 0
+}

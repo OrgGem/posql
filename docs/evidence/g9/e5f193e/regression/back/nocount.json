@@ -1,0 +1,38 @@
+{
+  "observations": [
+    {
+      "state": "initial",
+      "token": "DONEINPROC",
+      "flags": 17,
+      "reported": 256,
+      "verified_rows": 256,
+      "elapsed_ms": 110.2489860058995
+    },
+    {
+      "state": "ON",
+      "token": "DONEINPROC",
+      "flags": 1,
+      "reported": 0,
+      "verified_rows": 256,
+      "elapsed_ms": 116.87041100231
+    },
+    {
+      "state": "OFF",
+      "token": "DONEINPROC",
+      "flags": 17,
+      "reported": 256,
+      "verified_rows": 256,
+      "elapsed_ms": 121.53073300578399
+    }
+  ],
+  "baseline": "f31d5a7104647da5bb353f3414889f4907f4f028",
+  "drained_ms": 153.62985400133766,
+  "queries": 3,
+  "sets": 2,
+  "sessions_after": 0,
+  "locks_after": 0,
+  "sha256": {
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "145e09637ae70d6d4062038737c53bdb8f16818383563a49109b888a778b96a7"
+  }
+}

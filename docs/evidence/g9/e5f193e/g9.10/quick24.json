@@ -1,0 +1,3185 @@
+{
+  "started_utc": "2027-01-02T16:31:03+00:00",
+  "scored": false,
+  "completed": true,
+  "verified_pages": {
+    "g7": {
+      "first256": "e0fe73106609e17a59c923b5d2a314c9966d541d3f8e00c53e998d0c1ad72e48",
+      "first1000": "6371a8b9d715d52ce942e4f54639794d2484d29e66df337a02b40e76efdbd9f4",
+      "middle256": "81123456935b2de7b1347c4e98ecb3d5cd8aa9581c49b243067e60e7b95d54d5",
+      "middle1000": "498e1dc23a75dfa0bdab068b5d9aa868049204ada1e4be01e0d8a292c7407d33"
+    },
+    "g8": {
+      "first256": "e0fe73106609e17a59c923b5d2a314c9966d541d3f8e00c53e998d0c1ad72e48",
+      "first1000": "6371a8b9d715d52ce942e4f54639794d2484d29e66df337a02b40e76efdbd9f4",
+      "middle256": "81123456935b2de7b1347c4e98ecb3d5cd8aa9581c49b243067e60e7b95d54d5",
+      "middle1000": "498e1dc23a75dfa0bdab068b5d9aa868049204ada1e4be01e0d8a292c7407d33"
+    }
+  },
+  "steps": {
+    "23": {
+      "step": {
+        "workload": "million",
+        "position": "first",
+        "rows": 1000,
+        "clients": 10,
+        "trial": 1,
+        "path": "g8",
+        "calibration": false
+      },
+      "samples": [
+        {
+          "t_us": 58328,
+          "marker": "setup",
+          "backends": [],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 0,
+            "queries_started_total": 0,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 0,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37439244564,
+            "nr_throttled": 52698,
+            "throttled_usec": 3013447000
+          }
+        },
+        {
+          "t_us": 741161,
+          "marker": "READY",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:37.556203+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:37.561031+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:37.566185+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:37.559907+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:37.66983+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:37.669714+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:37.669382+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:37.663793+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:37.70787+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:37.724482+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 0,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 0,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37440211920,
+            "nr_throttled": 52698,
+            "throttled_usec": 3013447000
+          }
+        },
+        {
+          "t_us": 744997,
+          "marker": "GO",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:37.556203+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:37.561031+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:37.566185+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:37.559907+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:37.66983+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:37.669714+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:37.669382+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:37.663793+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:37.70787+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:37.724482+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 0,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 0,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37440214326,
+            "nr_throttled": 52698,
+            "throttled_usec": 3013447000
+          }
+        },
+        {
+          "t_us": 747537,
+          "marker": "warmup",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:37.556203+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:37.561031+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:37.566185+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:37.559907+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:37.66983+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:37.669714+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:37.669382+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:37.663793+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:37.70787+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:37.724482+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 0,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 0,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37440222134,
+            "nr_throttled": 52698,
+            "throttled_usec": 3013447000
+          }
+        },
+        {
+          "t_us": 1795054,
+          "marker": "warmup",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:38.749405+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:38.788059+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:38.77684+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:38.788252+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:38.782187+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:38.788863+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:38.771807+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:38.788763+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:38.775048+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:38.78806+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 126,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 126000,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37443283261,
+            "nr_throttled": 52702,
+            "throttled_usec": 3013548962
+          }
+        },
+        {
+          "t_us": 1826440,
+          "marker": "WARMED",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:38.749405+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:38.788059+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:38.77684+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:38.788252+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:38.782187+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:38.788863+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:38.771807+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:38.788763+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:38.818152+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:38.78806+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 127,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 127000,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37443363551,
+            "nr_throttled": 52702,
+            "throttled_usec": 3013548962
+          }
+        },
+        {
+          "t_us": 1829848,
+          "marker": "MEASURE",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:38.749405+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:38.788059+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:38.77684+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:38.788252+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:38.782187+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:38.788863+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:38.771807+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:38.788763+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:38.818152+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:38.78806+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 127,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 127000,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37443367224,
+            "nr_throttled": 52702,
+            "throttled_usec": 3013548962
+          }
+        },
+        {
+          "t_us": 1831975,
+          "marker": "measure",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:38.835747+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:38.837871+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:38.83307+00:00",
+              "state": "idle in transaction",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:38.835706+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:38.835433+00:00",
+              "state": "idle in transaction",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:38.839017+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:38.83571+00:00",
+              "state": "idle in transaction",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:38.838759+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:38.835979+00:00",
+              "state": "idle in transaction",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:38.838291+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 137,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 135000,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37443466146,
+            "nr_throttled": 52702,
+            "throttled_usec": 3013548962
+          }
+        },
+        {
+          "t_us": 2868075,
+          "marker": "measure",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:39.867671+00:00",
+              "state": "idle in transaction",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:39.868377+00:00",
+              "state": "idle in transaction",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:39.861718+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:39.86252+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:39.856068+00:00",
+              "state": "idle in transaction",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:39.860968+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:39.861162+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:39.860268+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:39.861708+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:39.856638+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 394,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 384000,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37447591121,
+            "nr_throttled": 52710,
+            "throttled_usec": 3013864225
+          }
+        },
+        {
+          "t_us": 3864684,
+          "marker": "FINISHED",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:40.847606+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:40.847726+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:40.831842+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:40.853989+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:40.831827+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:40.851344+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:40.846076+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:40.853817+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:40.809951+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:40.831938+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 664,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 664000,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37451374865,
+            "nr_throttled": 52718,
+            "throttled_usec": 3014013514
+          }
+        },
+        {
+          "t_us": 3882200,
+          "marker": "DUMP",
+          "backends": [
+            {
+              "pid": 222,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.524424+00:00",
+              "query_start": "2027-01-02T16:31:40.847606+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 223,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.527887+00:00",
+              "query_start": "2027-01-02T16:31:40.847726+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 224,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.528788+00:00",
+              "query_start": "2027-01-02T16:31:40.831842+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 225,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.534053+00:00",
+              "query_start": "2027-01-02T16:31:40.853989+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 226,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.637625+00:00",
+              "query_start": "2027-01-02T16:31:40.831827+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 227,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.638648+00:00",
+              "query_start": "2027-01-02T16:31:40.851344+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 228,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.640967+00:00",
+              "query_start": "2027-01-02T16:31:40.846076+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 229,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.642603+00:00",
+              "query_start": "2027-01-02T16:31:40.853817+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 230,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.689653+00:00",
+              "query_start": "2027-01-02T16:31:40.809951+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 231,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:37.696603+00:00",
+              "query_start": "2027-01-02T16:31:40.831938+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 664,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 664000,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37451383395,
+            "nr_throttled": 52718,
+            "throttled_usec": 3014013514
+          }
+        },
+        {
+          "t_us": 3952706,
+          "marker": "cleanup",
+          "backends": [],
+          "parallel_workers": 0,
+          "same_pids": false,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 0,
+            "queries_started_total": 664,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 664000,
+            "session_io_errors_total": 0,
+            "log_dropped_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37451520752,
+            "nr_throttled": 52718,
+            "throttled_usec": 3014013514
+          }
+        }
+      ],
+      "stderr": [],
+      "completed": true,
+      "ready_pids": [
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231
+      ],
+      "elapsed_us": 2030046,
+      "requests": 537,
+      "cleanup_s": 0.004631759999028873,
+      "pg_error_tail": []
+    },
+    "24": {
+      "step": {
+        "workload": "million",
+        "position": "first",
+        "rows": 1000,
+        "clients": 10,
+        "trial": 1,
+        "path": "g7",
+        "calibration": false
+      },
+      "samples": [
+        {
+          "t_us": 41614,
+          "marker": "setup",
+          "backends": [],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 0,
+            "queries_started_total": 0,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37451635181,
+            "nr_throttled": 52718,
+            "throttled_usec": 3014013514
+          }
+        },
+        {
+          "t_us": 566203,
+          "marker": "READY",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:41.498169+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:41.493947+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:41.494329+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:41.498286+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:41.531097+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:41.526598+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:41.526892+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:41.526878+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:41.558882+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:41.562792+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 0,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37452306748,
+            "nr_throttled": 52718,
+            "throttled_usec": 3014013514
+          }
+        },
+        {
+          "t_us": 568422,
+          "marker": "GO",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:41.498169+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:41.493947+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:41.494329+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:41.498286+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:41.531097+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:41.526598+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:41.526892+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:41.526878+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:41.558882+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:41.562792+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 0,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37452308993,
+            "nr_throttled": 52718,
+            "throttled_usec": 3014013514
+          }
+        },
+        {
+          "t_us": 570423,
+          "marker": "warmup",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:41.498169+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:41.493947+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:41.494329+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:41.498286+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:41.531097+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:41.526598+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:41.526892+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:41.526878+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:41.558882+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:41.562792+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 0,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37452313520,
+            "nr_throttled": 52718,
+            "throttled_usec": 3014013514
+          }
+        },
+        {
+          "t_us": 1689646,
+          "marker": "warmup",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:41.640764+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:41.762678+00:00",
+              "state": "active",
+              "wait": "BuffileWrite",
+              "wait_type": "IO",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:41.733808+00:00",
+              "state": "active",
+              "wait": "BuffileWrite",
+              "wait_type": "IO",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:41.734847+00:00",
+              "state": "active",
+              "wait": "BuffileWrite",
+              "wait_type": "IO",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:41.694433+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:41.766988+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:41.790546+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:41.711238+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:41.747544+00:00",
+              "state": "active",
+              "wait": "BuffileWrite",
+              "wait_type": "IO",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:41.705458+00:00",
+              "state": "active",
+              "wait": "BuffileRead",
+              "wait_type": "IO",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 7,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 10,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 0
+          },
+          "cpu": {
+            "usage_usec": 37456972359,
+            "nr_throttled": 52729,
+            "throttled_usec": 3014989589
+          }
+        },
+        {
+          "t_us": 2772837,
+          "marker": "warmup",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:43.294084+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:41.762678+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:41.733808+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:41.734847+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:43.299302+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:41.766988+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:41.790546+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:41.711238+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:41.747544+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:43.441169+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 1,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 10,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 3000
+          },
+          "cpu": {
+            "usage_usec": 37461019068,
+            "nr_throttled": 52739,
+            "throttled_usec": 3015980766
+          }
+        },
+        {
+          "t_us": 3782837,
+          "marker": "warmup",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:43.294084+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:41.762678+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:44.52524+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:44.269446+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:43.299302+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:44.146433+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:41.790546+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:44.09541+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:44.288768+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:43.441169+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 10,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 8000
+          },
+          "cpu": {
+            "usage_usec": 37464485097,
+            "nr_throttled": 52745,
+            "throttled_usec": 3016491504
+          }
+        },
+        {
+          "t_us": 3821761,
+          "marker": "WARMED",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:43.294084+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:44.825053+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:44.52524+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:44.269446+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:43.299302+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:44.146433+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:44.818024+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:44.09541+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:44.288768+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:43.441169+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 10,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 10000
+          },
+          "cpu": {
+            "usage_usec": 37464565777,
+            "nr_throttled": 52745,
+            "throttled_usec": 3016491504
+          }
+        },
+        {
+          "t_us": 3826283,
+          "marker": "MEASURE",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:43.294084+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:44.825053+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:44.52524+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:44.269446+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:43.299302+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:44.146433+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:44.818024+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:44.09541+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:44.288768+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:43.441169+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 10,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 10000
+          },
+          "cpu": {
+            "usage_usec": 37464570211,
+            "nr_throttled": 52745,
+            "throttled_usec": 3016491504
+          }
+        },
+        {
+          "t_us": 3829224,
+          "marker": "measure",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:44.840841+00:00",
+              "state": "idle in transaction",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:44.841576+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:44.52524+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:44.84108+00:00",
+              "state": "idle in transaction",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:43.299302+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:44.842396+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:44.818024+00:00",
+              "state": "idle",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:44.842401+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:44.288768+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:43.441169+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 20,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 10000
+          },
+          "cpu": {
+            "usage_usec": 37464703507,
+            "nr_throttled": 52745,
+            "throttled_usec": 3016491504
+          }
+        },
+        {
+          "t_us": 4889110,
+          "marker": "measure",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:44.844116+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:44.857356+00:00",
+              "state": "active",
+              "wait": "BuffileWrite",
+              "wait_type": "IO",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:44.850387+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:44.861929+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:44.85185+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:44.842396+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:44.86247+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:44.842401+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:44.861989+00:00",
+              "state": "active",
+              "wait": "BuffileWrite",
+              "wait_type": "IO",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:44.863357+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 7,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 20,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 10000
+          },
+          "cpu": {
+            "usage_usec": 37468989650,
+            "nr_throttled": 52755,
+            "throttled_usec": 3017465346
+          }
+        },
+        {
+          "t_us": 5958431,
+          "marker": "measure",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:46.091108+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:44.857356+00:00",
+              "state": "active",
+              "wait": "BuffileWrite",
+              "wait_type": "IO",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:46.858114+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:44.861929+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:44.85185+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:46.385902+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:44.86247+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:46.074409+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:44.861989+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:44.863357+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 6,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 23,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 14000
+          },
+          "cpu": {
+            "usage_usec": 37473196160,
+            "nr_throttled": 52766,
+            "throttled_usec": 3018476600
+          }
+        },
+        {
+          "t_us": 6978129,
+          "marker": "measure",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:47.505957+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:44.857356+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:46.858114+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:44.861929+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:44.85185+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:47.717791+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:47.981731+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:47.675306+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:47.573983+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:44.863357+00:00",
+              "state": "active",
+              "wait": null,
+              "wait_type": null,
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 23,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 19000
+          },
+          "cpu": {
+            "usage_usec": 37477222514,
+            "nr_throttled": 52776,
+            "throttled_usec": 3019363354
+          }
+        },
+        {
+          "t_us": 7169132,
+          "marker": "FINISHED",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:47.505957+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:48.120971+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:46.858114+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:48.172762+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:48.012738+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:47.717791+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:47.981731+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:47.675306+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:47.573983+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:48.156059+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 23,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 23000
+          },
+          "cpu": {
+            "usage_usec": 37477752946,
+            "nr_throttled": 52777,
+            "throttled_usec": 3019393309
+          }
+        },
+        {
+          "t_us": 7174828,
+          "marker": "DUMP",
+          "backends": [
+            {
+              "pid": 232,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466717+00:00",
+              "query_start": "2027-01-02T16:31:47.505957+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 233,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.466985+00:00",
+              "query_start": "2027-01-02T16:31:48.120971+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 234,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.467966+00:00",
+              "query_start": "2027-01-02T16:31:46.858114+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 235,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.471004+00:00",
+              "query_start": "2027-01-02T16:31:48.172762+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 236,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.514283+00:00",
+              "query_start": "2027-01-02T16:31:48.012738+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 237,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.515026+00:00",
+              "query_start": "2027-01-02T16:31:47.717791+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 238,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516005+00:00",
+              "query_start": "2027-01-02T16:31:47.981731+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 239,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.516571+00:00",
+              "query_start": "2027-01-02T16:31:47.675306+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 240,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537106+00:00",
+              "query_start": "2027-01-02T16:31:47.573983+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            },
+            {
+              "pid": 241,
+              "tls": true,
+              "backend_start": "2027-01-02T16:31:41.537599+00:00",
+              "query_start": "2027-01-02T16:31:48.156059+00:00",
+              "state": "idle",
+              "wait": "ClientRead",
+              "wait_type": "Client",
+              "blocked_by": []
+            }
+          ],
+          "parallel_workers": 0,
+          "same_pids": true,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 10,
+            "queries_started_total": 23,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 23000
+          },
+          "cpu": {
+            "usage_usec": 37477759553,
+            "nr_throttled": 52777,
+            "throttled_usec": 3019393309
+          }
+        },
+        {
+          "t_us": 7219192,
+          "marker": "cleanup",
+          "backends": [],
+          "parallel_workers": 0,
+          "same_pids": false,
+          "all_tls": true,
+          "counters": {
+            "sessions_active": 0,
+            "queries_started_total": 23,
+            "queries_failed_total": 0,
+            "queries_rejected_total": 0,
+            "cancellations_total": 0,
+            "cancel_send_failures_total": 0,
+            "rows_total": 23000
+          },
+          "cpu": {
+            "usage_usec": 37477875509,
+            "nr_throttled": 52777,
+            "throttled_usec": 3019393309
+          }
+        }
+      ],
+      "stderr": [],
+      "completed": true,
+      "ready_pids": [
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238,
+        239,
+        240,
+        241
+      ],
+      "elapsed_us": 3339282,
+      "requests": 13,
+      "cleanup_s": 0.003958708999562077,
+      "pg_error_tail": []
+    }
+  },
+  "baseline": "f31d5a7104647da5bb353f3414889f4907f4f028",
+  "warmup_s": 1,
+  "duration_s": 2,
+  "sha256": {
+    "g7": "53b976875363268e63b594b5718df434fe96304680c632ca4a0fe76d948d2dca",
+    "g8": "145e09637ae70d6d4062038737c53bdb8f16818383563a49109b888a778b96a7",
+    "client": "79703eaead48056a949311674d9d0532be06eaf04a86013f2a3c71045152fbb3"
+  },
+  "same_client_binary": false,
+  "revision": "e5f193e02071e69de3ce7469a907ab8111921b7d",
+  "environment": {
+    "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+    "settings": {
+      "server_version_num": "170012",
+      "shared_buffers": "128MB",
+      "work_mem": "4MB",
+      "jit": "on",
+      "plan_cache_mode": "auto",
+      "server_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+      "random_page_cost": "4",
+      "default_statistics_target": "100",
+      "max_parallel_workers_per_gather": "2",
+      "lc_collate": "en_US.utf8"
+    },
+    "image": "sha256:41bd62b1c39c6fc5d2d7d29f684f5a0039f7ffecd215e31a92a807494c201b09",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "digest": "sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8",
+    "machine": "x86_64",
+    "cpu_count": 5,
+    "cgroup": {
+      "cpu.max": "400000 100000",
+      "memory.max": "34359738368"
+    },
+    "relation_oids": [
+      16385,
+      16392
+    ]
+  }
+}

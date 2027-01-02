@@ -4,7 +4,7 @@
 
 ## Đọc hồ sơ đã lưu
 
-Chạy từ gốc nhánh tích hợp có [manifest](../evidence/g9/fa4b6f2/g9.10/manifest.json) bằng Python 3.12, bật assertion. Hai lệnh đọc JSON và mã đã khóa tại chỗ, không cần PostgreSQL, Docker, SQL Server hoặc driver.
+Chạy từ gốc nhánh tích hợp có [manifest](../evidence/g9/e5f193e/g9.10/manifest.json) bằng Python 3.12, bật assertion. Hai lệnh đọc JSON và mã đã khóa tại chỗ, không cần PostgreSQL, Docker, SQL Server hoặc driver.
 
 ```bash
 python3 -B docs/g9.10/verify.py --evidence-only
@@ -22,7 +22,7 @@ Dùng Bash trên Linux, [toolchain và các binary đối chứng](../g9.8/runbo
 ```bash
 set -euo pipefail
 repo=$PWD
-revision=fa4b6f279ae78cd96afbb82de7886bd3a6917534
+revision=e5f193e02071e69de3ce7469a907ab8111921b7d
 w=$(mktemp -d)
 out=$w/apps
 orm=tests/clients/orm
@@ -57,6 +57,19 @@ test -z "$(git status --porcelain)"
 
 Hỗ trợ cache đã điền sẵn, kể cả nguồn NuGet ngoại tuyến qua `--source` và npm qua `--offline`. Không bỏ khóa phụ thuộc. Giữ Release và bản quan sát riêng.
 
+Để kiểm hồ sơ đầu tiên ở `fa4b6f2`, dùng mã và bộ kiểm tại commit tài liệu `e48a37c`. Giữ nguyên hai bước trượt. Khi dựng nhiều nhánh, tách target Cargo cho từng checkout để tránh dùng lại binary của nhánh khác.
+
+## Kiểm tra sau review
+
+Trước các nhóm ứng dụng và lịch 53 bước, đặt `G910_PREVIOUS` là đường dẫn tuyệt đối tới Release trước sửa ở `fa4b6f2`. Xác nhận SHA-256 và chạy trên máy rỗi. Script dùng chung driver giữa hai ứng viên, chỉ chạy một cặp. Dùng mốc WARMED và MEASURE để tách mẫu làm nóng, kiểm đủ số bản ghi sau khi hàng đợi log đã trống.
+
+```bash
+test "$(sha256sum "$G910_PREVIOUS" | cut -d' ' -f1)" = 8f12b9e6272c855c755542a7aeb0c279c36e5885cca1f692bab002fd3e9f2ff6
+python3 -B docs/g9.10/cache.py --baseline "$G910_PREVIOUS" --candidate "$gw" --out "$out/cache.json"
+```
+
+Khi thử 10 phiên, ứng viên cần tái sử dụng cả câu không bảng và câu 256 hàng sau khi làm nóng. Kiểm lạnh và hủy nằm trong `tests/g7_pg.py`. Xem [ADR 0017](../decisions/0017-static-select.md). Giữ nguyên hai bài LOAD-01 của 53 bước.
+
 ## Ứng dụng và vòng đời
 
 ```bash
@@ -82,7 +95,7 @@ cmp "$gw" target/release/posql-server
 ## Hồi quy và hai image
 
 1. Trên cùng ứng viên, tiếp tục [tiền kiểm và các nhóm G9.9](../g9.9/runbook.md#ma-trận-và-vòng-đời) và [G9.1–8](../g9.9/runbook.md#hồi-quy-reg-99), gồm bản đối chứng và rollback mỗi format. Chạy `dispatch.sh` và các preflight cũ như phần dựng G9.9. Dùng lịch G9.10 bên dưới cho 53 bước. Không khởi chạy thêm một lịch cho từng mốc cũ.
-2. Chuẩn bị [các đường dẫn đối chứng G4–8](../g9.2/runbook.md#nối-với-53-bước-chức-năng). Lệnh `--prepare` dừng trước `g8-quick`. Dừng các tác vụ khác trước `--resume`. Lịch chạy kết thúc bằng LOAD-01 CI rồi mặc định. Không chạy `screen` hay 207 đường.
+2. Chuẩn bị [các đường dẫn đối chứng G4–8](../g9.2/runbook.md#nối-với-53-bước-chức-năng). Lệnh `--prepare` dừng trước `g5-lab`. Dừng các tác vụ khác trước `--resume`. Lịch chạy kết thúc bằng LOAD-01 CI rồi mặc định. Không chạy `screen` hay 207 đường.
 3. [Runner](regression.py) lưu SHA log và mã thoát từng bước. Khi bước nhạy thời gian lỗi, runner giữ lỗi, chạy tiếp các bước độc lập và trả mã khác 0. Giữ nguyên thư mục, đọc `checks.json` và [quy tắc giải thích](regression.md). Chỉ niêm phong khi 53 bước đạt và phần chức năng đầy đủ.
 
 ```bash
@@ -111,6 +124,19 @@ done
 
 ### Giữ kết quả khi một bước lỗi
 
-Nếu `--prepare` dừng trước khi ghi báo cáo G5, giữ cả `checks.json` và log. Dùng `--resume` với cùng đối số sau khi mọi kiểm thử khác kết thúc. Runner bỏ qua cả bước đã qua lẫn bước đã trượt và không thể tạo `functional/coverage.json` khi còn lỗi. Với BACK-05, chạy riêng một lần trên máy rỗi bằng `python3 tests/g5_lab.py --g4 "$g4" --out "$out/drain-g5.json"`. Giữ file này ở nhóm chẩn đoán, bên ngoài `run/legacy`.
+Nếu một bước bị lỗi, giữ cả `checks.json` và log. Dùng `--resume` với cùng đối số sau khi mọi kiểm thử khác kết thúc. Runner bỏ qua cả bước đã qua lẫn bước đã trượt và không thể tạo `functional/coverage.json` khi còn lỗi. Với BACK-05, chạy riêng một lần trên máy rỗi bằng `python3 tests/g5_lab.py --g4 "$g4" --out "$out/drain-g5.json"`. Giữ file này ở nhóm chẩn đoán, bên ngoài `run/legacy`.
 
 Để so lần chẩn đoán G7 với đúng chương trình khách của G9.9, dùng checkout sạch riêng tại cùng SHA S6. Đặt bản client đã lưu vào `tests/clients/dotnet/bin/Release/net10.0/`, kiểm SHA-256 của `PoSQL.Smoke.dll` với [manifest G9.9](../evidence/g9/4d7da84/regression/quick/manifest.json) trước khi chạy `quick.py`. Cùng mã nguồn .NET dựng ở đường dẫn khác có thể tạo tệp khác hash. Giữ riêng bằng chứng từng lần và không dùng chúng để hoàn tất lịch 32 bước.
+
+### Chẩn đoán riêng lượt 23–24 sau khi chấm
+
+Trên `e5f193e`, lỗi 50002 ở lượt 24 nên dùng đúng cặp 23–24. Giữ nguyên client của ứng viên và hai Release. Tạo bản sao công cụ trong thư mục tạm để chọn đúng cặp. Chạy từ gốc checkout sạch, sau khi mọi phép đo khác đã kết thúc. Không ghép kết quả này vào `run/quick`.
+
+```bash
+sed -e 's/^ROOT = .*/ROOT = Path.cwd()/' -e 's/19–20/23–24/g' \
+  -e 's/18:20/22:24/g' -e 's/enumerate(steps, 19)/enumerate(steps, 23)/' \
+  docs/g9.10/quick.py > "$w/quick24.py"
+python3 -B "$w/quick24.py" --g7 "$g7" --candidate "$gw" --out "$out/quick24.json"
+```
+
+Với hồ sơ này, `verify.py --evidence-only` phải trả 0. Chế độ nghiệm thu phải trả 1 và ghi `REG-910 remains open for quick`. Kết quả đủ 53/53 mới được niêm phong.

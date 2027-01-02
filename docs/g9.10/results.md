@@ -1,10 +1,33 @@
 # G9.10 · Kết quả lọc theo danh sách khóa
 
-[Kế hoạch và giới hạn](../g9.10.md) · [Cách tính](acceptance.md#cách-tính-kết-quả) · [Tái lập](runbook.md) · [Bàn giao](../status.md#bàn-giao-g910) · [Manifest](../evidence/g9/fa4b6f2/g9.10/manifest.json)
+[Kế hoạch và giới hạn](../g9.10.md) · [Cách tính](acceptance.md#cách-tính-kết-quả) · [Tái lập](runbook.md) · [Bàn giao](../status.md#bàn-giao-g910) · [Manifest hiện tại](../evidence/g9/e5f193e/g9.10/manifest.json)
 
-**Chức năng đạt trong lab, REG-910 còn mở.** Kết quả kiểm tra gồm 972/972 lượt ứng dụng, 30/30 quy trình, 20/20 lượt T-SQL riêng và 16/16 CTE. [Hồi quy](#hồi-quy) đạt 51/53. Chưa chốt toàn mốc.
+**Chức năng đạt trong lab, REG-910 còn mở.** Kết quả kiểm tra gồm 972/972 lượt ứng dụng, 30/30 quy trình, 20/20 lượt T-SQL riêng và 16/16 CTE. [Lượt sau review](#sau-review) đạt 52/53. Đã xử lý BACK-05 và LOAD-01 CI. Bước `quick` dừng khi chạy đối chứng G7.
+
+## Sau review
+
+Ứng viên sạch `e5f193e02071e69de3ce7469a907ab8111921b7d` gồm A `2eda126`, B `1d08604`, C `3fa2961` và D `991e94e`. Xem [xử lý review](../status.md#đồng-bộ-review-g910) và [53 bước, mỗi bước một lần](../evidence/g9/e5f193e/regression/checks.json). Giữ nguyên các hạn, SQL và binary đối chứng. Tách từ trước `g5-lab` đến hết hai lượt LOAD-01 khỏi các nhóm ứng dụng và dựng image chạy song song.
+
+| Bước | Kết quả sau sửa |
+|---|---|
+| [BACK-05](../evidence/g9/e5f193e/regression/legacy/g5-lab.json) | 12 chẩn đoán đạt. Sau SIGTERM, readiness trả 503 ở 1,84 ms, cổng từ chối TCP ở 1,89 ms, phiên cũ đọc tiếp ở 77,44 ms. Đọc đủ 256 hàng qua G4 ở 742,63 ms. PG còn 0 phiên sau **1.157,95 ms**, hạn 10.000 ms |
+| [LOAD-01 CI](../evidence/g9/e5f193e/regression/legacy/load-ci.json) | **9/9**, đỉnh chênh p95 nhỏ 5,802 ms. Ở 10 client ba lần chênh +3,833, −4,377 và −0,390 ms |
+| [LOAD-01 mặc định](../evidence/g9/e5f193e/regression/legacy/load-default.json) | **9/9**, đỉnh chênh p95 nhỏ 5,096 ms. Cả hai cấu hình có đủ hai cỡ, đúng số phiên đỉnh, 0 phiên sau mỗi lượt, 0 lỗi. Ngưỡng từng lần là 10 ms |
+| [quick](../evidence/g9/e5f193e/regression/quick/progress.json) | **23/32** lượt hoàn tất. Lượt 24 bị [50002 trong lúc làm nóng](../evidence/g9/e5f193e/g9.10/retries/quick-1/error.json) ở binary G7, trang đầu 1.000 hàng trên một triệu đơn, 10 client. Các bước sau bài quick vẫn chạy đủ |
+
+**BACK-05.** [Đo riêng trên bản cũ](../evidence/g9/e5f193e/g9.10/before-drain.json) cho thấy probe `capacity` dùng 8.009,692 ms trong 9.117,431 ms. Bài thử cũ tính cả chờ kết nối lại của driver khi listener đã đóng. [Bài thử mới](../../tests/g5_lab.py) bắt buộc TCP trả đúng ECONNREFUSED. Nếu kết nối được, hết hạn, bị reset hay lỗi mạng khác thì trượt. Giữ kiểm tra bằng SqlClient trên phiên đang mở và G4. Thời gian mới đo cả quy trình phục hồi. Không quy toàn bộ chênh lệch cho Rust.
+
+**LOAD-01.** Theo [ADR 0017](../decisions/0017-static-select.md), C giữ tối đa một statement riêng theo kết nối PG cho SELECT tĩnh không đọc bảng. [Chẩn đoán tách khỏi chấm điểm](../evidence/g9/e5f193e/g9.10/cache.json) chạy hai Release với cùng SqlClient và 10 kết nối, bỏ 3 giây làm nóng rồi đo 8 giây. Bản trước chuẩn bị 2.741/2.741 câu nhỏ. Bản mới dùng lại 5.409/5.409 câu nhỏ và 5.409/5.409 câu có bảng. P95 thời gian chuẩn bị câu nhỏ giảm từ 9,519 xuống 0,001 ms. P95 câu nhỏ tại client giảm từ 21,650 xuống 9,930 ms. Một cặp đo chưa đủ tách ảnh hưởng của tải máy. [G7](../evidence/g9/e5f193e/regression/extra/g7-probe/trials.jsonl) vẫn có đúng ba lần chuẩn bị mỗi vòng đọc.
+
+**Phần còn mở.** [Lượt 23](../evidence/g9/e5f193e/regression/quick/trials.jsonl) trên ứng viên có 427 truy vấn, p95 150,681 ms, không lỗi và trả hết phiên, khóa. Lượt 24 thuộc đối chứng `f31d5a7`. [Chạy riêng cặp 23–24](../evidence/g9/e5f193e/g9.10/quick24.json) với cùng G7, ứng viên, client và bốn mã băm trang cho 537 và 13 truy vấn, không tái hiện lỗi. Chưa có bằng chứng xác định nguyên nhân của 50002 ở lượt chính. Không dùng lần riêng để cộng điểm hoặc suy từ timeout G7 ở bước khác. Để đóng REG-910 cần hoàn thành cả lịch trên một ứng viên hợp lệ. Ở lần tới, D cần thu lỗi PG và bộ đếm trước khi client đóng phiên ngay trong lượt chính, giữ lịch và thời hạn gốc.
+
+**Kiểm lại chức năng.** Fmt, Clippy, doc test và 100 test Python đạt. Rust mặc định 443 test, [đủ feature](../evidence/g9/e5f193e/g9.10/features.json) 451. [Bộ đọc ứng dụng](../evidence/g9/e5f193e/g9.10/matrix910.json) giữ 972/972, 16 CTE, 30 quy trình, 20 lệnh T910. [Image nguồn](../evidence/g9/e5f193e/g9.10/image910-source.json) và [ngoại tuyến](../evidence/g9/e5f193e/g9.10/image910-offline.json) đều qua 10 format. Khi dựng PG tạm cho riêng ca [rollback v9](../evidence/g9/e5f193e/g9.10/rollback910.json), Docker báo trùng cổng loopback trước khi PG khởi động. [Lịch và hash log](../evidence/g9/e5f193e/g9.10/runs.json) giữ cả lần lỗi và lần chạy lại duy nhất của ca thiếu. Không lặp phép chấm thời gian.
+
+[Kiểm ngoại tuyến](verify.py) đạt với `--evidence-only`. Chế độ nghiêm ngặt trả mã 1 cho `quick`. Chưa niêm phong. Hoãn PERF-08, `screen` và 207 đường. Staging mở 0/11.
 
 ## Phạm vi
+
+Các phần dưới lưu kết quả lần đầu trên [ứng viên trước review](../evidence/g9/fa4b6f2/g9.10/manifest.json).
 
 Ứng viên Rust `fa4b6f279ae78cd96afbb82de7886bd3a6917534` tích hợp A `d5a6176`, B `1d08604`, C `916755d` và D `fca88da` từ `plan/g9.10@dd4dd74`. [Hợp đồng v0.17](../contracts.md#v017--chg-017) chỉ bật với [catalog format 10](../../crates/posql-catalog/src/lab-v10.toml) trong profile `catalog-v1`. Dùng PostgreSQL 17.12 tạm, TLS cả hai chặng, một request tại một thời điểm, tắt MARS và pooling. Release mặc định và bản quan sát có SHA-256 riêng.
 
@@ -79,4 +102,4 @@ Bước 19 trên ứng viên thu 641 mẫu với p95 83,672 ms. Bước 20 trên
 
 **Chẩn đoán sau khi chấm.** [G5 chạy riêng](../evidence/g9/fa4b6f2/g9.10/drain-g5.json) đọc được 256 hàng sau 9.038,4 ms và dọn xong sau 9.474,1 ms. Dưới hạn 525,9 ms. Dữ liệu này chưa chứng minh tải đồng thời là nguyên nhân duy nhất của lần trượt. [Cặp 19–20 với đúng client lưu từ G9.9](../evidence/g9/fa4b6f2/g9.10/pinned-quick.json) đều hoàn tất, không ghi nhận lỗi PG. Hai tệp này nằm ngoài 53 bước và không thay điểm.
 
-[Kiểm ngoại tuyến](verify.py) đạt khi dùng `--evidence-only`. Chế độ yêu cầu đạt toàn bộ trả mã 1 cho `ci` và `g5-lab`. Chỉ chốt mốc sau khi cả hai đạt theo tiêu chí gốc trên một ứng viên sạch.
+Bộ kiểm tại `e48a37c` đạt khi dùng `--evidence-only`. Chế độ yêu cầu đạt toàn bộ trả mã 1 cho `ci` và `g5-lab`. Chỉ chốt mốc sau khi cả hai đạt theo tiêu chí gốc trên một ứng viên sạch.

@@ -1,6 +1,6 @@
 # ADR 0017 · Một statement cho SELECT tĩnh không đọc bảng
 
-**Thử nghiệm ngày 02-01-2027 · B và C.** [Giới hạn G9.10](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [Điều kiện thử LOAD-01](../g9.10/regression.md#bước-default--load-01).
+**Chấp nhận trong lab ngày 02-01-2027 · B và C.** [Giới hạn G9.10](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [Điều kiện thử LOAD-01](../g9.10/regression.md#bước-default--load-01).
 
 ## Căn cứ
 
@@ -16,3 +16,7 @@
 ## Điều kiện giữ thay đổi
 
 Kiểm giới hạn khóa bằng Rust. Trên PG thật, đối chiếu tên trong `pg_prepared_statements` khi đổi bind, alias, đổi phiên, xen JOIN, lỗi và hủy giữa chừng. Giữ số lần chuẩn bị của [G7](../../tests/g7_load.py). Đo riêng số lần chuẩn bị và trúng theo cỡ truy vấn ở 10 client, tách phép chẩn đoán khỏi chấm điểm. Nếu không giảm số lần chuẩn bị hoặc sai dữ liệu, quyền hay vòng đời, bỏ ô bổ sung và kiểm lại trên ứng viên mới. LOAD-01 vẫn phải đạt 9/9 ở từng cấu hình theo lịch và ngưỡng gốc.
+
+## Kiểm chứng
+
+[Đối chiếu cùng client và fixture](../evidence/g9/e5f193e/g9.10/cache.json) bỏ 3 giây làm nóng rồi đo 8 giây ở 10 client. `fa4b6f2` chuẩn bị 2.741/2.741 câu nhỏ. `e5f193e` tái sử dụng 5.409/5.409 câu nhỏ và 5.409/5.409 câu có bảng. P95 chuẩn bị câu nhỏ là 9.519 µs trước sửa và 1 µs sau sửa. [Kiểm tra trên PG](../../crates/posql-postgres/src/sales.rs) đối chiếu trạng thái thật khi đổi tham số, phiên, alias và khi lỗi hoặc hủy. Giữ thay đổi. [Hai cấu hình LOAD-01](../g9.10/results.md#sau-review) chấm độc lập theo lịch gốc.

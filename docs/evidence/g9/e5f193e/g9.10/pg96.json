@@ -1,0 +1,112 @@
+{
+  "PG-96": {
+    "invalid_then_restored": [
+      "key_reordered",
+      "fk_not_valid",
+      "hidden_write",
+      "wrong_typmod",
+      "hidden_nullable",
+      "child_select",
+      "child_fk"
+    ],
+    "before": {
+      "oid": 16430,
+      "attnum": 4,
+      "storage": "integer"
+    },
+    "widened": {
+      "oid": 16430,
+      "attnum": 4,
+      "storage": "bigint"
+    },
+    "restored": {
+      "oid": 16430,
+      "attnum": 4,
+      "storage": "integer"
+    },
+    "after": {
+      "oid": 16500,
+      "attnum": 4,
+      "storage": "integer"
+    },
+    "moved": {
+      "oid": 16500,
+      "attnum": 6,
+      "storage": "integer"
+    },
+    "inherited_row_excluded": true,
+    "origin_rejections": true,
+    "attempts_per_change": 2,
+    "simulated_count_overflow": "22003",
+    "empty": [
+      "top_zero",
+      "offset_int_max"
+    ]
+  },
+  "STREAM-96": {
+    "page_sizes": [
+      1000,
+      1,
+      0
+    ],
+    "unpaged_overflow": 1001,
+    "saturated_consumer_disconnect": true,
+    "recovered": true
+  },
+  "CACHE-96": {
+    "bind_hits": 2,
+    "generic_plans": 3,
+    "custom_plans": 0,
+    "slot_sequence": [
+      2,
+      1,
+      2
+    ],
+    "distinct_forms_separate": true,
+    "changed_oid": true,
+    "stale_epoch_rejected": true,
+    "insert_and_delete_visible": true
+  },
+  "idle_without_locks": [
+    "key_reordered",
+    "restore",
+    "fk_not_valid",
+    "restore",
+    "hidden_write",
+    "restore",
+    "wrong_typmod",
+    "restore",
+    "hidden_nullable",
+    "restore",
+    "child_select",
+    "restore",
+    "child_fk",
+    "restore",
+    "quantity_bigint",
+    "quantity_int",
+    "replace",
+    "insert",
+    "delete",
+    "attnum",
+    "add",
+    "many",
+    "done"
+  ],
+  "version": "17.12 (Debian 17.12-1.pgdg12+1)",
+  "tls": true,
+  "sessions_after": 0,
+  "rust": "catalog_lab::paging::postgres_format_six",
+  "sha256": {
+    "runner": "591cfd68ecd23b27c345d24e057b4315ca3f68eb9140a7d10ed9bd3a2b507b89",
+    "fixture": "77753e375fe7edb6c1d5292d44e0fd01d932ea099e508028cb18b298388f4316",
+    "ddl": "8ea746e10405149f13feb7adf678b0d71b5089cbc131856814974671f42680cf",
+    "orders": "fe5716afb1597d598f1a9eef81f5930a7f5d60cd5dbd75f88e28c333b880160c",
+    "rust": "ec6a9eded9287eaab62d6c3c8e7950fe42f4c385a70f0a68f52a1d8701e5f55c",
+    "common": "1ce83e2721668d097af80a8b97372d7fdb074f4d068a0f6c2236df07435f0795",
+    "stream": "3bea9754c3d0aacf10cdac18a68c1b6d17ea070012a62921651230c761eaa80f",
+    "proof": "dbfaee2ee64a47faccddb2fb89a971101e1603e3f494ea2b098c8c100efe9d58",
+    "catalog": "741de4c6802e215f5f97550ce5980218d4a7f420e16f306fb3f355729635c48c",
+    "queries": "b1e9e98dda0355d409ab9b4aece7e5ab7fbfb24f498d6817abd2554cf10511f7",
+    "cases": "e2c32ac85f2bf53a3a4b6df6c8cd3a111208ada50a3485769b17e51c6fe6c4a2"
+  }
+}
