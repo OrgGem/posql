@@ -126,10 +126,10 @@ def verify(report):
             "RPC-99 executor metrics")
 
 
-def observe(cid, service, folder, group, commands, base):
+def observe(cid, service, folder, group, commands, base, *, runner=g99):
     mode = group.removeprefix("sql-")
     offset = service.log.stat().st_size
-    run = g99.run_sql if group.startswith("sql-") else g99.run_client
+    run = runner.run_sql if group.startswith("sql-") else runner.run_client
     reads = run(cid, service.client, mode, folder, service=service)
     g4.connections(cid, 0, seconds=5)
 
