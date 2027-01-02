@@ -175,6 +175,7 @@ impl<'a> BoundSet<'a> {
     ) -> Result<(QueryPlan, super::Budget)> {
         let relation = RelationPlan {
             expression_read: false,
+            collection_read: false,
             tables: vec![self.left.table.id, self.right.table.id],
             joins: Vec::new(),
             set: Some(self.op),
