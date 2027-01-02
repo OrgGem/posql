@@ -55,6 +55,25 @@ impl Relations {
     }
 }
 
+/// An RPC nvarchar remains text unless the validated proof binds that
+/// particular slot as an integer list. The TDS declaration stays in TypedKey.
+pub(super) fn catalog_types(spec: &CatalogPlan) -> impl Iterator<Item = Type> {
+    let list = spec.relation.as_ref().is_some_and(|r| r.collection_read);
+    spec.params.iter().enumerate().map(move |(i, param)| {
+        if list
+            && spec.read.as_ref().is_some_and(|proof| {
+                proof.nodes.iter().any(
+                |node| matches!(node.op, posql_core::ReadOp::IntList { slot, .. } if slot == i+1),
+            )
+            })
+        {
+            Type::INT4_ARRAY
+        } else {
+            bind_type(param.kind())
+        }
+    })
+}
+
 struct TypedKey {
     epoch: u64,
     join: Option<CatalogJoin>,
@@ -101,12 +120,7 @@ impl TypedKey {
                 .iter()
                 .copied()
                 .eq(spec.params.iter().map(BindValue::kind))
-            && self
-                .binds
-                .iter()
-                .copied()
-                .map(bind_type)
-                .eq(bind_types.iter().cloned())
+            && catalog_types(spec).eq(bind_types.iter().cloned())
     }
 }
 
@@ -167,18 +181,16 @@ impl Prepared {
             return Ok((cached.statement.clone(), true));
         }
         let bind_types = match plan.catalog.as_deref() {
-            Some(spec) => spec
-                .params
-                .iter()
-                .map(BindValue::kind)
-                .map(bind_type)
-                .collect(),
+            Some(spec) => catalog_types(spec).collect(),
             None => vec![Type::INT4; plan.params.len()],
         };
         let statement = client
             .prepare_typed(&plan.sql, &bind_types)
             .await
             .map_err(|_| "PostgreSQL prepare failed")?;
+        if statement.params() != bind_types {
+            return Err(super::MISMATCH);
+        }
         if let Some(verified) = relations {
             self.select = Key::new(verified.ids, plan).map(|key| Cached {
                 key,

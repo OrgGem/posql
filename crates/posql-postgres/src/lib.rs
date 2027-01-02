@@ -130,10 +130,10 @@ impl Session {
             self.catalog.as_deref(),
             plan.source,
             plan.mapping_version,
-        ) || !catalog::valid_plan(self.catalog.as_deref(), plan)
-        {
+        ) {
             return Err(MISMATCH);
         }
+        let lists = catalog::validate(self.catalog.as_deref(), plan)?;
         let mut profile = Profile::new(self.profiling);
         let count = if plan.source != Source::NoTable {
             let (tx, relations) = self
@@ -145,6 +145,7 @@ impl Session {
                 tx.client(),
                 plan,
                 &output,
+                lists,
                 Some(relations),
                 &mut prepared,
                 &mut profile,
@@ -159,6 +160,7 @@ impl Session {
                 self.client.as_ref(),
                 plan,
                 &output,
+                lists,
                 None,
                 &mut prepared,
                 &mut profile,
@@ -372,6 +374,7 @@ async fn read_rows(
     client: &impl GenericClient,
     plan: &QueryPlan,
     output: &Sender<Vec<Value>>,
+    lists: Option<catalog::ListBinds>,
     relations: Option<catalog::Checked>,
     prepared: &mut Prepared,
     profile: &mut Profile,
@@ -391,13 +394,14 @@ async fn read_rows(
     }
     let read_start = profile.elapsed();
     profile.prepare = read_start - start;
-    let stream = match plan.catalog.as_deref() {
-        Some(spec) => {
+    let stream = match (lists, plan.catalog.as_deref()) {
+        (Some(binds), _) => client.query_raw(&statement, binds.values()).await,
+        (None, Some(spec)) => {
             client
                 .query_raw(&statement, spec.params.iter().map(codec::Param))
                 .await
         }
-        None => client.query_raw(&statement, plan.params.iter()).await,
+        (None, None) => client.query_raw(&statement, plan.params.iter()).await,
     }
     .map_err(|_| "PostgreSQL query failed")?;
     profile.stream_wait = profile.elapsed() - read_start;
