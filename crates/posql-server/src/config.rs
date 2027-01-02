@@ -178,7 +178,7 @@ fn reload_enabled(value: Option<&str>, surface: &QuerySurface) -> io::Result<boo
 
 impl QuerySurface {
     pub fn uses_typed_binds(&self) -> bool {
-        matches!(self, Self::Catalog(snapshot) if matches!(snapshot.format(), 2..=9))
+        matches!(self, Self::Catalog(snapshot) if matches!(snapshot.format(), 2..=10))
     }
 
     fn load(profile: Option<&str>, path: Option<&str>) -> io::Result<Self> {
@@ -270,7 +270,8 @@ mod tests {
         let v7 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v7.toml")).unwrap();
         let v8 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v8.toml")).unwrap();
         let v9 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v9.toml")).unwrap();
-        for current in [v2, v3, v4, v5, v6, v7, v8, v9] {
+        let v10 = QuerySurface::load(profile, Some("../posql-catalog/src/lab-v10.toml")).unwrap();
+        for current in [v2, v3, v4, v5, v6, v7, v8, v9, v10] {
             assert!(current.uses_typed_binds());
             assert_eq!(reload_enabled(Some("1"), &current).is_ok(), cfg!(unix));
             assert!(!reload_enabled(None, &current).unwrap());
