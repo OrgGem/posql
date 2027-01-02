@@ -119,7 +119,7 @@ impl Session {
         output: Sender<Vec<Value>>,
     ) -> Result<usize, &'static str> {
         // Only restore statements on success. Any error or dropped future
-        // invalidates both, without retrying a possibly partially sent result.
+        // invalidates all, without retrying a possibly partially sent result.
         let mut prepared = std::mem::take(&mut self.prepared);
         if let Err(error) = self.cleanup.wait().await {
             self.driver.abort();
