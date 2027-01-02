@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """G5 lab-only phase diagnostics and G5 → G4 recovery on two TLS endpoints."""
 import argparse
+import errno
 from math import ceil
 from pathlib import Path
 import secrets
+import socket
 import tempfile
 import time
 
@@ -67,6 +69,15 @@ def diagnostic(folder, pg, creds, observer, candidate, size, shape, enabled):
         return stats
 
 
+def require_refused(client):
+    # SqlClient can spend the connection timeout retrying a closed listener.
+    # A successful TCP open, even followed by TDS 50002, fails this check.
+    with socket.socket() as sock:
+        sock.settimeout(1)
+        result = sock.connect_ex((g4.HOST, int(client["POSQL_PORT"])))
+    require(result == errno.ECONNREFUSED, f"expected ECONNREFUSED, connect_ex returned {result}")
+
+
 def recovery(folder, cid, pg, login, base, candidate):
     # Two different login roles allow pg_stat_activity to distinguish gateways.
     source, first, second = folder / "pg", folder / "original", folder / "candidate"
@@ -91,23 +102,35 @@ def recovery(folder, cid, pg, login, base, candidate):
         g4.connections(cid, 0)
         with g4.held(new.client) as read:
             g4.connections(cid, 1, candidate=1)
+            report = {}
+
+            def mark(name):
+                report[name] = (time.monotonic() - start) * 1000
+
             start = time.monotonic()
             new.process.terminate()
             g4.eventually(lambda: new.metric("draining") == 1, "no SIGTERM drain")
             new.get("/ready", 503)
-            g4.probe(new.client, "capacity")
+            mark("ready_503_ms")
+            require_refused(new.client)
+            mark("refused_ms")
             read()
+            mark("held_read_ms")
             g4.probe(old.client, "read256")
-            restored_ms = (time.monotonic() - start) * 1000
+            mark("verified_ms")
             require(old.metric("rows_total") == 256, "wrong recovery row count")
             g4.connections(cid, 1, candidate=1)
+            mark("candidate_only_ms")
+        mark("held_closed_ms")
         require(new.process.wait(timeout=12) == 0, "drain failed")
+        mark("exited_ms")
         g4.connections(cid, 0)
-        cleaned_ms = (time.monotonic() - start) * 1000
-        require(cleaned_ms < 10_000, "drain deadline exceeded")
+        mark("clean_ms")
+        print("BACK-05 elapsed since SIGTERM", report, flush=True)
+        require(report["clean_ms"] < 10_000, "drain deadline exceeded")
         require(old.metric("sessions_active") == 0, "G4 still active")
-    print(f"PASS BACK-05 read 256 via G4 in {restored_ms:.1f} ms, clean in {cleaned_ms:.1f} ms")
-    return dict(verified_ms=restored_ms, clean_ms=cleaned_ms, sessions_after=0)
+    print(f"PASS BACK-05 read 256 via G4 in {report['verified_ms']:.1f} ms, clean in {report['clean_ms']:.1f} ms")
+    return report | dict(sessions_after=0)
 
 
 def main():

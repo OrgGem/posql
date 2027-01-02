@@ -33,3 +33,15 @@ class DiagnosticTest(unittest.TestCase):
                         [line("compile", 0, -1), *lines[1:]]):
             with self.assertRaises(RuntimeError):
                 profile(invalid, {0: 1, 1: 1})
+
+    def test_optional_select_counts_are_per_size_and_require_explicit_hits(self):
+        lines = [f"profile={stage} rows={size} " + " ".join(f"{k}=1" for k in TIMINGS[stage])
+                 for size in (1, 256) for stage in TIMINGS]
+        reuse = {rows: dict(hits=0, prepares=0) for rows in (1, 256)}
+        expected = {1: 1, 256: 1}
+        for suffix in ("", " select_hit=2"):
+            with self.assertRaises(RuntimeError):
+                profile([line + suffix for line in lines], expected, reuse=reuse)
+        tagged = [line + (" select_hit=1" if "rows=256 " in line else " select_hit=0") for line in lines]
+        self.assertEqual(profile(tagged, expected, reuse=reuse), profile(lines, expected))
+        self.assertEqual(reuse, {1: dict(hits=0, prepares=1), 256: dict(hits=1, prepares=0)})

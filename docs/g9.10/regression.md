@@ -39,3 +39,9 @@
 ## Tình hình sau triển khai
 
 [Phân tích trên ứng viên](results.md#hồi-quy) · [Hồ sơ 53 bước](../evidence/g9/fa4b6f2/regression/checks.json). Giữ kết quả G9.9 nguyên trạng. G9.10 đã qua `quick` đủ 32 bước trên cùng SHA. Lần phát triển quan sát trực tiếp timeout PG thuộc phiên G7. LOAD-01 mặc định đạt 9/9. CI trượt một lần ở 10 client. Tổng 51/53 còn mở cả CI và BACK-05. Không dùng kết quả phát triển để suy nguyên nhân của các lần dừng trước đó. Xem [runbook](runbook.md#giữ-kết-quả-khi-một-bước-lỗi) về cách giữ kết quả khi ca BACK-05 vượt hạn.
+
+## Lượt khắc phục sau review · 02-01-2027
+
+1. Giữ hồ sơ 51/53 của `fa4b6f2`. Trong phép đo riêng từng bước BACK-05, probe SqlClient `capacity` mất 8.009,692 ms trong tổng 9.117,431 ms. Gateway đã đóng cổng. Từ đây yêu cầu đúng `ECONNREFUSED` trên TCP sau SIGTERM và 503. Kết nối được rồi bị từ chối, lỗi mạng khác và timeout đều trượt. Giữ SqlClient thực trên phiên cũ và khi đọc lại 256 hàng từ G4. Theo dõi tám mốc tới khi còn 0 phiên PG, giữ hạn 10 giây. Dừng `--prepare` trước `g5-lab`, chạy `--resume` khi lab đã tách khỏi mọi build và bộ ứng dụng. Nếu trượt, tiếp tục các bước độc lập và giữ lượt lỗi.
+2. Trước khi chấm, chạy [chẩn đoán riêng](cache.py) đúng một cặp Release `fa4b6f2` rồi ứng viên trên cùng client và dữ liệu. Giữ môi trường PG của LOAD-01. 10 client, bỏ 3 giây làm nóng, đo 8 giây, đối chiếu số lần chuẩn bị và tái sử dụng theo cỡ, độ trễ từng tầng, CPU và số phiên. Dùng chẩn đoán để quyết định giữ hay bỏ ô statement riêng. Lượt này không tính vào 9/9 của CI hoặc mặc định.
+3. Trên ứng viên mới, chạy lại toàn bộ 53 bước và các luồng ứng dụng. Giữ ngưỡng, lịch, binary đối chứng và dữ liệu gốc của hai cấu hình LOAD-01. Chỉ niêm phong khi đủ bước trên cùng SHA.

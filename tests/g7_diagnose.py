@@ -61,7 +61,7 @@ def traces(dump, kinds, events, workers, cardinalities):
     return result
 
 
-def profile(lines, expected, events=None):
+def profile(lines, expected, events=None, *, reuse=None):
     """No cross-session pairing. Group independently by stage and cardinality."""
     groups = defaultdict(list)
     for line in lines:
@@ -74,6 +74,10 @@ def profile(lines, expected, events=None):
         rows = None if stage == "compile" else int(fields["rows"])
         timings = {k: int(v) for k, v in fields.items() if k in TIMINGS[stage]}
         require(timings.keys() == TIMINGS[stage] and min(timings.values()) >= 0, "invalid timing")
+        if stage == "pg" and reuse is not None:
+            hit = fields.get("select_hit")
+            require(hit in ("0", "1"), "missing or invalid statement reuse")
+            reuse[rows]["hits" if hit == "1" else "prepares"] += 1
         if events is not None:
             if stage == "tds":
                 timings.update(packets=int(fields["packets"]), bytes=int(fields["bytes"]))
@@ -100,10 +104,11 @@ def shape(case, count, size):
         1, *cardinalities]
 
 
-def measure(observer, pg, credentials, folder, binary, config, *, perf=False):
+def measure(observer, pg, credentials, folder, binary, config, *, perf=False,
+            warmup=WARM, duration=DURATION, reuse=None):
     case, count, size = config
     args, kinds, cardinalities = shape(case, count, size)
-    command = ["dotnet", DOTNET, *args, *map(str, (count, WARM, DURATION, size))]
+    command = ["dotnet", DOTNET, *args, *map(str, (count, warmup, duration, size))]
     if case == "reg":
         command.append("names")
     settings = pg | dict(POSQL_MAX_SESSIONS=str(count))
@@ -142,7 +147,7 @@ def measure(observer, pg, credentials, folder, binary, config, *, perf=False):
             gateway_cpu = g5_load.gateway_cpu_seconds(server)-gateway_start
             end = cpu()
             client_cpu = g5_load.gateway_cpu_seconds(client) - client_start
-            require(len(finish) == 2 and finish[0] == "FINISHED" and int(finish[1]) >= DURATION*1_000_000,
+            require(len(finish) == 2 and finish[0] == "FINISHED" and int(finish[1]) >= duration*1_000_000,
                     "incomplete diagnostic window")
             dump, _ = client.communicate("DUMP\n", timeout=30)
             require(client.returncode == 0, "client verification failed")
@@ -162,7 +167,7 @@ def measure(observer, pg, credentials, folder, binary, config, *, perf=False):
             require(after[metric] - before[metric] == expected, "unexpected " + key)
         log.seek(offset)
         events = defaultdict(list) if perf else None
-        timings = profile(log, {k: v*n for k, v in Counter(cardinalities).items()}, events)
+        timings = profile(log, {k: v*n for k, v in Counter(cardinalities).items()}, events, reuse=reuse)
         examples = traces(dump, kinds, events, count, cardinalities) if perf else []
     delta = {k: end[k]-start[k] for k in start}
     require(all(v >= 0 for v in delta.values()), "cgroup counters reset")
