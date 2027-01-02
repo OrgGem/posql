@@ -187,7 +187,7 @@ fn order_of_arrays_and_scalar_roles_is_checked_independently_of_wire_order() {
 }
 
 #[test]
-fn reverse_join_requires_nullable_child_and_all_key_and_filter_columns() {
+fn reverse_join_checks_snapshot_origins_nullability_and_key_order_before_begin() {
     let p = checked(
         "SELECT c.Id, o.Id AS Child FROM dbo.Customers c LEFT JOIN dbo.Orders o
         ON c.Id=o.CustomerId WHERE c.RegionId IN (SELECT x.i FROM OPENJSON(@bag) WITH (i int '$') x)
@@ -197,9 +197,55 @@ fn reverse_join_requires_nullable_child_and_all_key_and_filter_columns() {
     let mutate = |f: fn(&mut QueryPlan)| {
         let mut q = p.clone();
         f(&mut q);
-        assert!(!accepts(&CATALOG, &q));
+        assert!(!valid_plan(Some(&CATALOG), &q));
     };
     mutate(|q| q.columns[1].nullable = false);
+    mutate(|q| q.columns[1].name = q.columns[0].name.clone());
+    mutate(|q| {
+        q.columns[1].kind = Kind::BigInt;
+        let read = q.catalog.as_mut().unwrap().read.as_mut().unwrap();
+        read.nodes[read.outputs[1]].kind = Kind::BigInt;
+    });
+    mutate(|q| {
+        let read = q.catalog.as_mut().unwrap().read.as_mut().unwrap();
+        let node = read.nodes[0].clone();
+        read.nodes.resize(129, node);
+    });
+    mutate(|q| {
+        // Mutate the output and its node together. The LEFT JOIN still requires NULL.
+        q.columns[1].nullable = false;
+        let read = q.catalog.as_mut().unwrap().read.as_mut().unwrap();
+        read.nodes[read.outputs[1]].nullable = false;
+    });
+    mutate(|q| {
+        let spec = q.catalog.as_mut().unwrap();
+        spec.relation.as_mut().unwrap().tables[1] = 30;
+    });
+    mutate(|q| {
+        // All columns exist and dependencies match, but this is not a declared FK.
+        let spec = q.catalog.as_mut().unwrap();
+        spec.relation.as_mut().unwrap().joins[0].from = (1, 403);
+        *spec
+            .dependencies
+            .iter_mut()
+            .find(|f| **f == (1, 402))
+            .unwrap() = (1, 403);
+    });
+    mutate(|q| {
+        let spec = q.catalog.as_mut().unwrap();
+        let read = spec.read.as_mut().unwrap();
+        read.order[1].field = (1, 402);
+    });
+    mutate(|q| {
+        let spec = q.catalog.as_mut().unwrap();
+        let read = spec.read.as_mut().unwrap();
+        let field = read
+            .nodes
+            .iter_mut()
+            .find(|n| n.op == Op::Field((0, 103)))
+            .unwrap();
+        field.nullable = !field.nullable;
+    });
     mutate(|q| {
         q.catalog
             .as_mut()

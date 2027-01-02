@@ -104,14 +104,13 @@ impl Check<'_> {
         let order = &self.proof.order;
         for term in order {
             let (occ, col) = term.field;
-            let table = self.sources.get(usize::from(occ)).ok_or(MISMATCH)?.table;
+            let table = self.table(usize::from(occ))?;
             ensure(table.primary_key.contains(&col))?;
         }
         // A reverse FK can multiply rows, requiring the child's PK too.
         let required = 1 + usize::from(self.rel.joins.first().is_some_and(|j| j.from.0 == 1));
-        ensure(self.sources.len() >= required)?;
-        for (index, table) in self.sources.iter().take(required).enumerate() {
-            let pk = &table.table.primary_key;
+        for index in 0..required {
+            let pk = &self.table(index)?.primary_key;
             ensure(
                 !pk.is_empty()
                     && pk

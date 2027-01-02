@@ -6,6 +6,7 @@ mod scalar;
 pub(crate) use collection::ListBinds;
 
 use super::{MISMATCH, Origin, Verified, distinct, paging};
+use posql_catalog::{CatalogSnapshot, Table};
 use posql_core::{
     BindValue, CatalogPlan, Column, ComputeOp, JoinKind, Kind, OutputOrigin, PageBounds,
     PageDomain, ReadCmp, ReadField as Field, ReadId as Id, ReadNode, ReadOp as Op, ReadProof,
@@ -155,9 +156,16 @@ struct Inputs {
     slots: Vec<usize>,
 }
 
+// Logical checks cannot supply PG origins. Only the locked path returns
+// origins to the caller that verifies RowDescription.
+enum Sources<'a> {
+    Snapshot(&'a CatalogSnapshot),
+    Locked(&'a [&'a Verified<'a>]),
+}
+
 struct Check<'a> {
     proof: &'a ReadProof,
-    sources: &'a [&'a Verified<'a>],
+    sources: Sources<'a>,
     rel: &'a RelationPlan,
     spec: &'a CatalogPlan,
     fields: HashSet<Field>,
@@ -174,9 +182,34 @@ impl<'a> Check<'a> {
         self.proof.nodes.get(id).ok_or(MISMATCH)
     }
 
+    fn table(&self, index: usize) -> Result<&'a Table> {
+        match self.sources {
+            Sources::Snapshot(catalog) => {
+                let id = *self.rel.tables.get(index).ok_or(MISMATCH)?;
+                catalog.by_id(id).ok_or(MISMATCH)
+            }
+            Sources::Locked(tables) => Ok(tables.get(index).ok_or(MISMATCH)?.table),
+        }
+    }
+
     fn field(&mut self, field: Field) -> Result<(&'a posql_catalog::MappedColumn, Origin)> {
-        let table = *self.sources.get(usize::from(field.0)).ok_or(MISMATCH)?;
-        let (column, attnum) = table.column(field.1)?;
+        let occurrence = usize::from(field.0);
+        let (column, origin) = match self.sources {
+            Sources::Snapshot(_) => {
+                let table = self.table(occurrence)?;
+                let column = table
+                    .columns
+                    .iter()
+                    .find(|c| c.id == field.1)
+                    .ok_or(MISMATCH)?;
+                (column, (None, None))
+            }
+            Sources::Locked(tables) => {
+                let table = *tables.get(occurrence).ok_or(MISMATCH)?;
+                let (column, attnum) = table.column(field.1)?;
+                (column, (Some(table.oid), Some(attnum)))
+            }
+        };
         let index = self.fields.len();
         if self.fields.insert(field) && self.ordered_inputs {
             ensure(self.spec.dependencies.get(index) == Some(&field))?;
@@ -184,7 +217,7 @@ impl<'a> Check<'a> {
         if !self.inputs.fields.contains(&field) {
             self.inputs.fields.push(field);
         }
-        Ok((column, (Some(table.oid), Some(attnum))))
+        Ok((column, origin))
     }
 
     fn field_type(&mut self, field: Field) -> Result<Type> {
@@ -400,7 +433,7 @@ impl<'a> Check<'a> {
             }
             Op::Exists { one, yes, no } => {
                 ensure(
-                    self.sources.len() == 1
+                    self.rel.tables.len() == 1
                         && self.spec.outputs.len() == 1
                         && !self.rel.grouped
                         && self.proof.order.is_empty()
@@ -428,7 +461,7 @@ impl<'a> Check<'a> {
     // Mirror the compiler's PK proof using the locked primary key, never
     // accepting a predicate solely on the basis of its estimated selectivity.
     fn unique_lookup(&self) -> Result<()> {
-        let pk = &self.sources.first().ok_or(MISMATCH)?.table.primary_key;
+        let pk = &self.table(0)?.primary_key;
         let mut keys = HashSet::new();
         let mut todo = vec![self.proof.filter.ok_or(MISMATCH)?];
         while let Some(id) = todo.pop() {
@@ -494,7 +527,10 @@ impl<'a> Check<'a> {
                                     .is_some_and(|n| n.kind == Kind::Int)
                             }),
                     )?;
-                    paging::verify_order(page, self.spec, self.sources)?;
+                    let Sources::Locked(tables) = self.sources else {
+                        return Err(MISMATCH);
+                    };
+                    paging::verify_order(page, self.spec, tables)?;
                 }
                 PageDomain::UniqueLookup => {
                     ensure(direct())?;
@@ -521,6 +557,22 @@ pub(super) fn verify(
     sources: &[&Verified<'_>],
     columns: &[Column],
 ) -> Result<Vec<Origin>> {
+    ensure(
+        sources
+            .iter()
+            .map(|source| source.table.id)
+            .eq(rel.tables.iter().copied()),
+    )?;
+    verify_read(proof, spec, rel, Sources::Locked(sources), columns)
+}
+
+fn verify_read(
+    proof: &ReadProof,
+    spec: &CatalogPlan,
+    rel: &RelationPlan,
+    sources: Sources<'_>,
+    columns: &[Column],
+) -> Result<Vec<Origin>> {
     let scalar = scalar::uses_expressions(proof);
     let mut check = Check {
         ordered_inputs: scalar || rel.collection_read,
@@ -545,6 +597,15 @@ pub(super) fn verify(
         }
     }
     for edge in &rel.joins {
+        if let Sources::Snapshot(catalog) = check.sources {
+            let from = check.table(usize::from(edge.from.0))?;
+            let to = check.table(usize::from(edge.to.0))?;
+            ensure(
+                catalog
+                    .joins()
+                    .contains(&([from.id, edge.from.1], [to.id, edge.to.1])),
+            )?;
+        }
         check.field(edge.from)?;
         check.field(edge.to)?;
     }
