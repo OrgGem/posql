@@ -12,7 +12,7 @@ def verify(report, revision, stage, fmt, *, complete=True, image=None):
     require(report["postgres"].split()[0] == "17.12" and report["started"] <= report["finished"]
             and report["sessions_after"] == 0, "incomplete lab")
     require(bool(image) != ("gateway" in report["sha256"]), "conflicting binary/image")
-    require(fmt == 9 or (fmt == 8 and stage == 0), "wrong catalog")
+    require(fmt in (9, 10) or (fmt == 8 and stage == 0), "wrong catalog")
     matrix = report["matrix"]
     g99.verify_reads(matrix, stage)
     g99.verify_sql(report["sql"], stage)
