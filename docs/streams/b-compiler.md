@@ -2,7 +2,7 @@
 
 **Phụ trách** `crates/posql-compiler`, mô hình của `crates/posql-catalog` và các ca kiểm thử liên quan. Người nhận việc ghi tên và mã việc ở mục bàn giao.
 
-**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số. Hai hồ sơ tĩnh và format 1 nhận số nguyên. Format 2–9 nhận giá trị có kiểu, kể cả NULL. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
+**Đầu vào** A truyền hồ sơ SQL đã chọn khi khởi động, loại gói, câu lệnh và tham số. Hai hồ sơ tĩnh và format 1 nhận số nguyên. Format 2–10 nhận giá trị có kiểu, kể cả NULL. B dùng `sqlparser` 0.64 với `MsSqlDialect`. Mặc định là `customers-v1`. Chỉ bật mẫu Sales khi chọn `sales-v2`. Đường `catalog-v1` nhận thêm ảnh chụp catalog đã được C xác minh và A ghim suốt phiên.
 
 **Đầu ra** B trả `Command` cho A. C nhận `QueryPlan` gồm nguồn, phiên bản ánh xạ, SQL PostgreSQL, tham số theo thứ tự sử dụng và kiểu cột. D nhận các mẫu đối chiếu và danh sách ca từ chối.
 
@@ -29,7 +29,7 @@
 | B97.1–B97.5 | [Đã kiểm tại `ffeaa4d`](#bàn-giao-g97) | D97.1, [lỗi v6](../g9.7/compiler-v6.jsonl) và bind A97.1 | Biểu thức, nguồn, vai trò slot và khóa trang | R43–R54, COMPOSE-97, REJ-97 |
 | B98.1–B98.5 | [Đã kiểm compiler tại `6787b9a`](#bàn-giao-g98) | D98.1 và [mốc v7](../g9.8/compiler-v7.jsonl) | Nguồn, khối, thứ tự, SQL có bind | R55–R62, SQL-98, REJ-98 |
 | B99.1–B99.5 | [Đã kiểm compiler tại `1d870d3`](#bàn-giao-g99) | D99.1 và đối chứng v8 | Cây, SQL, nguồn và slot | DATE-99, NUM-99, JOIN-99, SQL-99 |
-| B910.1–B910.5 | [Kế hoạch](#kế-hoạch-g910) | D910.1 và nền v9 | AST, slot và SQL | REJ-910, SQL-910, COMPOSE-910 |
+| B910.1–B910.5 | [Đã kiểm compiler tại `40064e1`](#bàn-giao-g910) | D910.1 và nền v9 | AST, slot và SQL | REJ-910, SQL-910, COMPOSE-910 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -38,6 +38,22 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 `g910/b-compiler` · [Giới hạn](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [B910.1–5](../g9.10.md#công-việc-theo-luồng) · [Phụ thuộc](../status.md#đồng-bộ-review-g910) · [v0.17](../contracts.md#v017--chg-017) · [Nền G9.9 đã push](../status.md#đồng-bộ-review-g99).
 
 Nhận core từ D, giữ [phân tuyến v9](../decisions/0015-g99.md). Giao A snapshot 10 và C cây typed cùng ví dụ sai. Kiểm danh sách rời và JSON theo [ADR 0016](../decisions/0016-g910.md) trên một bảng trước khi ghép JOIN. Cùng D đối chiếu SQL và bind của 32 lệnh cùng T910, đặc biệt phủ định với phần tử NULL. Giao C SQL đối chứng của profile tĩnh để điều tra hai lỗi cũ. Quay lui phải khôi phục chính xác kết quả compiler v9.
+
+## Bàn giao G9.10
+
+**02-01-2027 · Luồng B trên `g910/b-compiler`.** Từ `plan/g9.10@dd4dd74`, nhận core `843cfbd`. Đã kiểm bằng Rust trên nhánh này. D giữ kết quả ứng dụng, SQL qua TDS và hồi quy S6 trên SHA ghép riêng.
+
+| Việc | Commit | Đầu ra cho A, C và D |
+|---|---|---|
+| B910.1 | `398ec52` | [Catalog format 10](../../crates/posql-catalog/src/lab-v10.toml) có digest riêng. Chỉ đổi format của mẫu bảy bảng, giữ FK. Bác reload 9↔10 và format lạ 11 |
+| B910.2 | `359b86b` | [Phân giải danh sách](../../crates/posql-compiler/src/catalog/resolve/relational/read/collection.rs) tối đa 32 mục và 32 slot cả câu. IN trên 20 mục, phủ định trên 16 mục, hoặc 17–20 mục chứa hằng NULL đi vào đường mới. Giữ số lần lặp, slot đã đặt tên và hằng NULL riêng |
+| B910.3–4 | `2c50f7a` | [Nguồn OPENJSON](../../crates/posql-compiler/src/catalog/resolve/relational/read/collection/packed.rs) dùng tối đa hai lần, mỗi mảng 0–256 phần tử. Giữ phép NOT và OR IS NULL của T-SQL. Chỉ dùng IS NOT DISTINCT FROM khi có đủ cả hai vế bù NULL và cùng tham chiếu trong EXISTS. Một INNER/LEFT JOIN theo FK, kiểm đủ khóa phân biệt hàng |
+| B910.5 | `f8266d5`, `40064e1` | [Kiểm cú pháp, bind, alias và mapping khác](../../crates/posql-compiler/src/catalog/collection_tests.rs) cùng [42 lệnh cố định](../../crates/posql-compiler/tests/collections.rs). Dùng serde_json chỉ trong test, không thêm phụ thuộc cho gateway |
+
+- **Cây gửi C.** Trên đường mới, `collection_read=true`, `expression_read=false`. `In` dùng lá int `Slot`, `Literal` hoặc `NullInt`. Với `IntList`, `one=None` biểu thị ANY có thể UNKNOWN. `one=Some(k)` biểu thị EXISTS luôn xác định, slot hằng int 1 trước slot mảng trong thứ tự T-SQL. Đưa biến mảng sang C ở kiểu NVARCHAR gốc. C tự kiểm lại trước khi bind int4[]. Nguồn ẩn và cột trực tiếp theo lần gặp đầu trong SELECT, ON, WHERE, ORDER BY. Đã đối chiếu với mã C `fd384f1` về giới hạn, thứ tự, vai trò, cache và khóa khi JOIN.
+- **Bộ kiểm.** Chạy `cargo test --offline --locked -p posql-catalog -p posql-compiler --all-targets --all-features`. Qua 19 test catalog, 191 test compiler và 2 test fixture, bỏ qua đúng một chẩn đoán tốc độ đã đánh dấu ignored. Format và Clippy cùng phạm vi với `-D warnings` đạt. Ở compiler, 32 lệnh LINQ tăng từ 11 lên 32 và 10 câu T-SQL tăng từ 2 lên 10. Đã đảo thứ tự RPC, so slot, SQL và metadata của 13 lệnh cũ. Kết quả này không đo số lượt trả đúng ở client.
+- **Hồi quy.** Giữ nguyên [đối chứng tĩnh](../../tests/g81_sql.py). Câu nhỏ thuộc NoTable, không có bind. J1 thuộc CustomersOrders, `@take` ở vị trí 1 kiểu int4. [Probe độc lập](../g9.10/quick.py) ở `22291c4` dùng đúng hai bước quick 19–20 trên loopback. Chạy `python3 -B docs/g9.10/quick.py --g7 "$G7_BINARY" --candidate "$gw" --out "$out/quick-diagnostic.json"` sau khi dựng client và binary. Ghi PID, TLS, wait event, bộ đếm và lỗi đã lọc trước khi dọn tiến trình. Client gốc chỉ báo một lỗi sau Task.WhenAll, nên không gán lỗi cho một worker cụ thể. D chạy riêng và vẫn cần nguyên [lịch REG-910](../g9.10/regression.md).
+- **Quay lui.** Chỉ chuyển về Release và catalog v9 sau drain. Giữ kiểm 13 ca compiler đúng và 29 lần từ chối trên bộ 42, không sửa lệnh khi bị từ chối. Hoãn 207 đường, staging mở 0/11.
 
 ## Kế hoạch G9.9
 
