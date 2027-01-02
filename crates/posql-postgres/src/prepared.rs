@@ -220,6 +220,44 @@ mod tests {
     const IDS: Relations = Relations::legacy(42, None);
 
     #[test]
+    fn collection_cache_separates_array_roles_from_text_and_ignores_payloads() {
+        let snapshot = posql_catalog::CatalogSnapshot::parse(include_str!(
+            "../../posql-catalog/src/lab-v10.toml"
+        ))
+        .unwrap();
+        let sql = "SELECT o.Id FROM dbo.Orders o WHERE o.Id IN
+            (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') j) ORDER BY o.Id";
+        let bind = |units, text: &str| {
+            let param = BindValue::NVarChar {
+                units,
+                value: Some(text.into()),
+            };
+            posql_compiler::compile_catalog_typed(&snapshot, sql, &[("@bag".into(), param)])
+                .unwrap()
+        };
+        let first = bind(4000, "[]");
+        let key = Key::new(IDS, &first).unwrap();
+        let hit = |p: &QueryPlan| key.matches(IDS, p, &[Type::INT4_ARRAY]);
+        assert!(hit(&bind(4000, "[null,-1,1,1]")));
+        assert!(!hit(&bind(50, "[]")));
+        assert!(!key.matches(IDS, &first, &[Type::TEXT]));
+        assert!(!key.matches(IDS, &first, &[Type::INT4]));
+        let miss = |mutate: fn(&mut CatalogPlan)| {
+            let mut changed = first.clone();
+            mutate(changed.catalog.as_mut().unwrap());
+            assert!(!hit(&changed));
+        };
+        miss(|s| s.epoch += 1);
+        miss(|s| s.relation.as_mut().unwrap().collection_read = false);
+        miss(|s| s.read = None);
+        miss(|s| {
+            let proof = s.read.as_mut().unwrap();
+            let id = proof.filter.unwrap();
+            proof.nodes[id].op = posql_core::ReadOp::IsNotNull(0);
+        });
+    }
+
+    #[test]
     fn key_checks_both_oids_in_order_and_source() {
         let mut plan = plan();
         plan.source = Source::CustomersOrders;

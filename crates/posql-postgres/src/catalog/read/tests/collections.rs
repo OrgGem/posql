@@ -120,6 +120,7 @@ fn large_expansions_preserve_integer_null_literals_and_budget_under_not() {
         &format!("o.Id IN ({vals},NULL)"),
         &[("@n".into(), BindValue::Int(None))],
     );
+    bad(&p, |s| s.relation.as_mut().unwrap().collection_read = false);
     bad(&p, |s| s.params[1] = BindValue::Int(Some(0)));
     bad(&p, |s| s.params.push(BindValue::Int(None)));
 }
