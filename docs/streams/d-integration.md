@@ -39,6 +39,20 @@ Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ l
 
 Giao posql-core trước. Ghim [bộ tiền kiểm](../g9.10/acceptance.md) và baseline từng client trước khi bật format 10. Nhận SHA từng luồng, kết quả TDS từ A, cây và SQL từ B, chứng cứ PG từ C. Kiểm 972 lượt đọc, 30 quy trình và 20 lượt T910, test âm, rollback, hai image và đủ 53 bước. Giữ riêng dữ liệu trước và sau, dừng công nhận toàn mốc nếu một nhóm còn thiếu. D quản lý riêng nhánh ghép g910/integration.
 
+## Bàn giao G9.10
+
+**Phần đã ghép trước S6** · [Phạm vi](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [Tiêu chí](../g9.10/acceptance.md) · [Hai bước còn mở](../g9.10/regression.md). Làm việc từ `dd4dd74`. D giao core `843cfbd` trước khi bật chức năng. Các commit riêng tiếp theo gồm `d351a75` cho ba client, `9c4df27` cho mapping và kiểm hồ sơ, `b0ff528` cho biến động dữ liệu và biên EF, `aca7e33` cho lịch hồi quy tách riêng các bước nhạy thời gian. Đã nhận catalog `398ec52`, B `2c50f7a`, C `fd384f1` và A `6d23d06`.
+
+| Bước | Kết quả phát triển trong lab |
+|---|---|
+| S0 | Bản ghim G9.9, ứng viên format 9 và sau khi ghép C trên format 10 đều đạt 11/32 mỗi client, T910 đạt 4/20. Chạy trước khi ghép C trên format 10 nhận 50002 ở R73.01 vì adapter mới nhận đến format 9 |
+| S1 | `b513b42` đạt 12/32 mỗi client và 8/20 T910. R75.03 gửi 30 bind |
+| S2–4 | B giao cùng commit cho hai dạng mảng và JOIN. Trên `4e11410`, đối chiếu theo nhóm R73–77, R73–79 rồi toàn bộ R73–80 trong cùng báo cáo. Mỗi client đạt 20/20, 28/28, 32/32 tương ứng. T910 đạt 20/20 |
+| S5 | Chạy đủ sáu quy trình bổ sung, 107 yêu cầu đổi mapping, từ chối và phục hồi. Thử riêng F09 sau khi chuyển vùng của khách 4, loại đơn 106 ở các bước sau. Thử 31–33 khóa thành 40 đối số, kiểm 50001 và đọc tiếp cùng phiên |
+| S6 | Dùng SHA chung ở [sổ bàn giao](../status.md#bàn-giao-g910). Kiểm ứng dụng trên Release, đối chứng v9 và hai image, tách kết quả APP-910 khỏi REG-910 |
+
+Giữ [bộ kiểm từng lệnh](../../tests/clients/orm/g910.py) và [kiểm chênh lệch](../../tests/clients/orm/verify_d910.py) có cùng khóa client, ID và biến thể. Không tính lại các lượt CTE, SQL, flow, ca bị chặn hoặc kiểm chẩn đoán vào tổng đọc chính. Dùng `--prepare` của [runner](../g9.10/regression.py) để dừng trước g8-quick. Khi các tác vụ khác kết thúc, gọi lại cùng tham số với `--resume` và bỏ `--prepare`. Runner giữ nguyên lệnh, dữ liệu, ngưỡng và kết quả trượt. Hoãn PERF-08 và 207 đường. Staging mở 0/11.
+
 ## Kế hoạch G9.9
 
 `g99/d-integration` · [Giới hạn](../g9.9.md#giới-hạn-kế-hoạch-và-review) · [D99.1–5](../g9.9/acceptance.md) · [Phụ thuộc và nhánh chỉ đọc](../status.md#đồng-bộ-review-g99) · [Hợp đồng v0.16](../contracts.md#v016--chg-016).
