@@ -103,15 +103,19 @@ Trong phiên hoạt động D kiểm cả sáu cặp G9.10 và sáu cặp G9.9 k
 
 ## Đồng bộ review G9.9
 
-[Giới hạn](g9.9.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g98/integration@278d42c`](https://github.com/OrgGem/posql/commit/278d42c3d705f7eb1d6cfd6b6fd980cb219fb92d). Đã push [`plan/g9.9@8a3941d`](https://github.com/OrgGem/posql/commit/8a3941d5f40a4b7530a546b4856f6c9014294303) và kiểm SHA trước khi tách năm nhánh local. [Review `1207e5f`](https://github.com/OrgGem/posql/blob/1207e5f6145cbcc8fcd3edc7b64810c96965c61d/REVIEW.md) khớp nhánh và SHA của kế hoạch. Đã push đồng thời bốn nhánh phát triển và nhánh tích hợp ngày 02-01-2027. Đối chiếu sau push lúc `2027-01-02T06:40:08Z` và kiểm lại lúc `2027-01-02T06:55:44Z`, cả năm SHA khớp local. Chưa có phản hồi của năm nhánh code. Giữ nguyên hồ sơ S6 tại `4d7da84`.
+[Giới hạn](g9.9.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g98/integration@278d42c`](https://github.com/OrgGem/posql/commit/278d42c3d705f7eb1d6cfd6b6fd980cb219fb92d). Đã push [`plan/g9.9@8a3941d`](https://github.com/OrgGem/posql/commit/8a3941d5f40a4b7530a546b4856f6c9014294303) và kiểm SHA trước khi tách năm nhánh local. [Review `1207e5f`](https://github.com/OrgGem/posql/blob/1207e5f6145cbcc8fcd3edc7b64810c96965c61d/REVIEW.md) khớp nhánh và SHA của kế hoạch. Đã push đồng thời bốn nhánh phát triển và nhánh tích hợp ngày 02-01-2027. Đối chiếu sau push lúc `2027-01-02T06:40:08Z` và kiểm lại lúc `2027-01-02T06:55:44Z`, cả năm SHA khớp local. Đến `2027-01-02T10:29:18Z`, đã đọc đủ năm báo cáo code. Tên nhánh và SHA được review khớp cả năm đầu nhánh trên GitHub. Giữ nguyên hồ sơ S6 tại `4d7da84`.
 
-| Nhánh G9.9 | Commit trên GitHub |
-|---|---|
-| `g99/a-tds` | [`0fae183`](https://github.com/OrgGem/posql/commit/0fae1834cc543fc33d0b2f628ee63d1e2cf896f6) |
-| `g99/b-compiler` | [`661f834`](https://github.com/OrgGem/posql/commit/661f834792487218493163b5f77ea4ee8a47a20b) |
-| `g99/c-postgres` | [`b273418`](https://github.com/OrgGem/posql/commit/b273418a763df3bfb5dfe17503c4cd58aab8910d) |
-| `g99/d-integration` | [`f1617c9`](https://github.com/OrgGem/posql/commit/f1617c9c12c9c83c0b216e87baec160c99172efe) |
-| `g99/integration` | [`ed4d537`](https://github.com/OrgGem/posql/commit/ed4d5373934ca8faa05f862a6027c42cc7270921) |
+| Nhánh G9.9 | Commit trên GitHub | Review khớp SHA |
+|---|---|---|
+| `g99/a-tds` | [`0fae183`](https://github.com/OrgGem/posql/commit/0fae1834cc543fc33d0b2f628ee63d1e2cf896f6) | [`06336a2`](https://github.com/OrgGem/posql/blob/06336a2f97b30ae2aef845dae715e6209ca4466c/REVIEW.md) |
+| `g99/b-compiler` | [`661f834`](https://github.com/OrgGem/posql/commit/661f834792487218493163b5f77ea4ee8a47a20b) | [`13c958e`](https://github.com/OrgGem/posql/blob/13c958edd74c96018369af4e535f4fb317fe4a62/REVIEW.md) |
+| `g99/c-postgres` | [`b273418`](https://github.com/OrgGem/posql/commit/b273418a763df3bfb5dfe17503c4cd58aab8910d) | [`44a81ec`](https://github.com/OrgGem/posql/blob/44a81ecffac1adeef640637eda2f6db300163259/REVIEW.md) |
+| `g99/d-integration` | [`f1617c9`](https://github.com/OrgGem/posql/commit/f1617c9c12c9c83c0b216e87baec160c99172efe) | [`367a607`](https://github.com/OrgGem/posql/blob/367a60742bd5b7cab50baa3e81a792e37dadef9f/REVIEW.md) |
+| `g99/integration` | [`ed4d537`](https://github.com/OrgGem/posql/commit/ed4d5373934ca8faa05f862a6027c42cc7270921) | [`a083030`](https://github.com/OrgGem/posql/blob/a083030ba3a0bf8d316dd979b92709f8ff5e883c/REVIEW.md) |
+
+**Review sau push.** Không có lỗi chức năng mới được báo cáo. B/C đã có test cho R72, COALESCE, cột trong ngoặc, chứng cứ khi chỉ WHERE có biểu thức và thứ tự nguồn ẩn. D giữ 57 lượt COMPOSE-99. Đối chiếu lại [hồ sơ G9.9](g9.9/results.md) xác nhận APP-99 đạt 876/876, REG-99 còn 51/53. Giữ [kế hoạch xử lý quick và LOAD-01](g9.10/regression.md). Cấu hình LOAD-01 CI có 0/9 lượt vượt ngưỡng, tức đạt 9/9. Ca sai số của Tedious là [W73](g9.9/tds.md) ngoài ma trận. [R68](g9.9/commands.jsonl) loại sản phẩm 5.
+
+**A1 còn thiếu bằng chứng GitHub Actions.** API trả 0 lượt chạy trên từng SHA trong bảng. [Workflow](../.github/workflows/gateway.yml) chỉ tự chạy khi push lên main. Job `rust-all-features` cũng có thể chạy qua PR hoặc kích hoạt thủ công, không chạy theo lịch. A/D cần ghi URL và kết quả job khi có lần chạy phù hợp. Kết quả lab đủ feature và cấu hình LOAD-01 CI không xác nhận job này.
 
 **Xử lý phản hồi.** Đối chiếu [lệnh R72](g9.9/commands.jsonl) cho thấy phép cộng ở WHERE và phép trừ ở SELECT độc lập. Cả hai phép tính dùng hai cột (12,2). Giữ miền số đã thử, từ chối trừ (13,2) cho (12,2). [ADR 0015](decisions/0015-g99.md) ghi quy tắc chọn một đường xử lý cho cả câu và dừng khi bị từ chối. Kiểm chéo còn thấy lỗi ở COALESCE trong IS NULL, cột có ngoặc và kiểm chứng khi chỉ WHERE có biểu thức. D, C, B sửa ở `bdb57e6`, `0bf882b`, `1d870d3`. D thêm hồi quy ở `691387e`. Dừng S6 cũ tại `843ffb3` và chạy lại từ đầu tại `4d7da84`.
 
