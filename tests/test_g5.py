@@ -1,4 +1,5 @@
 """Exercise scoring with synthetic values only. No lab dependencies."""
+import errno
 import json
 from pathlib import Path
 import tempfile
@@ -7,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from g5_load import Progress, control, evaluate, save, schedule, settled
-from g5_lab import timings
+from g5_lab import require_refused, timings
 from load import percentiles
 
 
@@ -19,6 +20,22 @@ def samples(mode="full"):
         yield dict(step, large=dist(16 if win else 20), small=dist(2), first=dist(10), tail=dist(4),
                    sessions_after=0, peak_sessions=step["clients"], elapsed_s=300, cleanup_s=.05,
                    large_qps=100, rss_kib=10_000, cpu_s_per_1k_rows=.01)
+
+
+class Recovery(unittest.TestCase):
+    def test_drain_requires_tcp_refusal(self):
+        with patch("g5_lab.socket.socket") as factory:
+            sock = factory.return_value.__enter__.return_value
+            sock.connect_ex.return_value = errno.ECONNREFUSED
+            require_refused({"POSQL_PORT": "31433"})
+            sock.settimeout.assert_called_once_with(1)
+            sock.connect_ex.assert_called_once_with(("127.0.0.1", 31433))
+
+            # A gateway sending TDS 50002 has already accepted the TCP connection.
+            for result in (0, errno.ECONNRESET, errno.EAGAIN, errno.ETIMEDOUT, errno.ENETUNREACH):
+                sock.connect_ex.return_value = result
+                with self.subTest(result=result), self.assertRaises(RuntimeError):
+                    require_refused({"POSQL_PORT": "31433"})
 
 
 class Scoring(unittest.TestCase):
