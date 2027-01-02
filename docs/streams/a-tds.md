@@ -32,7 +32,7 @@
 | A97.1–A97.5 | [Đã kiểm trên nhánh A](#bàn-giao-g97) | D97.1 và [48 DbCommand](../g9.7/commands.jsonl) | Lệnh trên dây, metadata, hủy và kết thúc phiên | RPC-97, META-97, LIFE-97 |
 | A98.1–A98.5 | [Đã kiểm trên nhánh A](#bàn-giao-g98) | D98.1 và [lệnh EF](../g9.8/commands.jsonl) | Cột theo vị trí, bind, trạng thái cuối | RPC-98, META-98, LIFE-98 |
 | A99.1–A99.5 | [Đã kiểm trên nhánh A](#bàn-giao-g99) | D99.1 và B99.1 | Kiểu trên dây, ACK, CI | META-99, RPC-99, LIFE-99 |
-| A910.1–A910.5 | [Kế hoạch](#kế-hoạch-g910) | D910.1, B910.1 | Kiểu RPC, phiên và ACK | RPC-910, META-910, LIFE-910 |
+| A910.1–A910.5 | [Đã kiểm trên nhánh A](#bàn-giao-g910) | D910.1, B910.1 | Kiểu RPC, phiên và ACK | RPC-910, META-910, LIFE-910 |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
 
@@ -41,6 +41,32 @@ Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu m�
 `g910/a-tds` · [Giới hạn](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [A910.1–5](../g9.10.md#công-việc-theo-luồng) · [Phụ thuộc](../status.md#đồng-bộ-review-g910) · [v0.17](../contracts.md#v017--chg-017) · [Nền G9.9 đã push](../status.md#đồng-bộ-review-g99).
 
 Nhận bộ lệnh và kiểu từ D, snapshot từ B. Mở format 10 trong posql-server, giữ giới hạn tại posql-tds. Chạy [kiểm giao thức](../g9.10/tds.md) trên SQLBatch và RPC. Giao B thứ tự khai báo, A ghi nhận tham số sau decode để D so độc lập với lệnh ban đầu. Giao C và D số lần vào executor, kết quả hủy, đóng phiên và bằng chứng TLS. Khi có lỗi G7, giữ dấu thời gian trước khi client dọn phiên. Xác nhận drain và quay về v9.
+
+## Bàn giao G9.10
+
+Nhánh `g910/a-tds` từ `plan/g9.10@dd4dd74`. Đã nhận core D `843cfbd`, catalog và compiler B `398ec52` → `359b86b` → `2c50f7a`, client D `d351a75` và adapter C `fd384f1`. Kết quả dưới đây dùng PostgreSQL 17.12 tạm, TLS cả hai chặng và Rust profile dev. D kiểm lại tại S6 bằng Release và binary quan sát cùng SHA. [Hợp đồng A](../g9.10/tds.md) · [Sổ nhánh](../status.md#đồng-bộ-review-g910).
+
+| Việc | Bằng chứng và điều kiện |
+|---|---|
+| A910.1 | [RPC-910](../../tests/clients/orm/observe910.py) trên `c750efb` dùng cùng lệnh ở v9 và v10. Mỗi client ORM gửi 29 RPC, 3 SQLBatch, 64 đối số. Dapper và Tedious mỗi bên thêm 6 RPC và 4 SQLBatch cho T910 |
+| A910.2 | `f53a54b` bật kiểu scalar cho v10 và giữ giới hạn ở decoder. `a556f59` kiểm 32, 33 và 40 tham số, 32 slot thêm một hằng, khai báo và thứ tự giá trị trên dây khác nhau. Các từ chối 50001 giữ nguyên số lần gọi PG và tái sử dụng được phiên |
+| A910.3 | `6d23d06` và `08621b6` kiểm tên, kiểu, văn bản mảng, vị trí từng slot và nguồn hằng 1 của EXISTS trong bộ nhớ. Kiểm rỗng, lặp, NULL, giới hạn 4.000 đơn vị UTF-16, tách gói giữa hai byte, khai báo 8.192 byte và vượt một byte. Không bật quan sát ở binary mặc định |
+| A910.4 | [META-910](../../crates/posql-server/src/typed_rpc/orm/collections.rs) kiểm 42 lệnh × 2 trạng thái NOCOUNT, gồm cả tập rỗng, LEFT JOIN, metadata theo ordinal, hai cờ RPC và token cuối. [LIFE-910](../../tests/clients/orm/life910.py) dùng dữ liệu riêng và Tedious trên TLS |
+| A910.5 | `6196a5f` bổ sung [test sửa bằng chứng](../../tests/test_a910.py). Hai test Python qua 13 phép thay đổi. Trên hai crate A, fmt và Clippy đủ feature với cảnh báo là lỗi đều đạt, 74 test server và 59 test TDS đạt. Ba test đồng bộ với PG chờ bộ chạy G4 và G7 của D. Job GitHub Actions còn cần bằng chứng riêng |
+
+**Phân biệt số lượt.** V9 nhận 37/116 lệnh, 175 hàng, 79 lần trả 50001. V10 nhận 116/116 lệnh, 432 hàng, gồm 96 lượt ORM và 20 lượt T910. Từng client ORM qua 32/32, 126 hàng, tổng 66 slot PG qua các lệnh. Mỗi bộ T910 qua 10/10, 27 hàng, 62 slot. Các lượt quan sát không cộng thêm vào APP-910. Hai lần kiểm kết thúc với 0 phiên PG.
+
+**Vòng đời phiên.** `bd0545f` thêm LIFE-910. Đã chạy hai binary dev mặc định và có `catalog-lab`, nhận 16 ACK trên dây, khớp 8 sự kiện sau flush của bản lab. Thử hủy và ngắt ở cả lúc đợi khóa lẫn lúc truyền, đủ hai trạng thái NOCOUNT khi hủy. 1.000 hàng và 1 MiB vừa trần đều qua. Hàng thứ 1.001 và một byte vượt trần đều báo lỗi muộn 50002. Từ chối nạp chéo 9/10 cả hai chiều, giữ luồng cũ ở epoch 1 trong khi phiên mới thấy epoch 2 của v10, trả đủ 1.000 hàng khi dừng bằng SIGTERM và còn 0 phiên PG.
+
+**Tái lập trên bản ghép sạch.** Dùng các client đã dựng theo lockfile và giá trị `LAB`, `GW` trỏ tới binary quan sát và Release. Dùng thư mục kết quả mới bên ngoài checkout.
+
+```bash
+python3 -B tests/clients/orm/observe910.py --binary "$LAB" --format9 --out "$OUT/rpc910-v9.json"
+python3 -B tests/clients/orm/observe910.py --binary "$LAB" --out "$OUT/rpc910.json"
+python3 -B tests/clients/orm/life910.py --binary "$GW" --lab "$LAB" --out "$OUT/life910.json"
+```
+
+Bàn giao D lịch [hai bước hồi quy](../g9.10/regression.md). Với G7 cần xác định lần đóng phiên đầu tiên, phân biệt lỗi PG và hết hạn phản hồi. Với LOAD-01 giữ riêng độ trễ đợi hàng và ghi TDS. Các test đọc danh sách không kết luận được nguyên nhân của hai phép đo cũ. Giữ hoãn 207 đường, staging mở 0/11.
 
 ## Kế hoạch G9.9
 
