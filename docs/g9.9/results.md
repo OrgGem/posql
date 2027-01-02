@@ -4,7 +4,7 @@
 
 **Ứng viên Rust `4d7da84d11bdc92ad60c90d0b28e104861a05a62`** trên `g99/integration`. Mỗi client đã chạy đúng 40/40 lệnh bổ sung so với 4/40 trên v8. Cùng SQL và tham số, R63 giữ bốn lượt đọc giá, R64–72 mở thêm 36 lượt trên mỗi client. [Danh sách theo ID](../evidence/g9/4d7da84/g9.9/summary99.json). Chỉ dùng bảy bảng tổng hợp của lab, PostgreSQL 17.12, TLS hai chặng, không pooling hoặc MARS.
 
-**Kết luận.** APP-99 đạt 876/876. [REG-99 đạt 51/53](#hồi-quy), còn `quick` trên đối chứng G7 và `default` của LOAD-01. Chưa chốt toàn mốc. Các nhánh triển khai ở local, kế hoạch đã có trên GitHub.
+**Kết luận.** APP-99 đạt 876/876. [REG-99 đạt 51/53](#hồi-quy), còn `quick` trên đối chứng G7 và `default` của LOAD-01. Chưa chốt toàn mốc. Sau đợt đo, [cả năm nhánh đã được push và đối chiếu SHA](../status.md#đồng-bộ-review-g99) ngày 02-01-2027. [G9.10](../g9.10/regression.md) tiếp nhận hai bước còn mở.
 
 ## Ứng dụng
 

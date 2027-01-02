@@ -29,8 +29,15 @@
 | D97.1–D97.5 | [Ghép tại `226528c`](#bàn-giao-g97) | [ADR 0013](../decisions/0013-g97.md) và [fixture](../g9.7/cases.json) | Hợp đồng core, ma trận ứng dụng và bốn quy trình | BASE-97, APP-97, FLOW-97, REG-97 |
 | D98.1–D98.5 | [Đã kiểm S0–S5](#bàn-giao-g98) | [Kế hoạch](../g9.8.md) và [đáp án](../g9.8/cases.json) | Core, ba client, ứng viên và hồ sơ độc lập | BASE-98, APP-98, GRAPH-98, FLOW-98, REG-98 |
 | D99.1–D99.5 | [Đã kiểm S0–S5](#bàn-giao-g99) | Tiền kiểm trên 71f3c4b | Core, ba client và ứng viên chung | BASE-99, APP-99, FLOW-99, REG-99 |
+| D910.1–D910.5 | [Kế hoạch](#kế-hoạch-g910) | SHA kế hoạch và G9.9 | Core, ba client và ghép | BASE-910, APP-910, FLOW-910, REG-910 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.10
+
+`g910/d-integration` · [Giới hạn](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [D910.1–5](../g9.10.md#công-việc-theo-luồng) · [Phụ thuộc](../status.md#đồng-bộ-review-g910) · [v0.17](../contracts.md#v017--chg-017) · [Nền G9.9 đã push](../status.md#đồng-bộ-review-g99).
+
+Giao posql-core trước. Ghim [bộ tiền kiểm](../g9.10/acceptance.md) và baseline từng client trước khi bật format 10. Nhận SHA từng luồng, kết quả TDS từ A, cây và SQL từ B, chứng cứ PG từ C. Kiểm 972 lượt đọc, 30 quy trình và 20 lượt T910, test âm, rollback, hai image và đủ 53 bước. Giữ riêng dữ liệu trước và sau, dừng công nhận toàn mốc nếu một nhóm còn thiếu. D quản lý riêng nhánh ghép g910/integration.
 
 ## Kế hoạch G9.9
 

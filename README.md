@@ -2,6 +2,8 @@
 
 **Làm việc từ G9.2** · [Hướng dẫn agent](AGENTS.md) · [Nhánh kế hoạch, nhánh code và review tự động](docs/branch-review.md) · [Sổ nhánh G9.2](docs/status.md#đồng-bộ-review-g92) · [Sổ nhánh G9.3](docs/status.md#đồng-bộ-review-g93)
 
+**[Kế hoạch G9.10 · Lọc theo danh sách khóa](docs/g9.10.md)**. Từ [năm nhánh G9.9 trên GitHub](docs/status.md#đồng-bộ-review-g99), bốn luồng Rust sẽ mở rộng Contains, IN, NOT IN và một tập con OPENJSON. [Tiền kiểm](docs/g9.10/acceptance.md) trên v9 chạy đúng 11/32 lệnh EF. Mục tiêu v10 là 32/32 qua mỗi client và [đóng hai bước hồi quy](docs/g9.10/regression.md). [Sổ nhánh G9.10](docs/status.md#đồng-bộ-review-g910).
+
 **[G9.9 · Biểu thức ngày và số tiền](docs/g9.9.md)**. Với [format 9](crates/posql-catalog/src/lab-v9.toml), EF Core, Dapper và Tedious lọc theo ngày, tính số ngày lịch, tính tiền qua JOIN và thay số tiền NULL. Mỗi client chạy đúng 40/40 ca R63–72 trên `4d7da84`, tăng từ 4/40 trên bản đối chứng. [876/876 lượt đọc, REG-99 còn mở ở 51/53](docs/g9.9/results.md) · [Tái lập](docs/g9.9/runbook.md) · [Bàn giao](docs/status.md#bàn-giao-g99) · [Quy tắc số và ngày](docs/decisions/0015-g99.md) · [Giới hạn Tedious khi số vượt độ chính xác của JavaScript](docs/g9.9/tds.md).
 
 **[G9.8 · Tải quan hệ bằng Rust](docs/g9.8/results.md)**. EF Core, Dapper và Tedious đọc đúng **62 nghiệp vụ** trong lab, gồm 756 lượt đọc, 16 lượt CTE riêng và 18 quy trình. Ứng dụng có thể tải một trang khách kèm đầy đủ đơn, lọc danh sách con mà vẫn giữ cha, đi qua quan hệ tùy chọn, đếm và lấy giá trị đầu theo thứ tự. [Hồi quy 52/53](docs/g9.8/results.md#hồi-quy), LOAD-01 mặc định còn vượt ngưỡng. [Phạm vi đã kiểm](docs/g9/coverage.md) · [Tái lập trên checkout sạch](docs/g9.8/runbook.md) · [Tiến độ và bàn giao](docs/status.md#bàn-giao-g98).

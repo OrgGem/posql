@@ -29,8 +29,15 @@
 | C97.1–C97.5 | Đã kiểm adapter `58e49ca` ghép với B `ffeaa4d` | D97.1, B97.1–5 và [đối chứng PG](../g9.7/recheck.py) | [Xác minh dưới khóa, cache và vòng đời PG](#bàn-giao-g97) | PG-97, CACHE-97, LIFE-97 |
 | C98.1–C98.5 | [Đã kiểm adapter trong lab](#bàn-giao-g98) | D98.1, B98.1 và [đối chứng](../g9.8/origins.rs) | Kiểm chứng, cache, khóa, quyền và rollback | PG-98, CACHE-98, LIFE-98 |
 | C99.1–C99.5 | [Đã kiểm adapter trong lab](#bàn-giao-g99) | D99.1, B99.1–3 và PG 17.12 | Kiểu, quyền, khóa, cache | PG-99, CACHE-99, LIFE-99, SNAP-99 |
+| C910.1–C910.5 | [Kế hoạch](#kế-hoạch-g910) | D910.1, B910.1–3 và PG 17.12 | Mảng int4, quyền và cache | PG-910, CACHE-910, SNAP-910 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.10
+
+`g910/c-postgres` · [Giới hạn](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [C910.1–5](../g9.10.md#công-việc-theo-luồng) · [Phụ thuộc](../status.md#đồng-bộ-review-g910) · [v0.17](../contracts.md#v017--chg-017) · [Nền G9.9 đã push](../status.md#đồng-bộ-review-g99).
+
+Dùng [probe PG](../g9.10/reference.rs) và cây từ B để kiểm việc bind int4[], phép so NULL, vai trò và thứ tự slot. Xác minh quyền ở cache nóng, cả khi kết quả rỗng. Giao A và D bằng chứng ACK, khóa, số PID, TLS và lỗi PG. Phân tích đường NoTable và bước 20 đối chứng G7 theo [lịch riêng](../g9.10/regression.md). Chỉ thay cache sau khi xác định nguyên nhân. Kiểm reload và xóa trạng thái khi quay lui.
 
 ## Kế hoạch G9.9
 

@@ -2,6 +2,8 @@
 
 ## G9 · Kiến trúc Rust
 
+**[G9.10 · Kiến trúc đề xuất](g9.10.md#kiến-trúc-và-thư-mục)**. Theo [ADR 0016](decisions/0016-g910.md), format 10 phân biệt danh sách tham số rời và một biến NVARCHAR chứa mảng int. Rust giữ riêng kiểu trên TDS, vai trò slot trong cây và kiểu int4[] khi bind PG. Không thêm nguồn JSON tùy ý. [Phạm vi từng luồng](status.md#bàn-giao-g910).
+
 **[G9.9 · Kiến trúc đã ghép](g9.9.md#kiến-trúc-và-thư-mục)**. [ADR 0015](decisions/0015-g99.md) mở rộng cây biểu thức của Rust cho SELECT và WHERE, giữ slot và nguồn theo thứ tự cây T-SQL. PostgreSQL kiểm độc lập kiểu, nullable và nguồn kể cả khi không có hàng. Chỉ format 9 bật phép mới.
 
 **[G9.8 · Khối SELECT trong Rust](g9.8.md#kiến-trúc-và-thư-mục)**. [Compiler](../crates/posql-compiler/src/catalog/resolve/blocks.rs) phân giải từng phạm vi tên và chỉ cấp slot một lần cho toàn câu. [BlockPlan](../crates/posql-core/src/blocks.rs) lưu liên kết, thứ tự, cận trang và nguồn từng cột. [Adapter PG](../crates/posql-postgres/src/catalog/blocks.rs) kiểm lại các quy tắc dưới khóa rồi stream một tập kết quả theo vị trí. Trang giới hạn ở khối cha. Trần 1.000 hàng và 1 MiB áp dụng sau JOIN. Client dựng quan hệ. [ADR 0014](decisions/0014-g98.md) · [v0.15](contracts.md#v015--chg-015) · [Các ca kiểm](g9.8/acceptance.md).

@@ -29,8 +29,15 @@
 | B97.1–B97.5 | [Đã kiểm tại `ffeaa4d`](#bàn-giao-g97) | D97.1, [lỗi v6](../g9.7/compiler-v6.jsonl) và bind A97.1 | Biểu thức, nguồn, vai trò slot và khóa trang | R43–R54, COMPOSE-97, REJ-97 |
 | B98.1–B98.5 | [Đã kiểm compiler tại `6787b9a`](#bàn-giao-g98) | D98.1 và [mốc v7](../g9.8/compiler-v7.jsonl) | Nguồn, khối, thứ tự, SQL có bind | R55–R62, SQL-98, REJ-98 |
 | B99.1–B99.5 | [Đã kiểm compiler tại `1d870d3`](#bàn-giao-g99) | D99.1 và đối chứng v8 | Cây, SQL, nguồn và slot | DATE-99, NUM-99, JOIN-99, SQL-99 |
+| B910.1–B910.5 | [Kế hoạch](#kế-hoạch-g910) | D910.1 và nền v9 | AST, slot và SQL | REJ-910, SQL-910, COMPOSE-910 |
 
 Số cuối của mã việc là số mốc. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.10
+
+`g910/b-compiler` · [Giới hạn](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [B910.1–5](../g9.10.md#công-việc-theo-luồng) · [Phụ thuộc](../status.md#đồng-bộ-review-g910) · [v0.17](../contracts.md#v017--chg-017) · [Nền G9.9 đã push](../status.md#đồng-bộ-review-g99).
+
+Nhận core từ D, giữ [phân tuyến v9](../decisions/0015-g99.md). Giao A snapshot 10 và C cây typed cùng ví dụ sai. Kiểm danh sách rời và JSON theo [ADR 0016](../decisions/0016-g910.md) trên một bảng trước khi ghép JOIN. Cùng D đối chiếu SQL và bind của 32 lệnh cùng T910, đặc biệt phủ định với phần tử NULL. Giao C SQL đối chứng của profile tĩnh để điều tra hai lỗi cũ. Quay lui phải khôi phục chính xác kết quả compiler v9.
 
 ## Kế hoạch G9.9
 

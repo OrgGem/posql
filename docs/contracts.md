@@ -4,6 +4,18 @@
 
 **v0.5 · CHG-004.** [G6](g6/workload.md) thêm TOP tham số cho RPC đọc Customers. Vẫn dùng cấu trúc QueryPlan, đường truyền, quyền đọc và giới hạn mỗi phản hồi của v0.4. [G5 trên main](https://github.com/OrgGem/posql/commit/316658d64fc55ce024c7e118ed583d2226f46cd1) chỉ nhận TOP hằng.
 
+## v0.17 · CHG-017
+
+**[G9.10](g9.10.md) · đề xuất format 10** · [ADR 0016](decisions/0016-g910.md) · [Điều phối](coordination.md#chg-017). Chỉ bật khi chọn catalog mới. Giữ các profile cũ, trần 32 tham số dữ liệu RPC typed và 32 slot PG.
+
+| Biên | Giá trị và điều kiện kiểm |
+|---|---|
+| A → B | int hoặc nvarchar(n) có kiểu khai báo và giá trị nguyên gốc. Không xem mọi chuỗi là mảng. Phân biệt NULL trên dây, chuỗi rỗng, [] và [null] |
+| D → B/C | ReadProof và RelationPlan phân biệt IN rời, IN mảng và EXISTS có bù NULL. Ghi cả toán tử, vai trò slot, nguồn tham chiếu và nullable. Cây không chứa SQL hay dữ liệu |
+| B → C | IN rời đến 32 phần tử, JSON tối đa hai lần gọi, mỗi mảng đến 256 int32 hoặc null. Cùng tên cùng vai trò dùng lại slot, hai tên khác nhau giữ riêng. Một SELECT tham số hóa |
+| C → A | C kiểm độc lập trước BEGIN, xác minh nguồn và quyền dưới khóa cả khi cache nóng. Dùng int4[] nội bộ. Kết quả vẫn là scalar theo ordinal, LEFT JOIN giữ nullable |
+| A/C → D | Phân biệt lỗi provider chưa gửi, 50001 trước executor, lỗi muộn 50002, ACK hủy và kết quả đúng. [Ma trận và cách tính](g9.10/acceptance.md#cách-tính-kết-quả) tách các nhóm |
+
 ## v0.16 · CHG-016
 
 **[G9.9](g9.9.md) · format 9 trên `4d7da84`** · [ADR 0015](decisions/0015-g99.md) · [Điều phối](coordination.md#chg-016). Giữ định dạng cũ và profile mặc định. Nhánh mới nhận một SELECT phẳng chỉ đọc.

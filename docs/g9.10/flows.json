@@ -1,0 +1,11 @@
+[
+  {"id":"F09","steps":["R73.02","R80.02","R76.02","R78.02"],"links":[
+    {"read":"R73.02","column":0,"distinct":false,"call":"R80.02"},
+    {"read":"R80.02","column":0,"distinct":true,"call":"R76.02"},
+    {"read":"R76.02","column":0,"distinct":false,"call":"R78.02"}
+  ]},
+  {"id":"F10","steps":["R77.02","R75.02","R80.03"],"links":[
+    {"read":"R77.02","column":1,"distinct":false,"call":"R75.02"},
+    {"read":"R75.02","column":0,"distinct":false,"call":"R80.03"}
+  ]}
+]

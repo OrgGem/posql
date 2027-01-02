@@ -1,5 +1,7 @@
 # Bảng điều phối PoSQL
 
+**02-01-2027 · [Đã push G9.9](#đồng-bộ-review-g99) và [lập kế hoạch G9.10](g9.10.md)**. Năm SHA trên GitHub khớp local. [Tiền kiểm danh sách khóa](g9.10/acceptance.md) trên v9 cho 11/32 lệnh EF đúng qua TLS, 2/10 câu T-SQL qua compiler và 42 đáp án PG đúng. [Bốn luồng Rust](#bàn-giao-g910) ưu tiên ORM và T-SQL, tiếp nhận [quick và LOAD-01](g9.10/regression.md). Hoãn 207 đường, staging mở 0/11.
+
 **01-01-2027 · [G9.9](g9.9/results.md)**. Bốn luồng Rust đã ghép format 9 ở `4d7da84`. APP-99 đạt 876/876, REG-99 còn mở ở 51/53. Mỗi client qua 40/40 lệnh mới, tăng từ 4/40 ở v8. [Review và SHA](#đồng-bộ-review-g99) · [Bàn giao và hồi quy](#bàn-giao-g99).
 
 **31-12-2026 · [G9.8 đã tích hợp, còn mở REG-98](#bàn-giao-g98).** Đã [push kế hoạch](#đồng-bộ-review-g98) và xử lý năm điểm trước khi tách nhánh. [S6 trên `71f3c4b`](g9.8/results.md) đạt 756/756 lượt đọc, 16 CTE, 18 quy trình và 24 ca tracking. Ba client cùng tăng từ 4 lên 32 ca bổ sung. Đã kiểm quay lui về v7. [Tái lập](g9.8/runbook.md) · [Phạm vi](g9.8/acceptance.md). [REG-98 đạt 52/53](g9.8/results.md#hồi-quy). LOAD-01 cấu hình CI đạt nhưng cả ba lần mặc định đều vượt ngưỡng. Hoãn PERF-08, 207 đường và giữ staging mở 0/11.
@@ -69,12 +71,47 @@ Hồ sơ G4 ngày 21-12-2026 · Rust 1.95.0 · hợp đồng v0.4 · mapping `cu
 | G9.7 · ORM và T-SQL | [Bốn luồng](g9.7.md) | [Kết quả chức năng, 51/53 bước hồi quy](g9.7/results.md) · [Ma trận trên format 7](g9/coverage.md) |
 | G9.8 · Tải quan hệ và scalar có thứ tự | [Kế hoạch](g9.8.md) | [62 nghiệp vụ, 186 tổ hợp, 18 quy trình](g9.8/results.md) · [REG-98 còn mở ở LOAD-01 mặc định](g9.8/results.md#load-01) |
 | G9.9 · Biểu thức ngày và số tiền | [Format 9](g9.9.md) | [APP-99 đạt 876/876, REG-99 đạt 51/53](g9.9/results.md). R64–72 thêm 108 lượt đọc |
+| G9.10 · Danh sách khóa | [Đề xuất format 10](g9.10.md) | [Mục tiêu 80 nghiệp vụ, 972 lượt, 30 quy trình và 20 lượt T910](g9.10/acceptance.md#cách-tính-kết-quả) |
 
 **Quyết định phạm vi.** Giữ gateway chỉ đọc, một phiên TDS gắn với một kết nối PG. Mặc định dùng loopback trong lab. Đã thử chế độ yêu cầu TLS ở cả hai chặng trên máy tạm. Không tải SQL Server và chưa đối chiếu với SQL Server. Không dùng số liệu lab để cam kết SLA.
 
+## Đồng bộ review G9.10
+
+[Giới hạn](g9.10.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g99/integration@ed4d537`](https://github.com/OrgGem/posql/commit/ed4d5373934ca8faa05f862a6027c42cc7270921). Tại `2027-01-02T06:55:44Z`, kế hoạch ở local. Chưa có nhánh nguồn hay phản hồi G9.10 trên GitHub. Chốt SHA kế hoạch sau khi đồng bộ review, trước khi tách cả năm nhánh code.
+
+| Chủ trì | Nguồn | Nhánh chỉ đọc | Phụ thuộc và phạm vi |
+|---|---|---|---|
+| D cùng A/B/C | `plan/g9.10` | `review/plan/g9.10` | Từ ed4d537. Thiết kế, ưu tiên, tiền kiểm và tiêu chí |
+| A | `g910/a-tds` | `review/g910/a-tds` | Kế hoạch + D core và B catalog. Giao thức, phiên, quan sát |
+| B | `g910/b-compiler` | `review/g910/b-compiler` | Kế hoạch + D core. Snapshot, cây, kiểu, slot và SQL |
+| C | `g910/c-postgres` | `review/g910/c-postgres` | Kế hoạch + D core và B. Mảng, quyền, nguồn, cache, dọn PG |
+| D | `g910/d-integration` | `review/g910/d-integration` | Kế hoạch. Core trước, client, fixture và bộ kiểm sau |
+| D ghép | `g910/integration` | `review/g910/integration` | Cùng SHA kế hoạch và các commit đã kiểm của A/B/C/D. Chốt S6 riêng |
+
+Trong phiên hoạt động D kiểm cả sáu cặp G9.10 và sáu cặp G9.9 khi bắt đầu, mỗi 15 phút, trước và sau push, trước ghép và trước bàn giao. Khi có phản hồi, đối chiếu SHA của báo cáo và SHA nguồn rồi xử lý trên nhánh nguồn. Chưa có báo cáo không có nghĩa là đạt.
+
+## Bàn giao G9.10
+
+[20 việc](g9.10.md#công-việc-theo-luồng) · [CHG-017](coordination.md#chg-017) · [v0.17](contracts.md#v017--chg-017) · [Các bước ghép](g9.10.md#thứ-tự-ghép). Giai đoạn kế hoạch. Chưa khởi chạy S0 của ứng viên.
+
+| Luồng | Đầu ra cần giao | Phần việc sau G9.9 |
+|---|---|---|
+| [A910](streams/a-tds.md#kế-hoạch-g910) | RPC, metadata, giới hạn, hủy và dọn phiên | Ghép lỗi TDS với trạng thái PG tại bước 20 G7, đo thời gian chờ và ghi |
+| [B910](streams/b-compiler.md#kế-hoạch-g910) | Phân giải IN, NOT IN, OPENJSON và EXISTS giới hạn | Giữ SQL tĩnh của Sales.First và NoTable để đối chứng |
+| [C910](streams/c-postgres.md#kế-hoạch-g910) | int4[], nguồn ẩn, quyền, vòng đời và cache | Ghi PID và lỗi PG đầu tiên, đo chi phí chuẩn bị câu nhỏ |
+| [D910](streams/d-integration.md#kế-hoạch-g910) | Kiểu dùng chung, baseline, APP, FLOW, T910, kiểm chứng, hồ sơ | Cô lập hai lịch tải cũ, giữ ngưỡng và lịch sử, kiểm quay lui |
+
 ## Đồng bộ review G9.9
 
-[Giới hạn](g9.9.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g98/integration@278d42c`](https://github.com/OrgGem/posql/commit/278d42c3d705f7eb1d6cfd6b6fd980cb219fb92d). Đã push [`plan/g9.9@8a3941d`](https://github.com/OrgGem/posql/commit/8a3941d5f40a4b7530a546b4856f6c9014294303) và kiểm SHA trước khi tách năm nhánh local. [Review `1207e5f`](https://github.com/OrgGem/posql/blob/1207e5f6145cbcc8fcd3edc7b64810c96965c61d/REVIEW.md) khớp nhánh và SHA của kế hoạch. Đối chiếu GitHub lúc `2027-01-01T04:28:05Z`. Năm nhánh code chưa push, chưa có review tương ứng trên GitHub.
+[Giới hạn](g9.9.md#giới-hạn-kế-hoạch-và-review) · [Quy ước](branch-review.md) · Nền [`g98/integration@278d42c`](https://github.com/OrgGem/posql/commit/278d42c3d705f7eb1d6cfd6b6fd980cb219fb92d). Đã push [`plan/g9.9@8a3941d`](https://github.com/OrgGem/posql/commit/8a3941d5f40a4b7530a546b4856f6c9014294303) và kiểm SHA trước khi tách năm nhánh local. [Review `1207e5f`](https://github.com/OrgGem/posql/blob/1207e5f6145cbcc8fcd3edc7b64810c96965c61d/REVIEW.md) khớp nhánh và SHA của kế hoạch. Đã push đồng thời bốn nhánh phát triển và nhánh tích hợp ngày 02-01-2027. Đối chiếu sau push lúc `2027-01-02T06:40:08Z` và kiểm lại lúc `2027-01-02T06:55:44Z`, cả năm SHA khớp local. Chưa có phản hồi của năm nhánh code. Giữ nguyên hồ sơ S6 tại `4d7da84`.
+
+| Nhánh G9.9 | Commit trên GitHub |
+|---|---|
+| `g99/a-tds` | [`0fae183`](https://github.com/OrgGem/posql/commit/0fae1834cc543fc33d0b2f628ee63d1e2cf896f6) |
+| `g99/b-compiler` | [`661f834`](https://github.com/OrgGem/posql/commit/661f834792487218493163b5f77ea4ee8a47a20b) |
+| `g99/c-postgres` | [`b273418`](https://github.com/OrgGem/posql/commit/b273418a763df3bfb5dfe17503c4cd58aab8910d) |
+| `g99/d-integration` | [`f1617c9`](https://github.com/OrgGem/posql/commit/f1617c9c12c9c83c0b216e87baec160c99172efe) |
+| `g99/integration` | [`ed4d537`](https://github.com/OrgGem/posql/commit/ed4d5373934ca8faa05f862a6027c42cc7270921) |
 
 **Xử lý phản hồi.** Đối chiếu [lệnh R72](g9.9/commands.jsonl) cho thấy phép cộng ở WHERE và phép trừ ở SELECT độc lập. Cả hai phép tính dùng hai cột (12,2). Giữ miền số đã thử, từ chối trừ (13,2) cho (12,2). [ADR 0015](decisions/0015-g99.md) ghi quy tắc chọn một đường xử lý cho cả câu và dừng khi bị từ chối. Kiểm chéo còn thấy lỗi ở COALESCE trong IS NULL, cột có ngoặc và kiểm chứng khi chỉ WHERE có biểu thức. D, C, B sửa ở `bdb57e6`, `0bf882b`, `1d870d3`. D thêm hồi quy ở `691387e`. Dừng S6 cũ tại `843ffb3` và chạy lại từ đầu tại `4d7da84`.
 

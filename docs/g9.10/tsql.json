@@ -1,0 +1,189 @@
+[
+  {
+    "id": "T910.01",
+    "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.Id IN (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32) ORDER BY c.Id",
+    "binds": {},
+    "rows": [
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        5
+      ],
+      [
+        6
+      ],
+      [
+        7
+      ],
+      [
+        8
+      ],
+      [
+        9
+      ]
+    ]
+  },
+  {
+    "id": "T910.02",
+    "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.Id NOT IN (4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20) ORDER BY c.Id",
+    "binds": {},
+    "rows": [
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ]
+    ]
+  },
+  {
+    "id": "T910.03",
+    "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.RegionId NOT IN (10,NULL) ORDER BY c.Id",
+    "binds": {},
+    "rows": []
+  },
+  {
+    "id": "T910.04",
+    "sql": "SELECT c.Id FROM dbo.Customers AS c WHERE c.RegionId IN (20,NULL) ORDER BY c.Id",
+    "binds": {},
+    "rows": [
+      [
+        3
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "T910.05",
+    "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE o.PreviousOrderId NOT IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) ORDER BY o.Id",
+    "binds": {
+      "bag": [
+        101,
+        null
+      ]
+    },
+    "rows": []
+  },
+  {
+    "id": "T910.06",
+    "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE o.PreviousOrderId IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) ORDER BY o.Id",
+    "binds": {
+      "bag": [
+        101,
+        null
+      ]
+    },
+    "rows": [
+      [
+        102
+      ],
+      [
+        103
+      ]
+    ]
+  },
+  {
+    "id": "T910.07",
+    "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE EXISTS (SELECT 1 FROM OPENJSON(@bag) WITH (v int '$') AS j WHERE j.v = o.PreviousOrderId OR (j.v IS NULL AND o.PreviousOrderId IS NULL)) ORDER BY o.Id",
+    "binds": {
+      "bag": [
+        101,
+        null
+      ]
+    },
+    "rows": [
+      [
+        101
+      ],
+      [
+        102
+      ],
+      [
+        103
+      ],
+      [
+        105
+      ]
+    ]
+  },
+  {
+    "id": "T910.08",
+    "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE NOT EXISTS (SELECT 1 FROM OPENJSON(@bag) WITH (v int '$') AS j WHERE j.v = o.PreviousOrderId OR (j.v IS NULL AND o.PreviousOrderId IS NULL)) ORDER BY o.Id",
+    "binds": {
+      "bag": [
+        101,
+        null
+      ]
+    },
+    "rows": [
+      [
+        104
+      ],
+      [
+        106
+      ]
+    ]
+  },
+  {
+    "id": "T910.09",
+    "sql": "SELECT c.Id, o.Id AS OrderId FROM dbo.Customers c LEFT JOIN dbo.Orders o ON o.CustomerId = c.Id WHERE c.Id IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) ORDER BY c.Id, o.Id",
+    "binds": {
+      "bag": [
+        2,
+        7,
+        2
+      ]
+    },
+    "rows": [
+      [
+        2,
+        102
+      ],
+      [
+        2,
+        103
+      ],
+      [
+        7,
+        null
+      ]
+    ]
+  },
+  {
+    "id": "T910.10",
+    "sql": "SELECT o.Id FROM dbo.Orders AS o WHERE o.CustomerId IN (SELECT j.v FROM OPENJSON(@bag) WITH (v int '$') AS j) AND o.Id NOT IN (SELECT x.k FROM OPENJSON(@skip) WITH (k int '$') x) ORDER BY o.Id",
+    "binds": {
+      "bag": [
+        1,
+        2
+      ],
+      "skip": [
+        102,
+        105
+      ]
+    },
+    "rows": [
+      [
+        101
+      ],
+      [
+        103
+      ]
+    ]
+  }
+]

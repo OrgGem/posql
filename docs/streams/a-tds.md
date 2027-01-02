@@ -32,8 +32,15 @@
 | A97.1–A97.5 | [Đã kiểm trên nhánh A](#bàn-giao-g97) | D97.1 và [48 DbCommand](../g9.7/commands.jsonl) | Lệnh trên dây, metadata, hủy và kết thúc phiên | RPC-97, META-97, LIFE-97 |
 | A98.1–A98.5 | [Đã kiểm trên nhánh A](#bàn-giao-g98) | D98.1 và [lệnh EF](../g9.8/commands.jsonl) | Cột theo vị trí, bind, trạng thái cuối | RPC-98, META-98, LIFE-98 |
 | A99.1–A99.5 | [Đã kiểm trên nhánh A](#bàn-giao-g99) | D99.1 và B99.1 | Kiểu trên dây, ACK, CI | META-99, RPC-99, LIFE-99 |
+| A910.1–A910.5 | [Kế hoạch](#kế-hoạch-g910) | D910.1, B910.1 | Kiểu RPC, phiên và ACK | RPC-910, META-910, LIFE-910 |
 
 Các mã A92.1–A92.4 thuộc G9.2. Có thể chuẩn bị với dữ liệu mẫu trước khi ghép. Xem [điều kiện qua mốc](../plan.md), [hợp đồng](../contracts.md) và [mã ca G1–G3](../acceptance.md). G4 dùng [ma trận nghiệm thu riêng](../g4/acceptance.md).
+
+## Kế hoạch G9.10
+
+`g910/a-tds` · [Giới hạn](../g9.10.md#giới-hạn-kế-hoạch-và-review) · [A910.1–5](../g9.10.md#công-việc-theo-luồng) · [Phụ thuộc](../status.md#đồng-bộ-review-g910) · [v0.17](../contracts.md#v017--chg-017) · [Nền G9.9 đã push](../status.md#đồng-bộ-review-g99).
+
+Nhận bộ lệnh và kiểu từ D, snapshot từ B. Mở format 10 trong posql-server, giữ giới hạn tại posql-tds. Chạy [kiểm giao thức](../g9.10/tds.md) trên SQLBatch và RPC. Giao B thứ tự khai báo, A ghi nhận tham số sau decode để D so độc lập với lệnh ban đầu. Giao C và D số lần vào executor, kết quả hủy, đóng phiên và bằng chứng TLS. Khi có lỗi G7, giữ dấu thời gian trước khi client dọn phiên. Xác nhận drain và quay về v9.
 
 ## Kế hoạch G9.9
 
