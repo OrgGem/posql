@@ -141,6 +141,7 @@ fn scoped_and_flat_plans_cannot_share_a_route() {
     // representations must fail independently of any table/column error.
     let flat = RelationPlan {
         expression_read: false,
+        collection_read: false,
         tables: vec![40, 70],
         joins: vec![RelationJoin {
             kind: JoinKind::Inner,

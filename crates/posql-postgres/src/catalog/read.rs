@@ -78,6 +78,7 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
             depth <= 16
         };
         let ok = match &node.op {
+            Op::IntList { .. } | Op::NullInt(_) => false,
             Op::DatePart(_, a) | Op::ToDate(a) | Op::ToDecimal(a) => child(*a),
             Op::DateDiffDay(a, b)
             | Op::DecimalAdd(a, b)
