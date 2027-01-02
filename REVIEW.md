@@ -1,4 +1,4 @@
-<!-- posql-review: source-branch=g910/b-compiler reviewed-commit=1d08604fd538d6d7c6e8918e76c8a93fca3deb75 updated=2027-01-02T14:11:34Z -->
+<!-- posql-review: source-branch=g910/b-compiler reviewed-commit=1d086043ee7ad8c3c010ae3ba5f35d825dccb29c updated=2027-01-02T14:11:34Z -->
 
 # Review `g910/b-compiler` (G9.10 — lọc theo danh sách khóa)
 
