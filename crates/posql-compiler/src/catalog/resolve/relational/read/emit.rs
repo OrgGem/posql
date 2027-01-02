@@ -150,6 +150,7 @@ impl Read<'_> {
         let next = depth + 1;
         let node = &self.proof.nodes[id];
         match &node.op {
+            ReadOp::IntList { .. } | ReadOp::NullInt(_) => return Err(crate::UNSUPPORTED),
             ReadOp::Field(key) => self.field(*key)?.emit(&mut out.sql, &mut out.inputs),
             ReadOp::Slot(slot) | ReadOp::Literal(slot) | ReadOp::DecimalZero(slot) => {
                 out.inputs.slot(Slot(*slot));

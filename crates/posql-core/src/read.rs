@@ -67,6 +67,14 @@ pub enum ReadOp {
     IsNull(ReadId),
     IsNotNull(ReadId),
     In(ReadId, Vec<ReadId>),
+    /// A typed NULL literal in an expanded list.
+    NullInt(usize),
+    /// A JSON array slot. A separate SELECT 1 slot marks NULL-safe EXISTS.
+    IntList {
+        field: ReadId,
+        slot: usize,
+        one: Option<usize>,
+    },
     /// Logical string field and 1-based slot for a decoded literal prefix.
     Prefix(ReadField, usize),
     Case {

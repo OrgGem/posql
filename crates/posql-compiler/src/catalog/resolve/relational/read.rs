@@ -194,6 +194,7 @@ impl<'a, 's, 'q, 'p> Resolver<'a, 's, 'q, 'p> {
         let tables: Vec<_> = sources.list.iter().map(|r| r.table).collect();
         let relation = RelationPlan {
             expression_read: false,
+            collection_read: false,
             tables: tables.iter().map(|t| t.id).collect(),
             joins,
             set: None,
