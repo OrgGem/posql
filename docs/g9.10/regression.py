@@ -18,7 +18,7 @@ def main():
     for key in ("out", "logs", "g4", "g5", "g6", "g7", "g8", "old", "g7src", "g7target", "g8target"):
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--ca", default="/etc/ssl/certs/ca-certificates.crt")
-    parser.add_argument("--prepare", action="store_true", help="stop before g8-quick and isolated jobs")
+    parser.add_argument("--prepare", action="store_true", help="stop before g5-lab and isolated jobs")
     parser.add_argument("--resume", action="store_true", help="continue, preserving all prior outcomes")
     args = parser.parse_args()
     original = dict(suite.checks())
@@ -44,7 +44,7 @@ def main():
 
         def selected():
             for name,command in steps.items():
-                if name=="g8-quick" and args.prepare:
+                if name == "g5-lab" and args.prepare:
                     raise Incomplete
                 if name not in blocked:
                     yield name,command
@@ -62,7 +62,7 @@ def main():
             return
         except RuntimeError:
             fresh = failures() - blocked
-            if not fresh or not fresh <= {"g8-quick","g8-lab","g81-lab","quick","ci","default"}:
+            if not fresh or not fresh <= {"g5-lab", "g8-quick", "g8-lab", "g81-lab", "quick", "ci", "default"}:
                 raise
             print("Preserving failure and continuing independent steps", sorted(fresh), flush=True)
             args.resume = True
