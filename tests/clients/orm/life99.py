@@ -28,8 +28,8 @@ WAIT = """SELECT count(*) FROM pg_stat_activity a JOIN pg_locks l USING(pid)
 
 
 @contextmanager
-def session(service, mode="rpc", count="off"):
-    with sp.Popen(["node", CLIENT, mode, count], env=lab_env() | service.client,
+def session(service, mode="rpc", count="off", *, driver=CLIENT):
+    with sp.Popen(["node", driver, mode, count], env=lab_env() | service.client,
                   stdin=sp.PIPE, stdout=sp.PIPE, bufsize=0) as worker:
         try:
             client = reload.Session(worker)
@@ -101,6 +101,10 @@ def attempt(cid, service, proxy, phase, action, mode, count, lab):
     else:
         result = running(cid, service, proxy, action, mode, count)
     relay.drained(cid)
+    return interruption_log(service, offset, lab, action, result)
+
+
+def interruption_log(service, offset, lab, action, result):
     log = lambda: service.log.read_bytes()[offset:].decode()
     g4.eventually(lambda: bool(CANCEL.search(log())), "missing PG cancellation")
     if lab and action == "cancel":
