@@ -509,3 +509,45 @@ fn calendar_wire_preserves_adjacent_milliseconds_without_client_timezone_convers
         );
     }
 }
+
+#[test]
+fn int_collection_envelope_keeps_declaration_and_wire_limits_independent() {
+    let mut body = PROC.to_vec();
+    text(&mut body, SQL, None);
+    let decl = format!("{:<8192}", "@id nvarchar(4000)");
+    for bytes in [8192, 8193] {
+        let mut request = body.clone();
+        let input = format!("{decl:<bytes$}");
+        text(&mut request, &input, Some((2 * bytes) as u64));
+        nvarchar(&mut request, 4, Some(&unicode("[]")));
+        assert_eq!(decode_catalog_v3(&request).is_ok(), bytes == 8192);
+    }
+    // SQL NULL, JSON null, empty text, empty array and over-budget arrays
+    // are distinct valid wire values. Their grammar belongs to the compiler.
+    let mut forms = vec![
+        None,
+        Some(String::new()),
+        Some(format!("[{}0]", "0,".repeat(256))),
+    ];
+    forms.extend(["[]", "[null]", "[0]"].map(|s| Some(s.to_owned())));
+    for value in forms {
+        let mut request = header("@id nvarchar(4000)");
+        nvarchar(&mut request, 8000, value.as_deref().map(unicode).as_deref());
+        let (_, args) = decode_catalog_v3(&request).unwrap();
+        assert_eq!(
+            args,
+            [("@ID".into(), BindValue::NVarChar { units: 4000, value })]
+        );
+    }
+    for (decl, max) in [
+        ("@id nvarchar(4000)", 4), // too few wire bytes for [0]
+        ("@id nvarchar(2)", 8000), // declared width too small
+        ("@id nvarchar(4000)", u16::MAX),
+        ("@id nvarchar(max)", 8000),
+        ("@id nvarchar(4000)", 7999),
+    ] {
+        let mut request = header(decl);
+        nvarchar(&mut request, max, Some(&unicode("[0]")));
+        assert!(decode_catalog_v3(&request).is_err());
+    }
+}
