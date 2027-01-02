@@ -567,6 +567,7 @@ version = "0.1.0"
 dependencies = [
  "posql-catalog",
  "posql-core",
+ "serde_json",
  "sqlparser",
 ]
 
