@@ -183,9 +183,9 @@ def wide(cid, client, folder, service):
     return reports
 
 
-def run(args):
+def run(args, *, catalog_override=None):
     require(not args.out.exists(), "use a fresh report path")
-    catalog = g98.CATALOG if args.format8 else CATALOG
+    catalog = catalog_override or (g98.CATALOG if args.format8 else CATALOG)
     stage = 0 if args.format8 else args.stage
     image = docker("image", "inspect", "--format", "{{.Id}}", args.image) if args.image else None
     binary = args.binary or g91.GATEWAY
@@ -197,7 +197,7 @@ def run(args):
         files["gateway"] = binary
     report = dict(started=g93.utc(), revision=sp.check_output(["git","rev-parse","HEAD"], text=True).strip(),
                   dirty=bool(sp.check_output(["git","status","--porcelain"])), image=image,
-                  format=8 if args.format8 else 9, stage=stage, sha256=hashes(files), flows={})
+                  format=10 if catalog_override else 8 if args.format8 else 9, stage=stage, sha256=hashes(files), flows={})
     if not args.focus:
         with tempfile.TemporaryDirectory() as tmp:
             old = Path(tmp)/"previous.json"
