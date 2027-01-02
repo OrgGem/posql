@@ -1,7 +1,9 @@
-//! Formats 7–9. Before taking locks, establish a bounded forest of expressions.
+//! Formats 7–10. Before taking locks, establish a bounded forest of expressions.
 //! After checking physical columns and FK edges, derive types, dependencies,
 //! slot uses, null-extension, order and cardinality without parsing emitted SQL.
+mod collection;
 mod scalar;
+pub(crate) use collection::ListBinds;
 
 use super::{MISMATCH, Origin, Verified, distinct, paging};
 use posql_core::{
@@ -68,6 +70,9 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
     // The MAX_NODES guard above must precede all indexing of these arrays.
     let mut used = [false; MAX_NODES];
     let mut depths = [0u8; MAX_NODES];
+    // A missing collection marker must not silently downgrade NOT IN (17..20)
+    // to the older positive IN rule, even under a Boolean subtree.
+    let mut long_in = [false; MAX_NODES];
     for (i, node) in read.nodes.iter().enumerate() {
         let mut depth = 1;
         let mut child = |id: usize| {
@@ -78,7 +83,8 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
             depth <= 16
         };
         let ok = match &node.op {
-            Op::IntList { .. } | Op::NullInt(_) => false,
+            Op::IntList { field, .. } => rel.collection_read && child(*field),
+            Op::NullInt(_) => rel.collection_read,
             Op::DatePart(_, a) | Op::ToDate(a) | Op::ToDecimal(a) => child(*a),
             Op::DateDiffDay(a, b)
             | Op::DecimalAdd(a, b)
@@ -90,7 +96,9 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
             | Op::Compare(_, a, b) => child(*a) && child(*b),
             Op::Not(a) | Op::IsNull(a) | Op::IsNotNull(a) => child(*a),
             Op::In(a, args) => {
-                (1..=20).contains(&args.len()) && child(*a) && args.iter().copied().all(child)
+                (1..=if rel.collection_read { 32 } else { 20 }).contains(&args.len())
+                    && child(*a)
+                    && args.iter().copied().all(child)
             }
             Op::Case { arms, otherwise } => {
                 (1..=4).contains(&arms.len())
@@ -110,6 +118,14 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
             return false;
         }
         depths[i] = depth;
+        if !rel.collection_read {
+            long_in[i] = match &node.op {
+                Op::In(_, items) => items.len() > 16,
+                Op::And(a, b) | Op::Or(a, b) => long_in[*a] || long_in[*b],
+                Op::Not(a) if long_in[*a] => return false,
+                _ => false,
+            };
+        }
     }
     for id in read
         .outputs
@@ -129,6 +145,7 @@ pub(super) fn valid_shape(spec: &CatalogPlan, read: &ReadProof) -> bool {
 enum Role {
     Plain,
     Prefix,
+    IntList,
     Literal,
 }
 
@@ -203,6 +220,10 @@ impl<'a> Check<'a> {
             // Nullability belongs to the declaration. A named parameter can
             // become NULL on a later execution using this statement.
             Op::Slot(slot) => (self.slot(slot, Role::Plain)?.kind(), true),
+            Op::NullInt(slot) if self.rel.collection_read => {
+                ensure(*self.slot(slot, Role::Literal)? == BindValue::Int(None))?;
+                (Kind::Int, true)
+            }
             Op::Literal(slot) => {
                 ensure(matches!(
                     self.slot(slot, Role::Literal)?,
@@ -278,14 +299,28 @@ impl<'a> Check<'a> {
                     | self.predicate(*b, where_clause, under_not)?
             }
             Op::Not(a) => self.predicate(*a, where_clause, true)?,
+            Op::IntList { field, slot, one } if self.rel.collection_read && where_clause => {
+                ensure(matches!(self.node(*field)?.op, Op::Field(_)))?;
+                ensure(self.term(*field)?.0 == Kind::Int)?;
+                if let Some(one) = one {
+                    self.constant(*one, 1)?;
+                }
+                ensure(matches!(
+                    self.slot(*slot, Role::IntList)?,
+                    BindValue::NVarChar { value: Some(_), .. }
+                ))?;
+                one.is_none()
+            }
             Op::In(a, list) => {
-                // Expansion beyond the v6 budget only applies to positive IN.
-                ensure(!under_not || list.len() <= 16)?;
+                ensure(self.rel.collection_read || !under_not || list.len() <= 16)?;
                 ensure(matches!(self.node(*a)?.op, Op::Field(_)))?;
                 let (kind, mut null) = self.term(*a)?;
                 ensure(kind == Kind::Int)?;
                 for &id in list {
-                    ensure(matches!(self.node(id)?.op, Op::Slot(_) | Op::Literal(_)))?;
+                    ensure(matches!(
+                        self.node(id)?.op,
+                        Op::Slot(_) | Op::Literal(_) | Op::NullInt(_)
+                    ))?;
                     let (kind, n) = self.term(id)?;
                     ensure(kind == Kind::Int)?;
                     null |= n;
@@ -488,7 +523,7 @@ pub(super) fn verify(
 ) -> Result<Vec<Origin>> {
     let scalar = scalar::uses_expressions(proof);
     let mut check = Check {
-        ordered_inputs: scalar,
+        ordered_inputs: scalar || rel.collection_read,
         proof,
         spec,
         rel,
@@ -526,7 +561,7 @@ pub(super) fn verify(
     if let Some(id) = proof.having {
         check.having(id)?;
     }
-    if scalar {
+    if scalar || rel.collection_read {
         check.scalar_order()?;
     }
     check.group_order()?;

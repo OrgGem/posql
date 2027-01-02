@@ -50,7 +50,7 @@ pub(in crate::catalog) fn valid_route(format: u32, spec: &CatalogPlan, columns: 
             )
         });
     };
-    format == 9
+    matches!(format, 9 | 10)
         && spec
             .relation
             .as_ref()
