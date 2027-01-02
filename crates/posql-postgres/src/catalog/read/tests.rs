@@ -675,3 +675,5 @@ fn where_only_expressions_and_their_route_marker_must_survive_together() {
     spec.relation.as_mut().unwrap().expression_read = true;
     assert!(!valid_plan(Some(&catalog), &prior));
 }
+
+mod collections;

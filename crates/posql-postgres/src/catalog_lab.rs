@@ -1,6 +1,7 @@
 //! PG-92, CACHE-92, COUNT-92. The Python fixture owner performs all DDL.
 //! This session only has the reader's grants and uses the production adapter.
 mod blocks;
+mod collections;
 mod expressions;
 mod paging;
 mod reads;
@@ -41,13 +42,8 @@ async fn read(pg: &mut Session, plan: &QueryPlan, expected: &[Vec<Value>]) -> St
     let (result, rows) = execute(pg, plan).await;
     assert_eq!(result, Ok(expected.len()));
     assert!(rows == expected, "unexpected result values or order");
-    let types: Vec<_> = plan
-        .catalog
-        .as_ref()
-        .unwrap()
-        .params
-        .iter()
-        .map(|p| crate::codec::bind_type(p.kind()).oid())
+    let types: Vec<_> = crate::prepared::catalog_types(plan.catalog.as_deref().unwrap())
+        .map(|ty| ty.oid())
         .collect();
     pg.client
         .query_one(

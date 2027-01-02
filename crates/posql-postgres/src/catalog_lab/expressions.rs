@@ -20,7 +20,7 @@ const PAY: &str = "SELECT o.Id,p.Id AS PaymentId,COALESCE(p.Amount,0.0) AS Net
     FROM dbo.Orders o LEFT JOIN dbo.Payments p ON o.Id=p.OrderId
     WHERE o.Id<=@n ORDER BY o.Id,p.Id";
 
-async fn step(name: &'static str) {
+pub(super) async fn step(name: &'static str) {
     change_fixture("G99PG", name).await;
 }
 
@@ -245,7 +245,22 @@ async fn drift(backend: &Backend, pg: &mut Session, snapshot: &CatalogSnapshot) 
         }
     }
     step("typmods").await;
-    let empty = bound(snapshot, HIDDEN, Some(0));
+    check_drift(backend, pg, snapshot, V9, |source, empty| {
+        bound(source, HIDDEN, Some(if empty { 0 } else { 101 }))
+    })
+    .await;
+}
+
+/// Both format 9 and format 10 use the same two physical sources. The
+/// predicates, bind types and hidden columns deliberately differ.
+pub(super) async fn check_drift(
+    backend: &Backend,
+    pg: &mut Session,
+    snapshot: &CatalogSnapshot,
+    mapping: &str,
+    query: impl Fn(&CatalogSnapshot, bool) -> QueryPlan,
+) {
+    let empty = query(snapshot, true);
     for check in ["select", "write", "numeric", "timestamp", "fk", "pk"] {
         let name = read(pg, &empty, &[]).await;
         assert_eq!(name, read(pg, &empty, &[]).await);
@@ -259,7 +274,7 @@ async fn drift(backend: &Backend, pg: &mut Session, snapshot: &CatalogSnapshot) 
         backend.probe().await.unwrap();
         assert_ne!(name, read(pg, &empty, &[]).await);
     }
-    let line = bound(snapshot, HIDDEN, Some(101));
+    let line = query(snapshot, false);
     let two = [vec![Int(101), Int(1)], vec![Int(101), Int(2)]];
     let mut name = read(pg, &line, &two).await;
     for check in ["oid", "attnum"] {
@@ -273,11 +288,11 @@ async fn drift(backend: &Backend, pg: &mut Session, snapshot: &CatalogSnapshot) 
     stale.catalog.as_mut().unwrap().epoch += 1;
     assert_eq!(reject(pg, &stale).await, crate::MISMATCH);
     step("remap").await;
-    let mapped = V9.replace("[\"public\", \"order_lines\"]", "[\"public\", \"Lines99\"]");
-    assert_ne!(mapped, V9);
+    let mapped = mapping.replace("[\"public\", \"order_lines\"]", "[\"public\", \"Lines99\"]");
+    assert_ne!(mapped, mapping);
     assert!(snapshot.reload(&mapped).is_err());
     let next = Arc::new(CatalogSnapshot::parse(&mapped).unwrap());
-    let moved = bound(&next, HIDDEN, Some(101));
+    let moved = query(&next, false);
     assert_ne!(moved.sql, line.sql);
     let updated = backend.clone().with_catalog(next);
     updated.probe().await.unwrap();
@@ -308,9 +323,9 @@ async fn observe(events: &mut Events, expected: &[&'static str]) {
     }
 }
 
-async fn filled(events: &mut Events, rows: &mut mpsc::Receiver<Vec<Value>>) {
+async fn filled(events: &mut Events, rows: &mut mpsc::Receiver<Vec<Value>>, expected: &[Value]) {
     observe(events, &["BEGIN", "LOCKED"]).await;
-    assert!(rows.recv().await == Some(vec![Int(1001), Null, Decimal(0)]));
+    assert!(rows.recv().await.as_deref() == Some(expected));
     timeout(Duration::from_secs(4), async {
         while rows.is_empty() {
             tokio::task::yield_now().await;
@@ -323,6 +338,20 @@ async fn filled(events: &mut Events, rows: &mut mpsc::Receiver<Vec<Value>>) {
 
 async fn lifecycle(pg: &mut Session, snapshot: &CatalogSnapshot) {
     let empty = bound(snapshot, PAY, Some(0));
+    let sql = PAY.replace("WHERE o.Id", "WHERE o.Id>=1001 AND o.Id");
+    let full = bound(snapshot, &sql, Some(2000));
+    let over = bound(snapshot, &sql, Some(2001));
+    run_lifecycle(pg, empty, full, over, |id| vec![Int(id), Null, Decimal(0)]).await;
+}
+
+pub(super) async fn run_lifecycle(
+    pg: &mut Session,
+    empty: QueryPlan,
+    full: QueryPlan,
+    over: QueryPlan,
+    expected_row: impl Fn(i32) -> Vec<Value>,
+) {
+    let first = expected_row(1001);
     let (tx, mut events) = mpsc::channel(1);
     pg.lifecycle = Some(tx);
     for signal in ["cancel", "timeout"] {
@@ -355,9 +384,6 @@ async fn lifecycle(pg: &mut Session, snapshot: &CatalogSnapshot) {
         .await
         .unwrap();
     step("many").await;
-    let sql = PAY.replace("WHERE o.Id", "WHERE o.Id>=1001 AND o.Id");
-    let full = bound(snapshot, &sql, Some(2000));
-    let over = bound(snapshot, &sql, Some(2001));
     for (plan, expected, end) in [
         (&full, Ok(1000), "COMMIT"),
         (&over, Err(crate::TOO_LARGE), "ROLLBACK"),
@@ -368,12 +394,12 @@ async fn lifecycle(pg: &mut Session, snapshot: &CatalogSnapshot) {
         assert_eq!(result, expected);
         assert_eq!(rows.len(), 1000);
         for (id, row) in (1001..=2000).zip(rows) {
-            assert!(row == vec![Int(id), Null, Decimal(0)]);
+            assert!(row == expected_row(id));
         }
     }
     let (tx, mut rows) = mpsc::channel(1);
     let (result, ()) = tokio::join!(pg.execute(&full, tx), async {
-        filled(&mut events, &mut rows).await;
+        filled(&mut events, &mut rows, &first).await;
         drop(rows);
         observe(&mut events, &["ROLLBACK"]).await;
     });
@@ -384,7 +410,7 @@ async fn lifecycle(pg: &mut Session, snapshot: &CatalogSnapshot) {
     let (tx, mut rows) = mpsc::channel(1);
     tokio::select! {
         result=pg.execute(&full,tx) => panic!("completed with a full channel: {result:?}"),
-        ()=filled(&mut events,&mut rows) => {}
+        ()=filled(&mut events,&mut rows,&first) => {}
     }
     let release = receive(&mut events, "PENDING").await;
     for _ in 0..2 {

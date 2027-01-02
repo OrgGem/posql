@@ -45,9 +45,9 @@ def probes(owner, held):
         require(owner(sql + "; SELECT 1;") == "1", "lock probe failed on " + name)
 
 
-def exercise(cid, pg):
+def drive(cid, pg, test, start, many):
     cmd = ["cargo", "test", "--offline", "--locked", "--manifest-path", ROOT / "Cargo.toml",
-           "-p", "posql-postgres", "--features", "catalog-lab", "--lib", TEST, "--",
+           "-p", "posql-postgres", "--features", "catalog-lab", "--lib", test, "--",
            "--ignored", "--exact", "--nocapture", "--test-threads=1"]
     with monitor(cid) as owner, running(cmd, pg) as process:
         events = []
@@ -86,11 +86,7 @@ def exercise(cid, pg):
             return [int(oid), int(attnum)]
 
         require(owner("SET lock_timeout='2s'; SELECT 1;") == "1", "owner setup failed")
-        step("dates")
-        step("move", "UPDATE public.payments SET amount=-12.03 WHERE payment_id=103")
-        step("undo", "UPDATE public.payments SET amount=NULL WHERE payment_id=103")
-        step("exact")
-        step("typmods")
+        start(step)
         for name, (bad, restore) in CHANGES.items():
             step(name, bad)
             step("restore", restore)
@@ -109,7 +105,7 @@ def exercise(cid, pg):
             step(signal, state=BLOCKED)
             step("ROLLBACK")
             step("unlock", "ROLLBACK")
-        step("many", "INSERT INTO public.orders(order_id,customer_id) SELECT n,1 FROM generate_series(1001,2001) n")
+        step("many", many)
         for end in ("COMMIT", "ROLLBACK", "disconnect", "drop"):
             step("BEGIN", challenge=True)
             step("LOCKED", state=HELD, challenge=True)
@@ -127,10 +123,23 @@ def exercise(cid, pg):
         step("done")
         require(process.wait(timeout=15) == 0, "Rust adapter failed")
     g4.connections(cid, 0)
+    return reader, events, [before, replaced, moved]
+
+
+def exercise(cid, pg):
+    def start(step):
+        step("dates")
+        step("move", "UPDATE public.payments SET amount=-12.03 WHERE payment_id=103")
+        step("undo", "UPDATE public.payments SET amount=NULL WHERE payment_id=103")
+        step("exact")
+        step("typmods")
+
+    many = "INSERT INTO public.orders(order_id,customer_id) SELECT n,1 FROM generate_series(1001,2001) n"
+    reader, events, physical = drive(cid, pg, TEST, start, many)
     return {
         "PG-99": dict(invalid=list(CHANGES), attempts=2, empty_typmod_mutations=9,
                       zones=["UTC", "Asia/Ho_Chi_Minh"], max_square="99999999999800000000.0001"),
-        "CACHE-99": dict(physical=[before, replaced, moved], generic=4, custom=0),
+        "CACHE-99": dict(physical=physical, generic=4, custom=0),
         "LIFE-99": dict(reader=reader, events=events, nowait_sqlstate="55P03",
                         locked=["orders", "payments"], row_cap=1000, overflow=1001),
         "SNAP-99": dict(stale_epoch_rejected=True, cross_format_rejected=True, rollback=8),
