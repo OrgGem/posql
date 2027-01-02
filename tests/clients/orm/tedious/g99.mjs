@@ -9,8 +9,10 @@ async function execute({id,sql,params}) {
   const error = await new Promise(resolve => {
     const request = new Request(sql, err => resolve(err));
     for (const [name,value] of params) {
-      binds.push({name:'@'+name,type:'Int',value,size:0,precision:0,scale:0});
-      request.addParameter(name,TYPES.Int,value);
+      const text = typeof value === 'string';
+      binds.push({name:'@'+name,type:text ? 'NVarChar' : 'Int',value,size:text ? 4000 : 0,precision:0,scale:0});
+      if (text) request.addParameter(name,TYPES.NVarChar,value,{length:4000});
+      else request.addParameter(name,TYPES.Int,value);
     }
     request.on('columnMetadata', fields => meta.push(fields.map(x => {
       const nullable=Boolean(x.flags & 1), type=x.type.name;
