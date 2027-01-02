@@ -4,6 +4,8 @@ use super::{BindValue, Expr, InTarget, Kind, Query, ReadId, ReadOp, Resolver, Se
 use crate::{MAX_PARAMS, Result, UNSUPPORTED};
 use sqlparser::ast::{BinaryOperator as Op, UnaryOperator};
 
+mod packed;
+
 fn null(expr: &Expr) -> bool {
     matches!(expr, Expr::Value(v) if v.value == Value::Null)
 }
@@ -30,6 +32,15 @@ pub(in crate::catalog) fn applies(query: &Query) -> bool {
             } => {
                 pending.push((left, under_not));
                 pending.push((right, under_not));
+            }
+            Expr::In {
+                target: InTarget::Subquery(subquery),
+                ..
+            }
+            | Expr::Exists { subquery, .. }
+                if packed::source(subquery) =>
+            {
+                return true;
             }
             // The v7 positive path permits 17..20 slots but rejects bare NULL.
             Expr::In {
@@ -82,6 +93,17 @@ impl Resolver<'_, '_, '_, '_> {
                     ReadOp::IsNotNull(id)
                 };
                 (node, false)
+            }
+            Expr::In {
+                expr,
+                target: InTarget::Subquery(query),
+                negated,
+                global: false,
+            } => {
+                return self.packed(Some(expr), query, *negated, next);
+            }
+            Expr::Exists { subquery, negated } => {
+                return self.packed(None, subquery, *negated, next);
             }
             Expr::In {
                 expr,
